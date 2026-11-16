@@ -1,8 +1,9 @@
 # mmPos Mobile: working rules
 
-Expo app for mmPos with four modes on one install: **admin** (cloud), **handheld order taker /
-mobile till**, **kitchen display** and **second display** (all three LAN, paired with the main
-Electron POS). The plan is `docs/mobile-plan.md` and decisions are in `docs/decisions.md`.
+Expo app for mmPos with four modes on one install: **manager** ("manage my business"),
+**handheld order taker / mobile till**, **kitchen display** and **second display**. All four are
+LAN secondaries paired with the location's main POS (D17); only a future "main" mode is
+offline-first. The plan is `docs/mobile-plan.md` and decisions are in `docs/decisions.md`.
 
 The general standards are in `../../FireInspection/CLAUDE.md` (frontend pack). Native apps
 are outside that pack's profile, so apply its **principles and hard stops** and record any
@@ -28,9 +29,10 @@ reference Expo app.
 src/app/                expo-router routes ONLY, thin: read params, render a feature page
 src/features/<feature>/ same feature names as mmPosWeb/src/app/<feature>
   pages/ components/ store/   web convention (one zustand store per feature)
-  data/                 repositories (SQLite) / LAN clients
-  domain/               pure rules + zod schemas + *.test.ts (no React, no Expo)
-src/shared/             theme, ui, db, sync, session, api, lan, hooks; never imports features
+  services/             one object per feature that calls the main device through shared/lan/rpc
+  schemas.ts            zod schema of each channel's answer (tolerant: 0/1 flags, nulls, extra fields)
+  domain/               pure rules + *.test.ts (no React, no Expo)
+src/shared/             theme, ui, db (local settings), lan, query, hooks, format, api; never imports features
 src/i18n/               i18next, es + en with the same keys (locales.test.ts)
 design/                 copy of mmPosWeb/design; don't edit (see design/SOURCE.md)
 ```
@@ -53,8 +55,14 @@ design/                 copy of mmPosWeb/design; don't edit (see design/SOURCE.m
 - Logout or an account switch wipes the local database and every store. A forced sign-out
   keeps unsent work.
 - LAN modes never call the cloud and never store business data. The main POS is the
-  source of truth, and its LAN API is the contract (`docs/lan-api.md` once Phase 4 starts).
-- Offline writes: save the row and its outbox entry in one transaction. Inventory changes are
-  movements only, never a quantity, and stock is never clamped. Never auto-retry a payment.
-- One API client per surface (cloud and LAN). No raw `fetch` in components.
+  source of truth, and its LAN API is the contract (`docs/lan-api.md`). Answers are kept in memory
+  only (shown as "as of hh:mm" if the main is unreachable) and are wiped on unlink.
+- Every screen reads through `useLiveQuery` + `QueryBoundary`, every call through a feature service
+  and a zod schema. Add a channel = allowlist it on the main (`stationChannels.js`), add its schema
+  and a fixture in `features/contracts.test.ts`.
+- Words come from `src/i18n/locales/{es,en}` (same keys, `locales.test.ts`); never hard-code text.
+- Offline writes (future main mode only): save the row and its outbox entry in one transaction.
+  Inventory changes are movements only, never a quantity, and stock is never clamped. Never
+  auto-retry a payment.
+- One API client per surface. No raw `fetch` in components.
 - Never call `POST /auth/logout-device` (it resets every admin PIN; see the plan §7).

@@ -1,0 +1,110 @@
+/// <reference types="node" />
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { z } from 'zod'
+import { createRpcClient, encodeArgs } from './rpcClient.ts'
+import { AppError } from '../api/errors.ts'
+
+type Call = { url: string; init: RequestInit }
+
+function client(respond: (call: Call) => Response | Promise<Response>, link: { url: string; token: string } | null = { url: 'http://main:45678', token: 'tok' }) {
+  const calls: Call[] = []
+  let unlinked = 0
+  const rpc = createRpcClient({
+    getLink: async () => link,
+    onUnlinked: () => void unlinked++,
+    fetchImpl: (async (url: string, init: RequestInit) => {
+      const call = { url, init }
+      calls.push(call)
+      return respond(call)
+    }) as unknown as typeof fetch
+  })
+  return { rpc, calls, unlinkedCount: () => unlinked }
+}
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+
+async function code(promise: Promise<unknown>): Promise<string> {
+  try {
+    await promise
+  } catch (err) {
+    assert.ok(err instanceof AppError, 'always an AppError')
+    return err.code
+  }
+  return 'none'
+}
+
+test('posts the channel and args with the device token', async () => {
+  const { rpc, calls } = client(() => json({ ok: true, result: { a: 1 } }))
+  assert.deepEqual(await rpc.call('report:getSummary', [{ preset: 'today' }]), { a: 1 })
+  assert.equal(calls[0].url, 'http://main:45678/rpc')
+  assert.equal((calls[0].init.headers as Record<string, string>)['x-local-token'], 'tok')
+  assert.deepEqual(JSON.parse(String(calls[0].init.body)), {
+    channel: 'report:getSummary',
+    args: [{ preset: 'today' }],
+    undefinedIndexes: []
+  })
+})
+
+test('undefined arguments survive JSON as null plus their index', () => {
+  assert.deepEqual(encodeArgs([undefined, 'a', undefined]), { args: [null, 'a', null], undefinedIndexes: [0, 2] })
+  assert.deepEqual(encodeArgs(), { args: [], undefinedIndexes: [] })
+})
+
+test('not linked: fails before touching the network', async () => {
+  const { rpc, calls } = client(() => json({}), null)
+  assert.equal(await code(rpc.call('x')), 'NOT_LINKED')
+  assert.equal(calls.length, 0)
+})
+
+test('401 means the main forgot this device: UNLINKED and the app is told once', async () => {
+  const { rpc, unlinkedCount } = client(() => json({ ok: false }, 401))
+  assert.equal(await code(rpc.call('x')), 'UNLINKED')
+  assert.equal(unlinkedCount(), 1)
+})
+
+test('403 is FORBIDDEN, 409 is MAIN_SUPERSEDED, other statuses are SERVER', async () => {
+  assert.equal(await code(client(() => json({}, 403)).rpc.call('x')), 'FORBIDDEN')
+  assert.equal(await code(client(() => json({}, 409)).rpc.call('x')), 'MAIN_SUPERSEDED')
+  assert.equal(await code(client(() => json({}, 500)).rpc.call('x')), 'SERVER')
+})
+
+test('a handler error comes back as VALIDATION carrying the main\'s message', async () => {
+  const { rpc } = client(() => json({ ok: false, error: 'This item is a combo' }))
+  try {
+    await rpc.call('inventory:adjust')
+    assert.fail('should throw')
+  } catch (err) {
+    assert.ok(err instanceof AppError)
+    assert.equal(err.code, 'VALIDATION')
+    assert.equal(err.serverMessage, 'This item is a combo')
+  }
+})
+
+test('a non-JSON body is a SERVER error', async () => {
+  assert.equal(await code(client(() => new Response('<html>', { status: 200 })).rpc.call('x')), 'SERVER')
+})
+
+test('network failures are NETWORK, aborts are TIMEOUT', async () => {
+  const net = client(() => {
+    throw new TypeError('Network request failed')
+  })
+  assert.equal(await code(net.rpc.call('x')), 'NETWORK')
+  const abort = client(() => {
+    const err = new Error('aborted')
+    err.name = 'AbortError'
+    throw err
+  })
+  assert.equal(await code(abort.rpc.call('x')), 'TIMEOUT')
+})
+
+test('an answer that does not match the schema is a CONTRACT error, never bad data', async () => {
+  const { rpc } = client(() => json({ ok: true, result: { total: 'lots' } }))
+  assert.equal(await code(rpc.call('x', [], { schema: z.object({ total: z.number() }) })), 'CONTRACT')
+})
+
+test('a matching schema returns the parsed (coerced) value', async () => {
+  const { rpc } = client(() => json({ ok: true, result: { total: 5, extra: true } }))
+  assert.deepEqual(await rpc.call('x', [], { schema: z.object({ total: z.number() }) }), { total: 5 })
+})

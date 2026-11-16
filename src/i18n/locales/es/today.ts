@@ -1,0 +1,20 @@
+export default {
+  title: 'Resumen',
+  netSales: 'Ventas netas',
+  orders: 'Órdenes',
+  averageTicket: 'Ticket promedio',
+  grossProfit: 'Utilidad bruta',
+  vsPrevious: 'vs periodo anterior',
+  noComparison: 'Sin periodo anterior para comparar',
+  hourly: 'Ventas por hora',
+  payments: 'Formas de pago',
+  topProducts: 'Más vendidos',
+  staff: 'Personal',
+  lowStock: 'Inventario bajo',
+  lowStockCount: '{{count}} productos con poco stock',
+  canceled: 'Canceladas',
+  drawerExpenses: 'Gastos de caja',
+  noSales: 'Todavía no hay ventas en este periodo.',
+  units: '{{count}} vendidos',
+  ordersOf: '{{count}} órdenes'
+}

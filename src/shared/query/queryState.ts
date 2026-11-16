@@ -1,0 +1,94 @@
+import { AppError, toAppError } from '../api/errors.ts'
+
+export type QuerySource = 'none' | 'snapshot' | 'network'
+
+export type QueryState<T> = {
+  /** loading: nothing to show yet. ready: has data. error: failed with nothing to show. */
+  status: 'loading' | 'ready' | 'error'
+  data: T | null
+  /** When `data` was last confirmed by the server (epoch ms), if known. */
+  savedAt: number | null
+  source: QuerySource
+  refreshing: boolean
+  error: AppError | null
+}
+
+export type QueryEvent<T> =
+  | { type: 'start' }
+  | { type: 'snapshot'; data: T; savedAt: number }
+  | { type: 'success'; data: T; savedAt: number }
+  | { type: 'failure'; error: AppError }
+
+export const initialQueryState = <T>(): QueryState<T> => ({
+  status: 'loading',
+  data: null,
+  savedAt: null,
+  source: 'none',
+  refreshing: false,
+  error: null
+})
+
+export function queryReducer<T>(state: QueryState<T>, event: QueryEvent<T>): QueryState<T> {
+  switch (event.type) {
+    case 'start':
+      return { ...state, refreshing: true, error: null, status: state.data ? 'ready' : 'loading' }
+    case 'snapshot':
+      // Never let an old snapshot replace data the server already confirmed.
+      if (state.source === 'network') return state
+      return { ...state, data: event.data, savedAt: event.savedAt, source: 'snapshot', status: 'ready' }
+    case 'success':
+      return { status: 'ready', data: event.data, savedAt: event.savedAt, source: 'network', refreshing: false, error: null }
+    case 'failure':
+      // Keep whatever we have (cached copy): the screen shows it with the error.
+      return { ...state, refreshing: false, error: event.error, status: state.data ? 'ready' : 'error' }
+  }
+}
+
+/** Showing a cached copy because the server can't be reached. */
+export const isOfflineCopy = <T>(state: QueryState<T>): boolean =>
+  state.data !== null && state.source === 'snapshot' && state.error?.isConnectivity === true
+
+export type RunQueryDeps<T> = {
+  readSnapshot: () => Promise<{ data: T; savedAt: number } | null>
+  writeSnapshot: (data: T) => Promise<unknown>
+  fetcher: () => Promise<T>
+  dispatch: (event: QueryEvent<T>) => void
+  /** false once a newer request (different key) superseded this one. */
+  isCurrent: () => boolean
+  now?: () => number
+}
+
+/**
+ * Stale-while-revalidate: show the last good answer immediately, then ask the
+ * server; on failure keep the cached answer and report the error.
+ */
+export async function runQuery<T>(deps: RunQueryDeps<T>): Promise<void> {
+  const now = deps.now ?? Date.now
+  deps.dispatch({ type: 'start' })
+
+  try {
+    const snapshot = await deps.readSnapshot()
+    if (snapshot && deps.isCurrent()) deps.dispatch({ type: 'snapshot', ...snapshot })
+  } catch {
+    /* an unreadable cache is just a cache miss */
+  }
+
+  try {
+    const data = await deps.fetcher()
+    if (!deps.isCurrent()) return
+    const savedAt = now()
+    deps.writeSnapshot(data).catch(() => {})
+    deps.dispatch({ type: 'success', data, savedAt })
+  } catch (err) {
+    if (deps.isCurrent()) deps.dispatch({ type: 'failure', error: toAppError(err) })
+  }
+}
+
+/** Stable cache key: scope (business/location), query name and params. */
+export function queryKey(scope: string, name: string, params: Record<string, unknown> = {}): string {
+  const sorted = Object.keys(params)
+    .sort()
+    .map((k) => `${k}=${JSON.stringify(params[k])}`)
+    .join('&')
+  return `${scope}|${name}|${sorted}`
+}

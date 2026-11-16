@@ -32,6 +32,8 @@ export const theme = {
     warning: c.warning,
     error: c.error,
     on: c.on,
+    // Dim layer behind sheets and dialogs.
+    scrim: withOpacity(c.base300, 0.7),
     primaryTint: withOpacity(c.primary, tokens.opacity.tintBackground),
     infoTint: withOpacity(c.info, tokens.opacity.tintBackground),
     warningTint: withOpacity(c.warning, tokens.opacity.tintBackground),

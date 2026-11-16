@@ -6,15 +6,17 @@ Status: Phase 0 (scaffold) done on `dev`, 2026-11-16. Decisions are in `docs/dec
 
 | Mode | Device | Talks to | Data on the device |
 |---|---|---|---|
-| **Main POS** (D16) | tablet (Android first) | cloud sync + hosts the LAN | encrypted SQLite, the location's source of truth |
+| **Main POS** (D16) | tablet (Android first) | cloud sync + hosts the LAN | encrypted SQLite, the location's source of truth; the only offline-first mode |
 | **Second cashier** | phone or tablet | a main over the LAN | nothing |
-| **Admin** | phone or tablet | cloud API (admin login) | encrypted cache and outbox |
+| **Manager** ("manage my business") | phone or tablet | a main over the LAN (secondary) | nothing (live, D17) |
 | **Handheld order taker / mobile till** | phone | main POS over the LAN (paired) | offline order drafts and a menu snapshot |
 | **Kitchen display** (restaurants) | tablet | main POS over the LAN | nothing |
 | **Second display** (customer display or POS mirror) | tablet | main POS or a till over the LAN | nothing |
 
-- **Admin:** a mirror of the web dashboard. It covers Today, sales, orders grouped by shift
-  with "Ver turno", products, inventory, shifts and expenses, plus catalog and inventory edits.
+- **Manager:** live view of the business from the main device: overview (today / yesterday / 7 days /
+  month with comparison, hourly chart, payments, top sellers, staff), sales with order detail, shifts
+  with their cash close-out ("Ver turno"), products and stock (with quick restock / waste / count
+  adjustments), language and unlinking. Built (Phase 3). Pairs with a manager-role PIN from the main.
 - **Handheld:** waiters take orders at the table and send them to the kitchen, and it can
   charge as a second cashier. Staff unlock with their PIN.
 - **Kitchen display:** an order board with "bump" (mark ready), a sound on new orders, and the
@@ -24,10 +26,11 @@ Status: Phase 0 (scaffold) done on `dev`, 2026-11-16. Decisions are in `docs/dec
 
 ## 2. Architecture
 ```
-Cloud API (Fastify + GraphQL + /sync) ◄── Admin mode (JWT; outbox → /sync/upload; cache ← /sync/download + reports)
+Cloud API (Fastify + GraphQL + /sync)
         ▲
-Main POS (Electron) ── its own cloud sync
-        │  LAN API v1 (/health, /pair, /lan/v1/*, /display/*, /ws)
+Main POS (Electron today; Expo later, D16) ── its own cloud sync, the only offline-first device
+        │  LAN API (/health, /pair, /rpc, /display/*, /ws)  → docs/lan-api.md
+        ├── Manager    (manager-role PIN; live reads, in-memory "as of hh:mm" copy)
         ├── Handheld   (paired token + staff PIN; drafts queued while the LAN is down)
         ├── Kitchen    (/display/kitchen + push + bump)
         └── Display    (/display/pos-state + customer push channel per till)
@@ -48,7 +51,12 @@ secondary, or an admin transfers the main with their password.
 - **Look:** fonts Inter and Plus Jakarta Sans, lucide icons, react-native-svg.
 
 ## 4. Offline-first, per mode
-**Admin**
+**Manager (and every other secondary): not offline-first (D17).** It shows live answers from the
+main over the LAN; the last answer is kept in memory so the screen can say "as of hh:mm" when the
+main is unreachable, and it is wiped on unlink. The sync design below applies to a future Expo
+**main** mode only.
+
+**Main (future Expo)**
 - Pull catalog, shift and order tables with `/sync/download`, using a per-table `serverTime`
   cursor with a 2-minute overlap and a manifest check for clock drift. Order history is pulled
   for a limited window.
@@ -101,7 +109,7 @@ secondary, or an admin transfers the main with their password.
 | 0 | Scaffold ✅ | repo, SDK 58, routes and layering, native tokens, theme, UI kit, i18n, mode picker, guard tests, docs | done |
 | 1 | Backend P0 and prerequisites | items 1–5 with tests, on backend `dev` | 1 wk |
 | 2 | Shared foundation | SQLCipher DB and migrations, SecureStore session, API client (timeout, refresh, errors), sync engine and outbox with tests, persisted mode, app lock | 1.5 wk |
-| 3 | **Admin MVP** | login, Today, orders by shift and Ver turno, products and categories, inventory, shifts and expenses, settings, offline snapshots | 2–3 wk |
+| 3 | **Manager** ✅ | link by PIN, overview, sales, shifts and Ver turno, products and stock adjustments, language, live over the LAN (D17) | done |
 | 4 | LAN API v1 in Electron | facade, QR pairing, idempotent submit, bump, customer channel, push, contract tests | 1.5 wk |
 | 5 | **Handheld** | QR pairing, PIN lock, tables and menu, orders with modifiers and variations, kitchen, bill, charge, offline drafts | 2–3 wk |
 | 6 | **Kitchen display** | board, bump, sounds, keep-awake, kiosk guidance | 1 wk |

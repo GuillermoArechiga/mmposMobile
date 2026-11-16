@@ -1,0 +1,96 @@
+import { AppError } from '../api/errors.ts'
+
+export type MainLink = { url: string; token: string }
+
+export type Validator<T> = {
+  safeParse: (value: unknown) => { success: true; data: T } | { success: false; error: { message: string } }
+}
+
+export type RpcClientDeps = {
+  getLink: () => Promise<MainLink | null>
+  fetchImpl?: typeof fetch
+  timeoutMs?: number
+  /** The main said this device is no longer linked (token revoked). */
+  onUnlinked: () => void
+}
+
+type RpcResponse = { ok?: boolean; result?: unknown; error?: string }
+
+const DEFAULT_TIMEOUT_MS = 15_000
+
+/**
+ * JSON turns `undefined` arguments into `null`; the main restores them from
+ * `undefinedIndexes` so handler defaults like `(_, filters = {})` still apply
+ * (same encoding as mmPosApp's stationRpc.js).
+ */
+export function encodeArgs(args: unknown[] = []): { args: unknown[]; undefinedIndexes: number[] } {
+  const undefinedIndexes: number[] = []
+  args.forEach((arg, index) => {
+    if (arg === undefined) undefinedIndexes.push(index)
+  })
+  return { args: args.map((arg) => (arg === undefined ? null : arg)), undefinedIndexes }
+}
+
+/**
+ * The only thing that calls the main's `POST /rpc`: runs one allowlisted
+ * channel there and returns its result. Normalizes every failure into an
+ * AppError and optionally validates the result at the boundary.
+ */
+export function createRpcClient(deps: RpcClientDeps) {
+  const fetchImpl = deps.fetchImpl ?? fetch
+  const timeoutMs = deps.timeoutMs ?? DEFAULT_TIMEOUT_MS
+
+  async function call<T = unknown>(
+    channel: string,
+    args: unknown[] = [],
+    options: { schema?: Validator<T> } = {}
+  ): Promise<T> {
+    const link = await deps.getLink()
+    if (!link) throw new AppError('NOT_LINKED')
+
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), timeoutMs)
+    let res: Response
+    try {
+      res = await fetchImpl(`${link.url}/rpc`, {
+        method: 'POST',
+        signal: controller.signal,
+        headers: { 'Content-Type': 'application/json', 'x-local-token': link.token },
+        body: JSON.stringify({ channel, ...encodeArgs(args) })
+      })
+    } catch (err) {
+      const aborted = err instanceof Error && err.name === 'AbortError'
+      throw new AppError(aborted ? 'TIMEOUT' : 'NETWORK', err instanceof Error ? err.message : String(err))
+    } finally {
+      clearTimeout(timer)
+    }
+
+    let body: RpcResponse
+    try {
+      body = (await res.json()) as RpcResponse
+    } catch {
+      throw new AppError('SERVER', `HTTP ${res.status}: not JSON`)
+    }
+
+    if (res.status === 401) {
+      deps.onUnlinked()
+      throw new AppError('UNLINKED')
+    }
+    if (res.status === 403) throw new AppError('FORBIDDEN', channel)
+    if (res.status === 409) throw new AppError('MAIN_SUPERSEDED')
+    if (!res.ok) throw new AppError('SERVER', `HTTP ${res.status}`)
+    // A handler error travels back as data, with the message the main raised.
+    if (!body.ok) throw new AppError('VALIDATION', channel, body.error ?? null)
+
+    if (!options.schema) return body.result as T
+    const parsed = options.schema.safeParse(body.result)
+    if (!parsed.success) {
+      throw new AppError('CONTRACT', `${channel}: ${parsed.error.message}`.slice(0, 600))
+    }
+    return parsed.data
+  }
+
+  return { call }
+}
+
+export type RpcClient = ReturnType<typeof createRpcClient>

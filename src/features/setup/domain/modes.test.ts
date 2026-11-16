@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import {
   DEVICE_MODES,
   MODE_DEFINITIONS,
+  MODE_ROUTES,
   SETUP_ROUTE,
   isDeviceMode,
   startRouteFor
@@ -18,23 +19,34 @@ test('every mode is defined once, with its own route', () => {
   assert.equal(new Set(MODE_DEFINITIONS.map((m) => m.route)).size, DEVICE_MODES.length)
 })
 
-test('only admin talks to the cloud; the rest pair with the main POS on the LAN', () => {
-  const cloud = MODE_DEFINITIONS.filter((m) => m.connection === 'cloud').map((m) => m.id)
-  assert.deepEqual(cloud, ['admin'])
+test('manager is built; the other secondary modes are still on the plan', () => {
+  const available = MODE_DEFINITIONS.filter((m) => m.available).map((m) => m.id)
+  assert.deepEqual(available, ['manager'])
+})
+
+test('there is no "main" or cloud-login mode: these are all LAN secondaries (D17)', () => {
+  assert.equal((DEVICE_MODES as readonly string[]).includes('main'), false)
+  assert.equal((DEVICE_MODES as readonly string[]).includes('admin'), false)
 })
 
 test('the app opens on the chosen mode, or the picker when there is none / it is invalid', () => {
   assert.equal(startRouteFor('kitchen'), '/kitchen')
+  assert.equal(startRouteFor('manager'), MODE_ROUTES.manager)
   assert.equal(startRouteFor(null), SETUP_ROUTE)
   assert.equal(startRouteFor('cashier'), SETUP_ROUTE)
+  assert.equal(startRouteFor('admin'), SETUP_ROUTE) // the old name from before D17
   assert.equal(isDeviceMode('display'), true)
 })
 
-test('every mode has words in both languages', () => {
+test('every mode has words in both languages, and every unbuilt one a "coming soon" line', () => {
   for (const lang of ['es', 'en'] as const) {
-    for (const mode of DEVICE_MODES) {
-      assert.ok(resources[lang].setup.modes[mode].title, `${lang} ${mode}`)
-      assert.ok(resources[lang].setup.comingSoon[mode], `${lang} ${mode}`)
+    for (const mode of MODE_DEFINITIONS) {
+      assert.ok(resources[lang].setup.modes[mode.id].title, `${lang} ${mode.id} title`)
+      assert.ok(resources[lang].setup.modes[mode.id].description, `${lang} ${mode.id} description`)
+      if (!mode.available) {
+        const comingSoon = resources[lang].setup.comingSoon as Record<string, string>
+        assert.ok(comingSoon[mode.id], `${lang} ${mode.id} coming soon`)
+      }
     }
   }
 })

@@ -1,22 +1,41 @@
 import '@/i18n'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import * as SplashScreen from 'expo-splash-screen'
+import { useLinkStore } from '@/shared/lan/linkStore'
 import { useAppFonts } from '@/shared/theme/fonts'
 import { theme } from '@/shared/theme/theme'
+import { useLanguageStore } from '@/i18n/languageStore'
+import { useDeviceModeStore } from '@/features/setup/store/useDeviceModeStore'
 
 SplashScreen.preventAutoHideAsync()
 
-/** Root: bundled fonts, i18n and the dark page background for every screen. */
+/** Reads what this phone remembers (language choice, mode, main-device link) before the first screen shows. */
+async function restoreLocalState() {
+  // Each restore is independent: a failure in one must not strand the others (or the splash).
+  await Promise.allSettled([
+    useLanguageStore.getState().hydrate(),
+    useDeviceModeStore.getState().hydrate(),
+    useLinkStore.getState().hydrate()
+  ])
+}
+
+/** Root: bundled fonts, saved local state and the dark page background for every screen. */
 export default function RootLayout() {
   const fontsLoaded = useAppFonts()
+  const [restored, setRestored] = useState(false)
 
   useEffect(() => {
-    if (fontsLoaded) SplashScreen.hideAsync()
-  }, [fontsLoaded])
+    void restoreLocalState().finally(() => setRestored(true))
+  }, [])
 
-  if (!fontsLoaded) return null
+  const ready = fontsLoaded && restored
+  useEffect(() => {
+    if (ready) void SplashScreen.hideAsync()
+  }, [ready])
+
+  if (!ready) return null
 
   return (
     <>

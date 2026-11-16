@@ -1,0 +1,136 @@
+/// <reference types="node" />
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { AppError } from '../api/errors.ts'
+import {
+  initialQueryState,
+  isOfflineCopy,
+  queryKey,
+  queryReducer,
+  runQuery,
+  type QueryEvent,
+  type QueryState
+} from './queryState.ts'
+
+function run<T>(overrides: Partial<Parameters<typeof runQuery<T>>[0]>) {
+  const events: QueryEvent<T>[] = []
+  let state: QueryState<T> = initialQueryState<T>()
+  const dispatch = (event: QueryEvent<T>) => {
+    events.push(event)
+    state = queryReducer(state, event)
+  }
+  const promise = runQuery<T>({
+    readSnapshot: async () => null,
+    writeSnapshot: async () => undefined,
+    fetcher: async () => {
+      throw new Error('no fetcher')
+    },
+    dispatch,
+    isCurrent: () => true,
+    now: () => 1000,
+    ...overrides
+  })
+  return { promise, events, getState: () => state }
+}
+
+test('fresh load: loading → success, and the answer is cached', async () => {
+  const written: unknown[] = []
+  const { promise, getState } = run<number>({
+    fetcher: async () => 42,
+    writeSnapshot: async (data) => void written.push(data)
+  })
+  await promise
+  assert.equal(getState().status, 'ready')
+  assert.equal(getState().data, 42)
+  assert.equal(getState().source, 'network')
+  assert.equal(getState().savedAt, 1000)
+  assert.deepEqual(written, [42])
+})
+
+test('the cached copy shows first, then the live answer replaces it', async () => {
+  const { promise, events, getState } = run<string>({
+    readSnapshot: async () => ({ data: 'old', savedAt: 500 }),
+    fetcher: async () => 'new'
+  })
+  await promise
+  assert.deepEqual(
+    events.map((e) => e.type),
+    ['start', 'snapshot', 'success']
+  )
+  assert.equal(getState().data, 'new')
+})
+
+test('main unreachable with a cached copy: keep the copy, flag it as offline', async () => {
+  const { promise, getState } = run<string>({
+    readSnapshot: async () => ({ data: 'old', savedAt: 500 }),
+    fetcher: async () => {
+      throw new AppError('NETWORK')
+    }
+  })
+  await promise
+  const state = getState()
+  assert.equal(state.data, 'old')
+  assert.equal(state.status, 'ready')
+  assert.equal(isOfflineCopy(state), true)
+  assert.equal(state.savedAt, 500)
+})
+
+test('failure with nothing cached is an error state, not a blank screen', async () => {
+  const { promise, getState } = run<string>({
+    fetcher: async () => {
+      throw new AppError('SERVER')
+    }
+  })
+  await promise
+  assert.equal(getState().status, 'error')
+  assert.equal(getState().data, null)
+  assert.equal(getState().error?.code, 'SERVER')
+})
+
+test('a non-connectivity failure on a cached copy is not "offline"', async () => {
+  const { promise, getState } = run<string>({
+    readSnapshot: async () => ({ data: 'old', savedAt: 1 }),
+    fetcher: async () => {
+      throw new AppError('FORBIDDEN')
+    }
+  })
+  await promise
+  assert.equal(isOfflineCopy(getState()), false)
+})
+
+test('a superseded request (filters changed meanwhile) never touches the state', async () => {
+  const { promise, events } = run<string>({
+    readSnapshot: async () => ({ data: 'old', savedAt: 1 }),
+    fetcher: async () => 'late',
+    isCurrent: () => false
+  })
+  await promise
+  assert.deepEqual(
+    events.map((e) => e.type),
+    ['start']
+  )
+})
+
+test('an unreadable cache is a cache miss, not a failure', async () => {
+  const { promise, getState } = run<string>({
+    readSnapshot: async () => {
+      throw new Error('corrupt')
+    },
+    fetcher: async () => 'ok'
+  })
+  await promise
+  assert.equal(getState().data, 'ok')
+})
+
+test('a late snapshot never replaces data the main already confirmed', () => {
+  let state = initialQueryState<string>()
+  state = queryReducer(state, { type: 'success', data: 'live', savedAt: 2 })
+  state = queryReducer(state, { type: 'snapshot', data: 'stale', savedAt: 1 })
+  assert.equal(state.data, 'live')
+})
+
+test('cache keys are stable regardless of param order, and scoped', () => {
+  assert.equal(queryKey('loc1', 'orders', { b: 2, a: 1 }), queryKey('loc1', 'orders', { a: 1, b: 2 }))
+  assert.notEqual(queryKey('loc1', 'orders', { a: 1 }), queryKey('loc2', 'orders', { a: 1 }))
+  assert.notEqual(queryKey('loc1', 'orders', { a: 1 }), queryKey('loc1', 'shifts', { a: 1 }))
+})

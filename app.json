@@ -35,7 +35,9 @@
           "imageWidth": 160,
           "backgroundColor": "#0a0b0c"
         }
-      ]
+      ],
+      "expo-secure-store",
+      "expo-sqlite"
     ],
     "experiments": {
       "typedRoutes": true

@@ -1,0 +1,30 @@
+export default {
+  title: 'Equipo',
+  createHint: 'Solo los administradores tienen acceso con correo y contraseña; todos los demás, incluidos los gerentes, entran con PIN. Las cuentas de administrador y los accesos nuevos se manejan en la web o en el dispositivo principal.',
+  empty: 'No hay integrantes en el equipo.',
+  role: {
+    ADMIN: 'Administrador',
+    MANAGER: 'Gerente',
+    CASHIER: 'Cajero',
+    WAITER: 'Mesero',
+    ACCOUNTER: 'Contador',
+    SUPER_ADMIN: 'Administrador de plataforma'
+  },
+  name: 'Nombre',
+  lastName: 'Apellido',
+  roleLabel: 'Rol',
+  locationLabel: 'Sucursal',
+  noLocation: 'Sin sucursal',
+  activeLabel: 'Activo (puede entrar)',
+  pinTitle: 'PIN de acceso',
+  newPin: 'Nuevo PIN de 4 dígitos',
+  pinInvalid: 'El PIN tiene exactamente 4 dígitos.',
+  setPin: 'Guardar PIN',
+  clearPin: 'Quitar PIN',
+  clearPinTitle: '¿Quitar este PIN?',
+  clearPinBody: 'No podrá usar PIN hasta que le pongas uno nuevo.',
+  adminPinNote: 'Los PIN de administrador se cambian en el dispositivo principal.',
+  remove: 'Quitar del equipo',
+  removeTitle: '¿Quitar a {{name}}?',
+  removeBody: 'Ya no podrá entrar. Sus ventas pasadas se conservan en los reportes.'
+}

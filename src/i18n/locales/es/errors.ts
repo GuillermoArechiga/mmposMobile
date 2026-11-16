@@ -1,0 +1,16 @@
+export default {
+  notLinked: 'Este dispositivo todavía no está vinculado a un dispositivo principal.',
+  network:
+    'No se pudo conectar con el dispositivo principal. Revisa que esté encendido y en la misma red Wi-Fi.',
+  timeout: 'El dispositivo principal tardó demasiado en responder. Intenta de nuevo.',
+  unlinked: 'El dispositivo principal ya no reconoce este equipo. Vincúlalo de nuevo con un PIN.',
+  mainSuperseded:
+    'Ese dispositivo ya no es el principal de la sucursal. Conéctate al principal actual.',
+  forbidden: 'Este equipo no tiene permiso para hacer eso.',
+  invalidPin: 'PIN incorrecto o vencido. Genera uno nuevo en el dispositivo principal.',
+  server: 'El dispositivo principal respondió algo inesperado. Intenta de nuevo.',
+  validation: 'El dispositivo principal no aceptó la solicitud.',
+  contract:
+    'Las versiones de la app y del dispositivo principal no coinciden. Actualiza ambas e intenta de nuevo.',
+  unknown: 'Algo salió mal. Intenta de nuevo.'
+}

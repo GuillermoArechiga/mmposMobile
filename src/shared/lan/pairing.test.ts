@@ -1,0 +1,62 @@
+/// <reference types="node" />
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { fetchMainHealth, generateDeviceId, pairWithMain } from './pairing.ts'
+import { AppError } from '../api/errors.ts'
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+const fakeFetch = (respond: (url: string, init?: RequestInit) => Response) =>
+  (async (url: string, init?: RequestInit) => respond(url, init)) as unknown as typeof fetch
+
+async function errorCode(promise: Promise<unknown>): Promise<string> {
+  try {
+    await promise
+  } catch (err) {
+    return err instanceof AppError ? err.code : 'not-an-app-error'
+  }
+  return 'none'
+}
+
+test('device ids are RFC 4122 v4 and built from the injected bytes', () => {
+  const id = generateDeviceId(() => new Uint8Array(16).fill(0xff))
+  assert.match(id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
+})
+
+test('health: only a mmPos main device is accepted', async () => {
+  const ok = await fetchMainHealth(
+    'http://main:45678',
+    fakeFetch(() => json({ ok: true, role: 'main_server', deviceName: 'Caja 1', posType: 'restaurant' }))
+  )
+  assert.deepEqual(ok, { name: 'Caja 1', posType: 'restaurant' })
+
+  const other = fakeFetch(() => json({ ok: true, role: 'something_else' }))
+  assert.equal(await errorCode(fetchMainHealth('http://x:1', other)), 'SERVER')
+  const down = fakeFetch(() => {
+    throw new TypeError('offline')
+  })
+  assert.equal(await errorCode(fetchMainHealth('http://x:1', down)), 'NETWORK')
+})
+
+test('pair: sends the PIN and device identity, returns the token', async () => {
+  let seen: { url: string; body: unknown } | null = null
+  const token = await pairWithMain(
+    { url: 'http://main:45678', pin: '123456', deviceId: 'dev-1', deviceName: 'iPhone' },
+    fakeFetch((url, init) => {
+      seen = { url, body: JSON.parse(String(init?.body)) }
+      return json({ ok: true, token: 'secret' })
+    })
+  )
+  assert.deepEqual(token, { token: 'secret' })
+  assert.deepEqual(seen, {
+    url: 'http://main:45678/pair',
+    body: { pin: '123456', deviceId: 'dev-1', deviceName: 'iPhone' }
+  })
+})
+
+test('pair: a wrong PIN, a replaced main and a broken answer are told apart; the role is never sent', async () => {
+  const input = { url: 'http://main:45678', pin: '000000', deviceId: 'd', deviceName: 'n' }
+  assert.equal(await errorCode(pairWithMain(input, fakeFetch(() => json({ ok: false, error: 'INVALID_PIN' }, 401)))), 'INVALID_PIN')
+  assert.equal(await errorCode(pairWithMain(input, fakeFetch(() => json({ ok: false }, 409)))), 'MAIN_SUPERSEDED')
+  assert.equal(await errorCode(pairWithMain(input, fakeFetch(() => json({ ok: true }, 200)))), 'SERVER')
+})

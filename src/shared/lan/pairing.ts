@@ -1,0 +1,74 @@
+import { AppError } from '../api/errors.ts'
+
+export type MainHealth = { name: string; posType: string | null }
+
+type HealthBody = { ok?: boolean; deviceName?: string; posType?: string | null; role?: string }
+type PairBody = { ok?: boolean; token?: string; error?: string }
+
+const TIMEOUT_MS = 8_000
+
+async function post(url: string, init: RequestInit, fetchImpl: typeof fetch): Promise<Response> {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
+  try {
+    return await fetchImpl(url, { ...init, signal: controller.signal })
+  } catch (err) {
+    const aborted = err instanceof Error && err.name === 'AbortError'
+    throw new AppError(aborted ? 'TIMEOUT' : 'NETWORK', err instanceof Error ? err.message : String(err))
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+/** Is there a main device at this address? Returns its name, so people can confirm. */
+export async function fetchMainHealth(url: string, fetchImpl: typeof fetch = fetch): Promise<MainHealth> {
+  const res = await post(`${url}/health`, { method: 'GET' }, fetchImpl)
+  let body: HealthBody
+  try {
+    body = (await res.json()) as HealthBody
+  } catch {
+    throw new AppError('SERVER', 'health: not JSON')
+  }
+  if (!res.ok || body.ok !== true || body.role !== 'main_server') {
+    throw new AppError('SERVER', 'not a mmPos main device')
+  }
+  return { name: body.deviceName || 'Main POS', posType: body.posType ?? null }
+}
+
+/**
+ * Links this phone to the main with the one-time PIN an admin generated there.
+ * The PIN — not this app — decides the role (manager, terminal...).
+ */
+export async function pairWithMain(
+  input: { url: string; pin: string; deviceId: string; deviceName: string },
+  fetchImpl: typeof fetch = fetch
+): Promise<{ token: string }> {
+  const res = await post(
+    `${input.url}/pair`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pin: input.pin, deviceId: input.deviceId, deviceName: input.deviceName })
+    },
+    fetchImpl
+  )
+  let body: PairBody
+  try {
+    body = (await res.json()) as PairBody
+  } catch {
+    throw new AppError('SERVER', 'pair: not JSON')
+  }
+  if (res.status === 401 || body.error === 'INVALID_PIN') throw new AppError('INVALID_PIN')
+  if (res.status === 409) throw new AppError('MAIN_SUPERSEDED')
+  if (!res.ok || !body.ok || !body.token) throw new AppError('SERVER', `pair: HTTP ${res.status}`)
+  return { token: body.token }
+}
+
+/** Random RFC 4122 v4 id from a byte source (injectable for tests). */
+export function generateDeviceId(randomBytes: (n: number) => Uint8Array): string {
+  const b = randomBytes(16)
+  b[6] = (b[6] & 0x0f) | 0x40
+  b[8] = (b[8] & 0x3f) | 0x80
+  const hex = Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('')
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
+}

@@ -1,19 +1,17 @@
 export default {
   title: '¿Cómo se usará este dispositivo?',
-  subtitle: 'Puedes cambiarlo después desde la configuración.',
-  connection: {
-    cloud: 'Por internet',
-    lan: 'Red local del negocio'
-  },
+  subtitle: 'Todos se conectan al dispositivo principal por la red local. Puedes cambiarlo después.',
+  language: 'Idioma',
+  soonBadge: 'Próximamente',
   modes: {
-    admin: {
+    manager: {
       title: 'Administrar mi negocio',
-      description: 'Ventas del día, órdenes, turnos, productos e inventario de todas tus sucursales.'
+      description:
+        'Ventas del día, órdenes, turnos, productos e inventario, en vivo desde el dispositivo principal.'
     },
     handheld: {
       title: 'Comandera / caja móvil',
-      description:
-        'Toma órdenes en la mesa y cobra como segunda caja, conectada al punto de venta principal.'
+      description: 'Toma órdenes en la mesa y cobra como caja secundaria.'
     },
     kitchen: {
       title: 'Pantalla de cocina',
@@ -26,10 +24,9 @@ export default {
   },
   comingSoon: {
     title: 'En construcción',
-    admin: 'Siguiente fase: inicio de sesión y tablero de ventas sin conexión.',
-    handheld: 'Llegará después del modo administrador: vinculación con QR y toma de órdenes.',
-    kitchen: 'Llegará con la comandera: tablero de órdenes y marcar como listas.',
-    display: 'Llegará con la comandera: pantalla para el cliente y resumen del POS.'
+    handheld: 'Llegará después: toma de órdenes en la mesa.',
+    kitchen: 'Llegará después: tablero de órdenes y marcar como listas.',
+    display: 'Llegará después: pantalla para el cliente y resumen del POS.'
   },
   changeMode: 'Cambiar modo'
 }

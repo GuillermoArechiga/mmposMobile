@@ -1,23 +1,23 @@
 /**
- * The four ways one mmPos Mobile install can be used (docs/mobile-plan.md §1).
+ * The ways one mmPos Mobile install can be used as a SECONDARY device
+ * (docs/mobile-plan.md, D17). Every one connects to a main device over the LAN;
+ * only the future "main" mode is offline-first and keeps its own database.
  * Pure data + rules: the UI decides icons, i18n decides words.
  */
-export const DEVICE_MODES = ['admin', 'handheld', 'kitchen', 'display'] as const
+export const DEVICE_MODES = ['manager', 'handheld', 'kitchen', 'display'] as const
 export type DeviceMode = (typeof DEVICE_MODES)[number]
-
-export type Connection = 'cloud' | 'lan'
 
 export type ModeDefinition = {
   id: DeviceMode
-  /** cloud = signs in to the mmPos API; lan = pairs with the main POS. */
-  connection: Connection
   /** Design-system module gradient used for the mode's icon. */
   module: 'reports' | 'pos' | 'inventory' | 'shift'
   route: ModeRoute
+  /** Built yet? Modes still on the plan open a "coming soon" page. */
+  available: boolean
 }
 
 export const MODE_ROUTES = {
-  admin: '/admin',
+  manager: '/manager',
   handheld: '/handheld',
   kitchen: '/kitchen',
   display: '/display'
@@ -26,10 +26,10 @@ export type ModeRoute = (typeof MODE_ROUTES)[DeviceMode]
 export const SETUP_ROUTE = '/setup' as const
 
 export const MODE_DEFINITIONS: readonly ModeDefinition[] = [
-  { id: 'admin', connection: 'cloud', module: 'reports', route: MODE_ROUTES.admin },
-  { id: 'handheld', connection: 'lan', module: 'pos', route: MODE_ROUTES.handheld },
-  { id: 'kitchen', connection: 'lan', module: 'inventory', route: MODE_ROUTES.kitchen },
-  { id: 'display', connection: 'lan', module: 'shift', route: MODE_ROUTES.display }
+  { id: 'manager', module: 'reports', route: MODE_ROUTES.manager, available: true },
+  { id: 'handheld', module: 'pos', route: MODE_ROUTES.handheld, available: false },
+  { id: 'kitchen', module: 'inventory', route: MODE_ROUTES.kitchen, available: false },
+  { id: 'display', module: 'shift', route: MODE_ROUTES.display, available: false }
 ]
 
 export function isDeviceMode(value: unknown): value is DeviceMode {

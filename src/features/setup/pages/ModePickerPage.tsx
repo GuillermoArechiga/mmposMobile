@@ -3,25 +3,31 @@ import { useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { BarChart3, ChefHat, MonitorSmartphone, ShoppingCart, type LucideIcon } from 'lucide-react-native'
 import { theme } from '@/shared/theme/theme'
-import { Screen } from '@/shared/ui/Screen'
-import { Card } from '@/shared/ui/Card'
-import { Text } from '@/shared/ui/Text'
+import { Badge } from '@/shared/ui/Badge'
 import { BrandMark } from '@/shared/ui/BrandMark'
+import { Card } from '@/shared/ui/Card'
+import { LanguageSelector } from '@/shared/ui/LanguageSelector'
+import { Screen } from '@/shared/ui/Screen'
+import { Text } from '@/shared/ui/Text'
+import { LANGUAGES } from '@/i18n/language'
+import { useLanguageStore } from '@/i18n/languageStore'
 import { MODE_DEFINITIONS, type DeviceMode } from '../domain/modes'
 import { useDeviceModeStore } from '../store/useDeviceModeStore'
 
 const ICONS: Record<DeviceMode, LucideIcon> = {
-  admin: BarChart3,
+  manager: BarChart3,
   handheld: ShoppingCart,
   kitchen: ChefHat,
   display: MonitorSmartphone
 }
 
-/** First run: choose what this device is (admin phone, handheld, kitchen, display). */
+/** First screen: language, then what this device is (manager, handheld, kitchen, second display). */
 export function ModePickerPage() {
   const { t } = useTranslation('setup')
   const router = useRouter()
   const setMode = useDeviceModeStore((s) => s.setMode)
+  const language = useLanguageStore((s) => s.language)
+  const setChoice = useLanguageStore((s) => s.setChoice)
 
   return (
     <Screen>
@@ -33,6 +39,11 @@ export function ModePickerPage() {
         <Text tone="muted">{t('subtitle')}</Text>
       </View>
 
+      <View style={styles.language}>
+        <Text variant="label">{t('language')}</Text>
+        <LanguageSelector languages={LANGUAGES} value={language} onChange={(code) => void setChoice(code)} />
+      </View>
+
       {MODE_DEFINITIONS.map((mode) => {
         const Icon = ICONS[mode.id]
         const tint = theme.color.module[mode.module].from
@@ -41,7 +52,7 @@ export function ModePickerPage() {
             key={mode.id}
             accessibilityLabel={t(`modes.${mode.id}.title`)}
             onPress={() => {
-              setMode(mode.id)
+              void setMode(mode.id)
               router.replace(mode.route)
             }}
           >
@@ -54,7 +65,7 @@ export function ModePickerPage() {
                 <Text variant="caption" tone="secondary">
                   {t(`modes.${mode.id}.description`)}
                 </Text>
-                <Text variant="label">{t(`connection.${mode.connection}`)}</Text>
+                {!mode.available ? <Badge label={t('soonBadge')} tone="neutral" /> : null}
               </View>
             </View>
           </Card>
@@ -66,6 +77,7 @@ export function ModePickerPage() {
 
 const styles = StyleSheet.create({
   header: { gap: theme.space.sm, marginBottom: theme.space.sm },
+  language: { gap: theme.space.sm },
   logo: {
     width: theme.touch.button,
     height: theme.touch.button,

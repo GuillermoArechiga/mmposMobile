@@ -10,7 +10,7 @@ import { SETUP_ROUTE, type DeviceMode } from '../domain/modes'
 import { useDeviceModeStore } from '../store/useDeviceModeStore'
 
 /** Temporary home for a mode until its phase is built (docs/mobile-plan.md §8). */
-export function ModeHomePlaceholder({ mode }: { mode: DeviceMode }) {
+export function ModeHomePlaceholder({ mode }: { mode: Exclude<DeviceMode, 'manager'> }) {
   const { t } = useTranslation('setup')
   const router = useRouter()
   const clearMode = useDeviceModeStore((s) => s.clearMode)
@@ -27,8 +27,8 @@ export function ModeHomePlaceholder({ mode }: { mode: DeviceMode }) {
       <Button
         variant="outline"
         label={t('changeMode')}
-        onPress={() => {
-          clearMode()
+        onPress={async () => {
+          await clearMode()
           router.replace(SETUP_ROUTE)
         }}
       />
