@@ -32,6 +32,32 @@ export const theme = {
     warning: c.warning,
     error: c.error,
     on: c.on,
+    // Chart series (same hues as the web charts): the subject is a strong hue, reference series stay neutral
+    // and are told apart by lightness and dash, so identity never relies on colour alone.
+    chart: {
+      subject: '#3987e5',
+      reference: '#a8a79f',
+      referenceDim: '#6f6e68',
+      cash: '#199e70',
+      card: '#3987e5',
+      transfer: '#9085e9',
+      wallet: '#d55181',
+      other: '#8b8a85'
+    },
+    // Expense categories keep one fixed colour each (identity never depends on rank); maintenance and custom
+    // share the neutral "other" hue.
+    category: {
+      RENT: '#3987e5',
+      SALARIES: '#d95926',
+      UTILITIES: '#199e70',
+      INTERNET_PHONE: '#c98500',
+      TAXES: '#d55181',
+      INSURANCE: '#008300',
+      MARKETING: '#9085e9',
+      LOAN: '#e66767',
+      OTHER: '#8b8a85',
+      DRAWER: '#2aa8b8'
+    },
     // Dim layer behind sheets and dialogs.
     scrim: withOpacity(c.base300, 0.7),
     primaryTint: withOpacity(c.primary, tokens.opacity.tintBackground),

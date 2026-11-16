@@ -1,31 +1,31 @@
-import { isCurrency } from './currencies.ts'
 import { normalizeLanguage } from '../../../i18n/language.ts'
+
+/** The currencies the web offers (mmPosWeb business/components/BusinessEdit.jsx). */
+export const CURRENCIES = [
+  ['USD', 'US Dollar'], ['MXN', 'Mexican Peso'], ['EUR', 'Euro'], ['GBP', 'British Pound'], ['CAD', 'Canadian Dollar'], ['BRL', 'Brazilian Real'],
+  ['COP', 'Colombian Peso'], ['PEN', 'Peruvian Sol'], ['ARS', 'Argentine Peso'], ['CLP', 'Chilean Peso'], ['GTQ', 'Guatemalan Quetzal'],
+  ['HNL', 'Honduran Lempira'], ['NIO', 'Nicaraguan Córdoba'], ['CRC', 'Costa Rican Colón'], ['DOP', 'Dominican Peso'], ['BOB', 'Bolivian Boliviano'], ['UYU', 'Uruguayan Peso']
+] as const
+export const isCurrency = (code: string): boolean => CURRENCIES.some(([c]) => c === code)
 
 export type BusinessFormValues = { name: string; address: string; language: string; currency: string }
 
-export function validateBusinessForm(values: BusinessFormValues): Partial<Record<'name' | 'language' | 'currency', string>> {
-  const errors: Partial<Record<'name' | 'language' | 'currency', string>> = {}
-  if (!values.name.trim()) errors.name = 'businessNameRequired'
-  if (!normalizeLanguage(values.language)) errors.language = 'languageInvalid'
-  if (!isCurrency(values.currency)) errors.currency = 'currencyInvalid'
-  return errors
-}
-
-export const toBusinessPayload = (id: string, values: BusinessFormValues) => ({
-  id,
-  name: values.name.trim().replace(/\s+/g, ' '),
-  address: values.address.trim() || null,
-  language: normalizeLanguage(values.language) ?? 'es',
-  currency: values.currency
+export const formFromBusiness = (b: { name: string; address: string | null; language: string | null; currency: string | null }): BusinessFormValues => ({
+  name: b.name,
+  address: b.address ?? '',
+  language: normalizeLanguage(b.language) ?? 'en',
+  currency: b.currency || 'USD'
 })
 
-export type PaymentMethod = { code: string; label: string; isEnabled: boolean }
-
-/**
- * Turns a payment method on or off. At least one method must stay on, or
- * nothing could be charged: the change is refused (returns null) instead.
- */
-export function togglePaymentMethod(methods: readonly PaymentMethod[], code: string, enabled: boolean): PaymentMethod[] | null {
-  const next = methods.map((m) => (m.code === code ? { ...m, isEnabled: enabled } : m))
-  return next.some((m) => m.isEnabled) ? next : null
+/** The web only requires a name; language and currency are choices from fixed lists. Errors are `business` i18n keys. */
+export function validateBusinessForm(values: BusinessFormValues): Partial<Record<'name', string>> {
+  return values.name.trim() ? {} : { name: 'errors.nameRequired' }
 }
+
+export const toBusinessInput = (id: string, v: BusinessFormValues) => ({
+  id,
+  name: v.name.trim(),
+  address: v.address.trim() || null,
+  language: v.language,
+  currency: v.currency
+})

@@ -8,6 +8,7 @@ export type ErrorCode =
   | 'NETWORK' // main unreachable (off, other Wi-Fi...)
   | 'TIMEOUT'
   | 'UNLINKED' // the main no longer recognizes this device (it was unlinked there)
+  | 'SESSION_EXPIRED' // the cloud session can no longer be refreshed: sign in again
   | 'MAIN_SUPERSEDED' // that main was replaced by another one for the location
   | 'FORBIDDEN' // this device's role may not call that channel
   | 'INVALID_PIN'
@@ -20,7 +21,7 @@ export class AppError extends Error {
   code: ErrorCode
   /** Technical detail for logs / support. Never shown to the user. */
   detail: string | null
-  /** The main's own message for VALIDATION errors. */
+  /** The server's own message / error code for VALIDATION errors (e.g. INVALID_CREDENTIALS). */
   serverMessage: string | null
 
   constructor(code: ErrorCode, detail: string | null = null, serverMessage: string | null = null) {
@@ -49,6 +50,7 @@ const MESSAGE_KEYS: Record<ErrorCode, string> = {
   NETWORK: 'errors:network',
   TIMEOUT: 'errors:timeout',
   UNLINKED: 'errors:unlinked',
+  SESSION_EXPIRED: 'errors:sessionExpired',
   MAIN_SUPERSEDED: 'errors:mainSuperseded',
   FORBIDDEN: 'errors:forbidden',
   INVALID_PIN: 'errors:invalidPin',

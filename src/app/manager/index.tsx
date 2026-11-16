@@ -1,3 +1,3 @@
-import { TodayPage } from '@/features/today/pages/TodayPage'
+import { DashboardPage } from '@/features/dashboard/pages/DashboardPage'
 
-export default TodayPage
+export default DashboardPage

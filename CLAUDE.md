@@ -1,8 +1,8 @@
 # mmPos Mobile: working rules
 
-Expo app for mmPos with four modes on one install: **manager** ("manage my business"),
-**handheld order taker / mobile till**, **kitchen display** and **second display**. All four are
-LAN secondaries paired with the location's main POS (D17); only a future "main" mode is
+Expo app for mmPos with four modes on one install: **manager** ("manage my business" = the web admin on a
+phone, cloud login and data, D18), and the LAN secondaries **handheld order taker / mobile till**, **kitchen
+display** and **second display** paired with the location's main POS (D17); only a future "main" mode is
 offline-first. The plan is `docs/mobile-plan.md` and decisions are in `docs/decisions.md`.
 
 The general standards are in `../../FireInspection/CLAUDE.md` (frontend pack). Native apps
@@ -29,8 +29,8 @@ reference Expo app.
 src/app/                expo-router routes ONLY, thin: read params, render a feature page
 src/features/<feature>/ same feature names as mmPosWeb/src/app/<feature>
   pages/ components/ store/   web convention (one zustand store per feature)
-  services/             one object per feature that calls the main device through shared/lan/rpc
-  schemas.ts            zod schema of each channel's answer (tolerant: 0/1 flags, nulls, extra fields)
+  services/             one object per feature that calls the API (cloud GraphQL via shared/api/gql, or the main via shared/lan/rpc)
+  schemas.ts            zod schema of each answer (tolerant: nulls, 0/1 flags, extra fields)
   domain/               pure rules + *.test.ts (no React, no Expo)
 src/shared/             theme, ui, db (local settings), lan, query, hooks, format, api; never imports features
 src/i18n/               i18next, es + en with the same keys (locales.test.ts)
@@ -58,8 +58,11 @@ design/                 copy of mmPosWeb/design; don't edit (see design/SOURCE.m
   source of truth, and its LAN API is the contract (`docs/lan-api.md`). Answers are kept in memory
   only (shown as "as of hh:mm" if the main is unreachable) and are wiped on unlink.
 - Every screen reads through `useLiveQuery` + `QueryBoundary`, every call through a feature service
-  and a zod schema. Add a channel = allowlist it on the main (`stationChannels.js`), add its schema
-  and a fixture in `features/contracts.test.ts`.
+  and a zod schema; add a fixture for each new shape in `features/contracts.test.ts`.
+- Manager screens are PORTS of the web pages (D18): read the mmPosWeb page, its `api/*.gql.js` and its i18n
+  namespace (copied verbatim into `src/i18n/locales`), then reuse the shared kit (`SectionCard`, `KpiTile`,
+  `RankedList`, `DataList`, `Pager`, `shared/charts/*`...) instead of writing new markup. Pure rules go in
+  `domain/` with tests.
 - Words come from `src/i18n/locales/{es,en}` (same keys, `locales.test.ts`); never hard-code text.
 - Offline writes (future main mode only): save the row and its outbox entry in one transaction.
   Inventory changes are movements only, never a quantity, and stock is never clamped. Never

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import * as SplashScreen from 'expo-splash-screen'
-import { useLinkStore } from '@/shared/lan/linkStore'
+import { useAuthStore } from '@/features/auth/store/useAuthStore'
 import { useAppFonts } from '@/shared/theme/fonts'
 import { theme } from '@/shared/theme/theme'
 import { useLanguageStore } from '@/i18n/languageStore'
@@ -17,7 +17,7 @@ async function restoreLocalState() {
   await Promise.allSettled([
     useLanguageStore.getState().hydrate(),
     useDeviceModeStore.getState().hydrate(),
-    useLinkStore.getState().hydrate()
+    useAuthStore.getState().hydrate()
   ])
 }
 

@@ -1,220 +1,166 @@
 /// <reference types="node" />
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { stationContextSchema, locationsSchema } from './business/schemas.ts'
-import { summarySchema } from './today/schemas.ts'
-import { ordersPageSchema } from './orders/schemas.ts'
-import { shiftCloseSchema, shiftsPageSchema } from './shifts/schemas.ts'
-import { categoriesSchema } from './category/schemas.ts'
-import { locationDetailsSchema } from './location/schemas.ts'
-import { teamSchema } from './user/schemas.ts'
-import { reportSchema } from './report/schemas.ts'
-import { movementsSchema, productsPageSchema, stockSchema } from './products/schemas.ts'
+import { loginSchema, meSchema } from './auth/schemas.ts'
+import { locationsResponseSchema } from './location/schemas.ts'
+import { dayPaceSchema, productsResponseSchema, recentOrdersResponseSchema, reportResponseSchema, todayOrdersSchema } from './report/schemas.ts'
+import { breakEvenResponseSchema, expenseHistorySchema, expensesResponseSchema } from './expense/schemas.ts'
+import { ordersResponseSchema, shiftSummarySchema } from './order/schemas.ts'
+import { movementsResponseSchema, stockResponseSchema } from './inventory/schemas.ts'
+import { usersResponseSchema } from './user/schemas.ts'
+import { businessResponseSchema } from './business/schemas.ts'
+import { itemsResponseSchema } from './item/schemas.ts'
+import { facturamaConnectionsResponseSchema } from './integration/schemas.ts'
 
-// Trimmed copies of what a real main device answers (captured from mmPosApp's IPC handlers,
-// with the POS's habits kept: 0/1 flags, nulls everywhere, extra fields we ignore).
+// What the cloud API answers for the queries the app sends (shapes from mmPosWeb/src/api/*.gql.js). The
+// backend leaves fields null/absent often, so every case also checks the "sparse" answer still parses.
 
-test('station:getContext', () => {
-  const ctx = stationContextSchema.parse({
-    signedIn: true,
-    user: { id: 'u1', name: 'Memo', lastName: 'A', role: 'ADMIN', businessId: 'b1', email: 'x@y.z' },
-    business: { id: 'b1', name: 'El Fenix', language: 'es', currency: 'MXN', address: null },
-    subscription: null,
-    device: { id: 'd1', name: 'Caja', locationId: 'l1', type: null }
+const user = {
+  id: 'u1', name: 'Ana', lastName: null, email: 'a@x.mx', phone: '+5255', phonePrefix: '+52', role: 'ADMIN',
+  businessId: 'b1', locationId: null, isActive: true, validated: true, createdAt: '1731772800000', updatedAt: 'x',
+  business: { id: 'b1', name: 'El Fenix', address: null, language: 'es', currency: 'MXN', isActive: true }
+}
+
+test('login answer: tokens and the user with their business', () => {
+  const { login } = loginSchema.parse({ login: { success: true, message: null, data: { accessToken: 'a', refreshToken: 'r', user } } })
+  assert.equal(login.data?.user?.business?.currency, 'MXN')
+  assert.equal(login.data?.user?.lastName, '')
+})
+
+test('login failure keeps the server code in message (INVALID_CREDENTIALS...)', () => {
+  const { login } = loginSchema.parse({ login: { success: false, message: 'INVALID_CREDENTIALS', data: null } })
+  assert.equal(login.success, false)
+  assert.equal(login.message, 'INVALID_CREDENTIALS')
+})
+
+test('me answer', () => {
+  assert.equal(meSchema.parse({ me: { success: true, message: null, data: user } }).me.data?.role, 'ADMIN')
+})
+
+test('locations', () => {
+  const { locations } = locationsResponseSchema.parse({
+    locations: [{ id: 'l1', businessId: 'b1', name: 'Centro', code: null, isActive: true, address: null, city: 'Monterrey', state: null, phone: null, createdAt: '1731772800000', updatedAt: '1731772800000' }]
   })
-  assert.equal(ctx.business?.currency, 'MXN')
-  assert.equal(ctx.device?.locationId, 'l1')
-  assert.equal(ctx.signedIn, true)
+  assert.equal(locations[0].city, 'Monterrey')
+  assert.deepEqual(locationsResponseSchema.parse({ locations: null }).locations, [])
 })
 
-test('station:getContext when nobody is signed in on the main still parses', () => {
-  const ctx = stationContextSchema.parse({ signedIn: false, user: null, business: null, subscription: null, device: null })
-  assert.equal(ctx.user, null)
-  assert.equal(ctx.business, null)
+const report = {
+  range: { preset: 'today', groupBy: 'hour', startDate: '2026-11-16T06:00:00.000Z', endDate: '2026-11-17T06:00:00.000Z' },
+  totals: { totalOrders: 5, paidOrders: 4, pendingOrders: 1, canceledOrders: 0, grossSales: 500, discounts: 20, tax: 0, netSales: 480, averageTicket: 120, largestTicket: 200 },
+  profit: { itemRevenue: 480, totalCost: 200, grossProfit: 280, marginPct: 58.3, hasCost: true, unitsWithoutCost: 2, drawerExpenses: 30, drawerExpenseCount: 1, netProfit: 250 },
+  comparison: { netSalesChange: 10, orderCountChange: 0, averageTicketChange: 5, grossProfitChange: 1, netProfitChange: 2 },
+  drawerExpenses: { total: 30, count: 1, items: [{ id: 'e', amount: 30, note: 'hielo', createdAt: '1731772800000', shiftId: 's', userName: 'Ana', locationName: 'Centro' }] },
+  paymentMethods: [{ method: 'CASH', orderCount: 3, total: 300 }],
+  salesTrend: [{ bucket: '09', orderCount: 1, netSales: 100, averageTicket: 100 }],
+  topItems: [{ itemId: 'i', variationId: null, name: 'Café', categoryName: 'Bebidas', quantity: 3, netSales: 100, averagePrice: 33, itemRevenue: 100, totalCost: 30, grossProfit: 70, marginPct: 70, hasCost: true }],
+  categorySales: [{ id: 'c', name: 'Bebidas', orderCount: 2, quantity: 3, netSales: 100 }],
+  orderStatuses: [{ status: 'PAID', count: 4, total: 480 }],
+  hourlySales: [{ hour: 9, label: '09:00', orderCount: 1, netSales: 100 }],
+  staffSales: [{ id: 's', name: 'Ana', role: 'CASHIER', orderCount: 4, netSales: 480, averageTicket: 120 }],
+  tableSales: [{ id: 't', name: 'Mesa 1', area: 'Salón', orderCount: 2, netSales: 200, averageTicket: 100 }],
+  locationSales: [{ id: 'l', name: 'Centro', orderCount: 4, netSales: 480, averageTicket: 120 }],
+  shiftSales: [{ id: 'sh', status: 'CLOSED', openedAt: '1731772800000', closedAt: '1731800000000', userName: 'Ana', locationName: 'Centro', totalOrders: 4, paidOrders: 4, netSales: 480, averageTicket: 120, cashSales: 300, cardSales: 180, walletSales: 0, otherSales: 0, openingCash: 500, closingCash: 770, difference: -30, expenses: 30 }],
+  cancellations: { count: 1, amount: 50, byUser: [{ id: 'u', name: 'Ana', count: 1, total: 50 }], orders: [{ id: 'o', canceledAt: '1731772800000', total: 50, reason: null, canceledByName: 'Ana', userName: 'Beto', tableName: 'Mesa 2' }] },
+  inventory: { trackedItems: 10, stockUnits: 100, lowStockCount: 1, inventoryValue: 900, lowStock: [{ id: 'i', name: 'Harina', locationName: 'Centro', quantity: 1, minStock: 5 }], reorderPriority: [{ id: 'i', name: 'Harina', locationName: 'Centro', quantity: 1, soldQty: 4, velocityPerDay: 1, daysRemaining: 1 }], deadStock: [{ id: 'd', name: 'Té', locationName: 'Centro', quantity: 9, value: 90 }] },
+  catalog: { activeItems: 40, activeCategories: 5, activeUsers: 4, activeLocations: 1 }
+}
+
+test('report (full)', () => {
+  const parsed = reportResponseSchema.parse({ report }).report
+  assert.equal(parsed.totals.netSales, 480)
+  assert.equal(parsed.shiftSales[0].difference, -30)
+  assert.equal(parsed.cancellations.orders[0].reason, null)
+  assert.equal(parsed.inventory.reorderPriority[0].daysRemaining, 1)
 })
 
-test('location:getAll', () => {
-  const locations = locationsSchema.parse([{ id: 'l1', name: 'Centro', isActive: 1, createdAt: 'x' }])
-  assert.deepEqual(locations, [{ id: 'l1', name: 'Centro', isActive: true }])
+test('report from a business with no activity: every section sparse', () => {
+  const parsed = reportResponseSchema.parse({ report: { totals: {} } }).report
+  assert.equal(parsed.totals.netSales, 0)
+  assert.equal(parsed.comparison, null)
+  assert.equal(parsed.profit.hasCost, false)
+  assert.deepEqual(parsed.paymentMethods, [])
+  assert.deepEqual(parsed.cancellations, { count: 0, amount: 0, byUser: [], orders: [] })
+  assert.equal(parsed.inventory.inventoryValue, 0)
 })
 
-test('report:getSummary', () => {
-  const summary = summarySchema.parse({
-    range: { preset: 'today' },
-    totals: { totalOrders: 3, paidOrders: 3, pendingOrders: 0, canceledOrders: 0, grossSales: 500, discounts: 0, tax: 0, netSales: 500, averageTicket: 166.67, largestTicket: 300 },
-    profit: { grossProfit: 120, hasCost: true, drawerExpenses: 50, drawerExpenseCount: 1, netProfit: 70 },
-    comparison: { previous: { netSales: 400 }, netSalesChange: 25, orderCountChange: 0, averageTicketChange: 5, grossProfitChange: 10, netProfitChange: 1 },
-    paymentMethods: [{ method: 'CASH', orderCount: 2, total: 300 }],
-    topItems: [{ itemId: 'i', name: 'Café', quantity: 4, netSales: 200, categoryName: 'x' }],
-    hourlySales: [{ hour: 9, label: '9', orderCount: 1, netSales: 100 }],
-    staffSales: [{ id: 's', name: 'Ana', role: 'CASHIER', orderCount: 3, netSales: 500, averageTicket: 166 }],
-    inventory: { lowStockCount: 2, lowStock: [], reorderPriority: [], deadStock: [] },
-    cancellations: { count: 0, amount: 0, byUser: [], orders: [] },
-    tableSales: [],
-    unknownFutureField: { a: 1 }
+test('day pace', () => {
+  const hours = [{ hour: 9, label: '09:00', orderCount: 1, netSales: 100 }]
+  const { dayPace } = dayPaceSchema.parse({ dayPace: { date: '2026-11-16', lastWeekDate: '2026-11-09', currentHour: 14, today: hours, yesterday: hours, lastWeek: null } })
+  assert.equal(dayPace.currentHour, 14)
+  assert.deepEqual(dayPace.lastWeek, [])
+})
+
+test('today orders feed', () => {
+  const { recentOrders } = todayOrdersSchema.parse({
+    recentOrders: { total: 1, items: [{ id: 'o', status: 'PAID', total: 100, reportedAt: null, createdAt: '1731772800000', tableName: 'Mesa 1', userName: 'Ana', paymentMethods: ['CASH'], items: [{ id: 'l', name: 'Café', variationName: null, quantity: 2, unitPrice: 50, total: 100, deletedAt: null }] }] }
   })
-  assert.equal(summary.totals.netSales, 500)
-  assert.equal(summary.comparison?.netSalesChange, 25)
-  assert.equal(summary.inventory.lowStockCount, 2)
+  assert.equal(recentOrders.items[0].items[0].total, 100)
 })
 
-test('report:getSummary from an older main that omits whole sections', () => {
-  const summary = summarySchema.parse({ totals: { netSales: 10 } })
-  assert.equal(summary.totals.netSales, 10)
-  assert.equal(summary.comparison, null)
-  assert.deepEqual(summary.paymentMethods, [])
-  assert.equal(summary.profit.hasCost, false)
-  assert.deepEqual(summary.cancellations, { count: 0, amount: 0 })
+test('expense break-even, and "no expenses" (null) is not an error', () => {
+  const full = breakEvenResponseSchema.parse({ expenseBreakEven: { month: '2026-11', isCurrentMonth: true, expensesTotal: 1000, fixedExpensesTotal: 800, dailyRevenueTarget: 120.5, coveredPct: 40, reached: false } })
+  assert.equal(full.expenseBreakEven?.dailyRevenueTarget, 120.5)
+  assert.equal(full.expenseBreakEven?.breakEvenRevenue, null)
+  assert.equal(breakEvenResponseSchema.parse({ expenseBreakEven: null }).expenseBreakEven, null)
 })
 
-test('report:getOrders', () => {
-  const result = ordersPageSchema.parse({
-    total: 1,
-    page: 1,
-    pageSize: 30,
-    totalPages: 1,
-    items: [
-      {
-        id: 'o1',
-        status: 'PAID',
-        subtotal: 100,
-        tax: 0,
-        discount: 0,
-        total: 100,
-        reportedAt: '2026-11-16T10:00:00Z',
-        createdAt: '2026-11-16T09:50:00Z',
-        locationName: 'Centro',
-        tableName: null,
-        userName: 'Ana',
-        paidAmount: 100,
-        paymentMethods: ['CASH'],
-        items: [{ id: 'l1', name: 'Café', variationName: null, quantity: 2, unitPrice: 50, total: 100, isActive: 1, deletedAt: null }],
-        auditLogs: [{ id: 'a' }]
-      }
-    ]
+// ── Orders, inventory, users, expenses, business, integrations ──────────────
+
+test('orders grouped by shift (a "no shift" group has nulls everywhere)', () => {
+  const { orders } = ordersResponseSchema.parse({
+    orders: {
+      groups: [
+        { shiftId: null, shift: null, locationName: null, total: 10, orders: [{ id: 'o1', status: 'PAID', total: 10, createdAt: '1731772800000', restaurantTable: null, items: [{ id: 'l', name: 'Café', quantity: 1, unitPrice: 10, total: 10, isActive: 1 }], payments: [{ id: 'p', method: 'CASH', amount: 10 }] }] },
+        { shiftId: 's1', shift: { id: 's1', status: 'CLOSED', openedAt: 'x', closedAt: 'y', openingCash: 500, closingCash: 480, difference: -20 }, locationName: 'Centro', total: 0, orders: [] }
+      ],
+      totalGroups: 2, totalOrders: 1, page: 1, limit: 10, pages: 1
+    }
   })
-  assert.equal(result.items[0].items[0].isActive, true)
-  assert.equal(result.items[0].tableName, null)
+  assert.equal(orders.groups[0].orders[0].items[0].isActive, true)
+  assert.equal(orders.groups[1].shift?.difference, -20)
 })
 
-test('shift:getHistory', () => {
-  const result = shiftsPageSchema.parse({
-    total: 1,
-    page: 1,
-    pageSize: 20,
-    totalPages: 1,
-    items: [
-      {
-        id: 's1',
-        locationId: 'l1',
-        status: 'OPEN',
-        openedAt: '2026-11-16T08:00:00Z',
-        closedAt: null,
-        cashSession: { openingCash: 500, closingCash: null, expectedCash: null, difference: null },
-        totals: { cash: 300, card: 0, wallet: 0, other: 0, total: 300, byMethod: { CASH: 300 }, orderCount: 3, paidOrderCount: 3 },
-        openedBy: { id: 'u', name: 'Ana', lastName: 'L', role: 'CASHIER' },
-        orders: [],
-        expenses: { total: 0, items: [] }
-      }
-    ]
+test('shift summary', () => {
+  const { shiftSummary } = shiftSummarySchema.parse({
+    shiftSummary: { shiftId: 's', status: 'OPEN', orderCount: 3, paidOrderCount: 2, sales: { total: 100, discount: 0, discountCount: 0, averageTicket: 50 }, payments: [{ method: 'CASH', amount: 100 }], paymentsTotal: 100,
+      cash: { openingCash: 500, cashSales: 100, expenses: 0, expectedCash: 600, countedCash: null, difference: null }, expenses: [], canceled: { count: 0, total: 0 }, removed: { count: 0, total: 0 }, topProducts: [] }
   })
-  assert.equal(result.items[0].cashSession?.openingCash, 500)
-  assert.equal(result.items[0].cashSession?.closingCash, null)
+  assert.equal(shiftSummary.cash.countedCash, null)
 })
 
-test('print:getShiftClosePayload', () => {
-  const { data } = shiftCloseSchema.parse({
-    data: {
-      expensesTotal: 0,
-      expenses: [],
-      totals: { cash: 300, card: 0, wallet: 0, other: 0, total: 300 },
-      cashSession: { openingCash: 500, closingCash: null, expectedCash: null, difference: null },
-      extras: {
-        sales: { gross: 300, discount: 0, discountCount: 0, net: 300, tax: 0, paidCount: 3, averageTicket: 100 },
-        topProducts: [{ name: 'Café', quantity: 2, total: 100 }],
-        canceled: { count: 0, total: 0, orders: [] },
-        removed: { count: 0, total: 0, lines: [] }
-      },
-      orderCount: 3,
-      paidOrderCount: 3
-    },
-    business: { name: 'x' },
-    design: {}
-  })
-  assert.equal(data.extras.sales.net, 300)
+test('inventory stock and movements', () => {
+  const { inventoryStock } = stockResponseSchema.parse({ inventoryStock: [{ id: 'r', itemId: 'i', variationId: null, quantity: 2.5, minStock: null, itemName: 'Harina', itemActive: true, soldByWeight: true, locationId: 'l' }] })
+  assert.equal(inventoryStock[0].soldByWeight, true)
+  const m = movementsResponseSchema.parse({ inventoryMovements: { total: 1, movements: [{ id: 'm', type: 'SALE', quantity: -1, previousQuantity: 3, newQuantity: 2, itemName: 'Café', createdAt: 'x' }] } })
+  assert.equal(m.inventoryMovements.movements[0].quantity, -1)
 })
 
-test('item:getPage', () => {
-  const result = productsPageSchema.parse({
-    total: 1,
-    page: 1,
-    pageSize: 40,
-    totalPages: 1,
-    counts: { active: 10, off: 2 },
-    items: [
-      { id: 'i1', name: 'Café', categoryName: 'Bebidas', price: 35, cost: null, sku: null, barcode: '75', isActive: 1, trackInventory: 1, soldByWeight: 0, productType: 'SINGLE', variations: [], modifiers: [], recipes: [] }
-    ]
-  })
-  assert.equal(result.items[0].isActive, true)
-  assert.equal(result.items[0].cost, null)
-  assert.deepEqual(result.counts, { active: 10, off: 2 })
+test('users (soft-deleted ones carry deletedAt)', () => {
+  const { users } = usersResponseSchema.parse({ users: [{ id: 'u', name: 'Ana', lastName: null, email: null, phone: '555', phonePrefix: '+52', role: 'CASHIER', isActive: true, deletedAt: '1731772800000', business: { id: 'b', name: 'X' }, location: null }] })
+  assert.equal(users[0].deletedAt, '1731772800000')
+  assert.equal(users[0].lastName, '')
 })
 
-test('inventory:getStock and inventory:listMovements', () => {
-  const stock = stockSchema.parse([
-    { id: 'r1', itemId: 'i1', variationId: null, quantity: 3.5, minStock: null, maxStock: null, itemName: 'Harina', variationName: null, categoryName: 'Insumos', sku: null, barcode: null, itemActive: 1, soldByWeight: 1 }
-  ])
-  assert.equal(stock[0].soldByWeight, true)
-  assert.equal(stock[0].minStock, null)
-
-  const moves = movementsSchema.parse({
-    movements: [{ id: 'm1', type: 'SALE', quantity: -2, previousQuantity: 5, newQuantity: 3, reason: null, createdAt: '2026-11-16T10:00:00Z', createdByName: 'Ana' }],
-    total: 1,
-    limit: 8,
-    offset: 0
-  })
-  assert.equal(moves.movements[0].quantity, -2)
+test('expenses, their history and the business', () => {
+  const e = expensesResponseSchema.parse({ businessExpenses: { month: '2026-11', total: 1000, expenses: [{ id: 'e', name: 'Renta', category: 'RENT', amount: 1000, isActive: true, notes: null, effectiveFrom: '2026-11' }] } })
+  assert.equal(e.businessExpenses.expenses[0].notes, null)
+  const h = expenseHistorySchema.parse({ businessExpenseHistory: [{ id: 'h', action: 'UPDATED', name: 'Renta', category: 'RENT', amount: 1100, previousAmount: 1000, isActive: true, effectiveFrom: '2026-11', changedByName: null }] })
+  assert.equal(h.businessExpenseHistory[0].previousAmount, 1000)
+  assert.equal(businessResponseSchema.parse({ business: { id: 'b', name: 'El Fenix', language: 'es', currency: 'MXN', isActive: true } }).business?.currency, 'MXN')
 })
 
-test('a payload of the wrong shape is rejected instead of rendering garbage', () => {
-  assert.equal(ordersPageSchema.safeParse({ items: [{ status: 'PAID' }] }).success, false) // no id
-  assert.equal(stockSchema.safeParse({ not: 'a list' }).success, false)
+test('catalog items with variations, report orders with audit logs and sold products', () => {
+  const { items } = itemsResponseSchema.parse({ items: [{ id: 'i', name: 'Playera', price: 0, productType: 'VARIATION', isActive: true, locationIds: null, variations: [{ id: 'v', name: 'M', price: 99, isActive: true }], modifiers: [], recipes: [] }] })
+  assert.equal(items[0].variations[0].price, 99)
+  assert.deepEqual(items[0].locationIds, [])
+  const r = recentOrdersResponseSchema.parse({ recentOrders: { total: 1, page: 1, limit: 30, pages: 1, items: [{ id: 'o', status: 'PAID', total: 5, tableName: 'M1', userName: 'Ana', paymentMethods: ['CASH'], items: [], auditLogs: [{ id: 'a', action: 'ORDER_PAID', diff: { status: { before: 'PENDING', after: 'PAID' } }, metadata: null, createdAt: 'x' }] }] } })
+  assert.deepEqual(r.recentOrders.items[0].auditLogs[0].metadata, {})
+  const p = productsResponseSchema.parse({ products: { total: 1, page: 1, limit: 20, pages: 1, items: [{ itemId: 'i', variationId: null, name: 'Café', categoryName: 'B', quantity: 3, netSales: 90, averagePrice: 30, itemRevenue: 90, totalCost: 30, grossProfit: 60, marginPct: 66, hasCost: true }] } })
+  assert.equal(p.products.items[0].hasCost, true)
 })
 
-test('category:getAll', () => {
-  assert.deepEqual(categoriesSchema.parse([{ id: 'c1', name: 'Bebidas', isActive: 1, version: 3 }]), [{ id: 'c1', name: 'Bebidas', isActive: true }])
-})
-
-test('location:getAll (all fields, nulls everywhere)', () => {
-  const [location] = locationDetailsSchema.parse([
-    { id: 'l1', name: 'Centro', code: null, isActive: 1, address: null, city: 'Monterrey', state: null, zipCode: null, country: null, phone: null, latitude: null, timezone: 'America/Monterrey' }
-  ])
-  assert.equal(location.city, 'Monterrey')
-  assert.equal(location.code, null)
-})
-
-test('user:getAll as the main sends it to a manager (credentials already stripped)', () => {
-  const [member] = teamSchema.parse([
-    { id: 'u1', name: 'Ana', lastName: null, email: 'a@x.mx', phone: null, role: 'CASHIER', isActive: 1, locationId: 'l1', locationName: 'Centro', validated: 1 }
-  ])
-  assert.equal(member.lastName, '')
-  assert.equal(member.isActive, true)
-  assert.equal('pinHash' in member, false)
-})
-
-test('report:getSummary with the full report fields', () => {
-  const report = reportSchema.parse({
-    totals: { totalOrders: 2, paidOrders: 2, canceledOrders: 0, grossSales: 200, discounts: 10, tax: 0, netSales: 190, averageTicket: 95, largestTicket: 120 },
-    profit: { grossProfit: 80, marginPct: 42.1, hasCost: true, drawerExpenses: 0, netProfit: 80 },
-    comparison: { netSalesChange: 5, orderCountChange: 0, averageTicketChange: 5, grossProfitChange: 1, netProfitChange: 1 },
-    paymentMethods: [], salesTrend: [{ bucket: '2026-11-16', orderCount: 2, netSales: 190, averageTicket: 95 }],
-    topItems: [{ name: 'Café', categoryName: 'Bebidas', quantity: 3, netSales: 100, grossProfit: 40, marginPct: 40, hasCost: true }],
-    categorySales: [{ id: 'c', name: 'Bebidas', orderCount: 2, quantity: 3, netSales: 100 }],
-    locationSales: [], staffSales: [],
-    inventory: { trackedItems: 5, stockUnits: 20, lowStockCount: 1, inventoryValue: 900, reorderPriority: [{ id: 'i', name: 'Harina', locationName: 'Centro', quantity: 2, value: 10, soldQty: 4, velocityPerDay: 1, daysRemaining: 2 }], deadStock: [{ id: 'd', name: 'Té', locationName: 'x', quantity: 9, value: 90, soldQty: 0, velocityPerDay: 0, daysRemaining: null }] },
-    cancellations: { count: 0, amount: 0, byUser: [], orders: [] }
-  })
-  assert.equal(report.inventory.reorderPriority[0].daysRemaining, 2)
-  assert.equal(report.inventory.deadStock[0].value, 90)
-  assert.equal(report.topItems[0].marginPct, 40)
+test('facturama connections', () => {
+  const { facturamaConnections } = facturamaConnectionsResponseSchema.parse({ facturamaConnections: [{ id: 'c', locationId: 'l', environment: 'SANDBOX', expeditionPlace: '64000', isActive: true }] })
+  assert.equal(facturamaConnections[0].environment, 'SANDBOX')
 })

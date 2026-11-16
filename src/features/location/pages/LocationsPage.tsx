@@ -1,103 +1,94 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
-import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
-import { queryKey } from '@/shared/query/queryState'
-import { Badge } from '@/shared/ui/Badge'
 import { Button } from '@/shared/ui/Button'
-import { Card } from '@/shared/ui/Card'
-import { QueryBoundary } from '@/shared/ui/QueryBoundary'
-import { Row } from '@/shared/ui/Row'
+import { EmptyState, ErrorState, LoadingState } from '@/shared/ui/StateViews'
 import { SheetModal } from '@/shared/ui/SheetModal'
-import { SwitchRow } from '@/shared/ui/SwitchRow'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
-import { ManagerScreen } from '@/features/manager/components/ManagerScreen'
-import { useBusinessStore } from '@/features/business/store/useBusinessStore'
-import {
-  emptyLocationForm,
-  formFromLocation,
-  toLocationPayload,
-  validateLocationForm,
-  type LocationFormValues
-} from '../domain/locationForm'
-import { locationsService } from '../services/locationsService'
-import type { LocationDetail } from '../schemas'
+import { AppScreen } from '@/features/shell/components/AppScreen'
+import { emptyLocationForm, formFromLocation, toLocationInput, validateLocationForm, type LocationFormValues } from '../domain/locationForm'
+import { locationService } from '../services/locationService'
+import { useLocationStore } from '../store/useLocationStore'
+import { LocationCard } from '../components/LocationCard'
+import type { Location } from '../schemas'
 
-/** Locations: add, edit and switch branches on or off. */
+/** The web's Locations page: every branch as a card; add, edit, enable/disable. */
 export function LocationsPage() {
-  const { t } = useTranslation('settings')
-  const [target, setTarget] = useState<LocationDetail | 'new' | null>(null)
-  const refreshBusiness = useBusinessStore((s) => s.refresh)
-  const state = useLiveQuery<LocationDetail[]>({
-    cacheKey: queryKey('all', 'locations'),
-    fetcher: () => locationsService.getAll()
-  })
+  const { t } = useTranslation('location')
+  const locations = useLocationStore((s) => s.locations)
+  const loaded = useLocationStore((s) => s.loaded)
+  const error = useLocationStore((s) => s.error)
+  const fetchLocations = useLocationStore((s) => s.fetchLocations)
+  const [target, setTarget] = useState<Location | 'new' | null>(null)
+  const [actionError, setActionError] = useState<AppError | null>(null)
 
-  const done = () => {
-    setTarget(null)
-    void state.refetch()
-    void refreshBusiness()
+  const refresh = () => fetchLocations({ force: true })
+
+  async function toggle(location: Location) {
+    setActionError(null)
+    try {
+      await locationService.setActive(location.id, !location.isActive)
+      await refresh()
+    } catch (err) {
+      setActionError(toAppError(err))
+    }
   }
 
   return (
-    <ManagerScreen title={t('locationsTitle')} back withLocation={false} refreshing={state.refreshing} onRefresh={() => void state.refetch()}>
-      <Button label={t('newLocation')} onPress={() => setTarget('new')} />
-      <QueryBoundary state={state} onRetry={() => void state.refetch()}>
-        {(rows) => (
-          <Card>
-            {rows.map((location) => (
-              <Row
-                key={location.id}
-                title={location.name}
-                subtitle={[location.code, location.city].filter(Boolean).join(' · ')}
-                right={<Badge label={location.isActive ? t('common:active') : t('common:inactive')} tone={location.isActive ? 'success' : 'neutral'} />}
-                onPress={() => setTarget(location)}
-              />
-            ))}
-          </Card>
-        )}
-      </QueryBoundary>
-      <SheetModal visible={target !== null} title={target === 'new' ? t('newLocation') : t('editLocation')} onClose={() => setTarget(null)}>
-        {target ? <LocationForm key={target === 'new' ? 'new' : target.id} target={target} all={state.data ?? []} onDone={done} onCancel={() => setTarget(null)} /> : null}
+    <AppScreen
+      title={t('title')}
+      subtitle={t('subtitle', { count: locations.length })}
+      withLocation={false}
+      refreshing={false}
+      onRefresh={() => void refresh()}
+      actions={<Button label={t('addLocation')} onPress={() => setTarget('new')} />}
+    >
+      {actionError ? (
+        <Text tone="error">{actionError.serverMessage ?? t(userMessageKey(actionError))}</Text>
+      ) : null}
+      {!loaded && error ? <ErrorState error={error} onRetry={() => void refresh()} /> : null}
+      {!loaded && !error ? <LoadingState /> : null}
+      {loaded && locations.length === 0 ? <EmptyState message={t('list.noLocations')} /> : null}
+      {locations.map((location) => (
+        <LocationCard key={location.id} location={location} onEdit={() => setTarget(location)} onToggle={() => void toggle(location)} />
+      ))}
+
+      <SheetModal visible={target !== null} title={target === 'new' ? t('addLocation') : t('form.updateLocation')} onClose={() => setTarget(null)}>
+        {target ? (
+          <LocationForm
+            key={target === 'new' ? 'new' : target.id}
+            target={target}
+            onDone={() => {
+              setTarget(null)
+              void refresh()
+            }}
+            onCancel={() => setTarget(null)}
+          />
+        ) : null}
       </SheetModal>
-    </ManagerScreen>
+    </AppScreen>
   )
 }
 
-const FIELDS: { key: keyof LocationFormValues; label: string }[] = [
-  { key: 'code', label: 'locationCode' },
-  { key: 'address', label: 'address' },
-  { key: 'city', label: 'city' },
-  { key: 'state', label: 'stateField' },
-  { key: 'zipCode', label: 'zipCode' },
-  { key: 'country', label: 'country' },
-  { key: 'phone', label: 'phone' }
-]
-
-function LocationForm({ target, all, onDone, onCancel }: { target: LocationDetail | 'new'; all: LocationDetail[]; onDone: () => void; onCancel: () => void }) {
-  const { t } = useTranslation('settings')
+function LocationForm({ target, onDone, onCancel }: { target: Location | 'new'; onDone: () => void; onCancel: () => void }) {
+  const { t } = useTranslation('location')
   const editing = target === 'new' ? null : target
   const [values, setValues] = useState<LocationFormValues>(() => (editing ? formFromLocation(editing) : emptyLocationForm()))
-  const [active, setActive] = useState(editing?.isActive ?? true)
-  const [errors, setErrors] = useState<Partial<Record<'name' | 'code', string>>>({})
+  const [errors, setErrors] = useState<Partial<Record<'name', string>>>({})
   const [failure, setFailure] = useState<AppError | null>(null)
   const [busy, setBusy] = useState(false)
 
   async function save() {
-    const found = validateLocationForm(values, all, editing?.id ?? null)
+    const found = validateLocationForm(values)
     setErrors(found)
     if (Object.keys(found).length > 0) return
     setBusy(true)
     setFailure(null)
     try {
-      const payload = toLocationPayload(values, editing?.id)
-      if (editing) {
-        await locationsService.update(payload)
-        if (active !== editing.isActive) await locationsService.setActive(editing.id, active)
-      } else {
-        await locationsService.create(payload)
-      }
+      const input = toLocationInput(values)
+      if (editing) await locationService.update({ id: editing.id, ...input })
+      else await locationService.create(input)
       onDone()
     } catch (err) {
       setFailure(toAppError(err))
@@ -108,25 +99,21 @@ function LocationForm({ target, all, onDone, onCancel }: { target: LocationDetai
 
   return (
     <>
-      <TextField label={t('locationName')} value={values.name} onChangeText={(v) => setValues({ ...values, name: v })} error={errors.name ? t(errors.name) : null} />
-      {FIELDS.map(({ key, label }) => (
-        <TextField
-          key={key}
-          label={t(label)}
-          value={values[key]}
-          onChangeText={(v) => setValues({ ...values, [key]: v })}
-          error={key === 'code' && errors.code ? t(errors.code) : null}
-          keyboardType={key === 'phone' ? 'phone-pad' : 'default'}
-        />
-      ))}
-      {editing ? <SwitchRow label={t('common:active')} value={active} onChange={setActive} /> : null}
+      <TextField
+        label={t('form.locationName')}
+        placeholder={t('form.placeholderName')}
+        value={values.name}
+        onChangeText={(name) => setValues({ ...values, name })}
+        error={errors.name ? t(errors.name) : null}
+      />
+      <TextField label={t('form.code')} placeholder={t('form.placeholderCode')} value={values.code} onChangeText={(code) => setValues({ ...values, code })} autoCapitalize="characters" />
       {failure ? (
         <Text variant="caption" tone="error">
           {failure.serverMessage ?? t(userMessageKey(failure))}
         </Text>
       ) : null}
-      <Button label={t('common:save')} onPress={() => void save()} loading={busy} />
-      <Button variant="ghost" label={t('common:cancel')} onPress={onCancel} disabled={busy} />
+      <Button label={editing ? t('form.updateLocation') : t('form.saveLocation')} onPress={() => void save()} loading={busy} />
+      <Button variant="ghost" label={t('form.cancel')} onPress={onCancel} disabled={busy} />
     </>
   )
 }

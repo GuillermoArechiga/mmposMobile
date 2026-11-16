@@ -8,7 +8,7 @@ Status: Phase 0 (scaffold) done on `dev`, 2026-11-16. Decisions are in `docs/dec
 |---|---|---|---|
 | **Main POS** (D16) | tablet (Android first) | cloud sync + hosts the LAN | encrypted SQLite, the location's source of truth; the only offline-first mode |
 | **Second cashier** | phone or tablet | a main over the LAN | nothing |
-| **Manager** ("manage my business") | phone or tablet | a main over the LAN (secondary) | nothing (live, D17) |
+| **Manager** ("manage my business", D18) | phone or tablet | the cloud API (web admin login) | nothing (live; in-memory "as of hh:mm" copy) |
 | **Handheld order taker / mobile till** | phone | main POS over the LAN (paired) | offline order drafts and a menu snapshot |
 | **Kitchen display** (restaurants) | tablet | main POS over the LAN | nothing |
 | **Second display** (customer display or POS mirror) | tablet | main POS or a till over the LAN | nothing |

@@ -1,25 +1,7 @@
 import { z } from 'zod'
-import { flag, list, optStr, str } from '../../shared/api/schema.ts'
+import { flag, optStr, str } from '../../shared/api/schema.ts'
 
-/** station:getContext — who the main device is signed in as and the business it serves. */
-export const stationContextSchema = z.object({
-  signedIn: flag,
-  user: z
-    .object({ id: optStr, name: str, lastName: str, role: str })
-    .nullish()
-    .transform((u) => u ?? null),
-  business: z
-    .object({ id: optStr, name: str, address: optStr, language: optStr, currency: optStr })
-    .nullish()
-    .transform((b) => b ?? null),
-  device: z
-    .object({ id: optStr, name: str, locationId: optStr })
-    .nullish()
-    .transform((d) => d ?? null)
-})
-export type StationContext = z.infer<typeof stationContextSchema>
-
-/** location:getAll */
-export const locationSchema = z.object({ id: z.string(), name: str, isActive: flag })
-export const locationsSchema = list(locationSchema)
-export type Location = z.infer<typeof locationSchema>
+export const businessSchema = z.object({ id: z.string(), name: str, address: optStr, language: optStr, currency: optStr, isActive: flag, createdAt: optStr, updatedAt: optStr })
+export type Business = z.infer<typeof businessSchema>
+export const businessResponseSchema = z.object({ business: businessSchema.nullish() })
+export const updateBusinessResponseSchema = z.object({ updateBusiness: z.object({ success: z.boolean(), message: optStr, business: businessSchema.partial().nullish() }) })

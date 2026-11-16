@@ -9,6 +9,7 @@ const CODES: ErrorCode[] = [
   'NETWORK',
   'TIMEOUT',
   'UNLINKED',
+  'SESSION_EXPIRED',
   'MAIN_SUPERSEDED',
   'FORBIDDEN',
   'INVALID_PIN',

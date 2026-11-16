@@ -18,8 +18,9 @@ test('resetAllStores runs every registered reset; an unregistered one stops runn
   assert.deepEqual([a, b], [1, 2])
 })
 
-// Stores that hold the business's data must clear on unlink; these three hold only this phone's own settings.
-const DEVICE_SETTING_STORES = ['useDeviceModeStore', 'languageStore', 'linkStore']
+// Stores that hold the business's data must clear on sign-out. These hold only this phone's own settings,
+// or (useAuthStore) are the thing that performs the sign-out and clears everything else itself.
+const DEVICE_SETTING_STORES = ['useDeviceModeStore', 'languageStore', 'linkStore', 'useAuthStore']
 
 test('every zustand store registers for reset (unlinking must not leave a business\'s data behind)', () => {
   const offenders = sourceFiles()

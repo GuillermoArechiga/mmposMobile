@@ -1,18 +1,17 @@
-import { z } from 'zod'
-import { rpc } from '../../../shared/lan/rpc.ts'
-import { flag, list, str } from '../../../shared/api/schema.ts'
-import { locationsSchema, stationContextSchema, type Location, type StationContext } from '../schemas.ts'
-import type { PaymentMethod } from '../domain/businessForm.ts'
+import { AppError } from '../../../shared/api/errors.ts'
+import { gql } from '../../../shared/api/gql.ts'
+import { businessResponseSchema, updateBusinessResponseSchema, type Business } from '../schemas.ts'
 
-const paymentMethodsSchema = list(z.object({ code: z.string(), label: str, isEnabled: flag }))
+const BUSINESS = `query Business($id: ID!) { business(id: $id) { id name address language currency isActive createdAt updatedAt } }`
+const UPDATE = `mutation UpdateBusiness($input: UpdateBusinessInput!) { updateBusiness(input: $input) { success message business { id name address language currency isActive } } }`
 
 export const businessService = {
-  getContext: (): Promise<StationContext> => rpc.call('station:getContext', [], { schema: stationContextSchema }),
-  getLocations: (): Promise<Location[]> =>
-    rpc.call('location:getAll', [{ activeOnly: true }], { schema: locationsSchema }),
-  updateBusiness: (payload: Record<string, unknown>) => rpc.call('business:update', [payload], { schema: z.unknown() }),
-  getPaymentMethods: (): Promise<PaymentMethod[]> =>
-    rpc.call('paymentMethod:getAll', [], { schema: paymentMethodsSchema }),
-  updatePaymentMethods: (methods: PaymentMethod[]) =>
-    rpc.call('paymentMethod:update', [methods], { schema: z.unknown() })
+  async get(id: string): Promise<Business | null> {
+    return (await gql.request(BUSINESS, { id }, { schema: businessResponseSchema })).business ?? null
+  },
+  async update(input: Record<string, unknown>) {
+    const r = (await gql.request(UPDATE, { input }, { schema: updateBusinessResponseSchema })).updateBusiness
+    if (!r.success) throw new AppError('VALIDATION', r.message ?? 'failed', r.message ?? 'failed')
+    return r.business
+  }
 }

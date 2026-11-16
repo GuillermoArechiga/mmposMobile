@@ -1,6 +1,8 @@
 export default {
   retry: 'Reintentar',
   cancel: 'Cancelar',
+  edit: 'Editar',
+  delete: 'Eliminar',
   save: 'Guardar',
   close: 'Cerrar',
   back: 'Atrás',

@@ -3,6 +3,7 @@ export default {
   network:
     'No se pudo conectar con el dispositivo principal. Revisa que esté encendido y en la misma red Wi-Fi.',
   timeout: 'El dispositivo principal tardó demasiado en responder. Intenta de nuevo.',
+  sessionExpired: 'Tu sesión expiró. Inicia sesión de nuevo.',
   unlinked: 'El dispositivo principal ya no reconoce este equipo. Vincúlalo de nuevo con un PIN.',
   mainSuperseded:
     'Ese dispositivo ya no es el principal de la sucursal. Conéctate al principal actual.',

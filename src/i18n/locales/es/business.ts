@@ -1,0 +1,25 @@
+export default {
+  title: 'Negocio',
+  subtitle: 'Administra el perfil y dirección de tu negocio.',
+  form: {
+    businessName: 'Nombre del negocio',
+    email: 'Correo electrónico',
+    phone: 'Teléfono',
+    taxId: 'RFC / ID fiscal',
+    address: 'Dirección',
+    city: 'Ciudad',
+    country: 'País',
+    language: 'Idioma',
+    currency: 'Moneda',
+    saving: 'Guardando...',
+    saved: 'Guardado',
+    failedSave: 'Error al guardar',
+    saveBusiness: 'Guardar negocio',
+    updateBusiness: 'Actualizar negocio',
+    cancel: 'Cancelar',
+  },
+  errors: {
+    nameRequired: 'El nombre del negocio es requerido',
+    failedUpdate: 'Error al actualizar el negocio',
+  },
+}

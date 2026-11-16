@@ -1,26 +1,19 @@
 /// <reference types="node" />
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { emptyLocationForm, toLocationPayload, validateLocationForm } from './locationForm.ts'
+import { emptyLocationForm, formFromLocation, toLocationInput, validateLocationForm } from './locationForm.ts'
 
-const existing = [
-  { id: 'a', name: 'Centro', code: 'CEN' },
-  { id: 'b', name: 'Norte', code: null }
-]
-
-test('name is required and unique ignoring case; the edited location does not clash with itself', () => {
-  assert.deepEqual(validateLocationForm(emptyLocationForm(), existing, null), { name: 'locationNameRequired' })
-  assert.deepEqual(validateLocationForm({ ...emptyLocationForm(), name: 'centro' }, existing, null), { name: 'locationNameTaken' })
-  assert.deepEqual(validateLocationForm({ ...emptyLocationForm(), name: 'Centro' }, existing, 'a'), {})
+test('a location needs a name; the code is optional', () => {
+  assert.deepEqual(validateLocationForm(emptyLocationForm()), { name: 'errors.nameRequired' })
+  assert.deepEqual(validateLocationForm({ name: '   ', code: 'X' }), { name: 'errors.nameRequired' })
+  assert.deepEqual(validateLocationForm({ name: 'Centro', code: '' }), {})
 })
 
-test('codes are unique too, but optional', () => {
-  assert.deepEqual(validateLocationForm({ ...emptyLocationForm(), name: 'Sur', code: 'cen' }, existing, null), { code: 'locationCodeTaken' })
-  assert.deepEqual(validateLocationForm({ ...emptyLocationForm(), name: 'Sur', code: '' }, existing, null), {})
+test('input is trimmed and an empty code becomes null', () => {
+  assert.deepEqual(toLocationInput({ name: '  Main   Branch ', code: ' ' }), { name: 'Main Branch', code: null })
+  assert.deepEqual(toLocationInput({ name: 'Main', code: ' MAIN ' }), { name: 'Main', code: 'MAIN' })
 })
 
-test('payload trims, turns blanks into null and carries the id only when editing', () => {
-  const values = { ...emptyLocationForm(), name: '  Sur  ', city: ' Monterrey ', phone: '' }
-  assert.deepEqual(toLocationPayload(values), { name: 'Sur', code: null, address: null, city: 'Monterrey', state: null, zipCode: null, country: null, phone: null })
-  assert.equal(toLocationPayload(values, 'x').id, 'x')
+test('editing starts from the stored values', () => {
+  assert.deepEqual(formFromLocation({ name: 'Centro', code: null }), { name: 'Centro', code: '' })
 })

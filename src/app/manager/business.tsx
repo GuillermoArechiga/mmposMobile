@@ -1,3 +1,3 @@
-import { BusinessPage } from '@/features/business/pages/BusinessPage'
+import { BusinessSettingsPage } from '@/features/business/pages/BusinessSettingsPage'
 
-export default BusinessPage
+export default BusinessSettingsPage

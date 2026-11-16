@@ -1,0 +1,204 @@
+import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
+import { Button } from '@/shared/ui/Button'
+import { SelectField } from '@/shared/ui/SelectField'
+import { SheetModal } from '@/shared/ui/SheetModal'
+import { Text } from '@/shared/ui/Text'
+import { TextField } from '@/shared/ui/TextField'
+import { useLocationStore } from '@/features/location/store/useLocationStore'
+import { countDelta, parseCount, parseThreshold } from '../domain/stock'
+import { defaultWeightUnit, formatKgAs, toKg, type WeightUnit } from '../domain/weightUnits'
+import { inventoryService } from '../services/inventoryService'
+import type { StockEntry } from '../schemas'
+import { QuantityField } from './QuantityField'
+
+type SheetProps = { entry: StockEntry | null; onClose: () => void; onDone: () => void }
+
+const title = (base: string, entry: StockEntry) => `${base} — ${entry.itemName}${entry.variationName ? ` · ${entry.variationName}` : ''}`
+const show = (kg: number | null | undefined, weight: boolean, unit: WeightUnit) => (kg === null || kg === undefined ? '' : weight ? formatKgAs(kg, unit) : String(Number(kg)))
+
+/**
+ * Loads this item's row at the chosen location (it may not exist there yet) so the delta is computed against the REAL
+ * current quantity, never against a stale number from the list.
+ */
+function useStockAt(entry: StockEntry, locationId: string | null) {
+  const [record, setRecord] = useState<StockEntry | null>(entry)
+  const [loading, setLoading] = useState(false)
+  useEffect(() => {
+    let active = true
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setLoading(true)
+    inventoryService
+      .stockForItem({ locationId, itemId: entry.itemId, variationId: entry.variationId })
+      .then((rec) => active && setRecord(rec))
+      .catch(() => active && setRecord(null))
+      .finally(() => active && setLoading(false))
+    return () => {
+      active = false
+    }
+  }, [entry.itemId, entry.variationId, locationId])
+  return { record, loading }
+}
+
+function LocationSelect({ value, onChange }: { value: string | null; onChange: (id: string) => void }) {
+  const { t } = useTranslation('inventory')
+  const locations = useLocationStore((s) => s.locations)
+  return <SelectField label={t('locationLabel')} value={value ?? ''} options={locations.filter((l) => l.isActive).map((l) => ({ value: l.id, label: l.name }))} onChange={onChange} />
+}
+
+/** Correct stock by typing the real count: the change is computed and saved as an ADJUSTMENT with a mandatory reason. */
+export function AdjustSheet({ entry, onClose, onDone }: SheetProps) {
+  const { t } = useTranslation('inventory')
+  return (
+    <SheetModal visible={entry !== null} title={entry ? title(t('adjustButton'), entry) : ''} onClose={onClose}>
+      {entry ? <AdjustForm key={entry.id} entry={entry} onClose={onClose} onDone={onDone} /> : null}
+    </SheetModal>
+  )
+}
+
+function AdjustForm({ entry, onClose, onDone }: { entry: StockEntry; onClose: () => void; onDone: () => void }) {
+  const { t } = useTranslation('inventory')
+  const globalLocation = useLocationStore((s) => s.selectedLocationId)
+  const weight = entry.soldByWeight
+  const [locationId, setLocationId] = useState<string | null>(entry.locationId ?? globalLocation)
+  const { record, loading } = useStockAt(entry, locationId)
+  const [unit, setUnit] = useState<WeightUnit>(weight ? defaultWeightUnit(entry.quantity) : 'kg')
+  const [typed, setTyped] = useState(show(entry.quantity, weight, unit))
+  const [reason, setReason] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [failure, setFailure] = useState<AppError | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  // The count starts from the real quantity at the chosen location.
+  const [seenFor, setSeenFor] = useState<StockEntry | null>(record)
+  if (record !== seenFor && !loading) {
+    setSeenFor(record)
+    setTyped(show(record?.quantity ?? 0, weight, unit))
+  }
+
+  const counted = parseCount(typed, weight, unit)
+  const delta = countDelta(counted, record?.quantity ?? 0)
+
+  function changeUnit(next: WeightUnit) {
+    if (next === unit) return
+    setTyped((prev) => (prev === '' ? '' : formatKgAs(toKg(prev, unit), next)))
+    setUnit(next)
+  }
+
+  async function save() {
+    if (delta === null || delta === 0 || !locationId) return
+    if (!reason.trim()) return setError(t('reasonRequiredError'))
+    setError(null)
+    setBusy(true)
+    setFailure(null)
+    try {
+      await inventoryService.adjust({ locationId, itemId: entry.itemId, variationId: entry.variationId, type: 'ADJUSTMENT', quantity: delta, reason: reason.trim() })
+      onDone()
+    } catch (err) {
+      setFailure(toAppError(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <>
+      <LocationSelect value={locationId} onChange={setLocationId} />
+      <QuantityField label={t('exactQtyLabel')} value={typed} onChange={setTyped} weight={weight} unit={unit} onUnitChange={changeUnit} placeholder={t('exactQtyPlaceholder')} delta={delta} loading={loading} />
+      <TextField label={`${t('reasonLabel')} ${t('reasonRequired')}`} value={reason} onChangeText={setReason} placeholder={t('exactQtyPlaceholderReason')} error={error} />
+      {failure ? (
+        <Text variant="caption" tone="error">
+          {failure.serverMessage ?? t(userMessageKey(failure))}
+        </Text>
+      ) : null}
+      <Button label={t('save')} onPress={() => void save()} loading={busy} disabled={loading || delta === null || delta === 0} />
+      <Button variant="ghost" label={t('cancel')} onPress={onClose} disabled={busy} />
+    </>
+  )
+}
+
+/** Fix the starting stock and the min / max alert thresholds; a new location just initializes a row. */
+export function ThresholdsSheet({ entry, onClose, onDone }: SheetProps) {
+  const { t } = useTranslation('inventory')
+  return (
+    <SheetModal visible={entry !== null} title={entry ? title(t('editThresholdsTitle'), entry) : ''} onClose={onClose}>
+      {entry ? <ThresholdsForm key={entry.id} entry={entry} onClose={onClose} onDone={onDone} /> : null}
+    </SheetModal>
+  )
+}
+
+function ThresholdsForm({ entry, onClose, onDone }: { entry: StockEntry; onClose: () => void; onDone: () => void }) {
+  const { t } = useTranslation('inventory')
+  const globalLocation = useLocationStore((s) => s.selectedLocationId)
+  const weight = entry.soldByWeight
+  const [locationId, setLocationId] = useState<string | null>(entry.locationId ?? globalLocation)
+  const { record, loading } = useStockAt(entry, locationId)
+  const [unit, setUnit] = useState<WeightUnit>(weight ? defaultWeightUnit(entry.quantity) : 'kg')
+  const [qty, setQty] = useState(show(entry.quantity, weight, unit))
+  const [min, setMin] = useState(show(entry.minStock, weight, unit))
+  const [max, setMax] = useState(show(entry.maxStock, weight, unit))
+  const [failure, setFailure] = useState<AppError | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  const [seenFor, setSeenFor] = useState<StockEntry | null>(record)
+  if (record !== seenFor && !loading) {
+    setSeenFor(record)
+    setQty(show(record?.quantity ?? 0, weight, unit))
+    setMin(show(record?.minStock, weight, unit))
+    setMax(show(record?.maxStock, weight, unit))
+  }
+
+  const counted = parseCount(qty, weight, unit)
+  const exists = Boolean(record?.id)
+  const delta = exists ? countDelta(counted, record?.quantity ?? 0) : null
+
+  function changeUnit(next: WeightUnit) {
+    if (next === unit) return
+    const convert = (text: string) => (text === '' ? '' : formatKgAs(toKg(text, unit), next))
+    setQty(convert)
+    setMin(convert)
+    setMax(convert)
+    setUnit(next)
+  }
+
+  async function save() {
+    if (!Number.isFinite(counted) || !locationId) return
+    setBusy(true)
+    setFailure(null)
+    try {
+      const minStock = parseThreshold(min, weight, unit)
+      const maxStock = parseThreshold(max, weight, unit)
+      if (!record?.id) {
+        await inventoryService.init({ locationId, itemId: entry.itemId, variationId: entry.variationId, quantity: counted, minStock, maxStock })
+      } else {
+        if (delta) await inventoryService.adjust({ locationId, itemId: entry.itemId, variationId: entry.variationId, type: 'ADJUSTMENT', quantity: delta, reason: t('stockCorrectionReason') })
+        await inventoryService.updateThresholds({ inventoryItemId: record.id, minStock, maxStock })
+      }
+      onDone()
+    } catch (err) {
+      setFailure(toAppError(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <>
+      <LocationSelect value={locationId} onChange={setLocationId} />
+      <QuantityField label={t('startingQtyLabel')} value={qty} onChange={setQty} weight={weight} unit={unit} onUnitChange={changeUnit} delta={delta} loading={loading} />
+      <TextField label={t('minStockLabel')} value={min} onChangeText={setMin} keyboardType="decimal-pad" placeholder={t('minStockPlaceholder')} editable={!loading} />
+      <Text variant="caption" tone="muted">
+        {t('minStockHint')}
+      </Text>
+      <TextField label={t('maxStockLabel')} value={max} onChangeText={setMax} keyboardType="decimal-pad" placeholder={t('maxStockPlaceholder')} editable={!loading} />
+      {failure ? (
+        <Text variant="caption" tone="error">
+          {failure.serverMessage ?? t(userMessageKey(failure))}
+        </Text>
+      ) : null}
+      <Button label={t('save')} onPress={() => void save()} loading={busy} disabled={loading || !Number.isFinite(counted)} />
+      <Button variant="ghost" label={t('cancel')} onPress={onClose} disabled={busy} />
+    </>
+  )
+}

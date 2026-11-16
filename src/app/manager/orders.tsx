@@ -1,3 +1,3 @@
-import { OrdersPage } from '@/features/orders/pages/OrdersPage'
+import { OrdersPage } from '@/features/order/pages/OrdersPage'
 
 export default OrdersPage
