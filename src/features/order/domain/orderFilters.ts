@@ -72,5 +72,17 @@ export function filterGroups(groups: readonly ShiftGroup[], input: { search: str
     .filter((g) => g.visible.length > 0)
 }
 
+/** How many orders each status chip would show, for the current search (the chips' counts). */
+export function statusCounts(groups: readonly ShiftGroup[], search: string): Record<StatusFilter, number> {
+  const counts = Object.fromEntries(STATUSES.map((s) => [s, 0])) as Record<StatusFilter, number>
+  for (const group of filterGroups(groups, { search, status: 'ALL' })) {
+    for (const o of group.visible) {
+      counts.ALL += 1
+      if (o.status in counts) counts[o.status as StatusFilter] += 1
+    }
+  }
+  return counts
+}
+
 /** The short id people read out loud (first eight characters, with a leading hash). */
 export const shortId = (id: string): string => `#${id.slice(0, 8)}`

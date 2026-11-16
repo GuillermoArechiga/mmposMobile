@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { ChevronDown, Package, Table2 } from 'lucide-react-native'
+import { Ban, ChevronDown, FileText, Package, Table2, Wallet } from 'lucide-react-native'
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { theme } from '@/shared/theme/theme'
 import { Button } from '@/shared/ui/Button'
@@ -20,125 +20,140 @@ type Props = {
   invoice?: { configured: boolean; onPress: () => void }
 }
 
-/** One order: id, status, total, table/items/payment/date, its lines when expanded, and the cancel action. */
+/**
+ * One order as a two-line row (id · time and total; status and table / items / payment), tap to open its lines and
+ * its actions. Actions live in the open row only, so the list stays a scannable list.
+ */
 export function OrderCard({ order, expanded, onToggle, showTable, canCancel, onCancel, invoice }: Props) {
   const { t } = useTranslation('orders')
   const { t: tInvoice } = useTranslation('facturama')
   const format = useFormatters()
   const activeCount = order.items.filter((i) => i.isActive).length
   const payments = order.payments.length ? order.payments.map((p) => t(`method.${p.method}`, { defaultValue: p.method })).join(' + ') : null
+  const canceled = order.status === 'CANCELED'
 
   return (
     <View style={styles.card}>
-      <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={onToggle} style={styles.head}>
-        <ChevronDown size={16} color={theme.color.textMuted} style={expanded ? undefined : styles.collapsed} />
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={onToggle} style={({ pressed }) => [styles.head, pressed ? styles.pressed : null]}>
         <View style={styles.main}>
           <View style={styles.line}>
-            <Text variant="caption" tone="muted">
-              {shortId(order.id)}
+            <Text weight="semibold" numberOfLines={1} style={styles.flex}>
+              {shortId(order.id).toUpperCase()}
+              <Text variant="caption" tone="muted">{`  ·  ${format.time(order.createdAt)}`}</Text>
             </Text>
-            <OrderStatusBadge status={order.status} />
-            <Text variant="money" style={styles.total}>
+            <Text variant="money" style={[styles.total, canceled ? styles.struck : null]}>
               {format.money(order.total)}
             </Text>
           </View>
-          <View style={styles.meta}>
-            {showTable ? (
-              <View style={styles.metaItem}>
-                <Table2 size={11} color={theme.color.textMuted} />
-                <Text variant="caption" tone="muted">
-                  {order.restaurantTable?.name ?? t('noTable')}
-                </Text>
-              </View>
-            ) : null}
-            <View style={styles.metaItem}>
-              <Package size={11} color={theme.color.textMuted} />
-              <Text variant="caption" tone="muted">
-                {activeCount}
-              </Text>
+          <View style={styles.line}>
+            <OrderStatusBadge status={order.status} />
+            <View style={styles.meta}>
+              {showTable ? <Meta icon={Table2} text={order.restaurantTable?.name ?? t('noTable')} /> : null}
+              <Meta icon={Package} text={String(activeCount)} />
+              {payments ? <Meta icon={Wallet} text={payments} /> : null}
             </View>
-            {payments ? (
-              <Text variant="caption" tone="muted">
-                {payments}
-              </Text>
-            ) : null}
-            <Text variant="caption" tone="muted">
-              {format.dateTime(order.createdAt)}
-            </Text>
+            <ChevronDown size={16} color={theme.color.textMuted} style={expanded ? styles.open : undefined} />
           </View>
-          {order.status === 'CANCELED' && order.cancelReason ? (
-            <Text variant="caption" tone="subtle">
+          {canceled && order.cancelReason ? (
+            <Text variant="caption" tone="subtle" numberOfLines={2}>
               {order.cancelReason}
             </Text>
           ) : null}
         </View>
       </Pressable>
 
-      {canCancel || invoice ? (
-        <View style={styles.actions}>
-          {invoice ? <Button variant="outline" label={tInvoice('invoice.button')} onPress={invoice.onPress} disabled={!invoice.configured} /> : null}
-          {canCancel ? <Button variant="danger" label={t('cancel')} onPress={onCancel} /> : null}
-          {invoice && !invoice.configured ? (
-            <Text variant="caption" tone="muted">
-              {tInvoice('invoice.notConfigured')}
-            </Text>
-          ) : null}
-        </View>
-      ) : null}
-
       {expanded ? (
-        <View style={styles.lines}>
+        <View style={styles.body}>
+          <Text variant="caption" tone="muted">
+            {format.dateTime(order.createdAt)}
+          </Text>
           {order.items.length === 0 ? (
             <Text variant="caption" tone="muted">
               {t('itemsTable.empty')}
             </Text>
           ) : (
-            order.items.map((item) => (
-              <View key={item.id} style={[styles.lineRow, item.isActive ? null : styles.removed]}>
-                <View style={styles.main}>
-                  <Text weight="medium" style={item.isActive ? undefined : styles.struck}>
-                    {item.name ?? t('itemsTable.unknown')}
-                  </Text>
-                  {item.variationName ? (
-                    <Text variant="caption" tone="muted">
-                      {item.variationName}
+            <View style={styles.lines}>
+              {order.items.map((item) => (
+                <View key={item.id} style={[styles.lineRow, item.isActive ? null : styles.removed]}>
+                  <View style={styles.qty}>
+                    <Text variant="caption" weight="semibold" tone="secondary">
+                      {format.number(item.quantity)}
+                      {item.soldByWeight ? ' kg' : '×'}
                     </Text>
-                  ) : null}
-                  {item.notes ? (
-                    <Text variant="caption" tone="subtle">
-                      {item.notes}
+                  </View>
+                  <View style={styles.flex}>
+                    <Text weight="medium" numberOfLines={2} style={item.isActive ? undefined : styles.struck}>
+                      {item.name ?? t('itemsTable.unknown')}
                     </Text>
-                  ) : null}
-                  <Text variant="caption" tone="muted">
-                    {format.number(item.quantity)}
-                    {item.soldByWeight ? ' kg' : ''} × {format.money(item.unitPrice)}
+                    {item.variationName || item.notes ? (
+                      <Text variant="caption" tone="muted" numberOfLines={2}>
+                        {[item.variationName, item.notes].filter(Boolean).join(' · ')}
+                      </Text>
+                    ) : null}
+                    <Text variant="label">{format.money(item.unitPrice)}</Text>
+                  </View>
+                  <Text weight="semibold" style={styles.itemTotal}>
+                    {format.money(item.total)}
                   </Text>
                 </View>
-                <Text variant="money" style={styles.itemTotal}>
-                  {format.money(item.total)}
-                </Text>
-              </View>
-            ))
+              ))}
+            </View>
           )}
+
+          {canCancel || invoice ? (
+            <View style={styles.actions}>
+              {invoice ? (
+                <View style={styles.flex}>
+                  <Button variant="outline" size="sm" icon={FileText} label={tInvoice('invoice.button')} onPress={invoice.onPress} disabled={!invoice.configured} />
+                </View>
+              ) : null}
+              {canCancel ? (
+                <View style={styles.flex}>
+                  <Button variant="dangerSoft" size="sm" icon={Ban} label={t('cancel')} onPress={onCancel} />
+                </View>
+              ) : null}
+            </View>
+          ) : null}
+          {invoice && !invoice.configured ? (
+            <Text variant="label" style={styles.note}>
+              {tInvoice('invoice.notConfigured')}
+            </Text>
+          ) : null}
         </View>
       ) : null}
     </View>
   )
 }
 
+function Meta({ icon: Icon, text }: { icon: typeof Package; text: string }) {
+  return (
+    <View style={styles.metaItem}>
+      <Icon size={12} color={theme.color.textMuted} />
+      <Text variant="caption" tone="muted" numberOfLines={1}>
+        {text}
+      </Text>
+    </View>
+  )
+}
+
 const styles = StyleSheet.create({
   card: { borderTopWidth: theme.borderWidth, borderTopColor: theme.color.border },
-  head: { flexDirection: 'row', alignItems: 'flex-start', gap: theme.space.sm, padding: theme.space.md },
-  collapsed: { transform: [{ rotate: '-90deg' }] },
-  main: { flex: 1, gap: theme.space.xs },
+  head: { paddingHorizontal: theme.space.lg, paddingVertical: theme.space.md },
+  pressed: { backgroundColor: theme.color.page },
+  main: { gap: theme.space.sm },
+  flex: { flex: 1 },
   line: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
-  total: { marginLeft: 'auto', fontSize: theme.fontSize.base },
-  meta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: theme.space.md, rowGap: theme.space.xs },
-  metaItem: { flexDirection: 'row', alignItems: 'center', gap: theme.space.xs },
-  actions: { gap: theme.space.sm, paddingHorizontal: theme.space.md, paddingBottom: theme.space.md, paddingLeft: 36 },
-  lines: { gap: theme.space.md, padding: theme.space.md, backgroundColor: theme.color.page },
+  total: { fontSize: theme.fontSize.base },
+  meta: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: theme.space.md, overflow: 'hidden' },
+  metaItem: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 },
+  open: { transform: [{ rotate: '180deg' }] },
+  body: { gap: theme.space.md, paddingHorizontal: theme.space.lg, paddingTop: theme.space.md, paddingBottom: theme.space.lg, backgroundColor: theme.color.page, borderTopWidth: theme.borderWidth, borderTopColor: theme.color.border },
+  lines: { gap: theme.space.md },
   lineRow: { flexDirection: 'row', alignItems: 'flex-start', gap: theme.space.md },
+  qty: { minWidth: 34, paddingVertical: 2, paddingHorizontal: 6, borderRadius: theme.radius.selector, alignItems: 'center', backgroundColor: theme.color.surface },
   removed: { opacity: 0.5 },
   struck: { textDecorationLine: 'line-through' },
-  itemTotal: { fontSize: theme.fontSize.base }
+  itemTotal: { fontVariant: ['tabular-nums'] },
+  actions: { flexDirection: 'row', gap: theme.space.sm, paddingTop: theme.space.xs },
+  note: { textAlign: 'center' }
 })

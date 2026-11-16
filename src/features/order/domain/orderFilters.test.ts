@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { cancelable, EMPTY_RANGE, filterGroups, localDay, presetOf, rangeForPreset, shortId, withBound } from './orderFilters.ts'
+import { cancelable, EMPTY_RANGE, filterGroups, statusCounts, localDay, presetOf, rangeForPreset, shortId, withBound } from './orderFilters.ts'
 import { BALANCED, cashResult, paymentRows } from './shiftCash.ts'
 import type { Order, ShiftGroup } from '../schemas.ts'
 
@@ -55,6 +55,9 @@ test('search matches the order id or the table; status narrows; empty groups van
   assert.deepEqual(filterGroups(groups, { search: 'mesa', status: 'ALL' }).map((g) => g.visible.map((o) => o.id)), [['AAA111']])
   assert.deepEqual(filterGroups(groups, { search: 'ccc', status: 'ALL' }).map((g) => g.visible.map((o) => o.id)), [['CCC333']])
   assert.deepEqual(filterGroups(groups, { search: '', status: 'CANCELED' }).map((g) => g.visible.map((o) => o.id)), [['BBB222']])
+  const counts = statusCounts(groups, '')
+  assert.deepEqual([counts.ALL, counts.PAID, counts.CANCELED, counts.PENDING, counts.SERVED], [3, 1, 1, 1, 0])
+  assert.equal(statusCounts(groups, 'mesa').ALL, 1)
 })
 
 

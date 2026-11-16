@@ -1,18 +1,18 @@
 import { ListSkeleton } from '@/shared/ui/Skeleton'
-import { ClipboardList as ClipboardListIcon } from 'lucide-react-native'
+import { ClipboardList as ClipboardListIcon, Search as SearchIcon } from 'lucide-react-native'
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { queryKey } from '@/shared/query/queryState'
 import { theme } from '@/shared/theme/theme'
-import { Button } from '@/shared/ui/Button'
-import { Card } from '@/shared/ui/Card'
-import { Chip } from '@/shared/ui/Chip'
 import { EmptyNote } from '@/shared/ui/EmptyNote'
+import { FilterChips } from '@/shared/ui/FilterChips'
 import { Pager } from '@/shared/ui/Pager'
 import { QueryBoundary } from '@/shared/ui/QueryBoundary'
+import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
+import { TextLink } from '@/shared/ui/TextLink'
 import { deviceService } from '@/features/device/services/deviceService'
 import { locationHasRestaurantDevice, type Device } from '@/features/device/schemas'
 import { InvoiceSheet } from '@/features/integration/components/InvoiceSheet'
@@ -26,7 +26,7 @@ import { DateFilter } from '../components/DateFilter'
 import { OrderCard } from '../components/OrderCard'
 import { ShiftDetailSheet } from '../components/ShiftDetailSheet'
 import { ShiftGroupHeader } from '../components/ShiftGroupHeader'
-import { cancelable, EMPTY_RANGE, filterGroups, STATUSES, type DateRange, type StatusFilter } from '../domain/orderFilters'
+import { cancelable, EMPTY_RANGE, filterGroups, STATUSES, statusCounts, type DateRange, type StatusFilter } from '../domain/orderFilters'
 import { orderService } from '../services/orderService'
 import type { Order, OrdersPage as OrdersPageData } from '../schemas'
 
@@ -56,6 +56,7 @@ export function OrdersPage() {
   const showTable = locationHasRestaurantDevice(devices.data ?? [], locationId)
 
   const groups = filterGroups(state.data?.groups ?? [], { search, status })
+  const counts = statusCounts(state.data?.groups ?? [], search)
   const totalFiltered = groups.reduce((sum, g) => sum + g.visible.length, 0)
   const totalOrders = state.data?.totalOrders ?? 0
   const hasFilters = Boolean(search || status !== 'ALL' || range.startDate)
@@ -81,18 +82,29 @@ export function OrdersPage() {
 
   return (
     <AppScreen icon={ClipboardListIcon} hue="violet" title={t('title')} subtitle={subtitle} onRefresh={() => state.refetch()}>
-      <Card>
-        <View style={styles.filters}>
-          <TextField label={t('searchPlaceholder')} value={search} onChangeText={setSearch} autoCapitalize="none" autoCorrect={false} />
-          <DateFilter range={range} onChange={changeRange} />
-          <View style={styles.statuses}>
-            {STATUSES.map((s) => (
-              <Chip key={s} label={t(`status.${s}`)} selected={status === s} onPress={() => setStatus(s)} />
-            ))}
+      <View style={styles.filters}>
+        <TextField
+          icon={SearchIcon}
+          placeholder={t('searchPlaceholder')}
+          value={search}
+          onChangeText={setSearch}
+          onClear={() => setSearch('')}
+          clearLabel={t('dateFilter.clear')}
+          autoCapitalize="none"
+          autoCorrect={false}
+          returnKeyType="search"
+        />
+        <DateFilter range={range} onChange={changeRange} />
+        <FilterChips options={STATUSES.map((s) => ({ value: s, label: t(`status.${s}`), count: state.data ? counts[s] : undefined }))} value={status} onChange={setStatus} />
+        {hasFilters ? (
+          <View style={styles.results}>
+            <Text variant="caption" tone="muted">
+              {subtitle}
+            </Text>
+            <TextLink label={t('dateFilter.clear')} onPress={clearFilters} />
           </View>
-          {hasFilters ? <Button variant="ghost" label={`✕ ${t('dateFilter.clear')}`} onPress={clearFilters} /> : null}
-        </View>
-      </Card>
+        ) : null}
+      </View>
 
       <QueryBoundary state={state} skeleton={<ListSkeleton rows={8} />} onRetry={() => void state.refetch()}>
         {(data) => (
@@ -147,8 +159,8 @@ export function OrdersPage() {
 }
 
 const styles = StyleSheet.create({
-  filters: { gap: theme.space.lg },
-  statuses: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm },
+  filters: { gap: theme.space.md },
+  results: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.space.md },
   group: { overflow: 'hidden', borderRadius: theme.radius.card, borderWidth: theme.borderWidth, borderColor: theme.color.border, backgroundColor: theme.color.surface },
-  groupHead: { padding: theme.space.md, backgroundColor: theme.color.page }
+  groupHead: { padding: theme.space.lg }
 })

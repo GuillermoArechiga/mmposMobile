@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'react-native'
-import { Eye, EyeOff, type LucideIcon } from 'lucide-react-native'
+import { Eye, EyeOff, X, type LucideIcon } from 'lucide-react-native'
 import { withOpacity } from '../theme/color'
 import { theme } from '../theme/theme'
 import { Text } from './Text'
@@ -16,13 +16,16 @@ type Props = Omit<TextInputProps, 'style'> & {
   secret?: boolean
   showLabel?: string
   hideLabel?: string
+  /** A clear (×) button while there is text (search bars). */
+  onClear?: () => void
+  clearLabel?: string
 }
 
 /**
  * The web's form field: label row (with an optional aside), a 44px bordered input with an optional leading icon,
  * a primary border + soft ring on focus, and the error below in words.
  */
-export function TextField({ label, labelAside, error, icon: Icon, secret, showLabel, hideLabel, onFocus, onBlur, ...input }: Props) {
+export function TextField({ label, labelAside, error, icon: Icon, secret, showLabel, hideLabel, onClear, clearLabel, onFocus, onBlur, ...input }: Props) {
   const [hidden, setHidden] = useState(Boolean(secret))
   const [focused, setFocused] = useState(false)
   return (
@@ -55,8 +58,13 @@ export function TextField({ label, labelAside, error, icon: Icon, secret, showLa
           placeholderTextColor={withOpacity(theme.color.text, 0.3)}
           selectionColor={theme.color.primary}
           style={styles.input}
-          accessibilityLabel={label}
+          accessibilityLabel={label ?? input.placeholder}
         />
+        {onClear && input.value ? (
+          <Pressable onPress={onClear} hitSlop={10} accessibilityRole="button" accessibilityLabel={clearLabel} style={styles.clear}>
+            <X size={14} color={theme.color.textSecondary} />
+          </Pressable>
+        ) : null}
         {secret ? (
           <Pressable onPress={() => setHidden((h) => !h)} hitSlop={8} accessibilityRole="button" accessibilityLabel={hidden ? showLabel : hideLabel}>
             {hidden ? <Eye size={16} color={theme.color.textFaint} /> : <EyeOff size={16} color={theme.color.textFaint} />}
@@ -98,5 +106,6 @@ const styles = StyleSheet.create({
   focused: fieldStyles.focused,
   invalid: { borderColor: theme.color.error },
   disabled: { opacity: theme.opacity.disabled },
+  clear: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: withOpacity(theme.color.text, 0.08) },
   input: { flex: 1, minWidth: 0, paddingVertical: theme.space.md, color: theme.color.text, fontFamily: theme.font.regular, fontSize: 15 }
 })
