@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { AlertTriangle } from 'lucide-react-native'
 import { useFormatters } from '@/shared/hooks/useFormatters'
+import { useProgressiveList } from '@/shared/hooks/useProgressiveList'
 import { theme } from '@/shared/theme/theme'
 import { Badge } from '@/shared/ui/Badge'
 import { Button } from '@/shared/ui/Button'
@@ -32,13 +33,6 @@ export function StockList({ state, onChanged }: { state: QueryState<StockEntry[]
   const [status, setStatus] = useState<StatusFilter>('all')
   const [thresholds, setThresholds] = useState<StockEntry | null>(null)
   const [adjust, setAdjust] = useState<StockEntry | null>(null)
-  const [shown, setShown] = useState(40)
-  const filterKey = `${search}|${status}|${selectedLocationId}`
-  const [shownFor, setShownFor] = useState(filterKey)
-  if (shownFor !== filterKey) {
-    setShownFor(filterKey)
-    setShown(40)
-  }
 
   // "All locations" returns one row per location: name the location on each row.
   const showLocation = !selectedLocationId
@@ -48,6 +42,7 @@ export function StockList({ state, onChanged }: { state: QueryState<StockEntry[]
     () => filterStock(stock, { search, status, locationName: showLocation ? (id) => (id ? (nameById.get(id) ?? '—') : '—') : undefined }),
     [stock, search, status, showLocation, nameById]
   )
+  const shownRows = useProgressiveList(rows, `${search}|${status}|${selectedLocationId}`)
   const low = countLow(stock)
   const out = countOut(stock)
 
@@ -80,7 +75,7 @@ export function StockList({ state, onChanged }: { state: QueryState<StockEntry[]
             <EmptyState message={search || status !== 'all' ? t('noSearchResults') : t('noTrackedItems')} />
           ) : (
             <>
-              {rows.slice(0, shown).map((entry) => {
+              {shownRows.map((entry) => {
                 const [labelKey, tone] = BADGE[stockStatus(entry)]
                 return (
                   <Card key={entry.id}>
@@ -112,7 +107,6 @@ export function StockList({ state, onChanged }: { state: QueryState<StockEntry[]
                   </Card>
                 )
               })}
-              {rows.length > shown ? <Button variant="outline" label={t('showMore')} onPress={() => setShown((n) => n + 40)} /> : null}
             </>
           )
         }

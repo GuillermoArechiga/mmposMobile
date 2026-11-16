@@ -134,3 +134,15 @@ test('cache keys are stable regardless of param order, and scoped', () => {
   assert.notEqual(queryKey('loc1', 'orders', { a: 1 }), queryKey('loc2', 'orders', { a: 1 }))
   assert.notEqual(queryKey('loc1', 'orders', { a: 1 }), queryKey('loc1', 'shifts', { a: 1 }))
 })
+
+test('refreshes that change nothing never redraw: same state, same data objects', () => {
+  const ready = queryReducer(queryReducer(initialQueryState<{ rows: { id: number }[] }>(), { type: 'start' }), { type: 'success', data: { rows: [{ id: 1 }, { id: 2 }] }, savedAt: 1 })
+  const refreshing = queryReducer(ready, { type: 'start' })
+  assert.equal(queryReducer(refreshing, { type: 'start' }), refreshing)
+  assert.equal(queryReducer(refreshing, { type: 'snapshot', data: ready.data!, savedAt: 1 }), refreshing)
+  const same = queryReducer(refreshing, { type: 'success', data: { rows: [{ id: 1 }, { id: 2 }] }, savedAt: 2 })
+  assert.equal(same.data, ready.data)
+  const changed = queryReducer(refreshing, { type: 'success', data: { rows: [{ id: 1 }, { id: 3 }] }, savedAt: 3 })
+  assert.notEqual(changed.data, ready.data)
+  assert.equal(changed.data!.rows[0], ready.data!.rows[0])
+})

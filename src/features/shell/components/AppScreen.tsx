@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react'
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
+import { RefreshControl, ScrollView, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import type { LucideIcon } from 'lucide-react-native'
+import { createScrollEnd, ScrollEndContext } from '@/shared/hooks/useProgressiveList'
 import { theme } from '@/shared/theme/theme'
 import { PageHeader, type HeaderAction, type Hue } from '@/shared/ui/PageHeader'
 import { LocationPicker } from '@/features/location/components/LocationPicker'
@@ -30,6 +31,11 @@ type Props = {
 /** Every admin page: the top bar, then the scrolling page with the web's PageHeader and the content. */
 export function AppScreen({ title, subtitle, icon, hue = 'primary', children, onRefresh, withLocation = true, backTo, actions }: Props) {
   const [pulling, setPulling] = useState(false)
+  // Long lists draw in chunks (useProgressiveList); this tells them when the bottom is near.
+  const [scrollEnd] = useState(createScrollEnd)
+  const onScroll = ({ nativeEvent: { layoutMeasurement, contentOffset, contentSize } }: NativeSyntheticEvent<NativeScrollEvent>) => {
+    if (layoutMeasurement.height + contentOffset.y >= contentSize.height - NEAR_END_PX) scrollEnd.notify()
+  }
   const pull = async () => {
     setPulling(true)
     try {
@@ -48,15 +54,22 @@ export function AppScreen({ title, subtitle, icon, hue = 'primary', children, on
         // iOS: scroll the focused field above the keyboard. Tapping empty space hides it (taps="handled"); no
         // drag-to-dismiss: the automatic scroll into view can count as a drag and close the keyboard as it opens.
         automaticallyAdjustKeyboardInsets
+        onScroll={onScroll}
+        scrollEventThrottle={120}
         refreshControl={onRefresh ? <RefreshControl refreshing={pulling} onRefresh={() => void pull()} tintColor={theme.color.primary} /> : undefined}
       >
         <PageHeader icon={icon} hue={hue} title={title} subtitle={subtitle} actions={actions} />
         {withLocation ? <LocationPicker /> : null}
-        <View style={styles.body}>{children}</View>
+        <ScrollEndContext.Provider value={scrollEnd}>
+          <View style={styles.body}>{children}</View>
+        </ScrollEndContext.Provider>
       </ScrollView>
     </SafeAreaView>
   )
 }
+
+/** Load the next chunk this far before the bottom, so it is drawn before the user gets there. */
+const NEAR_END_PX = 900
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: theme.color.page },

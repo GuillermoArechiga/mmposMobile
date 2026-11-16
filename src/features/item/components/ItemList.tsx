@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import type { PageControls } from '@/shared/hooks/pageControls'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
+import { useProgressiveList } from '@/shared/hooks/useProgressiveList'
 import { queryKey } from '@/shared/query/queryState'
 import { theme } from '@/shared/theme/theme'
 import { ChoicePicker } from '@/shared/ui/ChoicePicker'
@@ -69,6 +70,7 @@ export function ItemList({ controlsRef, onItemsChange }: { controlsRef: RefObjec
   const nameOf = (id: string | null) => allCategories.find((c) => c.id === id)?.name ?? null
   const items = useMemo(() => state.data ?? [], [state.data])
   const visible = useMemo(() => filterItems(items, { status, categoryId }), [items, status, categoryId])
+  const shown = useProgressiveList(visible, `${debounced}|${status}|${categoryId}|${view}`, view === 'cards' ? 20 : 40)
   const byStatus = useMemo(() => statusCounts(items, categoryId), [items, categoryId])
   const byCategory = useMemo(() => categoryCounts(items, status), [items, status])
   const loaded = state.data !== null
@@ -151,10 +153,10 @@ export function ItemList({ controlsRef, onItemsChange }: { controlsRef: RefObjec
           visible.length === 0 ? (
             <EmptyState message={status === 'off' ? t('list.noOffProducts') : t('list.noProducts')} />
           ) : view === 'list' ? (
-            <ItemTable items={visible} categoryName={nameOf} onEdit={(id) => setTarget(items.find((i) => i.id === id) ?? null)} />
+            <ItemTable items={shown} categoryName={nameOf} onEdit={(id) => setTarget(items.find((i) => i.id === id) ?? null)} />
           ) : (
             <View style={styles.grid}>
-              {visible.map((item) => (
+              {shown.map((item) => (
                 <ItemCard
                   key={item.id}
                   item={item}

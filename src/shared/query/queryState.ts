@@ -1,4 +1,5 @@
 import { AppError, toAppError } from '../api/errors.ts'
+import { replaceEqualDeep } from './structuralShare.ts'
 
 export type QuerySource = 'none' | 'snapshot' | 'network'
 
@@ -28,16 +29,24 @@ export const initialQueryState = <T>(): QueryState<T> => ({
   error: null
 })
 
+/**
+ * Returning the same state object tells React nothing changed (no redraw), so every event that changes nothing does
+ * that; a fresh answer keeps every part equal to what is on screen (structural sharing), so unchanged rows keep their
+ * objects and memoized components skip them.
+ */
 export function queryReducer<T>(state: QueryState<T>, event: QueryEvent<T>): QueryState<T> {
   switch (event.type) {
-    case 'start':
-      return { ...state, refreshing: true, error: null, status: state.data ? 'ready' : 'loading' }
+    case 'start': {
+      const status = state.data ? 'ready' : 'loading'
+      if (state.refreshing && state.error === null && state.status === status) return state
+      return { ...state, refreshing: true, error: null, status }
+    }
     case 'snapshot':
-      // Never let an old snapshot replace data the server already confirmed.
-      if (state.source === 'network') return state
+      // Never let an old snapshot replace data the server already confirmed, nor redraw for the copy on screen.
+      if (state.source === 'network' || event.data === state.data) return state
       return { ...state, data: event.data, savedAt: event.savedAt, source: 'snapshot', status: 'ready' }
     case 'success':
-      return { status: 'ready', data: event.data, savedAt: event.savedAt, source: 'network', refreshing: false, error: null }
+      return { status: 'ready', data: replaceEqualDeep(state.data, event.data), savedAt: event.savedAt, source: 'network', refreshing: false, error: null }
     case 'failure':
       // Keep whatever we have (cached copy): the screen shows it with the error.
       return { ...state, refreshing: false, error: event.error, status: state.data ? 'ready' : 'error' }

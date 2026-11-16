@@ -11,7 +11,7 @@ import type { Item } from '../schemas'
 import { usePriceLabel } from './ItemCard'
 
 /** The flat list view: each product, then its variations indented under it. */
-export function ItemTable({ items, categoryName, onEdit }: { items: Item[]; categoryName: (id: string | null) => string | null; onEdit: (id: string) => void }) {
+export function ItemTable({ items, categoryName, onEdit }: { items: readonly Item[]; categoryName: (id: string | null) => string | null; onEdit: (id: string) => void }) {
   const { t } = useTranslation('items')
   const format = useFormatters()
   const priceLabel = usePriceLabel()
