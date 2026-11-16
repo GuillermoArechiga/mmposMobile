@@ -20,7 +20,9 @@ export function ReportKpis({ report }: { report: Report }) {
     comparison && value !== undefined ? (
       <View style={styles.trend}>
         <ChangeBadge value={value} format={format.percent} />
-        <Text variant="label">{t('kpi.vsPreviousPeriod')}</Text>
+        <Text variant="label" numberOfLines={1} style={styles.trendText}>
+          {t('kpi.vsPreviousPeriod')}
+        </Text>
       </View>
     ) : null
 
@@ -72,7 +74,8 @@ function Segment({ icon: Icon, color, value, label, hint }: { icon: typeof Tags;
 
 const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.md },
-  trend: { alignItems: 'flex-end' },
+  trend: { flexDirection: 'row', alignItems: 'center', gap: theme.space.xs },
+  trendText: { flexShrink: 1 },
   strip: { gap: theme.space.lg },
   segment: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md },
   flex: { flex: 1 }

@@ -1,37 +1,41 @@
-import { StyleSheet, View } from 'react-native'
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { DateField } from '@/shared/ui/DateField'
-import { SegmentedControl } from '@/shared/ui/SegmentedControl'
-import { theme } from '@/shared/theme/theme'
-import { DATE_PRESETS, localDay, presetOf, rangeForPreset, withBound, type DatePreset, type DateRange } from '../domain/orderFilters'
+import { useFormatters } from '@/shared/hooks/useFormatters'
+import { PeriodPicker } from '@/shared/ui/PeriodPicker'
+import { presetOf, rangeForPreset, type DatePreset, type DateRange } from '../domain/orderFilters'
 
 /** All / today / yesterday / a range: the backend filters by creation day, so changing it refetches. */
-export function DateFilter({ range, onChange, disabled }: { range: DateRange; onChange: (range: DateRange) => void; disabled?: boolean }) {
+export function DateFilter({ range, onChange }: { range: DateRange; onChange: (range: DateRange) => void }) {
   const { t } = useTranslation('orders')
-  const [custom, setCustom] = useState(() => presetOf(range) === 'custom')
-  const preset: DatePreset = custom ? 'custom' : presetOf(range)
+  const format = useFormatters()
+  const preset = presetOf(range)
 
-  const choose = (next: DatePreset) => {
-    if (disabled) return
-    setCustom(next === 'custom')
-    onChange(rangeForPreset(next, range))
-  }
+  // "All dates" needs no dates under it; a one-day range reads as that day.
+  const day = (value: string) => format.date(`${value}T12:00:00`)
+  const end = range.endDate || range.startDate
+  const summary = !range.startDate ? '' : end === range.startDate ? day(range.startDate) : `${day(range.startDate)} – ${day(end)}`
 
   return (
-    <View style={styles.wrap}>
-      <SegmentedControl options={DATE_PRESETS.map((p) => ({ value: p, label: p === 'all' ? t('dateFilter.allShort') : t(`dateFilter.${p}`) }))} value={preset} onChange={choose} />
-      {preset === 'custom' ? (
-        <View style={styles.dates}>
-          <DateField label={t('dateFilter.from')} value={range.startDate} maxDay={localDay()} closeLabel={t('dateFilter.done', { defaultValue: 'OK' })} onChange={(day) => onChange(withBound(range, 'startDate', day))} />
-          <DateField label={t('dateFilter.to')} value={range.endDate} maxDay={localDay()} closeLabel={t('dateFilter.done', { defaultValue: 'OK' })} onChange={(day) => onChange(withBound(range, 'endDate', day))} />
-        </View>
-      ) : null}
-    </View>
+    <PeriodPicker<DatePreset>
+      title={t('dateFilter.title')}
+      options={[
+        { value: 'all', label: t('dateFilter.all') },
+        { value: 'today', label: t('dateFilter.today') },
+        { value: 'yesterday', label: t('dateFilter.yesterday') }
+      ]}
+      value={preset}
+      onSelect={(next) => onChange(rangeForPreset(next, range))}
+      summary={summary}
+      custom={{
+        value: 'custom',
+        label: t('dateFilter.custom'),
+        startDate: range.startDate,
+        endDate: end,
+        fromLabel: t('dateFilter.from'),
+        toLabel: t('dateFilter.to'),
+        applyLabel: t('dateFilter.apply'),
+        doneLabel: t('dateFilter.done'),
+        onApply: (startDate, endDate) => onChange({ startDate, endDate })
+      }}
+    />
   )
 }
-
-const styles = StyleSheet.create({
-  wrap: { gap: theme.space.md },
-  dates: { flexDirection: 'row', gap: theme.space.md }
-})

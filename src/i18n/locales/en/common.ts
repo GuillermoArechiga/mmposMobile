@@ -35,5 +35,7 @@ export default {
   allLocations: 'All locations',
   offlineBanner: 'Can\'t reach the main device. Showing data from {{time}}.',
   updatedAt: 'Updated {{time}}',
-  thisYear: 'This year'
+  thisYear: 'This year',
+  previous: 'Previous',
+  next: 'Next'
 }

@@ -25,6 +25,7 @@ test('a custom range stays ordered whichever bound moves', () => {
 test('the range label shows the last INCLUDED day (the server end is exclusive)', () => {
   const fmt = (d: Date) => d.toISOString().slice(0, 10)
   assert.equal(rangeLabel({ startDate: '2026-11-01', endDate: '2026-11-17' }, (d) => `${d.getMonth() + 1}/${d.getDate()}`), '11/1 – 11/16')
+  assert.equal(rangeLabel({ startDate: '2026-11-16', endDate: '2026-11-17' }, (d) => `${d.getMonth() + 1}/${d.getDate()}`), '11/16')
   assert.equal(rangeLabel({ startDate: null, endDate: null }, fmt), '')
   assert.equal(rangeLabel({ startDate: 'nope', endDate: 'x' }, fmt), '')
 })

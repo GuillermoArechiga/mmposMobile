@@ -6,7 +6,6 @@ import { useFormatters } from '@/shared/hooks/useFormatters'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { queryKey } from '@/shared/query/queryState'
 import { Pager } from '@/shared/ui/Pager'
-import { pageWindow } from '@/shared/ui/pageWindow'
 import { DataList } from '@/shared/ui/DataList'
 import { QueryBoundary } from '@/shared/ui/QueryBoundary'
 import { Text } from '@/shared/ui/Text'
@@ -66,9 +65,10 @@ export function ItemsTab({ scope }: { scope: Scope }) {
               }))}
             />
             <Pager
-              caption={`${t('pagination.page', { page: data.page, pages: data.pages })} · ${t('pagination.products', { count: data.total })}`}
-              window={pageWindow(data.page, data.pages)}
-              current={data.page}
+              page={data.page}
+              pages={data.pages}
+              label={t('pagination.page', { page: data.page, pages: data.pages })}
+              caption={t('pagination.products', { count: data.total })}
               onSelect={setPage}
               disabled={products.refreshing}
             />

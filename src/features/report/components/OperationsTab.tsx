@@ -10,7 +10,6 @@ import { theme } from '@/shared/theme/theme'
 import { Badge } from '@/shared/ui/Badge'
 import { DataList, type DataRow } from '@/shared/ui/DataList'
 import { Pager } from '@/shared/ui/Pager'
-import { pageWindow } from '@/shared/ui/pageWindow'
 import { Text } from '@/shared/ui/Text'
 import { toneColors } from '@/shared/ui/tone'
 import { OrderStatusBadge } from '@/features/order/components/OrderStatusBadge'
@@ -161,9 +160,10 @@ function RecentOrders({ data, refreshing, onPage }: { data: OrdersPage | null; r
       <DataList title={t('sections.recentOrders')} subtitle={t('sections.latestActivity')} totalCount={data?.total} rows={rows} />
       {data ? (
         <Pager
-          caption={`${t('pagination.page', { page: data.page, pages: data.pages })} · ${t('pagination.orders', { count: data.total })}`}
-          window={pageWindow(data.page, data.pages)}
-          current={data.page}
+          page={data.page}
+          pages={data.pages}
+          label={t('pagination.page', { page: data.page, pages: data.pages })}
+          caption={t('pagination.orders', { count: data.total })}
           onSelect={onPage}
           disabled={refreshing}
         />

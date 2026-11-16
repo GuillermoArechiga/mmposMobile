@@ -7,6 +7,9 @@ export default {
   noShift: 'Sin turno',
   cancel: 'Cancelar',
   dateFilter: {
+    title: 'Fecha',
+    apply: 'Aplicar',
+    done: 'Listo',
     all: 'Todas las fechas',
     allShort: 'Todas',
     today: 'Hoy',

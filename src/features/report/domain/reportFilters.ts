@@ -30,7 +30,7 @@ export function patchFilters(current: ReportFilters, patch: Partial<ReportFilter
   return next
 }
 
-/** "Nov 1, 2026 – Nov 16, 2026" from the server's range (its end day is exclusive). Empty when unknown. */
+/** "Nov 1, 2026 – Nov 16, 2026" from the server's range (its end day is exclusive); one day reads as one date. Empty when unknown. */
 export function rangeLabel(range: { startDate: string | null; endDate: string | null }, format: (d: Date) => string): string {
   if (!range.startDate || !range.endDate) return ''
   // Appending T00:00:00 makes YYYY-MM-DD parse as local midnight, not UTC midnight.
@@ -38,7 +38,9 @@ export function rangeLabel(range: { startDate: string | null; endDate: string | 
   const end = new Date(`${range.endDate.slice(0, 10)}T00:00:00`)
   if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return ''
   end.setDate(end.getDate() - 1)
-  return `${format(start)} – ${format(end)}`
+  const from = format(start)
+  const to = format(end)
+  return from === to ? from : `${from} – ${to}`
 }
 
 /** The busiest hours first (only hours with sales). */

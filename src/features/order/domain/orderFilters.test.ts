@@ -2,7 +2,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { cancelable, EMPTY_RANGE, filterGroups, localDay, presetOf, rangeForPreset, shortId, withBound } from './orderFilters.ts'
-import { pageWindow } from '../../../shared/ui/pageWindow.ts'
 import { BALANCED, cashResult, paymentRows } from './shiftCash.ts'
 import type { Order, ShiftGroup } from '../schemas.ts'
 
@@ -58,11 +57,6 @@ test('search matches the order id or the table; status narrows; empty groups van
   assert.deepEqual(filterGroups(groups, { search: '', status: 'CANCELED' }).map((g) => g.visible.map((o) => o.id)), [['BBB222']])
 })
 
-test('the pager shows first, last and neighbours with gaps', () => {
-  assert.deepEqual(pageWindow(1, 3), [1, 2, 3])
-  assert.deepEqual(pageWindow(5, 10), [1, null, 4, 5, 6, null, 10])
-  assert.deepEqual(pageWindow(1, 10), [1, 2, null, 10])
-})
 
 test('cash verdicts match the POS ticket', () => {
   assert.equal(cashResult({ status: 'OPEN', closingCash: null, difference: null }), 'open')

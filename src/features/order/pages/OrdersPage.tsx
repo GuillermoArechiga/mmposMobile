@@ -11,7 +11,6 @@ import { Card } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { EmptyNote } from '@/shared/ui/EmptyNote'
 import { Pager } from '@/shared/ui/Pager'
-import { pageWindow } from '@/shared/ui/pageWindow'
 import { QueryBoundary } from '@/shared/ui/QueryBoundary'
 import { TextField } from '@/shared/ui/TextField'
 import { deviceService } from '@/features/device/services/deviceService'
@@ -85,7 +84,7 @@ export function OrdersPage() {
       <Card>
         <View style={styles.filters}>
           <TextField label={t('searchPlaceholder')} value={search} onChangeText={setSearch} autoCapitalize="none" autoCorrect={false} />
-          <DateFilter range={range} onChange={changeRange} disabled={state.refreshing} />
+          <DateFilter range={range} onChange={changeRange} />
           <View style={styles.statuses}>
             {STATUSES.map((s) => (
               <Chip key={s} label={t(`status.${s}`)} selected={status === s} onPress={() => setStatus(s)} />
@@ -122,9 +121,10 @@ export function OrdersPage() {
               ))
             )}
             <Pager
-              caption={`${t('pagination.page', { page: data.page, pages: data.pages })} · ${t('pagination.groups', { count: data.totalGroups })}`}
-              window={pageWindow(data.page, data.pages)}
-              current={data.page}
+              page={data.page}
+              pages={data.pages}
+              label={t('pagination.page', { page: data.page, pages: data.pages })}
+              caption={t('pagination.groups', { count: data.totalGroups })}
               onSelect={setPage}
               disabled={state.refreshing}
             />

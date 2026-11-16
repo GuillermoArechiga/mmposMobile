@@ -35,5 +35,7 @@ export default {
   allLocations: 'Todas las sucursales',
   offlineBanner: 'Sin conexión con el dispositivo principal. Mostrando los datos de las {{time}}.',
   updatedAt: 'Actualizado {{time}}',
-  thisYear: 'Este año'
+  thisYear: 'Este año',
+  previous: 'Anterior',
+  next: 'Siguiente'
 }

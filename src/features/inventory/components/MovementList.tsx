@@ -10,7 +10,6 @@ import { Badge } from '@/shared/ui/Badge'
 import { Card } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { Pager } from '@/shared/ui/Pager'
-import { pageWindow } from '@/shared/ui/pageWindow'
 import { QueryBoundary } from '@/shared/ui/QueryBoundary'
 import { Text } from '@/shared/ui/Text'
 import { useLocationStore } from '@/features/location/store/useLocationStore'
@@ -80,9 +79,10 @@ export function MovementList() {
               )
             })}
             <Pager
-              caption={`${movementsPage(offset)} / ${movementsPages(data.total)}`}
-              window={pageWindow(movementsPage(offset), movementsPages(data.total))}
-              current={movementsPage(offset)}
+              page={movementsPage(offset)}
+              pages={movementsPages(data.total)}
+              label={t('pageOf', { current: movementsPage(offset), total: movementsPages(data.total) })}
+              caption={t('totalMovements', { count: data.total })}
               onSelect={(page) => setOffset((page - 1) * MOVEMENTS_PAGE_SIZE)}
               disabled={state.refreshing}
             />

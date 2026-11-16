@@ -14,7 +14,7 @@ type Props = {
   hint?: string | null
   /** Colours the value (errors/warnings); neutral by default. */
   tone?: Tone
-  /** Top-right slot (change vs the previous period). */
+  /** Change vs the previous period, under the value (a phone tile is too narrow to share the label's line). */
   trend?: ReactNode
 }
 
@@ -27,11 +27,11 @@ export function KpiTile({ icon: Icon, iconColor = theme.color.textMuted, label, 
         <Text variant="caption" tone="muted" numberOfLines={1} style={styles.labelText}>
           {label}
         </Text>
-        {trend}
       </View>
       <Text variant="money" numberOfLines={1} adjustsFontSizeToFit style={tone === 'neutral' ? undefined : { color: toneColors(tone).fg }}>
         {value}
       </Text>
+      {trend}
       {hint ? (
         <Text variant="label" numberOfLines={1}>
           {hint}

@@ -36,11 +36,11 @@ export function ReportsPage() {
     enabled: loaded && isReady(filters)
   })
 
-  const subtitle = (state.data && rangeLabel(state.data.range, (d) => new Intl.DateTimeFormat(format.lang === 'es' ? 'es-MX' : 'en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(d))) || t('subtitle')
+  const range = state.data ? rangeLabel(state.data.range, (d) => new Intl.DateTimeFormat(format.lang === 'es' ? 'es-MX' : 'en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(d)) : ''
 
   return (
-    <AppScreen icon={BarChart3Icon} hue="sky" title={t('title')} subtitle={subtitle} onRefresh={() => state.refetch()}>
-      <ReportFilters filters={filters} onChange={setFilters} onReset={() => setFilters(defaultFilters)} />
+    <AppScreen icon={BarChart3Icon} hue="sky" title={t('title')} subtitle={t('subtitle')} onRefresh={() => state.refetch()}>
+      <ReportFilters filters={filters} summary={range} onChange={setFilters} onReset={() => setFilters(defaultFilters)} />
       <Tabs
         tabs={[
           { value: 'overview', label: t('tabs.overview'), icon: LayoutDashboard },

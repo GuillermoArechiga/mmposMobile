@@ -15,6 +15,9 @@ export default {
     operations: 'View operations',
   },
   filters: {
+    period: 'Period',
+    apply: 'Apply',
+    done: 'Done',
     reset: 'Reset',
     group: 'Group',
     rows: 'Rows',
