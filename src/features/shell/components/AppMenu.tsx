@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { usePathname, useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -25,6 +26,24 @@ export function AppMenu() {
   const user = useAuthStore((s) => s.user)
   const logout = useAuthStore((s) => s.logout)
 
+  // Navigate first and keep the drawer up until the new screen is mounted, so closing reveals the NEW page instead
+  // of flashing the old one while the route loads. A safety timeout closes it anyway.
+  const pending = useMenuStore((s) => s.pending)
+  const startNavigation = useMenuStore((s) => s.startNavigation)
+  const settle = useMenuStore((s) => s.settle)
+  useEffect(() => {
+    if (!pending) return
+    if (pathname === pending) return settle()
+    const timer = setTimeout(settle, 1500)
+    return () => clearTimeout(timer)
+  }, [pathname, pending, settle])
+
+  const go = (route: string) => {
+    if (route === pathname) return setOpen(false)
+    startNavigation(route)
+    router.navigate(route as never)
+  }
+
   const sections = menuFor(user?.role)
   const displayName = [user?.name, user?.lastName].filter(Boolean).join(' ') || user?.email || ''
   const initial = (user?.name?.[0] ?? user?.email?.[0] ?? '?').toUpperCase()
@@ -51,16 +70,13 @@ export function AppMenu() {
                 {section.items.map((item) => {
                   const Icon = ICONS[item.id]
                   const hue = theme.color.hue[item.hue]
-                  const active = isMenuItemActive(item, pathname)
+                  const active = pending ? item.route === pending : isMenuItemActive(item, pathname)
                   return (
                     <Pressable
                       key={item.id}
                       accessibilityRole="button"
                       accessibilityState={{ selected: active }}
-                      onPress={() => {
-                        setOpen(false)
-                        router.navigate(item.route as never)
-                      }}
+                      onPress={() => go(item.route)}
                       style={({ pressed }) => [styles.item, active ? { backgroundColor: withOpacity(hue, 0.15), borderColor: withOpacity(hue, 0.2) } : null, pressed && !active ? styles.pressed : null]}
                     >
                       <View style={[styles.iconTile, { backgroundColor: active ? withOpacity(theme.color.surface, 0.7) : withOpacity(hue, 0.1) }]}>
