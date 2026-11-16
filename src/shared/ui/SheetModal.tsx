@@ -21,7 +21,7 @@ export function SheetModal({ visible, title, onClose, children }: Props) {
               <X size={20} color={theme.color.textSecondary} />
             </Pressable>
           </View>
-          <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
+          <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
             {children}
           </ScrollView>
         </View>

@@ -84,7 +84,10 @@ export const fieldStyles = StyleSheet.create({
     borderColor: withOpacity(theme.color.text, 0.15),
     backgroundColor: theme.color.surface
   },
-  focused: { borderColor: theme.color.primary, shadowColor: theme.color.primary, shadowOpacity: 0.35, shadowRadius: 4, shadowOffset: { width: 0, height: 0 } }
+  // Focus only changes a value (the border colour), never which style props exist: adding props (e.g. a shadow) on
+  // focus makes the new architecture re-create the native view under the finger, which blurs the input and closes
+  // the keyboard as it opens.
+  focused: { borderColor: theme.color.primary }
 })
 
 const styles = StyleSheet.create({

@@ -60,10 +60,7 @@ export function PhoneInput({ label, prefix, number, onPrefixChange, onNumberChan
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           keyboardType="phone-pad"
-          autoComplete="tel"
-          textContentType="telephoneNumber"
-          returnKeyType="done"
-          blurOnSubmit
+          autoComplete="off"
           placeholder={placeholder}
           placeholderTextColor={withOpacity(theme.color.text, 0.3)}
           selectionColor={theme.color.primary}
