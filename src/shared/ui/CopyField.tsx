@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
-import * as Clipboard from 'expo-clipboard'
 import { Check, Copy } from 'lucide-react-native'
 import { theme } from '../theme/theme'
 import { Text } from './Text'
@@ -10,11 +9,14 @@ export function CopyField({ value, copyLabel }: { value: string; copyLabel: stri
   const [copied, setCopied] = useState(false)
   async function copy() {
     try {
+      // Loaded on first use: a build without the native clipboard module (an older Expo Go) must not crash the
+      // screen just by importing it. The value is selectable text, so it can still be copied by hand.
+      const Clipboard = await import('expo-clipboard')
       await Clipboard.setStringAsync(value)
       setCopied(true)
       setTimeout(() => setCopied(false), 1500)
     } catch {
-      /* clipboard unavailable: nothing to do here */
+      /* clipboard unavailable: hold-and-select the text instead */
     }
   }
   return (
