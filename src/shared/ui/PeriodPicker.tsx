@@ -1,14 +1,14 @@
 import { useState, type ReactNode } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
-import { CalendarDays, CalendarRange, Check, ChevronDown } from 'lucide-react-native'
-import { withOpacity } from '../theme/color'
+import { StyleSheet, View } from 'react-native'
+import { CalendarDays, CalendarRange } from 'lucide-react-native'
 import { theme } from '../theme/theme'
 import { Button } from './Button'
+import { ChoiceRow, choiceListStyle, PickerTrigger } from './ChoicePicker'
 import { DateField, todayDay } from './DateField'
 import { SheetModal } from './SheetModal'
-import { Text } from './Text'
 
-type Option<P extends string> = { value: P; label: string }
+/** `short` is what the button shows when the label is too long for it ("All" for "All dates"). */
+type Option<P extends string> = { value: P; label: string; short?: string }
 
 type Custom<P extends string> = {
   value: P
@@ -45,7 +45,8 @@ export function PeriodPicker<P extends string>({ title, options, value, onSelect
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState<{ on: boolean; start: string; end: string }>({ on: false, start: '', end: '' })
   const customOn = custom ? value === custom.value : false
-  const current = customOn && custom ? custom.label : (options.find((o) => o.value === value)?.label ?? '')
+  const chosen = options.find((o) => o.value === value)
+  const current = customOn && custom ? custom.label : (chosen?.short ?? chosen?.label ?? '')
 
   const show = () => {
     const today = todayDay()
@@ -66,28 +67,14 @@ export function PeriodPicker<P extends string>({ title, options, value, onSelect
 
   return (
     <>
-      <Pressable onPress={show} accessibilityRole="button" accessibilityLabel={`${title}: ${current}${summary ? `, ${summary}` : ''}`} style={({ pressed }) => [styles.trigger, pressed ? styles.pressed : null]}>
-        <View style={styles.iconTile}>
-          <CalendarDays size={18} color={theme.color.primary} />
-        </View>
-        <View style={styles.flex}>
-          <Text variant="label" weight="medium" style={styles.overline}>
-            {title.toUpperCase()}
-          </Text>
-          <Text weight="semibold" numberOfLines={1}>
-            {current}
-            {summary ? <Text variant="caption" tone="muted">{`  ·  ${summary}`}</Text> : null}
-          </Text>
-        </View>
-        <ChevronDown size={18} color={theme.color.textMuted} />
-      </Pressable>
+      <PickerTrigger icon={CalendarDays} title={title} value={current} detail={summary} onPress={show} />
 
       <SheetModal visible={open} title={title} onClose={() => setOpen(false)}>
-        <View style={styles.list}>
+        <View style={choiceListStyle}>
           {options.map((o) => (
-            <OptionRow key={o.value} label={o.label} selected={!draft.on && o.value === value} onPress={() => pick(o.value)} />
+            <ChoiceRow key={o.value} label={o.label} selected={!draft.on && o.value === value} onPress={() => pick(o.value)} />
           ))}
-          {custom ? <OptionRow label={custom.label} icon selected={draft.on} onPress={() => setDraft((d) => ({ ...d, on: true }))} /> : null}
+          {custom ? <ChoiceRow label={custom.label} icon={CalendarRange} selected={draft.on} onPress={() => setDraft((d) => ({ ...d, on: true }))} /> : null}
         </View>
 
         {custom && draft.on ? (
@@ -106,38 +93,7 @@ export function PeriodPicker<P extends string>({ title, options, value, onSelect
   )
 }
 
-function OptionRow({ label, selected, icon, onPress }: { label: string; selected: boolean; icon?: boolean; onPress: () => void }) {
-  return (
-    <Pressable onPress={onPress} accessibilityRole="radio" accessibilityState={{ checked: selected }} style={({ pressed }) => [styles.row, selected ? styles.rowSelected : null, pressed && !selected ? styles.pressed : null]}>
-      {icon ? <CalendarRange size={16} color={selected ? theme.color.primary : theme.color.textMuted} /> : null}
-      <Text weight={selected ? 'semibold' : 'medium'} tone={selected ? 'primary' : 'secondary'} style={styles.flex}>
-        {label}
-      </Text>
-      {selected ? <Check size={18} color={theme.color.primary} /> : null}
-    </Pressable>
-  )
-}
-
 const styles = StyleSheet.create({
-  trigger: {
-    minHeight: 60,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.space.md,
-    paddingHorizontal: theme.space.md,
-    paddingVertical: theme.space.sm,
-    borderRadius: theme.radius.card,
-    borderWidth: theme.borderWidth,
-    borderColor: theme.color.border,
-    backgroundColor: theme.color.surface
-  },
-  pressed: { backgroundColor: theme.color.page },
-  iconTile: { width: 40, height: 40, borderRadius: theme.radius.box, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.color.primaryTint, borderWidth: theme.borderWidth, borderColor: withOpacity(theme.color.primary, 0.2) },
-  overline: { letterSpacing: 1.2, fontSize: 10 },
-  flex: { flex: 1 },
-  list: { gap: theme.space.xs },
-  row: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: theme.space.md, paddingHorizontal: theme.space.md, borderRadius: theme.radius.box, borderWidth: theme.borderWidth, borderColor: 'transparent' },
-  rowSelected: { backgroundColor: theme.color.primaryTint, borderColor: withOpacity(theme.color.primary, 0.25) },
   custom: { gap: theme.space.md, padding: theme.space.md, borderRadius: theme.radius.box, backgroundColor: theme.color.page },
   dates: { flexDirection: 'row', gap: theme.space.md },
   extra: { gap: theme.space.md, paddingTop: theme.space.lg, borderTopWidth: theme.borderWidth, borderTopColor: theme.color.border }

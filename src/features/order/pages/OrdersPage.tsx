@@ -1,5 +1,5 @@
 import { ListSkeleton } from '@/shared/ui/Skeleton'
-import { ClipboardList as ClipboardListIcon, Search as SearchIcon } from 'lucide-react-native'
+import { ClipboardList as ClipboardListIcon, ListFilter as ListFilterIcon, Search as SearchIcon } from 'lucide-react-native'
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -7,12 +7,13 @@ import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { queryKey } from '@/shared/query/queryState'
 import { theme } from '@/shared/theme/theme'
 import { EmptyNote } from '@/shared/ui/EmptyNote'
-import { FilterChips } from '@/shared/ui/FilterChips'
+import { ChoicePicker } from '@/shared/ui/ChoicePicker'
 import { Pager } from '@/shared/ui/Pager'
 import { QueryBoundary } from '@/shared/ui/QueryBoundary'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
 import { TextLink } from '@/shared/ui/TextLink'
+import { toneColors } from '@/shared/ui/tone'
 import { deviceService } from '@/features/device/services/deviceService'
 import { locationHasRestaurantDevice, type Device } from '@/features/device/schemas'
 import { InvoiceSheet } from '@/features/integration/components/InvoiceSheet'
@@ -27,6 +28,7 @@ import { OrderCard } from '../components/OrderCard'
 import { ShiftDetailSheet } from '../components/ShiftDetailSheet'
 import { ShiftGroupHeader } from '../components/ShiftGroupHeader'
 import { cancelable, EMPTY_RANGE, filterGroups, STATUSES, statusCounts, type DateRange, type StatusFilter } from '../domain/orderFilters'
+import { statusTone } from '../domain/orderStatus'
 import { orderService } from '../services/orderService'
 import type { Order, OrdersPage as OrdersPageData } from '../schemas'
 
@@ -94,8 +96,21 @@ export function OrdersPage() {
           autoCorrect={false}
           returnKeyType="search"
         />
-        <DateFilter range={range} onChange={changeRange} />
-        <FilterChips options={STATUSES.map((s) => ({ value: s, label: t(`status.${s}`), count: state.data ? counts[s] : undefined }))} value={status} onChange={setStatus} />
+        <View style={styles.pickers}>
+          <View style={styles.half}>
+            <DateFilter range={range} onChange={changeRange} />
+          </View>
+          <View style={styles.half}>
+            <ChoicePicker
+              icon={ListFilterIcon}
+              title={t('col.status')}
+              options={STATUSES.map((s) => ({ value: s, label: t(`status.${s}`), count: state.data ? counts[s] : undefined, dot: s === 'ALL' ? undefined : toneColors(statusTone(s)).fg }))}
+              value={status}
+              onChange={setStatus}
+              detail={state.data ? String(counts[status]) : undefined}
+            />
+          </View>
+        </View>
         {hasFilters ? (
           <View style={styles.results}>
             <Text variant="caption" tone="muted">
@@ -160,6 +175,8 @@ export function OrdersPage() {
 
 const styles = StyleSheet.create({
   filters: { gap: theme.space.md },
+  pickers: { flexDirection: 'row', gap: theme.space.sm },
+  half: { flex: 1, minWidth: 0 },
   results: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.space.md },
   group: { overflow: 'hidden', borderRadius: theme.radius.card, borderWidth: theme.borderWidth, borderColor: theme.color.border, backgroundColor: theme.color.surface },
   groupHead: { padding: theme.space.lg }
