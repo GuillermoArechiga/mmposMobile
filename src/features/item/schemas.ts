@@ -46,3 +46,4 @@ export const createItemResponseSchema = z.object({ createItem: z.object({ ...bas
 export const updateItemResponseSchema = z.object({ updateItem: z.object({ ...base, item: itemSchema.partial().nullish() }) })
 export const toggleItemResponseSchema = (key: string) => z.object({ [key]: z.object(base) })
 export const variationResponseSchema = (key: string) => z.object({ [key]: z.object({ ...base, variation: variationSchema.nullish() }) })
+export const bulkLocationsResponseSchema = z.object({ bulkSetItemLocations: z.object({ ...base, count: num }) })

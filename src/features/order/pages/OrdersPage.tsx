@@ -14,6 +14,10 @@ import { QueryBoundary } from '@/shared/ui/QueryBoundary'
 import { TextField } from '@/shared/ui/TextField'
 import { deviceService } from '@/features/device/services/deviceService'
 import { locationHasRestaurantDevice, type Device } from '@/features/device/schemas'
+import { InvoiceSheet } from '@/features/integration/components/InvoiceSheet'
+import { invoiceConfigured, isInvoiceable } from '@/features/integration/domain/invoice'
+import { integrationService } from '@/features/integration/services/integrationService'
+import type { FacturamaConnection } from '@/features/integration/schemas'
 import { useLocationStore } from '@/features/location/store/useLocationStore'
 import { AppScreen } from '@/features/shell/components/AppScreen'
 import { CancelOrderSheet } from '../components/CancelOrderSheet'
@@ -38,6 +42,7 @@ export function OrdersPage() {
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
   const [cancelTarget, setCancelTarget] = useState<Order | null>(null)
   const [shiftId, setShiftId] = useState<string | null>(null)
+  const [invoiceOrderId, setInvoiceOrderId] = useState<string | null>(null)
 
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone
   const state = useLiveQuery<OrdersPageData>({
@@ -46,6 +51,7 @@ export function OrdersPage() {
     enabled: loaded
   })
   const devices = useLiveQuery<Device[]>({ cacheKey: queryKey('all', 'devices'), fetcher: () => deviceService.list(), enabled: loaded })
+  const facturama = useLiveQuery<FacturamaConnection[]>({ cacheKey: queryKey('all', 'facturama'), fetcher: () => integrationService.facturamaConnections(), enabled: loaded })
   const showTable = locationHasRestaurantDevice(devices.data ?? [], locationId)
 
   const groups = filterGroups(state.data?.groups ?? [], { search, status })
@@ -107,6 +113,7 @@ export function OrdersPage() {
                       showTable={showTable}
                       canCancel={cancelable(order, group.shift)}
                       onCancel={() => setCancelTarget(order)}
+                      invoice={isInvoiceable(order.status) ? { configured: invoiceConfigured(facturama.data ?? [], order.locationId), onPress: () => setInvoiceOrderId(order.id) } : undefined}
                     />
                   ))}
                 </View>
@@ -132,6 +139,7 @@ export function OrdersPage() {
         }}
       />
       <ShiftDetailSheet shiftId={shiftId} onClose={() => setShiftId(null)} />
+      <InvoiceSheet orderId={invoiceOrderId} onClose={() => setInvoiceOrderId(null)} />
     </AppScreen>
   )
 }

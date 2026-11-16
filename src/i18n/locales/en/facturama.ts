@@ -40,6 +40,8 @@ export default {
     disabled: 'Disabled',
   },
   invoice: {
+    required: 'Required',
+    emailInvalid: 'Enter a valid email address',
     button: 'Invoice',
     notConfigured: 'Invoicing not configured for this location',
     modalTitle: 'Generate invoice',

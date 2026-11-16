@@ -1,14 +1,12 @@
 import { useState } from 'react'
-import { StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Receipt, Truck } from 'lucide-react-native'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { queryKey } from '@/shared/query/queryState'
-import { Text } from '@/shared/ui/Text'
-import { SheetModal } from '@/shared/ui/SheetModal'
 import { theme } from '@/shared/theme/theme'
 import { AppScreen } from '@/features/shell/components/AppScreen'
 import { FacturamaSheet } from '../components/FacturamaSheet'
+import { RappiSheet } from '../components/RappiSheet'
 import { IntegrationCard } from '../components/IntegrationCard'
 import { integrationService } from '../services/integrationService'
 import type { FacturamaConnection } from '../schemas'
@@ -16,7 +14,6 @@ import type { FacturamaConnection } from '../schemas'
 /** Mexico: Facturama (one account for the whole business, with an inline switch) and Rappi (one connection per location). */
 export function MexicoIntegrationsPage() {
   const { t } = useTranslation('integrations')
-  const { t: tNav } = useTranslation('nav')
   const [open, setOpen] = useState<'facturama' | 'rappi' | null>(null)
   const facturama = useLiveQuery<FacturamaConnection[]>({ cacheKey: queryKey('all', 'facturama'), fetcher: () => integrationService.facturamaConnections() })
   const rappi = useLiveQuery<number>({ cacheKey: queryKey('all', 'rappiCount'), fetcher: () => integrationService.rappiConnectionCount() })
@@ -56,14 +53,7 @@ export function MexicoIntegrationsPage() {
         onPress={() => setOpen('rappi')}
       />
       <FacturamaSheet open={open === 'facturama'} connection={connection} onClose={() => setOpen(null)} onChanged={() => void facturama.refetch()} />
-      <SheetModal visible={open === 'rappi'} title={t('rappi.name')} onClose={() => setOpen(null)}>
-        <View style={styles.soon}>
-          <Text variant="heading">{tNav('comingSoon')}</Text>
-          <Text tone="secondary">{tNav('comingSoonBody')}</Text>
-        </View>
-      </SheetModal>
+      <RappiSheet open={open === 'rappi'} onClose={() => setOpen(null)} onChanged={() => void rappi.refetch()} />
     </AppScreen>
   )
 }
-
-const styles = StyleSheet.create({ soon: { gap: theme.space.sm } })

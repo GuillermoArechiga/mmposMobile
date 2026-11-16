@@ -1,6 +1,7 @@
 import { AppError } from '../../../shared/api/errors.ts'
 import { gql } from '../../../shared/api/gql.ts'
 import {
+  bulkLocationsResponseSchema,
   createItemResponseSchema,
   itemResponseSchema,
   itemsResponseSchema,
@@ -26,6 +27,7 @@ const CREATE = `mutation CreateItem($input: CreateItemInput!) { createItem(input
 const UPDATE = `mutation UpdateItem($input: UpdateItemInput!) { updateItem(input: $input) { success message item { ${ITEM_FIELDS} } } }`
 const ENABLE = `mutation EnableItem($id: ID!) { enableItem(id: $id) { success message } }`
 const DISABLE = `mutation DisableItem($id: ID!) { disableItem(id: $id) { success message } }`
+const BULK_LOCATIONS = `mutation BulkSetItemLocations($input: BulkSetItemLocationsInput!) { bulkSetItemLocations(input: $input) { success message count } }`
 const CREATE_VARIATION = `mutation CreateItemVariation($input: CreateItemVariationInput!) { createItemVariation(input: $input) { success message variation { ${VARIATION_FIELDS} } } }`
 const UPDATE_VARIATION = `mutation UpdateItemVariation($input: UpdateItemVariationInput!) { updateItemVariation(input: $input) { success message variation { ${VARIATION_FIELDS} } } }`
 const DELETE_VARIATION = `mutation DeleteItemVariation($id: ID!) { deleteItemVariation(id: $id) { success message } }`
@@ -57,6 +59,12 @@ export const itemService = {
   async setActive(id: string, active: boolean): Promise<void> {
     if (active) ensure((await gql.request(ENABLE, { id }, { schema: toggleItemResponseSchema('enableItem') })).enableItem)
     else ensure((await gql.request(DISABLE, { id }, { schema: toggleItemResponseSchema('disableItem') })).disableItem)
+  },
+  /** Replaces (not merges) each item's locations; an empty list means "visible everywhere". Returns how many changed. */
+  async bulkSetLocations(itemIds: string[], locationIds: string[]): Promise<number> {
+    const r = (await gql.request(BULK_LOCATIONS, { input: { itemIds, locationIds } }, { schema: bulkLocationsResponseSchema })).bulkSetItemLocations
+    ensure(r)
+    return r.count
   },
   async createVariation(input: Record<string, unknown>): Promise<void> {
     ensure((await gql.request(CREATE_VARIATION, { input }, { schema: variationResponseSchema('createItemVariation') })).createItemVariation)

@@ -40,6 +40,8 @@ export default {
     disabled: 'Desactivada',
   },
   invoice: {
+    required: 'Obligatorio',
+    emailInvalid: 'Escribe un correo válido',
     button: 'Facturar',
     notConfigured: 'Facturación no configurada para esta sucursal',
     modalTitle: 'Generar factura',

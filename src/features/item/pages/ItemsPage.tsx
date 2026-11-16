@@ -3,11 +3,12 @@ import { useTranslation } from 'react-i18next'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { CategoryList } from '@/features/category/pages/CategoryList'
 import { AppScreen } from '@/features/shell/components/AppScreen'
+import { BulkLocationAssign } from '../components/BulkLocationAssign'
 import { ItemList } from '../components/ItemList'
 
-type Tab = 'items' | 'categories'
+type Tab = 'items' | 'categories' | 'locations'
 
-/** The web's Products page: the product list and the categories. (Bulk location assignment: not brought over yet.) */
+/** The web's Products page: the product list and the categories. */
 export function ItemsPage() {
   const { t } = useTranslation('items')
   const [tab, setTab] = useState<Tab>('items')
@@ -31,12 +32,15 @@ export function ItemsPage() {
       <SegmentedControl
         options={[
           { value: 'items', label: t('title') },
-          { value: 'categories', label: t('categories') }
+          { value: 'categories', label: t('categories') },
+          { value: 'locations', label: t('bulkLocationsTitle') }
         ]}
         value={tab}
         onChange={setTab}
       />
-      {tab === 'items' ? <ItemList refreshKey={refreshKey} onItemsChange={onItemsChange} /> : <CategoryList />}
+      {tab === 'items' ? <ItemList refreshKey={refreshKey} onItemsChange={onItemsChange} /> : null}
+      {tab === 'categories' ? <CategoryList /> : null}
+      {tab === 'locations' ? <BulkLocationAssign /> : null}
     </AppScreen>
   )
 }

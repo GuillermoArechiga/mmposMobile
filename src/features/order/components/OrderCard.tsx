@@ -9,11 +9,21 @@ import { shortId } from '../domain/orderFilters'
 import type { Order } from '../schemas'
 import { OrderStatusBadge } from './OrderStatusBadge'
 
-type Props = { order: Order; expanded: boolean; onToggle: () => void; showTable: boolean; canCancel: boolean; onCancel: () => void }
+type Props = {
+  order: Order
+  expanded: boolean
+  onToggle: () => void
+  showTable: boolean
+  canCancel: boolean
+  onCancel: () => void
+  /** Facturama: paid orders get an Invoice button, disabled when the location has no active account. */
+  invoice?: { configured: boolean; onPress: () => void }
+}
 
 /** One order: id, status, total, table/items/payment/date, its lines when expanded, and the cancel action. */
-export function OrderCard({ order, expanded, onToggle, showTable, canCancel, onCancel }: Props) {
+export function OrderCard({ order, expanded, onToggle, showTable, canCancel, onCancel, invoice }: Props) {
   const { t } = useTranslation('orders')
+  const { t: tInvoice } = useTranslation('facturama')
   const format = useFormatters()
   const activeCount = order.items.filter((i) => i.isActive).length
   const payments = order.payments.length ? order.payments.map((p) => t(`method.${p.method}`, { defaultValue: p.method })).join(' + ') : null
@@ -64,9 +74,15 @@ export function OrderCard({ order, expanded, onToggle, showTable, canCancel, onC
         </View>
       </Pressable>
 
-      {canCancel ? (
+      {canCancel || invoice ? (
         <View style={styles.actions}>
-          <Button variant="danger" label={t('cancel')} onPress={onCancel} />
+          {invoice ? <Button variant="outline" label={tInvoice('invoice.button')} onPress={invoice.onPress} disabled={!invoice.configured} /> : null}
+          {canCancel ? <Button variant="danger" label={t('cancel')} onPress={onCancel} /> : null}
+          {invoice && !invoice.configured ? (
+            <Text variant="caption" tone="muted">
+              {tInvoice('invoice.notConfigured')}
+            </Text>
+          ) : null}
         </View>
       ) : null}
 
@@ -119,7 +135,7 @@ const styles = StyleSheet.create({
   total: { marginLeft: 'auto', fontSize: theme.fontSize.base },
   meta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: theme.space.md, rowGap: theme.space.xs },
   metaItem: { flexDirection: 'row', alignItems: 'center', gap: theme.space.xs },
-  actions: { paddingHorizontal: theme.space.md, paddingBottom: theme.space.md, paddingLeft: 36 },
+  actions: { gap: theme.space.sm, paddingHorizontal: theme.space.md, paddingBottom: theme.space.md, paddingLeft: 36 },
   lines: { gap: theme.space.md, padding: theme.space.md, backgroundColor: theme.color.page },
   lineRow: { flexDirection: 'row', alignItems: 'flex-start', gap: theme.space.md },
   removed: { opacity: 0.5 },

@@ -20,4 +20,23 @@ export const facturamaMutationSchema = (key: string) => z.object({ [key]: z.obje
 export const integrationDevicesSchema = z.object({ integrationDevices: list(z.object({ id: z.string(), name: optStr })) })
 export const deviceAssignmentSchema = (key: string) => z.object({ [key]: z.object(base) })
 
-export const deliveryConnectionsSchema = z.object({ deliveryPlatformConnections: list(z.object({ id: z.string(), platform: str, locationId: optStr, isActive: flag })) })
+export const deliveryConnectionSchema = z.object({ id: z.string(), businessId: optStr, locationId: optStr, platform: str, externalStoreId: str, isActive: flag, createdAt: optStr, updatedAt: optStr })
+export type DeliveryConnection = z.infer<typeof deliveryConnectionSchema>
+export const deliveryConnectionsSchema = z.object({ deliveryPlatformConnections: list(deliveryConnectionSchema) })
+
+export const deliveryMutationSchema = (key: string) =>
+  z.object({ [key]: z.object({ ...base, webhookSecret: optStr, connection: deliveryConnectionSchema.partial().nullish() }) })
+
+export const webhookEventsSchema = z.object({
+  deliveryWebhookEvents: list(z.object({ id: z.string(), platform: str, externalOrderId: optStr, signatureValid: flag, orderId: optStr, error: optStr, createdAt: optStr }))
+})
+export type WebhookEvent = z.infer<typeof webhookEventsSchema>['deliveryWebhookEvents'][number]
+
+export const invoiceSchema = z.object({ id: z.string(), orderId: optStr, status: str, satUuid: optStr, errorMessage: optStr, publicUrl: optStr, createdAt: optStr })
+export type Invoice = z.infer<typeof invoiceSchema>
+export const invoiceForOrderSchema = z.object({ invoiceForOrder: invoiceSchema.nullish().transform((i) => i ?? null) })
+export const createInvoiceSchema = z.object({ createInvoice: z.object({ ...base, invoice: invoiceSchema.nullish() }) })
+export const customerByRfcSchema = z.object({
+  facturamaCustomer: z.object({ rfc: str, name: str, cfdiUse: str, fiscalRegime: str, taxZipCode: str, email: optStr }).nullish().transform((c) => c ?? null)
+})
+export type SavedCustomer = NonNullable<z.infer<typeof customerByRfcSchema>['facturamaCustomer']>
