@@ -1,5 +1,6 @@
 import '@/i18n'
 import { useEffect, useState } from 'react'
+import { LogBox } from 'react-native'
 import { Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import * as SplashScreen from 'expo-splash-screen'
@@ -10,6 +11,10 @@ import { useLanguageStore } from '@/i18n/languageStore'
 import { useDeviceModeStore } from '@/features/setup/store/useDeviceModeStore'
 
 SplashScreen.preventAutoHideAsync()
+
+// Known React Native dev-only noise: native-driven animations (screen transitions, sheets, the keyboard) emit this
+// when no JS listener is attached. It is not an error and never shows in release builds.
+LogBox.ignoreLogs(['Sending `onAnimatedValueUpdate` with no listeners registered'])
 
 /** Reads what this phone remembers (language choice, mode, main-device link) before the first screen shows. */
 async function restoreLocalState() {
