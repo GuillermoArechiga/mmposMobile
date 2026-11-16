@@ -37,5 +37,6 @@ export default {
   updatedAt: 'Updated {{time}}',
   thisYear: 'This year',
   previous: 'Previous',
-  next: 'Next'
+  next: 'Next',
+  clearFilters: 'Clear filters'
 }

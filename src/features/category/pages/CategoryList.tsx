@@ -1,7 +1,8 @@
 import { ListSkeleton } from '@/shared/ui/Skeleton'
-import { useState } from 'react'
+import { useEffect, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
+import type { PageControls } from '@/shared/hooks/pageControls'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { queryKey } from '@/shared/query/queryState'
 import { Badge } from '@/shared/ui/Badge'
@@ -15,11 +16,18 @@ import { TextField } from '@/shared/ui/TextField'
 import { categoryApi } from '../services/categoryService'
 import type { CategoryRow } from '../schemas'
 
-/** The web's category list: name and status, tap to rename, turn off / on. */
-export function CategoryList() {
+/** The web's category list: name and status, tap to rename, turn off / on. "Add category" is the page's header button. */
+export function CategoryList({ controlsRef }: { controlsRef: RefObject<PageControls | null> }) {
   const { t } = useTranslation('items')
   const [target, setTarget] = useState<CategoryRow | 'new' | null>(null)
   const state = useLiveQuery<CategoryRow[]>({ cacheKey: queryKey('all', 'categoryRows'), fetcher: () => categoryApi.list() })
+  const { refetch } = state
+  useEffect(() => {
+    controlsRef.current = { refresh: refetch, add: () => setTarget('new') }
+    return () => {
+      controlsRef.current = null
+    }
+  }, [controlsRef, refetch])
 
   const done = () => {
     setTarget(null)
@@ -28,7 +36,6 @@ export function CategoryList() {
 
   return (
     <>
-      <Button label={t('addCategory')} onPress={() => setTarget('new')} />
       <QueryBoundary state={state} skeleton={<ListSkeleton rows={6} />} onRetry={() => void state.refetch()} isEmpty={(rows) => rows.length === 0} emptyMessage={t('categoryNoneYet')}>
         {(rows) => (
           <Card>

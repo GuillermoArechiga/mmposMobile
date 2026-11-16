@@ -78,6 +78,7 @@ export default {
   },
   list: {
     searchPlaceholder: 'Buscar productos…',
+    clearSearch: 'Borrar búsqueda',
     matching: 'coincidentes',
     total: 'total',
     products: 'productos',

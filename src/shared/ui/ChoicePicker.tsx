@@ -33,10 +33,11 @@ export function PickerTrigger({ icon: Icon, title, value, detail, onPress }: { i
   )
 }
 
-export type Choice<T extends string> = { value: T; label: string; count?: number; dot?: string; icon?: LucideIcon }
+/** `short` is what the button shows when the label is long ("All" for "All products"). */
+export type Choice<T extends string> = { value: T; label: string; short?: string; count?: number; dot?: string; icon?: LucideIcon }
 
 /** One choice in a sheet: optional colour dot or icon, the label, an optional count, a check when chosen. */
-export function ChoiceRow({ label, count, dot, icon: Icon, selected, onPress }: Omit<Choice<string>, 'value'> & { selected: boolean; onPress: () => void }) {
+export function ChoiceRow({ label, count, dot, icon: Icon, selected, onPress }: Omit<Choice<string>, 'value' | 'short'> & { selected: boolean; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="radio" accessibilityState={{ checked: selected }} style={({ pressed }) => [styles.row, selected ? styles.rowSelected : null, pressed && !selected ? styles.pressed : null]}>
       {dot ? <View style={[styles.dot, { backgroundColor: dot }]} /> : null}
@@ -62,7 +63,7 @@ export function ChoicePicker<T extends string>({ icon, title, options, value, on
   const current = options.find((o) => o.value === value)
   return (
     <>
-      <PickerTrigger icon={icon} title={title} value={current?.label ?? ''} detail={detail} onPress={() => setOpen(true)} />
+      <PickerTrigger icon={icon} title={title} value={current?.short ?? current?.label ?? ''} detail={detail} onPress={() => setOpen(true)} />
       <SheetModal visible={open} title={title} onClose={() => setOpen(false)}>
         <View style={choiceListStyle}>
           {options.map((o) => (
