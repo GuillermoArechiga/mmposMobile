@@ -1,5 +1,5 @@
-import { useEffect } from 'react'
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { useEffect, useState } from 'react'
+import { Animated, Dimensions, Easing, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { usePathname, useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
@@ -26,31 +26,39 @@ export function AppMenu() {
   const user = useAuthStore((s) => s.user)
   const logout = useAuthStore((s) => s.logout)
 
-  // Navigate first and keep the drawer up until the new screen is mounted, so closing reveals the NEW page instead
-  // of flashing the old one while the route loads. A safety timeout closes it anyway.
-  const pending = useMenuStore((s) => s.pending)
-  const startNavigation = useMenuStore((s) => s.startNavigation)
-  const settle = useMenuStore((s) => s.settle)
-  useEffect(() => {
-    if (!pending) return
-    if (pathname === pending) return settle()
-    const timer = setTimeout(settle, 1500)
-    return () => clearTimeout(timer)
-  }, [pathname, pending, settle])
-
+  // Switch the page first (same frame), then slide the drawer away over the NEW page.
   const go = (route: string) => {
-    if (route === pathname) return setOpen(false)
-    startNavigation(route)
-    router.navigate(route as never)
+    if (route !== pathname) router.navigate(route as never)
+    setOpen(false)
   }
+
+  // A quick slide like the web's mobile sidebar. The Modal stays mounted until the slide-out finishes.
+  const width = Math.min(300, Dimensions.get('window').width * 0.84)
+  const [progress] = useState(() => new Animated.Value(0))
+  const [visible, setVisible] = useState(open)
+  const [wasOpen, setWasOpen] = useState(open)
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    if (open) setVisible(true)
+  }
+  useEffect(() => {
+    const animation = Animated.timing(progress, { toValue: open ? 1 : 0, duration: open ? 220 : 180, easing: open ? Easing.out(Easing.cubic) : Easing.in(Easing.cubic), useNativeDriver: true })
+    animation.start(({ finished }) => {
+      if (finished && !open) setVisible(false)
+    })
+    return () => animation.stop()
+  }, [open, progress])
+  const translateX = progress.interpolate({ inputRange: [0, 1], outputRange: [-width, 0] })
 
   const sections = menuFor(user?.role)
   const displayName = [user?.name, user?.lastName].filter(Boolean).join(' ') || user?.email || ''
   const initial = (user?.name?.[0] ?? user?.email?.[0] ?? '?').toUpperCase()
 
   return (
-    <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+    <Modal visible={visible} transparent animationType="none" onRequestClose={() => setOpen(false)} statusBarTranslucent>
       <View style={styles.fill}>
+        <Animated.View style={[StyleSheet.absoluteFill, styles.backdropTint, { opacity: progress }]} pointerEvents="none" />
+        <Animated.View style={[styles.panelWrap, { width, transform: [{ translateX }] }]}>
         <SafeAreaView style={styles.panel} edges={['top', 'bottom', 'left']}>
           <View style={styles.head}>
             <View style={styles.flex}>
@@ -70,7 +78,7 @@ export function AppMenu() {
                 {section.items.map((item) => {
                   const Icon = ICONS[item.id]
                   const hue = theme.color.hue[item.hue]
-                  const active = pending ? item.route === pending : isMenuItemActive(item, pathname)
+                  const active = isMenuItemActive(item, pathname)
                   return (
                     <Pressable
                       key={item.id}
@@ -121,6 +129,7 @@ export function AppMenu() {
             />
           </View>
         </SafeAreaView>
+        </Animated.View>
         <Pressable style={styles.backdrop} onPress={() => setOpen(false)} accessibilityLabel={t('common:close')} />
       </View>
     </Modal>
@@ -129,8 +138,10 @@ export function AppMenu() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1, flexDirection: 'row' },
-  backdrop: { flex: 1, backgroundColor: theme.color.scrim },
-  panel: { width: '84%', maxWidth: 300, backgroundColor: theme.color.surface, borderRightWidth: theme.borderWidth, borderRightColor: withOpacity(theme.color.primary, 0.1) },
+  backdrop: { flex: 1 },
+  backdropTint: { backgroundColor: theme.color.scrim },
+  panelWrap: { height: '100%' },
+  panel: { flex: 1, backgroundColor: theme.color.surface, borderRightWidth: theme.borderWidth, borderRightColor: withOpacity(theme.color.primary, 0.1) },
   head: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md, padding: theme.space.lg, borderBottomWidth: theme.borderWidth, borderBottomColor: withOpacity(theme.color.primary, 0.1) },
   close: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius.selector },
   flex: { flex: 1 },
