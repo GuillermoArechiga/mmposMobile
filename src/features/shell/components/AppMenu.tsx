@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Animated, Dimensions, Easing, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { Animated, BackHandler, Dimensions, Easing, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { usePathname, useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
@@ -32,31 +32,40 @@ export function AppMenu() {
     setOpen(false)
   }
 
-  // A quick slide like the web's mobile sidebar. The Modal stays mounted until the slide-out finishes.
+  // A quick slide like the web's mobile sidebar. The layer is always mounted over the pages (no Modal: a Modal's
+  // window appears after the slide has started, which left the panel off-screen and an invisible window eating every
+  // touch). Closed, it ignores touches whatever the animation is doing.
   const width = Math.min(300, Dimensions.get('window').width * 0.84)
   const [progress] = useState(() => new Animated.Value(0))
-  const [visible, setVisible] = useState(open)
-  const [wasOpen, setWasOpen] = useState(open)
-  if (open !== wasOpen) {
-    setWasOpen(open)
-    if (open) setVisible(true)
-  }
   useEffect(() => {
     const animation = Animated.timing(progress, { toValue: open ? 1 : 0, duration: open ? 220 : 180, easing: open ? Easing.out(Easing.cubic) : Easing.in(Easing.cubic), useNativeDriver: true })
-    animation.start(({ finished }) => {
-      if (finished && !open) setVisible(false)
-    })
+    animation.start()
     return () => animation.stop()
   }, [open, progress])
   const translateX = progress.interpolate({ inputRange: [0, 1], outputRange: [-width, 0] })
+
+  // Android's back button closes the drawer before it leaves the page.
+  useEffect(() => {
+    if (!open) return
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setOpen(false)
+      return true
+    })
+    return () => sub.remove()
+  }, [open, setOpen])
 
   const sections = menuFor(user?.role)
   const displayName = [user?.name, user?.lastName].filter(Boolean).join(' ') || user?.email || ''
   const initial = (user?.name?.[0] ?? user?.email?.[0] ?? '?').toUpperCase()
 
   return (
-    <Modal visible={visible} transparent animationType="none" onRequestClose={() => setOpen(false)} statusBarTranslucent>
-      <View style={styles.fill}>
+    <View
+      style={[StyleSheet.absoluteFill, styles.fill]}
+      pointerEvents={open ? 'auto' : 'none'}
+      accessibilityElementsHidden={!open}
+      importantForAccessibility={open ? 'auto' : 'no-hide-descendants'}
+      accessibilityViewIsModal={open}
+    >
         <Animated.View style={[StyleSheet.absoluteFill, styles.backdropTint, { opacity: progress }]} pointerEvents="none" />
         <Animated.View style={[styles.panelWrap, { width, transform: [{ translateX }] }]}>
         <SafeAreaView style={styles.panel} edges={['top', 'bottom', 'left']}>
@@ -131,13 +140,12 @@ export function AppMenu() {
         </SafeAreaView>
         </Animated.View>
         <Pressable style={styles.backdrop} onPress={() => setOpen(false)} accessibilityLabel={t('common:close')} />
-      </View>
-    </Modal>
+    </View>
   )
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1, flexDirection: 'row' },
+  fill: { flexDirection: 'row', zIndex: 10, elevation: 10 },
   backdrop: { flex: 1 },
   backdropTint: { backgroundColor: theme.color.scrim },
   panelWrap: { height: '100%' },
