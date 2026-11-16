@@ -48,7 +48,7 @@ export function UsersPage() {
   }
 
   return (
-    <AppScreen icon={UsersIcon} hue="cyan" title={t('title')} subtitle={t('subtitle')} withLocation={false} backTo="/manager/settings" refreshing={state.refreshing} onRefresh={() => void state.refetch()} actions={<Button size="sm" block={false} icon={PlusIcon} label={t('addUser')} onPress={() => setTarget('new')} />}>
+    <AppScreen icon={UsersIcon} hue="cyan" title={t('title')} subtitle={t('subtitle')} withLocation={false} backTo="/manager/settings" onRefresh={() => state.refetch()} actions={<Button size="sm" block={false} icon={PlusIcon} label={t('addUser')} onPress={() => setTarget('new')} />}>
       <Tabs tabs={[{ value: 'active', label: t('tabs.active') }, { value: 'deleted', label: t('tabs.deleted'), icon: Trash2, count: deletedCount > 0 ? deletedCount : undefined }]} value={view} onChange={setView} />
       {actionError ? <Text tone="error">{actionError.serverMessage ?? t(userMessageKey(actionError))}</Text> : null}
       <QueryBoundary state={state} skeleton={<ListSkeleton rows={6} />} onRetry={() => void state.refetch()} isEmpty={() => users.length === 0} emptyMessage={view === 'deleted' ? t('list.noDeleted') : t('list.noUsers')}>

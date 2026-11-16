@@ -39,7 +39,7 @@ export function DashboardPage() {
   })
 
   return (
-    <AppScreen icon={LayoutDashboardIcon} hue="emerald" title={t('title')} subtitle={t('subtitle')} refreshing={state.refreshing} onRefresh={() => void state.refetch()}>
+    <AppScreen icon={LayoutDashboardIcon} hue="emerald" title={t('title')} subtitle={t('subtitle')} onRefresh={() => state.refetch()}>
       <QueryBoundary state={state} skeleton={<DashboardSkeleton />} onRetry={() => void state.refetch()}>
         {(data) => <TodayReport data={data} refreshing={state.refreshing} updatedAt={state.savedAt} />}
       </QueryBoundary>

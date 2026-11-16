@@ -1,5 +1,5 @@
 import { Box, Layers, MapPin, Package as PackageIcon } from 'lucide-react-native'
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Tabs } from '@/shared/ui/Tabs'
 import { CategoryList } from '@/features/category/pages/CategoryList'
@@ -14,8 +14,7 @@ export function ItemsPage() {
   const { t } = useTranslation('items')
   const [tab, setTab] = useState<Tab>('items')
   const [count, setCount] = useState(0)
-  const [refreshKey, setRefreshKey] = useState(0)
-  const [refreshing, setRefreshing] = useState(false)
+  const refreshItems = useRef<(() => Promise<unknown>) | null>(null)
   const onItemsChange = useCallback((n: number) => setCount(n), [])
 
   return (
@@ -23,12 +22,7 @@ export function ItemsPage() {
       title={t('title')}
       subtitle={t('subtitle', { count })}
       withLocation={false}
-      refreshing={refreshing}
-      onRefresh={() => {
-        setRefreshing(true)
-        setRefreshKey((k) => k + 1)
-        setTimeout(() => setRefreshing(false), 600)
-      }}
+      onRefresh={() => refreshItems.current?.()}
     >
       <Tabs
         tabs={[
@@ -39,7 +33,7 @@ export function ItemsPage() {
         value={tab}
         onChange={setTab}
       />
-      {tab === 'items' ? <ItemList refreshKey={refreshKey} onItemsChange={onItemsChange} /> : null}
+      {tab === 'items' ? <ItemList refreshRef={refreshItems} onItemsChange={onItemsChange} /> : null}
       {tab === 'categories' ? <CategoryList /> : null}
       {tab === 'locations' ? <BulkLocationAssign /> : null}
     </AppScreen>

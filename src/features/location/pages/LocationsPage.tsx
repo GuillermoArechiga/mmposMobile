@@ -42,8 +42,7 @@ export function LocationsPage() {
       title={t('title')}
       subtitle={t('subtitle', { count: locations.length })}
       withLocation={false}
-      refreshing={false}
-      onRefresh={() => void refresh()}
+      onRefresh={() => refresh()}
       actions={<Button size="sm" block={false} icon={PlusIcon} label={t('addLocation')} onPress={() => setTarget('new')} />}
     >
       {actionError ? (

@@ -29,7 +29,7 @@ export function InventoryPage() {
   })
 
   return (
-    <AppScreen icon={WarehouseIcon} hue="teal" title={t('pageTitle')} subtitle={t('trackedCount', { count: stock.data?.length ?? 0 })} refreshing={stock.refreshing} onRefresh={() => void stock.refetch()}>
+    <AppScreen icon={WarehouseIcon} hue="teal" title={t('pageTitle')} subtitle={t('trackedCount', { count: stock.data?.length ?? 0 })} onRefresh={() => stock.refetch()}>
       <Tabs
         tabs={[
           { value: 'stock', label: t('tabStockLevels'), icon: PackageIcon },

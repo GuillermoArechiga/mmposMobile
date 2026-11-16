@@ -1,6 +1,6 @@
 import { CardGridSkeleton, ListSkeleton } from '@/shared/ui/Skeleton'
 import { LayoutGrid, List } from 'lucide-react-native'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type RefObject } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
@@ -27,7 +27,7 @@ type Status = 'active' | 'off'
 type View_ = 'cards' | 'list'
 
 /** The web's product list: Active / Off tabs with counts, search, category filter, cards or list view. */
-export function ItemList({ refreshKey, onItemsChange }: { refreshKey: number; onItemsChange: (count: number) => void }) {
+export function ItemList({ refreshRef, onItemsChange }: { refreshRef: RefObject<(() => Promise<unknown>) | null>; onItemsChange: (count: number) => void }) {
   const { t } = useTranslation('items')
   const [search, setSearch] = useState('')
   const [debounced, setDebounced] = useState('')
@@ -48,10 +48,15 @@ export function ItemList({ refreshKey, onItemsChange }: { refreshKey: number; on
   })
   const categories = useLiveQuery<CategoryRow[]>({ cacheKey: queryKey('all', 'categoryRows'), fetcher: () => categoryApi.list() })
 
+  // The page's pull-to-refresh reloads this list and its categories, and waits for both.
   const { refetch } = state
+  const refetchCategories = categories.refetch
   useEffect(() => {
-    if (refreshKey > 0) void refetch()
-  }, [refreshKey, refetch])
+    refreshRef.current = () => Promise.all([refetch(), refetchCategories()])
+    return () => {
+      refreshRef.current = null
+    }
+  }, [refreshRef, refetch, refetchCategories])
   useEffect(() => onItemsChange(state.data?.length ?? 0), [state.data, onItemsChange])
 
   const allCategories = categories.data ?? []

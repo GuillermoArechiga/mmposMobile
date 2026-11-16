@@ -24,7 +24,7 @@ export function BusinessSettingsPage() {
   const state = useLiveQuery<Business | null>({ cacheKey: queryKey('all', 'business', { id: businessId }), fetcher: () => (businessId ? businessService.get(businessId) : Promise.resolve(null)), enabled: Boolean(businessId) })
 
   return (
-    <AppScreen icon={Building2Icon} hue="lime" title={t('businessInfo.title')} subtitle={t('businessInfo.description')} withLocation={false} backTo="/manager/settings" refreshing={state.refreshing} onRefresh={() => void state.refetch()}>
+    <AppScreen icon={Building2Icon} hue="lime" title={t('businessInfo.title')} subtitle={t('businessInfo.description')} withLocation={false} backTo="/manager/settings" onRefresh={() => state.refetch()}>
       <QueryBoundary state={state} skeleton={<FormSkeleton fields={4} />} onRetry={() => void state.refetch()} isEmpty={(b) => b === null} emptyMessage="—">
         {(business) => (business ? <BusinessForm key={business.id} business={business} /> : null)}
       </QueryBoundary>

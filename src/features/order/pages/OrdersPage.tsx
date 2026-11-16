@@ -81,7 +81,7 @@ export function OrdersPage() {
   const subtitle = `${t('subtitle', { count: totalFiltered })}${totalOrders > 0 && totalOrders !== totalFiltered ? ` · ${t('pagination.ofTotal', { total: totalOrders })}` : ''}`
 
   return (
-    <AppScreen icon={ClipboardListIcon} hue="violet" title={t('title')} subtitle={subtitle} refreshing={state.refreshing} onRefresh={() => void state.refetch()}>
+    <AppScreen icon={ClipboardListIcon} hue="violet" title={t('title')} subtitle={subtitle} onRefresh={() => state.refetch()}>
       <Card>
         <View style={styles.filters}>
           <TextField label={t('searchPlaceholder')} value={search} onChangeText={setSearch} autoCapitalize="none" autoCorrect={false} />

@@ -39,7 +39,7 @@ export function ReportsPage() {
   const subtitle = (state.data && rangeLabel(state.data.range, (d) => new Intl.DateTimeFormat(format.lang === 'es' ? 'es-MX' : 'en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(d))) || t('subtitle')
 
   return (
-    <AppScreen icon={BarChart3Icon} hue="sky" title={t('title')} subtitle={subtitle} refreshing={state.refreshing} onRefresh={() => void state.refetch()}>
+    <AppScreen icon={BarChart3Icon} hue="sky" title={t('title')} subtitle={subtitle} onRefresh={() => state.refetch()}>
       <ReportFilters filters={filters} onChange={setFilters} onReset={() => setFilters(defaultFilters)} />
       <Tabs
         tabs={[

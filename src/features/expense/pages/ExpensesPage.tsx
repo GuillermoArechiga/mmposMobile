@@ -63,8 +63,7 @@ export function ExpensesPage() {
       title={t('title')}
       subtitle={t('subtitle')}
       withLocation={false}
-      refreshing={state.refreshing}
-      onRefresh={() => void state.refetch()}
+      onRefresh={() => state.refetch()}
       actions={
         <>
           <Button variant="ghost" size="sm" block={false} icon={HistoryIcon} label={t('history.button')} onPress={() => setHistory('all')} />
