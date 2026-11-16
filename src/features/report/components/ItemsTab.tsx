@@ -1,3 +1,4 @@
+import { ListSkeleton } from '@/shared/ui/Skeleton'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue'
@@ -40,7 +41,7 @@ export function ItemsTab({ scope }: { scope: Scope }) {
   return (
     <>
       <TextField label={t('sections.searchProducts')} value={search} onChangeText={setSearch} autoCapitalize="none" autoCorrect={false} />
-      <QueryBoundary state={products} onRetry={() => void products.refetch()}>
+      <QueryBoundary state={products} skeleton={<ListSkeleton rows={8} />} onRetry={() => void products.refetch()}>
         {(data) => (
           <>
             <DataList

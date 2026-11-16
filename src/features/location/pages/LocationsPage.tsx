@@ -3,7 +3,8 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
 import { Button } from '@/shared/ui/Button'
-import { EmptyState, ErrorState, LoadingState } from '@/shared/ui/StateViews'
+import { EmptyState, ErrorState } from '@/shared/ui/StateViews'
+import { CardGridSkeleton } from '@/shared/ui/Skeleton'
 import { SheetModal } from '@/shared/ui/SheetModal'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
@@ -49,7 +50,7 @@ export function LocationsPage() {
         <Text tone="error">{actionError.serverMessage ?? t(userMessageKey(actionError))}</Text>
       ) : null}
       {!loaded && error ? <ErrorState error={error} onRetry={() => void refresh()} /> : null}
-      {!loaded && !error ? <LoadingState /> : null}
+      {!loaded && !error ? <CardGridSkeleton count={3} height={170} columns={1} /> : null}
       {loaded && locations.length === 0 ? <EmptyState message={t('list.noLocations')} /> : null}
       {locations.map((location) => (
         <LocationCard key={location.id} location={location} onEdit={() => setTarget(location)} onToggle={() => void toggle(location)} />

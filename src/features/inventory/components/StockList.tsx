@@ -1,3 +1,4 @@
+import { ListSkeleton } from '@/shared/ui/Skeleton'
 import { useMemo, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -73,7 +74,7 @@ export function StockList({ state, onChanged }: { state: QueryState<StockEntry[]
         <Chip label={t('filterOutOfStock')} selected={status === 'out'} onPress={() => setStatus((s) => (s === 'out' ? 'all' : 'out'))} />
       </View>
 
-      <QueryBoundary state={state} onRetry={() => void state.refetch()}>
+      <QueryBoundary state={state} skeleton={<ListSkeleton rows={8} />} onRetry={() => void state.refetch()}>
         {() =>
           rows.length === 0 ? (
             <EmptyState message={search || status !== 'all' ? t('noSearchResults') : t('noTrackedItems')} />

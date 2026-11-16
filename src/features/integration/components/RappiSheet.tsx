@@ -1,3 +1,4 @@
+import { ListSkeleton } from '@/shared/ui/Skeleton'
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -74,7 +75,7 @@ function ConnectionList({ onAdd, onEdit, onChanged }: { onAdd: () => void; onEdi
   }
 
   return (
-    <QueryBoundary state={state} onRetry={() => void state.refetch()}>
+    <QueryBoundary state={state} skeleton={<ListSkeleton rows={3} />} onRetry={() => void state.refetch()}>
       {(all) => {
         const rappi = all.filter((c) => c.platform === PLATFORM)
         return (

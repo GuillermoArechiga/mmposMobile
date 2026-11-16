@@ -20,6 +20,11 @@ export default {
   menu: 'Menu',
   locationFilter: 'Location filter',
   allLocations: 'All locations',
+  locationLabel: 'Location',
+  locationsCount_one: '{{count}} location',
+  locationsCount_other: '{{count}} locations',
+  searchLocations: 'Search locations',
+  clearLocation: 'Show all locations',
   selectLocation: 'Choose location',
   comingSoon: 'Coming soon',
   comingSoonBody: 'This section is being brought over from the web.'

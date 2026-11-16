@@ -1,3 +1,4 @@
+import { ListSkeleton } from '@/shared/ui/Skeleton'
 import { StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useFormatters } from '@/shared/hooks/useFormatters'
@@ -30,7 +31,7 @@ function History({ expenseId, showName }: { expenseId?: string; showName: boolea
   const format = useFormatters()
   const state = useLiveQuery<ExpenseHistoryRow[]>({ cacheKey: queryKey('all', 'expenseHistory', { expenseId: expenseId ?? 'all' }), fetcher: () => expenseService.history(expenseId) })
   return (
-    <QueryBoundary state={state} onRetry={() => void state.refetch()} isEmpty={(rows) => rows.length === 0} emptyMessage={t('history.empty')}>
+    <QueryBoundary state={state} skeleton={<ListSkeleton rows={5} />} onRetry={() => void state.refetch()} isEmpty={(rows) => rows.length === 0} emptyMessage={t('history.empty')}>
       {(rows) => (
         <>
           {rows.map((r) => (

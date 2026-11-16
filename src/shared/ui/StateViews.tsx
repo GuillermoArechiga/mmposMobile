@@ -1,21 +1,16 @@
-import { ActivityIndicator, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { AlertTriangle, Inbox, WifiOff } from 'lucide-react-native'
 import { theme } from '../theme/theme'
 import { userMessageKey, type AppError } from '../api/errors.ts'
 import { Button } from './Button'
+import { DashboardSkeleton } from './Skeleton'
 import { Text } from './Text'
 
+/** A full-area wait (the session check): the page's shape as a skeleton, never a spinner. */
 export function LoadingState() {
   const { t } = useTranslation()
-  return (
-    <View style={styles.center} accessibilityLiveRegion="polite">
-      <ActivityIndicator color={theme.color.primary} />
-      <Text variant="caption" tone="muted">
-        {t('loading')}
-      </Text>
-    </View>
-  )
+  return <DashboardSkeleton label={t('loading')} />
 }
 
 export function EmptyState({ message }: { message: string }) {

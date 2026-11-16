@@ -16,7 +16,7 @@ type Props = {
   children: ReactNode
   refreshing?: boolean
   onRefresh?: () => void
-  /** The web's per-page LocationPicker, among the header actions. */
+  /** The location scope bar under the header (hidden when the business has a single location). */
   withLocation?: boolean
   /** Sub-pages (Users, Business, Profile, Mexico) go back instead of opening the menu. */
   backTo?: string
@@ -26,13 +26,6 @@ type Props = {
 
 /** Every admin page: the top bar, then the scrolling page with the web's PageHeader and the content. */
 export function AppScreen({ title, subtitle, icon, hue = 'primary', children, refreshing, onRefresh, withLocation = true, backTo, actions }: Props) {
-  const headerActions =
-    actions || withLocation ? (
-      <>
-        {withLocation ? <LocationPicker /> : null}
-        {actions}
-      </>
-    ) : undefined
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <TopBar backTo={backTo} />
@@ -44,7 +37,8 @@ export function AppScreen({ title, subtitle, icon, hue = 'primary', children, re
         automaticallyAdjustKeyboardInsets
         refreshControl={onRefresh ? <RefreshControl refreshing={Boolean(refreshing)} onRefresh={onRefresh} tintColor={theme.color.primary} /> : undefined}
       >
-        <PageHeader icon={icon} hue={hue} title={title} subtitle={subtitle} actions={headerActions} />
+        <PageHeader icon={icon} hue={hue} title={title} subtitle={subtitle} actions={actions} />
+        {withLocation ? <LocationPicker /> : null}
         <View style={styles.body}>{children}</View>
       </ScrollView>
     </SafeAreaView>

@@ -1,3 +1,4 @@
+import { DashboardSkeleton } from '@/shared/ui/Skeleton'
 import { StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Ban, Banknote, ClipboardList, Receipt, Trophy, TrendingUp, Wallet } from 'lucide-react-native'
@@ -30,7 +31,7 @@ export function ShiftDetailSheet({ shiftId, onClose }: { shiftId: string | null;
 function ShiftDetail({ shiftId }: { shiftId: string }) {
   const state = useLiveQuery<ShiftSummary>({ cacheKey: queryKey('all', 'shiftSummary', { id: shiftId }), fetcher: () => orderService.shiftSummary(shiftId) })
   return (
-    <QueryBoundary state={state} onRetry={() => void state.refetch()}>
+    <QueryBoundary state={state} skeleton={<DashboardSkeleton />} onRetry={() => void state.refetch()}>
       {(summary) => <ShiftContent summary={summary} />}
     </QueryBoundary>
   )

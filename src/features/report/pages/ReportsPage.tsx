@@ -1,3 +1,4 @@
+import { DashboardSkeleton } from '@/shared/ui/Skeleton'
 import { LayoutDashboard, PackageSearch, Timer, BarChart3 as BarChart3Icon } from 'lucide-react-native'
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
@@ -50,7 +51,7 @@ export function ReportsPage() {
         onChange={setTab}
       />
       <View style={styles.content}>
-        <QueryBoundary state={state} onRetry={() => void state.refetch()}>
+        <QueryBoundary state={state} skeleton={<DashboardSkeleton />} onRetry={() => void state.refetch()}>
           {(report) => (
             <>
               {tab === 'overview' ? <OverviewTab report={report} goTo={setTab} /> : null}

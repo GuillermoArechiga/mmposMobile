@@ -1,3 +1,4 @@
+import { CardGridSkeleton, ListSkeleton } from '@/shared/ui/Skeleton'
 import { LayoutGrid, List } from 'lucide-react-native'
 import { useEffect, useMemo, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
@@ -99,7 +100,7 @@ export function ItemList({ refreshKey, onItemsChange }: { refreshKey: number; on
         onChange={setView}
       />
 
-      <QueryBoundary state={state} onRetry={() => void state.refetch()}>
+      <QueryBoundary state={state} skeleton={view === 'cards' ? <CardGridSkeleton count={6} /> : <ListSkeleton rows={8} />} onRetry={() => void state.refetch()}>
         {() =>
           visible.length === 0 ? (
             <EmptyState message={status === 'off' ? t('list.noOffProducts') : t('list.noProducts')} />

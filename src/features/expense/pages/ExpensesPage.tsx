@@ -1,3 +1,4 @@
+import { DashboardSkeleton } from '@/shared/ui/Skeleton'
 import { History as HistoryIcon, Plus as PlusIcon , Wallet as WalletIcon , Wallet } from 'lucide-react-native'
 import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
@@ -84,7 +85,7 @@ export function ExpensesPage() {
         <Text tone="error">{actionError.serverMessage ?? t(userMessageKey(actionError))}</Text>
       ) : null}
 
-      <QueryBoundary state={state} onRetry={() => void state.refetch()}>
+      <QueryBoundary state={state} skeleton={<DashboardSkeleton />} onRetry={() => void state.refetch()}>
         {(data) => {
           if (data.expenses.length === 0) return <EmptyExpenses onPick={(category) => setForm({ category })} />
           // The month's cash paid out of the drawer is one more row of costs: it counts in every share and in the

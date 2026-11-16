@@ -1,3 +1,4 @@
+import { ListSkeleton } from '@/shared/ui/Skeleton'
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -37,7 +38,7 @@ export function MovementList() {
           <Chip key={mt} label={t(TYPE_LABEL_KEY[mt])} selected={type === mt} onPress={() => { setType(mt); setOffset(0) }} />
         ))}
       </View>
-      <QueryBoundary state={state} onRetry={() => void state.refetch()} isEmpty={(d) => d.movements.length === 0} emptyMessage={t('noMovements')}>
+      <QueryBoundary state={state} skeleton={<ListSkeleton rows={8} />} onRetry={() => void state.refetch()} isEmpty={(d) => d.movements.length === 0} emptyMessage={t('noMovements')}>
         {(data) => (
           <>
             <Text variant="caption" tone="muted">

@@ -1,3 +1,4 @@
+import { ListSkeleton } from '@/shared/ui/Skeleton'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
@@ -28,7 +29,7 @@ export function CategoryList() {
   return (
     <>
       <Button label={t('addCategory')} onPress={() => setTarget('new')} />
-      <QueryBoundary state={state} onRetry={() => void state.refetch()} isEmpty={(rows) => rows.length === 0} emptyMessage={t('categoryNoneYet')}>
+      <QueryBoundary state={state} skeleton={<ListSkeleton rows={6} />} onRetry={() => void state.refetch()} isEmpty={(rows) => rows.length === 0} emptyMessage={t('categoryNoneYet')}>
         {(rows) => (
           <Card>
             {rows.map((category, index) => (

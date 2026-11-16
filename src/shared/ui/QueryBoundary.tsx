@@ -3,7 +3,9 @@ import { View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useFormatters } from '../hooks/useFormatters.ts'
 import { isOfflineCopy, type QueryState } from '../query/queryState.ts'
-import { EmptyState, ErrorState, LoadingState } from './StateViews'
+import { EmptyState, ErrorState } from './StateViews'
+import { ListSkeleton } from './Skeleton'
+import { theme } from '../theme/theme'
 import { OfflineBanner } from './OfflineBanner'
 
 type Props<T> = {
@@ -13,6 +15,8 @@ type Props<T> = {
   children: (data: T) => ReactNode
   isEmpty?: (data: T) => boolean
   emptyMessage?: string
+  /** Placeholder in the shape of the content while it loads (defaults to list rows; never a spinner). */
+  skeleton?: ReactNode
 }
 
 /**
@@ -20,18 +24,18 @@ type Props<T> = {
  * (nothing to show), empty, or content — with an "as of hh:mm" banner when we
  * are showing the last answer because the main device can't be reached.
  */
-export function QueryBoundary<T>({ state, onRetry, children, isEmpty, emptyMessage }: Props<T>) {
+export function QueryBoundary<T>({ state, onRetry, children, isEmpty, emptyMessage, skeleton }: Props<T>) {
   const { t } = useTranslation()
   const format = useFormatters()
 
   if (state.data === null) {
     if (state.status === 'error' && state.error) return <ErrorState error={state.error} onRetry={onRetry} />
-    return <LoadingState />
+    return <>{skeleton ?? <ListSkeleton label={t('loading')} />}</>
   }
 
   const empty = isEmpty?.(state.data) ?? false
   return (
-    <View style={{ gap: 16 }}>
+    <View style={{ gap: theme.space.lg }}>
       {isOfflineCopy(state) ? (
         <OfflineBanner message={t('offlineBanner', { time: format.time(state.savedAt) })} />
       ) : null}

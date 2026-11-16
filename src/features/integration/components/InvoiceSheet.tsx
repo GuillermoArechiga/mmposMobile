@@ -1,3 +1,4 @@
+import { FormSkeleton } from '@/shared/ui/Skeleton'
 import { useEffect, useState } from 'react'
 import { Linking } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -77,7 +78,7 @@ function InvoiceBody({ orderId, onClose }: { orderId: string; onClose: () => voi
   const view = invoiceView(invoice, loading)
   const err = (key: keyof Receiver) => (errors[key] ? t(errors[key] as string) : null)
 
-  if (view === 'loading') return <Text tone="muted">…</Text>
+  if (view === 'loading') return <FormSkeleton fields={3} />
   if (view === 'stamped')
     return (
       <>

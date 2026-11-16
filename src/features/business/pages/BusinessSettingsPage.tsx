@@ -1,3 +1,4 @@
+import { FormSkeleton } from '@/shared/ui/Skeleton'
 import { Building2 as Building2Icon } from 'lucide-react-native'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -24,7 +25,7 @@ export function BusinessSettingsPage() {
 
   return (
     <AppScreen icon={Building2Icon} hue="lime" title={t('businessInfo.title')} subtitle={t('businessInfo.description')} withLocation={false} backTo="/manager/settings" refreshing={state.refreshing} onRefresh={() => void state.refetch()}>
-      <QueryBoundary state={state} onRetry={() => void state.refetch()} isEmpty={(b) => b === null} emptyMessage="—">
+      <QueryBoundary state={state} skeleton={<FormSkeleton fields={4} />} onRetry={() => void state.refetch()} isEmpty={(b) => b === null} emptyMessage="—">
         {(business) => (business ? <BusinessForm key={business.id} business={business} /> : null)}
       </QueryBoundary>
     </AppScreen>

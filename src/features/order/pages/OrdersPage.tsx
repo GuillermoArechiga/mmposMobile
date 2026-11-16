@@ -1,3 +1,4 @@
+import { ListSkeleton } from '@/shared/ui/Skeleton'
 import { ClipboardList as ClipboardListIcon } from 'lucide-react-native'
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
@@ -94,7 +95,7 @@ export function OrdersPage() {
         </View>
       </Card>
 
-      <QueryBoundary state={state} onRetry={() => void state.refetch()}>
+      <QueryBoundary state={state} skeleton={<ListSkeleton rows={8} />} onRetry={() => void state.refetch()}>
         {(data) => (
           <>
             {groups.length === 0 ? (
