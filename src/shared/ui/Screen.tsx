@@ -32,6 +32,9 @@ export function Screen({
         <ScrollView
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
+          // iOS: scroll the focused field above the keyboard; drag down to hide it (the phone pad has no Return key).
+          automaticallyAdjustKeyboardInsets
+          keyboardDismissMode="interactive"
           refreshControl={
             onRefresh ? (
               <RefreshControl

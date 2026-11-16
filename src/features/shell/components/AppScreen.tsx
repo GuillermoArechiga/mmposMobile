@@ -39,6 +39,9 @@ export function AppScreen({ title, subtitle, icon, hue = 'primary', children, re
       <ScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
+        // iOS: scroll the focused field above the keyboard; drag down to hide it (the phone pad has no Return key).
+        automaticallyAdjustKeyboardInsets
+        keyboardDismissMode="interactive"
         refreshControl={onRefresh ? <RefreshControl refreshing={Boolean(refreshing)} onRefresh={onRefresh} tintColor={theme.color.primary} /> : undefined}
       >
         <PageHeader icon={icon} hue={hue} title={title} subtitle={subtitle} actions={headerActions} />
