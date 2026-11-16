@@ -3,7 +3,7 @@ import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import type { LucideIcon } from 'lucide-react-native'
 import { theme } from '@/shared/theme/theme'
-import { PageHeader, type Hue } from '@/shared/ui/PageHeader'
+import { PageHeader, type HeaderAction, type Hue } from '@/shared/ui/PageHeader'
 import { LocationPicker } from '@/features/location/components/LocationPicker'
 import { TopBar } from './TopBar'
 
@@ -23,8 +23,8 @@ type Props = {
   withLocation?: boolean
   /** Sub-pages (Users, Business, Profile, Mexico) go back instead of opening the menu. */
   backTo?: string
-  /** Header actions (add buttons, history...). */
-  actions?: ReactNode
+  /** Header actions (add, history...): one full-width row under the title. */
+  actions?: readonly HeaderAction[]
 }
 
 /** Every admin page: the top bar, then the scrolling page with the web's PageHeader and the content. */

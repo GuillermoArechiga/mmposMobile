@@ -43,7 +43,7 @@ export function LocationsPage() {
       subtitle={t('subtitle', { count: locations.length })}
       withLocation={false}
       onRefresh={() => refresh()}
-      actions={<Button size="sm" block={false} icon={PlusIcon} label={t('addLocation')} onPress={() => setTarget('new')} />}
+      actions={[{ label: t('addLocation'), icon: PlusIcon, onPress: () => setTarget('new'), primary: true }]}
     >
       {actionError ? (
         <Text tone="error">{actionError.serverMessage ?? t(userMessageKey(actionError))}</Text>

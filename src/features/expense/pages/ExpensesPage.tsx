@@ -1,5 +1,5 @@
 import { DashboardSkeleton } from '@/shared/ui/Skeleton'
-import { History as HistoryIcon, Plus as PlusIcon , Wallet as WalletIcon , Wallet } from 'lucide-react-native'
+import { History as HistoryIcon, Plus as PlusIcon, RotateCcw as RotateCcwIcon, Wallet as WalletIcon, Wallet } from 'lucide-react-native'
 import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -64,12 +64,10 @@ export function ExpensesPage() {
       subtitle={t('subtitle')}
       withLocation={false}
       onRefresh={() => state.refetch()}
-      actions={
-        <>
-          <Button variant="ghost" size="sm" block={false} icon={HistoryIcon} label={t('history.button')} onPress={() => setHistory('all')} />
-          <Button size="sm" block={false} icon={PlusIcon} label={t('add')} onPress={() => setForm({})} />
-        </>
-      }
+      actions={[
+        { label: t('history.button'), icon: HistoryIcon, onPress: () => setHistory('all') },
+        { label: t('add'), icon: PlusIcon, onPress: () => setForm({}), primary: true }
+      ]}
     >
       <MonthStepper
         label={monthLabel(month, i18n.language)}
@@ -79,7 +77,7 @@ export function ExpensesPage() {
         nextLabel={t('nextMonth')}
         disabled={state.refreshing}
       />
-      {!isThisMonth ? <Button variant="ghost" label={`↺ ${t('thisMonth')}`} onPress={() => setMonth(currentMonth())} /> : null}
+      {!isThisMonth ? <Button variant="ghost" size="sm" icon={RotateCcwIcon} label={t('thisMonth')} onPress={() => setMonth(currentMonth())} /> : null}
       {actionError ? (
         <Text tone="error">{actionError.serverMessage ?? t(userMessageKey(actionError))}</Text>
       ) : null}
