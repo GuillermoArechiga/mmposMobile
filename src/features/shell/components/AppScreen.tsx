@@ -1,81 +1,55 @@
 import type { ReactNode } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
-import { useRouter } from 'expo-router'
-import { useTranslation } from 'react-i18next'
-import { ChevronLeft, Menu } from 'lucide-react-native'
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import type { LucideIcon } from 'lucide-react-native'
 import { theme } from '@/shared/theme/theme'
-import { Screen } from '@/shared/ui/Screen'
-import { Text } from '@/shared/ui/Text'
+import { PageHeader, type Hue } from '@/shared/ui/PageHeader'
 import { LocationPicker } from '@/features/location/components/LocationPicker'
-import { useMenuStore } from '../store/useMenuStore'
+import { TopBar } from './TopBar'
 
 type Props = {
   title: string
   subtitle?: string | null
+  /** The page's icon and identity hue (same as its sidebar entry on the web). */
+  icon: LucideIcon
+  hue?: Hue
   children: ReactNode
   refreshing?: boolean
   onRefresh?: () => void
-  /** The web's per-page LocationPicker. */
+  /** The web's per-page LocationPicker, among the header actions. */
   withLocation?: boolean
-  /** Sub-pages (Users, Business) go back to Settings instead of opening the menu. */
+  /** Sub-pages (Users, Business, Profile, Mexico) go back instead of opening the menu. */
   backTo?: string
-  /** Right-hand header actions (add buttons, etc.). */
+  /** Header actions (add buttons, history...). */
   actions?: ReactNode
 }
 
-/** Every admin page's shell: hamburger (or back), title, the location picker, pull-to-refresh. */
-export function AppScreen({ title, subtitle, children, refreshing, onRefresh, withLocation = true, backTo, actions }: Props) {
-  const { t } = useTranslation('nav')
-  const router = useRouter()
-  const setOpen = useMenuStore((s) => s.setOpen)
-  const Icon = backTo ? ChevronLeft : Menu
-
+/** Every admin page: the top bar, then the scrolling page with the web's PageHeader and the content. */
+export function AppScreen({ title, subtitle, icon, hue = 'primary', children, refreshing, onRefresh, withLocation = true, backTo, actions }: Props) {
+  const headerActions =
+    actions || withLocation ? (
+      <>
+        {withLocation ? <LocationPicker /> : null}
+        {actions}
+      </>
+    ) : undefined
   return (
-    <Screen
-      edges={['top', 'left', 'right', 'bottom']}
-      refreshing={refreshing}
-      onRefresh={onRefresh}
-      header={
-        <View style={styles.header}>
-          <Pressable
-            onPress={() => (backTo ? router.navigate(backTo as never) : setOpen(true))}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel={backTo ? t('common:back') : t('menu')}
-            style={styles.iconButton}
-          >
-            <Icon size={theme.icon.sizes[4]} color={theme.color.text} />
-          </Pressable>
-          <View style={styles.titleBlock}>
-            <Text variant="title" numberOfLines={1}>
-              {title}
-            </Text>
-            {subtitle ? (
-              <Text variant="caption" tone="muted" numberOfLines={1}>
-                {subtitle}
-              </Text>
-            ) : null}
-          </View>
-          {actions}
-          {withLocation ? <LocationPicker /> : null}
-        </View>
-      }
-    >
-      {children}
-    </Screen>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+      <TopBar backTo={backTo} />
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={onRefresh ? <RefreshControl refreshing={Boolean(refreshing)} onRefresh={onRefresh} tintColor={theme.color.primary} /> : undefined}
+      >
+        <PageHeader icon={icon} hue={hue} title={title} subtitle={subtitle} actions={headerActions} />
+        <View style={styles.body}>{children}</View>
+      </ScrollView>
+    </SafeAreaView>
   )
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md },
-  iconButton: {
-    width: theme.touch.minTarget,
-    height: theme.touch.minTarget,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: theme.radius.field,
-    borderWidth: theme.borderWidth,
-    borderColor: theme.color.neutral
-  },
-  titleBlock: { flex: 1 }
+  safe: { flex: 1, backgroundColor: theme.color.page },
+  content: { padding: theme.gutter, paddingBottom: theme.space.x5, gap: theme.space.xl },
+  body: { gap: theme.space.lg }
 })

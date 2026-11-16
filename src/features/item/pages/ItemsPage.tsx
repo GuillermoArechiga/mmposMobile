@@ -1,6 +1,7 @@
+import { Box, Layers, MapPin, Package as PackageIcon } from 'lucide-react-native'
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { SegmentedControl } from '@/shared/ui/SegmentedControl'
+import { Tabs } from '@/shared/ui/Tabs'
 import { CategoryList } from '@/features/category/pages/CategoryList'
 import { AppScreen } from '@/features/shell/components/AppScreen'
 import { BulkLocationAssign } from '../components/BulkLocationAssign'
@@ -18,7 +19,7 @@ export function ItemsPage() {
   const onItemsChange = useCallback((n: number) => setCount(n), [])
 
   return (
-    <AppScreen
+    <AppScreen icon={PackageIcon} hue="amber"
       title={t('title')}
       subtitle={t('subtitle', { count })}
       withLocation={false}
@@ -29,11 +30,11 @@ export function ItemsPage() {
         setTimeout(() => setRefreshing(false), 600)
       }}
     >
-      <SegmentedControl
-        options={[
-          { value: 'items', label: t('title') },
-          { value: 'categories', label: t('categories') },
-          { value: 'locations', label: t('bulkLocationsTitle') }
+      <Tabs
+        tabs={[
+          { value: 'items', label: t('title'), icon: Box },
+          { value: 'categories', label: t('categories'), icon: Layers },
+          { value: 'locations', label: t('bulkLocationsTitle'), icon: MapPin }
         ]}
         value={tab}
         onChange={setTab}

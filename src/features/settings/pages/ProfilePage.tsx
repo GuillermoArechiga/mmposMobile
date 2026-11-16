@@ -1,3 +1,4 @@
+import { UserCog as UserCogIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { Card } from '@/shared/ui/Card'
 import { useAuthStore } from '@/features/auth/store/useAuthStore'
@@ -13,7 +14,7 @@ export function ProfilePage() {
   const patchUser = useAuthStore((s) => s.patchUser)
   if (!user) return null
   return (
-    <AppScreen title={t('profile.editTitle')} subtitle={t('profile.editSubtitle')} withLocation={false} backTo="/manager/settings">
+    <AppScreen icon={UserCogIcon} hue="primary" title={t('profile.editTitle')} subtitle={t('profile.editSubtitle')} withLocation={false} backTo="/manager/settings">
       <Card>
         <UserForm
           initial={formFromUser(user, true)}

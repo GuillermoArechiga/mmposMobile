@@ -1,9 +1,9 @@
+import { Plug as PlugIcon , ChevronRight } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { Card } from '@/shared/ui/Card'
 import { AppScreen } from '@/features/shell/components/AppScreen'
 import { StyleSheet, View } from 'react-native'
-import { ChevronRight } from 'lucide-react-native'
 import { theme } from '@/shared/theme/theme'
 import { Text } from '@/shared/ui/Text'
 import { COUNTRIES } from '../domain/countries'
@@ -13,7 +13,7 @@ export function IntegrationsPage() {
   const { t } = useTranslation('integrations')
   const router = useRouter()
   return (
-    <AppScreen title={t('title')} subtitle={t('subtitle')} withLocation={false}>
+    <AppScreen icon={PlugIcon} hue="indigo" title={t('title')} subtitle={t('subtitle')} withLocation={false}>
       {COUNTRIES.map((country) => (
         <Card key={country.code} onPress={() => router.navigate(`/manager/integrations/${country.path}` as never)} accessibilityLabel={t(`countries.${country.code}`)}>
           <View style={styles.row}>

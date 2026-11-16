@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
-import { Building2, CalendarDays, Mail, MapPin, Phone, ShieldCheck, User, Users, type LucideIcon } from 'lucide-react-native'
+import { Settings as SettingsIcon, Building2, CalendarDays, Mail, MapPin, Phone, ShieldCheck, User, Users, type LucideIcon } from 'lucide-react-native'
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { theme } from '@/shared/theme/theme'
 import { Badge } from '@/shared/ui/Badge'
@@ -27,7 +27,7 @@ export function SettingsPage() {
   const roleLabel = tUser(`roles.${user?.role}`, { defaultValue: user?.role ?? '—' })
 
   return (
-    <AppScreen title={t('title')} subtitle={t('subtitle')} withLocation={false}>
+    <AppScreen icon={SettingsIcon} hue="primary" title={t('title')} subtitle={t('subtitle')} withLocation={false}>
       <Card>
         <View style={styles.hero}>
           <View style={styles.avatar}>

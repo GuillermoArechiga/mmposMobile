@@ -13,6 +13,8 @@ type LanguageState = {
   language: LanguageCode
   hydrate: () => Promise<void>
   setChoice: (code: LanguageCode) => Promise<void>
+  /** Forget this device's own choice, so the business language applies again. */
+  clearChoice: () => Promise<void>
   setBusinessLanguage: (value: string | null | undefined) => void
 }
 
@@ -37,6 +39,12 @@ export const useLanguageStore = create<LanguageState>((set, get) => ({
     const { meta } = await getLocalDb()
     await meta.set(CHOICE_KEY, code)
     set({ choice: code, language: apply(code, get().business) })
+  },
+
+  async clearChoice() {
+    const { meta } = await getLocalDb()
+    await meta.delete(CHOICE_KEY)
+    set({ choice: null, language: apply(null, get().business) })
   },
 
   setBusinessLanguage(value) {

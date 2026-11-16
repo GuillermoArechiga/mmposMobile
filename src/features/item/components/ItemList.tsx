@@ -1,3 +1,4 @@
+import { LayoutGrid, List } from 'lucide-react-native'
 import { useEffect, useMemo, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -8,6 +9,7 @@ import { Button } from '@/shared/ui/Button'
 import { EmptyState } from '@/shared/ui/StateViews'
 import { QueryBoundary } from '@/shared/ui/QueryBoundary'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
+import { Tabs } from '@/shared/ui/Tabs'
 import { SelectField } from '@/shared/ui/SelectField'
 import { TextField } from '@/shared/ui/TextField'
 import { categoryApi } from '@/features/category/services/categoryService'
@@ -66,10 +68,10 @@ export function ItemList({ refreshKey, onItemsChange }: { refreshKey: number; on
   return (
     <>
       <Button label={t('addProduct')} onPress={() => setTarget('new')} />
-      <SegmentedControl
-        options={[
-          { value: 'active', label: `${t('list.tabActive')} (${counts.active})` },
-          { value: 'off', label: `${t('list.tabOff')} (${counts.off})` }
+      <Tabs
+        tabs={[
+          { value: 'active', label: t('list.tabActive'), count: counts.active },
+          { value: 'off', label: t('list.tabOff'), count: counts.off }
         ]}
         value={status}
         onChange={setStatus}
@@ -90,8 +92,8 @@ export function ItemList({ refreshKey, onItemsChange }: { refreshKey: number; on
       </View>
       <SegmentedControl
         options={[
-          { value: 'cards', label: t('list.viewCards') },
-          { value: 'list', label: t('list.viewList') }
+          { value: 'cards', label: t('list.viewCards'), icon: LayoutGrid },
+          { value: 'list', label: t('list.viewList'), icon: List }
         ]}
         value={view}
         onChange={setView}

@@ -1,3 +1,4 @@
+import { Trash2, Plus as PlusIcon, Users as UsersIcon } from 'lucide-react-native'
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -10,7 +11,7 @@ import { Badge } from '@/shared/ui/Badge'
 import { Button } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
 import { QueryBoundary } from '@/shared/ui/QueryBoundary'
-import { SegmentedControl } from '@/shared/ui/SegmentedControl'
+import { Tabs } from '@/shared/ui/Tabs'
 import { SheetModal } from '@/shared/ui/SheetModal'
 import { Text } from '@/shared/ui/Text'
 import { useAuthStore } from '@/features/auth/store/useAuthStore'
@@ -46,8 +47,8 @@ export function UsersPage() {
   }
 
   return (
-    <AppScreen title={t('title')} subtitle={t('subtitle')} withLocation={false} backTo="/manager/settings" refreshing={state.refreshing} onRefresh={() => void state.refetch()} actions={<Button label={t('addUser')} onPress={() => setTarget('new')} />}>
-      <SegmentedControl options={[{ value: 'active', label: t('tabs.active') }, { value: 'deleted', label: `${t('tabs.deleted')}${deletedCount > 0 ? ` (${deletedCount})` : ''}` }]} value={view} onChange={setView} />
+    <AppScreen icon={UsersIcon} hue="cyan" title={t('title')} subtitle={t('subtitle')} withLocation={false} backTo="/manager/settings" refreshing={state.refreshing} onRefresh={() => void state.refetch()} actions={<Button size="sm" block={false} icon={PlusIcon} label={t('addUser')} onPress={() => setTarget('new')} />}>
+      <Tabs tabs={[{ value: 'active', label: t('tabs.active') }, { value: 'deleted', label: t('tabs.deleted'), icon: Trash2, count: deletedCount > 0 ? deletedCount : undefined }]} value={view} onChange={setView} />
       {actionError ? <Text tone="error">{actionError.serverMessage ?? t(userMessageKey(actionError))}</Text> : null}
       <QueryBoundary state={state} onRetry={() => void state.refetch()} isEmpty={() => users.length === 0} emptyMessage={view === 'deleted' ? t('list.noDeleted') : t('list.noUsers')}>
         {() => (

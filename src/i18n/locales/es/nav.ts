@@ -13,6 +13,8 @@ export default {
   locations: 'Sucursales',
   integrations: 'Integraciones',
   settings: 'Configuración',
+  language: 'Idioma',
+  changeMode: 'Cambiar modo',
   logout: 'Cerrar sesión',
   adminConsole: 'Consola Admin',
   menu: 'Menú',

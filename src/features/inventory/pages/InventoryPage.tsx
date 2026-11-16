@@ -1,8 +1,9 @@
+import { History, Package as PackageIcon, ShoppingCart, Warehouse as WarehouseIcon } from 'lucide-react-native'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { queryKey } from '@/shared/query/queryState'
-import { SegmentedControl } from '@/shared/ui/SegmentedControl'
+import { Tabs } from '@/shared/ui/Tabs'
 import { useLocationStore } from '@/features/location/store/useLocationStore'
 import { AppScreen } from '@/features/shell/components/AppScreen'
 import { MovementList } from '../components/MovementList'
@@ -28,12 +29,12 @@ export function InventoryPage() {
   })
 
   return (
-    <AppScreen title={t('pageTitle')} subtitle={t('trackedCount', { count: stock.data?.length ?? 0 })} refreshing={stock.refreshing} onRefresh={() => void stock.refetch()}>
-      <SegmentedControl
-        options={[
-          { value: 'stock', label: t('tabStockLevels') },
-          { value: 'restock', label: t('tabAddStock') },
-          { value: 'movements', label: t('tabMovementHistory') }
+    <AppScreen icon={WarehouseIcon} hue="teal" title={t('pageTitle')} subtitle={t('trackedCount', { count: stock.data?.length ?? 0 })} refreshing={stock.refreshing} onRefresh={() => void stock.refetch()}>
+      <Tabs
+        tabs={[
+          { value: 'stock', label: t('tabStockLevels'), icon: PackageIcon },
+          { value: 'restock', label: t('tabAddStock'), icon: ShoppingCart },
+          { value: 'movements', label: t('tabMovementHistory'), icon: History }
         ]}
         value={tab}
         onChange={setTab}

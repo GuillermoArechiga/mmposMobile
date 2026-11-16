@@ -1,3 +1,4 @@
+import { LayoutDashboard, PackageSearch, Timer, BarChart3 as BarChart3Icon } from 'lucide-react-native'
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -6,7 +7,7 @@ import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { queryKey } from '@/shared/query/queryState'
 import { theme } from '@/shared/theme/theme'
 import { QueryBoundary } from '@/shared/ui/QueryBoundary'
-import { SegmentedControl } from '@/shared/ui/SegmentedControl'
+import { Tabs } from '@/shared/ui/Tabs'
 import { useLocationStore } from '@/features/location/store/useLocationStore'
 import { AppScreen } from '@/features/shell/components/AppScreen'
 import { ItemsTab } from '../components/ItemsTab'
@@ -37,13 +38,13 @@ export function ReportsPage() {
   const subtitle = (state.data && rangeLabel(state.data.range, (d) => new Intl.DateTimeFormat(format.lang === 'es' ? 'es-MX' : 'en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(d))) || t('subtitle')
 
   return (
-    <AppScreen title={t('title')} subtitle={subtitle} refreshing={state.refreshing} onRefresh={() => void state.refetch()}>
+    <AppScreen icon={BarChart3Icon} hue="sky" title={t('title')} subtitle={subtitle} refreshing={state.refreshing} onRefresh={() => void state.refetch()}>
       <ReportFilters filters={filters} onChange={setFilters} onReset={() => setFilters(defaultFilters)} />
-      <SegmentedControl
-        options={[
-          { value: 'overview', label: t('tabs.overview') },
-          { value: 'items', label: t('tabs.items') },
-          { value: 'operations', label: t('tabs.operations') }
+      <Tabs
+        tabs={[
+          { value: 'overview', label: t('tabs.overview'), icon: LayoutDashboard },
+          { value: 'items', label: t('tabs.items'), icon: PackageSearch },
+          { value: 'operations', label: t('tabs.operations'), icon: Timer }
         ]}
         value={tab}
         onChange={setTab}

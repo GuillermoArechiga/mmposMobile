@@ -1,7 +1,7 @@
+import { History as HistoryIcon, Plus as PlusIcon , Wallet as WalletIcon , Wallet } from 'lucide-react-native'
 import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { Wallet } from 'lucide-react-native'
 import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { queryKey } from '@/shared/query/queryState'
@@ -58,15 +58,19 @@ export function ExpensesPage() {
     })
 
   return (
-    <AppScreen
+    <AppScreen icon={WalletIcon} hue="pink"
       title={t('title')}
       subtitle={t('subtitle')}
       withLocation={false}
       refreshing={state.refreshing}
       onRefresh={() => void state.refetch()}
-      actions={<Button label={t('add')} onPress={() => setForm({})} />}
+      actions={
+        <>
+          <Button variant="ghost" size="sm" block={false} icon={HistoryIcon} label={t('history.button')} onPress={() => setHistory('all')} />
+          <Button size="sm" block={false} icon={PlusIcon} label={t('add')} onPress={() => setForm({})} />
+        </>
+      }
     >
-      <Button variant="outline" label={`${t('history.button')}`} onPress={() => setHistory('all')} />
       <MonthStepper
         label={monthLabel(month, i18n.language)}
         onPrev={() => setMonth(shiftMonth(month, -1))}

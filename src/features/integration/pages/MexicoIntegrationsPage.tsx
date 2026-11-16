@@ -1,6 +1,6 @@
+import { Plug as PlugIcon , Receipt, Truck } from 'lucide-react-native'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Receipt, Truck } from 'lucide-react-native'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { queryKey } from '@/shared/query/queryState'
 import { theme } from '@/shared/theme/theme'
@@ -32,7 +32,7 @@ export function MexicoIntegrationsPage() {
   }
 
   return (
-    <AppScreen title={t('countries.mexico')} subtitle={t('mexico.subtitle')} withLocation={false} backTo="/manager/integrations" refreshing={facturama.refreshing} onRefresh={() => { void facturama.refetch(); void rappi.refetch() }}>
+    <AppScreen icon={PlugIcon} hue="indigo" title={t('countries.mexico')} subtitle={t('mexico.subtitle')} withLocation={false} backTo="/manager/integrations" refreshing={facturama.refreshing} onRefresh={() => { void facturama.refetch(); void rappi.refetch() }}>
       <IntegrationCard
         icon={Receipt}
         iconColor={theme.color.module.shift.from}

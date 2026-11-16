@@ -1,3 +1,4 @@
+import { ClipboardList as ClipboardListIcon } from 'lucide-react-native'
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -79,7 +80,7 @@ export function OrdersPage() {
   const subtitle = `${t('subtitle', { count: totalFiltered })}${totalOrders > 0 && totalOrders !== totalFiltered ? ` · ${t('pagination.ofTotal', { total: totalOrders })}` : ''}`
 
   return (
-    <AppScreen title={t('title')} subtitle={subtitle} refreshing={state.refreshing} onRefresh={() => void state.refetch()}>
+    <AppScreen icon={ClipboardListIcon} hue="violet" title={t('title')} subtitle={subtitle} refreshing={state.refreshing} onRefresh={() => void state.refetch()}>
       <Card>
         <View style={styles.filters}>
           <TextField label={t('searchPlaceholder')} value={search} onChangeText={setSearch} autoCapitalize="none" autoCorrect={false} />

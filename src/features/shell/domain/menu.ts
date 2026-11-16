@@ -10,8 +10,8 @@ export type MenuItem = {
   /** Routes that also highlight this entry (Settings covers Users and Business). */
   activeRoutes?: readonly string[]
   roles: readonly string[]
-  /** Design-system module colour. */
-  module: 'pos' | 'shift' | 'products' | 'inventory' | 'reports' | 'settings'
+  /** Identity hue of the entry (icon tile and active state), the same as the web's sidebar. */
+  hue: 'emerald' | 'sky' | 'pink' | 'violet' | 'amber' | 'teal' | 'rose' | 'indigo' | 'orange'
 }
 
 export type MenuSection = { id: string; label: string; items: readonly MenuItem[] }
@@ -21,20 +21,20 @@ export const MENU: readonly MenuSection[] = [
     id: 'insights',
     label: 'sections.insights',
     items: [
-      { id: 'statistics', label: 'statistics', route: '/manager', roles: ['ADMIN', 'SUPER_ADMIN'], module: 'pos' },
-      { id: 'reports', label: 'reports', route: '/manager/reports', roles: ['ADMIN', 'SUPER_ADMIN'], module: 'shift' },
-      { id: 'expenses', label: 'expenses', route: '/manager/expenses', roles: ['ADMIN'], module: 'reports' }
+      { id: 'statistics', label: 'statistics', route: '/manager', roles: ['ADMIN', 'SUPER_ADMIN'], hue: 'emerald' },
+      { id: 'reports', label: 'reports', route: '/manager/reports', roles: ['ADMIN', 'SUPER_ADMIN'], hue: 'sky' },
+      { id: 'expenses', label: 'expenses', route: '/manager/expenses', roles: ['ADMIN'], hue: 'pink' }
     ]
   },
   {
     id: 'operations',
     label: 'sections.operations',
     items: [
-      { id: 'orders', label: 'orders', route: '/manager/orders', roles: ['ADMIN'], module: 'reports' },
-      { id: 'products', label: 'products', route: '/manager/items', roles: ['ADMIN'], module: 'products' },
-      { id: 'inventory', label: 'inventory', route: '/manager/inventory', roles: ['ADMIN'], module: 'inventory' },
-      { id: 'locations', label: 'locations', route: '/manager/locations', roles: ['ADMIN'], module: 'settings' },
-      { id: 'integrations', label: 'integrations', route: '/manager/integrations', roles: ['ADMIN'], module: 'shift' }
+      { id: 'orders', label: 'orders', route: '/manager/orders', roles: ['ADMIN'], hue: 'violet' },
+      { id: 'products', label: 'products', route: '/manager/items', roles: ['ADMIN'], hue: 'amber' },
+      { id: 'inventory', label: 'inventory', route: '/manager/inventory', roles: ['ADMIN'], hue: 'teal' },
+      { id: 'locations', label: 'locations', route: '/manager/locations', roles: ['ADMIN'], hue: 'rose' },
+      { id: 'integrations', label: 'integrations', route: '/manager/integrations', roles: ['ADMIN'], hue: 'indigo' }
     ]
   },
   {
@@ -47,7 +47,7 @@ export const MENU: readonly MenuSection[] = [
         route: '/manager/settings',
         activeRoutes: ['/manager/settings', '/manager/profile', '/manager/users', '/manager/business'],
         roles: ['ADMIN', 'SUPER_ADMIN'],
-        module: 'settings'
+        hue: 'orange'
       }
     ]
   }

@@ -94,7 +94,7 @@ export function LinkPage({ onBack }: { onBack?: () => void }) {
       ) : null}
 
       <Button label={busy ? t('link:connecting') : t('link:connect')} onPress={() => void submit()} loading={busy} />
-      {onBack ? <Button variant="ghost" label={t('settings:changeMode')} onPress={onBack} /> : null}
+      {onBack ? <Button variant="ghost" label={t('nav:changeMode')} onPress={onBack} /> : null}
     </Screen>
   )
 }

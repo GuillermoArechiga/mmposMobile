@@ -1,38 +1,65 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'react-native'
-import { Eye, EyeOff } from 'lucide-react-native'
+import { Eye, EyeOff, type LucideIcon } from 'lucide-react-native'
+import { withOpacity } from '../theme/color'
 import { theme } from '../theme/theme'
 import { Text } from './Text'
 
 type Props = Omit<TextInputProps, 'style'> & {
   label?: string
+  /** Right side of the label row (e.g. "Forgot your password?"). */
+  labelAside?: ReactNode
   error?: string | null
+  /** Leading icon inside the field (the web's IconInput). */
+  icon?: LucideIcon
   /** Show/hide toggle for passwords and PINs. */
   secret?: boolean
+  showLabel?: string
+  hideLabel?: string
 }
 
-/** Labelled text input in the design system (flat, bordered, 48px tall). */
-export function TextField({ label, error, secret, ...input }: Props) {
+/**
+ * The web's form field: label row (with an optional aside), a 44px bordered input with an optional leading icon,
+ * a primary border + soft ring on focus, and the error below in words.
+ */
+export function TextField({ label, labelAside, error, icon: Icon, secret, showLabel, hideLabel, onFocus, onBlur, ...input }: Props) {
   const [hidden, setHidden] = useState(Boolean(secret))
+  const [focused, setFocused] = useState(false)
   return (
     <View style={styles.wrap}>
-      {label ? <Text variant="label">{label}</Text> : null}
-      <View style={[styles.box, error ? { borderColor: theme.color.error } : null]}>
+      {label || labelAside ? (
+        <View style={styles.labelRow}>
+          {label ? (
+            <Text variant="caption" weight="medium" style={styles.label}>
+              {label}
+            </Text>
+          ) : (
+            <View />
+          )}
+          {labelAside}
+        </View>
+      ) : null}
+      <View style={[styles.box, focused ? styles.focused : null, error ? styles.invalid : null, input.editable === false ? styles.disabled : null]}>
+        {Icon ? <Icon size={16} color={theme.color.textFaint} /> : null}
         <TextInput
           {...input}
+          onFocus={(e) => {
+            setFocused(true)
+            onFocus?.(e)
+          }}
+          onBlur={(e) => {
+            setFocused(false)
+            onBlur?.(e)
+          }}
           secureTextEntry={secret ? hidden : input.secureTextEntry}
-          placeholderTextColor={theme.color.textFaint}
+          placeholderTextColor={withOpacity(theme.color.text, 0.3)}
           selectionColor={theme.color.primary}
           style={styles.input}
           accessibilityLabel={label}
         />
         {secret ? (
-          <Pressable onPress={() => setHidden((h) => !h)} hitSlop={8} accessibilityRole="button">
-            {hidden ? (
-              <Eye size={18} color={theme.color.textMuted} />
-            ) : (
-              <EyeOff size={18} color={theme.color.textMuted} />
-            )}
+          <Pressable onPress={() => setHidden((h) => !h)} hitSlop={8} accessibilityRole="button" accessibilityLabel={hidden ? showLabel : hideLabel}>
+            {hidden ? <Eye size={16} color={theme.color.textFaint} /> : <EyeOff size={16} color={theme.color.textFaint} />}
           </Pressable>
         ) : null}
       </View>
@@ -45,24 +72,28 @@ export function TextField({ label, error, secret, ...input }: Props) {
   )
 }
 
-const styles = StyleSheet.create({
-  wrap: { gap: theme.space.xs },
+export const fieldStyles = StyleSheet.create({
   box: {
-    minHeight: theme.touch.button,
+    minHeight: theme.touch.minTarget,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: theme.space.sm,
-    paddingHorizontal: theme.space.lg,
+    gap: theme.space.md,
+    paddingHorizontal: theme.space.md,
     borderRadius: theme.radius.field,
     borderWidth: theme.borderWidth,
-    borderColor: theme.color.neutral,
+    borderColor: withOpacity(theme.color.text, 0.15),
     backgroundColor: theme.color.surface
   },
-  input: {
-    flex: 1,
-    color: theme.color.text,
-    fontFamily: theme.font.regular,
-    fontSize: theme.fontSize.base,
-    paddingVertical: theme.space.md
-  }
+  focused: { borderColor: theme.color.primary, shadowColor: theme.color.primary, shadowOpacity: 0.35, shadowRadius: 4, shadowOffset: { width: 0, height: 0 } }
+})
+
+const styles = StyleSheet.create({
+  wrap: { gap: theme.space.sm },
+  labelRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: theme.space.md },
+  label: { color: withOpacity(theme.color.text, 0.8) },
+  box: fieldStyles.box,
+  focused: fieldStyles.focused,
+  invalid: { borderColor: theme.color.error },
+  disabled: { opacity: theme.opacity.disabled },
+  input: { flex: 1, minWidth: 0, paddingVertical: theme.space.md, color: theme.color.text, fontFamily: theme.font.regular, fontSize: 15 }
 })

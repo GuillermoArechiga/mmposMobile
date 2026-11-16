@@ -1,3 +1,4 @@
+import { Plus as PlusIcon , MapPin as MapPinIcon } from 'lucide-react-native'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
@@ -36,13 +37,13 @@ export function LocationsPage() {
   }
 
   return (
-    <AppScreen
+    <AppScreen icon={MapPinIcon} hue="rose"
       title={t('title')}
       subtitle={t('subtitle', { count: locations.length })}
       withLocation={false}
       refreshing={false}
       onRefresh={() => void refresh()}
-      actions={<Button label={t('addLocation')} onPress={() => setTarget('new')} />}
+      actions={<Button size="sm" block={false} icon={PlusIcon} label={t('addLocation')} onPress={() => setTarget('new')} />}
     >
       {actionError ? (
         <Text tone="error">{actionError.serverMessage ?? t(userMessageKey(actionError))}</Text>

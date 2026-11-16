@@ -3,6 +3,12 @@ export const LANGUAGES = [
   { code: 'en', nativeName: 'English' }
 ] as const
 
+/** The web's language list (order and flags as in mmPosWeb LanguageSwitcher). */
+export const LANGUAGE_OPTIONS = [
+  { code: 'en', label: 'English', flag: 'US' },
+  { code: 'es', label: 'Español', flag: 'MX' }
+] as const
+
 export type LanguageCode = (typeof LANGUAGES)[number]['code']
 export const FALLBACK_LANGUAGE: LanguageCode = 'es'
 

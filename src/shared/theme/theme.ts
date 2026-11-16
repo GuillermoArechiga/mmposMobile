@@ -44,20 +44,11 @@ export const theme = {
       wallet: '#d55181',
       other: '#8b8a85'
     },
-    // Expense categories keep one fixed colour each (identity never depends on rank); maintenance and custom
-    // share the neutral "other" hue.
-    category: {
-      RENT: '#3987e5',
-      SALARIES: '#d95926',
-      UTILITIES: '#199e70',
-      INTERNET_PHONE: '#c98500',
-      TAXES: '#d55181',
-      INSURANCE: '#008300',
-      MARKETING: '#9085e9',
-      LOAN: '#e66767',
-      OTHER: '#8b8a85',
-      DRAWER: '#2aa8b8'
-    },
+    // Expense categories keep one fixed colour each (identity never depends on rank): design tokens.
+    category: c.expenseCategory,
+    // Page / menu identity hues (the web's per-page icon tiles). The design package ships 8; orange, cyan and lime
+    // are the same Tailwind 400 steps the web's Settings, Users and Business pages use.
+    hue: { ...c.pageTone, orange: '#fb923c', cyan: '#22d3ee', lime: '#a3e635' },
     // Dim layer behind sheets and dialogs.
     scrim: withOpacity(c.base300, 0.7),
     primaryTint: withOpacity(c.primary, tokens.opacity.tintBackground),

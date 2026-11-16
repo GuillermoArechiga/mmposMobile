@@ -1,3 +1,4 @@
+import { Building2 as Building2Icon } from 'lucide-react-native'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
@@ -22,7 +23,7 @@ export function BusinessSettingsPage() {
   const state = useLiveQuery<Business | null>({ cacheKey: queryKey('all', 'business', { id: businessId }), fetcher: () => (businessId ? businessService.get(businessId) : Promise.resolve(null)), enabled: Boolean(businessId) })
 
   return (
-    <AppScreen title={t('businessInfo.title')} subtitle={t('businessInfo.description')} withLocation={false} backTo="/manager/settings" refreshing={state.refreshing} onRefresh={() => void state.refetch()}>
+    <AppScreen icon={Building2Icon} hue="lime" title={t('businessInfo.title')} subtitle={t('businessInfo.description')} withLocation={false} backTo="/manager/settings" refreshing={state.refreshing} onRefresh={() => void state.refetch()}>
       <QueryBoundary state={state} onRetry={() => void state.refetch()} isEmpty={(b) => b === null} emptyMessage="—">
         {(business) => (business ? <BusinessForm key={business.id} business={business} /> : null)}
       </QueryBoundary>

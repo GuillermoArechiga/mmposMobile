@@ -13,6 +13,8 @@ export default {
   locations: 'Locations',
   integrations: 'Integrations',
   settings: 'Settings',
+  language: 'Language',
+  changeMode: 'Change mode',
   logout: 'Logout',
   adminConsole: 'Admin Console',
   menu: 'Menu',

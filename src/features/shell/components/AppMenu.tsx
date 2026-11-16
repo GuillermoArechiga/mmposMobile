@@ -1,85 +1,56 @@
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { usePathname, useRouter } from 'expo-router'
+import { SafeAreaView } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
-import {
-  BarChart3,
-  ClipboardList,
-  LayoutDashboard,
-  LogOut,
-  MapPin,
-  Package,
-  Plug,
-  Settings,
-  Wallet,
-  Warehouse,
-  X,
-  type LucideIcon
-} from 'lucide-react-native'
+import { BarChart3, ClipboardList, LayoutDashboard, LogOut, MapPin, Package, Plug, Settings, Wallet, Warehouse, X, type LucideIcon } from 'lucide-react-native'
+import { withOpacity } from '@/shared/theme/color'
 import { theme } from '@/shared/theme/theme'
-import { BrandMark } from '@/shared/ui/BrandMark'
-import { LanguageSelector } from '@/shared/ui/LanguageSelector'
+import { Brand } from '@/shared/ui/Brand'
+import { Button } from '@/shared/ui/Button'
 import { Text } from '@/shared/ui/Text'
-import { LANGUAGES } from '@/i18n/language'
-import { useLanguageStore } from '@/i18n/languageStore'
 import { useAuthStore } from '@/features/auth/store/useAuthStore'
 import { isMenuItemActive, menuFor } from '../domain/menu'
 import { useMenuStore } from '../store/useMenuStore'
 
-const ICONS: Record<string, LucideIcon> = {
-  statistics: LayoutDashboard,
-  reports: BarChart3,
-  expenses: Wallet,
-  orders: ClipboardList,
-  products: Package,
-  inventory: Warehouse,
-  locations: MapPin,
-  integrations: Plug,
-  settings: Settings
-}
+const ICONS: Record<string, LucideIcon> = { statistics: LayoutDashboard, reports: BarChart3, expenses: Wallet, orders: ClipboardList, products: Package, inventory: Warehouse, locations: MapPin, integrations: Plug, settings: Settings }
 
-/** The web's sidebar as a drawer: brand and business, the same sections and entries, language and logout. */
+/** The web's sidebar as a drawer: brand + business, sections, tinted entries, the signed-in user and logout. */
 export function AppMenu() {
   const { t } = useTranslation('nav')
+  const { t: tUser } = useTranslation('user')
   const router = useRouter()
   const pathname = usePathname()
   const open = useMenuStore((s) => s.open)
   const setOpen = useMenuStore((s) => s.setOpen)
   const user = useAuthStore((s) => s.user)
   const logout = useAuthStore((s) => s.logout)
-  const language = useLanguageStore((s) => s.language)
-  const setChoice = useLanguageStore((s) => s.setChoice)
 
   const sections = menuFor(user?.role)
   const displayName = [user?.name, user?.lastName].filter(Boolean).join(' ') || user?.email || ''
+  const initial = (user?.name?.[0] ?? user?.email?.[0] ?? '?').toUpperCase()
 
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
       <View style={styles.fill}>
-        <View style={styles.panel}>
-          <View style={styles.brand}>
-            <View style={styles.logo}>
-              <BrandMark size={18} color={theme.color.on.primary} />
+        <SafeAreaView style={styles.panel} edges={['top', 'bottom', 'left']}>
+          <View style={styles.head}>
+            <View style={styles.flex}>
+              <Brand subtitle={user?.business?.name ?? t('adminConsole')} />
             </View>
-            <View style={styles.brandText}>
-              <Text weight="bold">
-                mm<Text weight="bold" tone="primary">POS</Text>
-              </Text>
-              <Text variant="caption" tone="muted" numberOfLines={1}>
-                {user?.business?.name ?? t('adminConsole')}
-              </Text>
-            </View>
-            <Pressable onPress={() => setOpen(false)} hitSlop={12} accessibilityRole="button" accessibilityLabel={t('common:close')}>
-              <X size={20} color={theme.color.textSecondary} />
+            <Pressable onPress={() => setOpen(false)} hitSlop={12} accessibilityRole="button" accessibilityLabel={t('common:close')} style={styles.close}>
+              <X size={18} color={theme.color.textSecondary} />
             </Pressable>
           </View>
 
-          <ScrollView contentContainerStyle={styles.sections}>
+          <ScrollView contentContainerStyle={styles.nav}>
             {sections.map((section) => (
               <View key={section.id} style={styles.section}>
-                <Text variant="label">{t(section.label)}</Text>
+                <Text variant="label" weight="bold" style={styles.sectionLabel}>
+                  {t(section.label).toUpperCase()}
+                </Text>
                 {section.items.map((item) => {
                   const Icon = ICONS[item.id]
-                  const tint = theme.color.module[item.module].from
+                  const hue = theme.color.hue[item.hue]
                   const active = isMenuItemActive(item, pathname)
                   return (
                     <Pressable
@@ -90,14 +61,15 @@ export function AppMenu() {
                         setOpen(false)
                         router.navigate(item.route as never)
                       }}
-                      style={[styles.item, active ? { backgroundColor: theme.color.primaryTint } : null]}
+                      style={({ pressed }) => [styles.item, active ? { backgroundColor: withOpacity(hue, 0.15), borderColor: withOpacity(hue, 0.2) } : null, pressed && !active ? styles.pressed : null]}
                     >
-                      <View style={[styles.icon, { borderColor: tint }]}>
-                        <Icon size={theme.icon.sizes[3]} color={tint} strokeWidth={theme.icon.stroke} />
+                      <View style={[styles.iconTile, { backgroundColor: active ? withOpacity(theme.color.surface, 0.7) : withOpacity(hue, 0.1) }]}>
+                        <Icon size={16} color={hue} />
                       </View>
-                      <Text weight={active ? 'semibold' : 'medium'} tone={active ? 'primary' : 'default'}>
+                      <Text weight={active ? 'semibold' : 'medium'} numberOfLines={1} style={[styles.flex, { color: active ? hue : theme.color.textSecondary }]}>
                         {t(item.label)}
                       </Text>
+                      {active ? <View style={[styles.dot, { backgroundColor: hue }]} /> : null}
                     </Pressable>
                   )
                 })}
@@ -106,25 +78,33 @@ export function AppMenu() {
           </ScrollView>
 
           <View style={styles.footer}>
-            <LanguageSelector languages={LANGUAGES} value={language} onChange={(code) => void setChoice(code)} />
-            <Text variant="caption" tone="muted" numberOfLines={1}>
-              {displayName}
-            </Text>
-            <Pressable
-              accessibilityRole="button"
+            <View style={styles.userCard}>
+              <View style={styles.avatar}>
+                <Text variant="caption" weight="bold" tone="primary">
+                  {initial}
+                </Text>
+              </View>
+              <View style={styles.flex}>
+                <Text weight="semibold" numberOfLines={1}>
+                  {displayName}
+                </Text>
+                <Text variant="label" weight="medium" style={styles.role}>
+                  {tUser(`roles.${user?.role}`, { defaultValue: user?.role ?? '' }).toUpperCase()}
+                </Text>
+              </View>
+            </View>
+            <Button
+              variant="dangerSoft"
+              size="sm"
+              icon={LogOut}
+              label={t('logout')}
               onPress={() => {
                 setOpen(false)
                 void logout()
               }}
-              style={styles.logout}
-            >
-              <LogOut size={theme.icon.sizes[3]} color={theme.color.textSecondary} />
-              <Text weight="medium" tone="secondary">
-                {t('logout')}
-              </Text>
-            </Pressable>
+            />
           </View>
-        </View>
+        </SafeAreaView>
         <Pressable style={styles.backdrop} onPress={() => setOpen(false)} accessibilityLabel={t('common:close')} />
       </View>
     </Modal>
@@ -134,54 +114,19 @@ export function AppMenu() {
 const styles = StyleSheet.create({
   fill: { flex: 1, flexDirection: 'row' },
   backdrop: { flex: 1, backgroundColor: theme.color.scrim },
-  panel: {
-    width: '82%',
-    maxWidth: 340,
-    backgroundColor: theme.color.surface,
-    borderRightWidth: theme.borderWidth,
-    borderRightColor: theme.color.border,
-    paddingTop: theme.space.x4
-  },
-  brand: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.space.md,
-    padding: theme.space.lg,
-    borderBottomWidth: theme.borderWidth,
-    borderBottomColor: theme.color.border
-  },
-  logo: {
-    width: theme.touch.minTarget - 8,
-    height: theme.touch.minTarget - 8,
-    borderRadius: theme.radius.field,
-    backgroundColor: theme.color.primary,
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
-  brandText: { flex: 1 },
-  sections: { padding: theme.space.lg, gap: theme.space.xl },
-  section: { gap: theme.space.xs },
-  item: {
-    minHeight: theme.touch.button,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.space.md,
-    paddingHorizontal: theme.space.md,
-    borderRadius: theme.radius.field
-  },
-  icon: {
-    width: theme.touch.minTarget - 8,
-    height: theme.touch.minTarget - 8,
-    borderRadius: theme.radius.field,
-    borderWidth: theme.borderWidth,
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
-  footer: {
-    gap: theme.space.md,
-    padding: theme.space.lg,
-    borderTopWidth: theme.borderWidth,
-    borderTopColor: theme.color.border
-  },
-  logout: { minHeight: theme.touch.button, flexDirection: 'row', alignItems: 'center', gap: theme.space.md }
+  panel: { width: '84%', maxWidth: 300, backgroundColor: theme.color.surface, borderRightWidth: theme.borderWidth, borderRightColor: withOpacity(theme.color.primary, 0.1) },
+  head: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md, padding: theme.space.lg, borderBottomWidth: theme.borderWidth, borderBottomColor: withOpacity(theme.color.primary, 0.1) },
+  close: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius.selector },
+  flex: { flex: 1 },
+  nav: { paddingHorizontal: theme.space.md, paddingVertical: theme.space.lg, gap: theme.space.xl },
+  section: { gap: theme.space.sm },
+  sectionLabel: { paddingHorizontal: theme.space.sm, letterSpacing: 1.8, fontSize: 10, color: withOpacity(theme.color.text, 0.25) },
+  item: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: theme.space.md, paddingHorizontal: theme.space.md, borderRadius: theme.radius.box, borderWidth: theme.borderWidth, borderColor: 'transparent' },
+  pressed: { backgroundColor: theme.color.page },
+  iconTile: { width: 32, height: 32, borderRadius: theme.radius.selector, alignItems: 'center', justifyContent: 'center' },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  footer: { gap: theme.space.md, padding: theme.space.md, borderTopWidth: theme.borderWidth, borderTopColor: withOpacity(theme.color.primary, 0.1) },
+  userCard: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md, padding: theme.space.md, borderRadius: theme.radius.box, borderWidth: theme.borderWidth, borderColor: withOpacity(theme.color.chrome, 0.7), backgroundColor: withOpacity(theme.color.page, 0.7) },
+  avatar: { width: 40, height: 40, borderRadius: theme.radius.box, alignItems: 'center', justifyContent: 'center', backgroundColor: withOpacity(theme.color.primary, 0.15), borderWidth: theme.borderWidth, borderColor: withOpacity(theme.color.primary, 0.2) },
+  role: { color: withOpacity(theme.color.primary, 0.7), letterSpacing: 0.6 }
 })

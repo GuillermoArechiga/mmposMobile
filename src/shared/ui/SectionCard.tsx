@@ -13,7 +13,7 @@ type Props = { title?: string; subtitle?: string | null; action?: ReactNode; ico
  */
 export function SectionCard({ title, subtitle, action, icon: Icon, children }: Props) {
   return (
-    <Card>
+    <Card style={styles.card}>
       <View style={styles.body}>
         {title || action ? (
           <View style={styles.header}>
@@ -42,6 +42,8 @@ export function SectionCard({ title, subtitle, action, icon: Icon, children }: P
 }
 
 const styles = StyleSheet.create({
+  // Report blocks use the web's larger rounding (rounded-2xl).
+  card: { borderRadius: theme.radius.hero },
   body: { gap: theme.space.lg },
   header: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: theme.space.md },
   titles: { flex: 1, gap: theme.space.xs },

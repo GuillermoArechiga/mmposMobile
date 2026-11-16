@@ -1,6 +1,6 @@
+import { LayoutDashboard as LayoutDashboardIcon , Radio } from 'lucide-react-native'
 import { StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { Radio } from 'lucide-react-native'
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { queryKey } from '@/shared/query/queryState'
@@ -38,7 +38,7 @@ export function DashboardPage() {
   })
 
   return (
-    <AppScreen title={t('title')} subtitle={t('subtitle')} refreshing={state.refreshing} onRefresh={() => void state.refetch()}>
+    <AppScreen icon={LayoutDashboardIcon} hue="emerald" title={t('title')} subtitle={t('subtitle')} refreshing={state.refreshing} onRefresh={() => void state.refetch()}>
       <QueryBoundary state={state} onRetry={() => void state.refetch()}>
         {(data) => <TodayReport data={data} refreshing={state.refreshing} updatedAt={state.savedAt} />}
       </QueryBoundary>
