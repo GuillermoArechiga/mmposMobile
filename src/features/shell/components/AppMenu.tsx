@@ -10,7 +10,7 @@ import { Brand } from '@/shared/ui/Brand'
 import { Button } from '@/shared/ui/Button'
 import { Text } from '@/shared/ui/Text'
 import { useAuthStore } from '@/features/auth/store/useAuthStore'
-import { isMenuItemActive, menuFor } from '../domain/menu'
+import { isMenuItemActive, isMenuItemEnabled, menuFor } from '../domain/menu'
 import { useMenuStore } from '../store/useMenuStore'
 
 const ICONS: Record<string, LucideIcon> = { statistics: LayoutDashboard, reports: BarChart3, expenses: Wallet, orders: ClipboardList, products: Package, inventory: Warehouse, locations: MapPin, integrations: Plug, settings: Settings }
@@ -88,13 +88,16 @@ export function AppMenu() {
                   const Icon = ICONS[item.id]
                   const hue = theme.color.hue[item.hue]
                   const active = isMenuItemActive(item, pathname)
+                  const enabled = isMenuItemEnabled(item)
                   return (
                     <Pressable
                       key={item.id}
                       accessibilityRole="button"
-                      accessibilityState={{ selected: active }}
+                      accessibilityState={{ selected: active, disabled: !enabled }}
+                      accessibilityHint={enabled ? undefined : t('comingSoon')}
+                      disabled={!enabled}
                       onPress={() => go(item.route)}
-                      style={({ pressed }) => [styles.item, active ? { backgroundColor: withOpacity(hue, 0.15), borderColor: withOpacity(hue, 0.2) } : null, pressed && !active ? styles.pressed : null]}
+                      style={({ pressed }) => [styles.item, active ? { backgroundColor: withOpacity(hue, 0.15), borderColor: withOpacity(hue, 0.2) } : null, pressed && !active ? styles.pressed : null, enabled ? null : styles.off]}
                     >
                       <View style={[styles.iconTile, { backgroundColor: active ? withOpacity(theme.color.surface, 0.7) : withOpacity(hue, 0.1) }]}>
                         <Icon size={16} color={hue} />
@@ -103,6 +106,13 @@ export function AppMenu() {
                         {t(item.label)}
                       </Text>
                       {active ? <View style={[styles.dot, { backgroundColor: hue }]} /> : null}
+                      {enabled ? null : (
+                        <View style={styles.soon}>
+                          <Text variant="label" weight="semibold">
+                            {t('comingSoon')}
+                          </Text>
+                        </View>
+                      )}
                     </Pressable>
                   )
                 })}
@@ -158,6 +168,8 @@ const styles = StyleSheet.create({
   sectionLabel: { paddingHorizontal: theme.space.sm, letterSpacing: 1.8, fontSize: 10, color: withOpacity(theme.color.text, 0.25) },
   item: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: theme.space.md, paddingHorizontal: theme.space.md, borderRadius: theme.radius.box, borderWidth: theme.borderWidth, borderColor: 'transparent' },
   pressed: { backgroundColor: theme.color.page },
+  off: { opacity: 0.45 },
+  soon: { paddingHorizontal: theme.space.sm, paddingVertical: 2, borderRadius: theme.radius.pill, backgroundColor: withOpacity(theme.color.text, 0.08) },
   iconTile: { width: 32, height: 32, borderRadius: theme.radius.selector, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 8, height: 8, borderRadius: 4 },
   footer: { gap: theme.space.md, padding: theme.space.md, borderTopWidth: theme.borderWidth, borderTopColor: withOpacity(theme.color.primary, 0.1) },

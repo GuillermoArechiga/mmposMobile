@@ -2,6 +2,8 @@
  * The web admin's sidebar (mmPosWeb/src/app/Layout.jsx): same sections, order, names and role rules.
  * Pure data: the UI picks icons and colours, i18n (namespace `nav`) picks the words.
  */
+import { FEATURES, type Feature } from '../../../shared/config/features.ts'
+
 export type MenuItem = {
   id: string
   /** i18n key in `nav`. */
@@ -12,6 +14,8 @@ export type MenuItem = {
   roles: readonly string[]
   /** Identity hue of the entry (icon tile and active state), the same as the web's sidebar. */
   hue: 'emerald' | 'sky' | 'pink' | 'violet' | 'amber' | 'teal' | 'rose' | 'indigo' | 'orange'
+  /** A section behind a switch (shared/config/features): shown greyed out while it is off. */
+  feature?: Feature
 }
 
 export type MenuSection = { id: string; label: string; items: readonly MenuItem[] }
@@ -34,7 +38,7 @@ export const MENU: readonly MenuSection[] = [
       { id: 'products', label: 'products', route: '/manager/items', roles: ['ADMIN'], hue: 'amber' },
       { id: 'inventory', label: 'inventory', route: '/manager/inventory', activeRoutes: ['/manager/inventory', '/manager/quick-inventory'], roles: ['ADMIN'], hue: 'teal' },
       { id: 'locations', label: 'locations', route: '/manager/locations', roles: ['ADMIN'], hue: 'rose' },
-      { id: 'integrations', label: 'integrations', route: '/manager/integrations', roles: ['ADMIN'], hue: 'indigo' }
+      { id: 'integrations', label: 'integrations', route: '/manager/integrations', roles: ['ADMIN'], hue: 'indigo', feature: 'integrations' }
     ]
   },
   {
@@ -65,3 +69,6 @@ export function isMenuItemActive(item: MenuItem, pathname: string): boolean {
   const routes = item.activeRoutes ?? [item.route]
   return routes.some((route) => (route === '/manager' ? pathname === '/manager' : pathname === route || pathname.startsWith(`${route}/`)))
 }
+
+/** Can the entry be opened? Off-switch sections stay in the menu, greyed out. */
+export const isMenuItemEnabled = (item: Pick<MenuItem, 'feature'>, features: Record<Feature, boolean> = FEATURES): boolean => !item.feature || features[item.feature]

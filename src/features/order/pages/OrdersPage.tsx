@@ -3,6 +3,7 @@ import { ClipboardList as ClipboardListIcon, ListFilter as ListFilterIcon, Searc
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
+import { FEATURES } from '@/shared/config/features'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { queryKey } from '@/shared/query/queryState'
 import { theme } from '@/shared/theme/theme'
@@ -54,7 +55,7 @@ export function OrdersPage() {
     enabled: loaded
   })
   const devices = useLiveQuery<Device[]>({ cacheKey: queryKey('all', 'devices'), fetcher: () => deviceService.list(), enabled: loaded })
-  const facturama = useLiveQuery<FacturamaConnection[]>({ cacheKey: queryKey('all', 'facturama'), fetcher: () => integrationService.facturamaConnections(), enabled: loaded })
+  const facturama = useLiveQuery<FacturamaConnection[]>({ cacheKey: queryKey('all', 'facturama'), fetcher: () => integrationService.facturamaConnections(), enabled: loaded && FEATURES.integrations })
   const showTable = locationHasRestaurantDevice(devices.data ?? [], locationId)
 
   const groups = filterGroups(state.data?.groups ?? [], { search, status })
@@ -141,7 +142,7 @@ export function OrdersPage() {
                       showTable={showTable}
                       canCancel={cancelable(order, group.shift)}
                       onCancel={() => setCancelTarget(order)}
-                      invoice={isInvoiceable(order.status) ? { configured: invoiceConfigured(facturama.data ?? [], order.locationId), onPress: () => setInvoiceOrderId(order.id) } : undefined}
+                      invoice={FEATURES.integrations && isInvoiceable(order.status) ? { configured: invoiceConfigured(facturama.data ?? [], order.locationId), onPress: () => setInvoiceOrderId(order.id) } : undefined}
                     />
                   ))}
                 </View>
@@ -168,7 +169,7 @@ export function OrdersPage() {
         }}
       />
       <ShiftDetailSheet shiftId={shiftId} onClose={() => setShiftId(null)} />
-      <InvoiceSheet orderId={invoiceOrderId} onClose={() => setInvoiceOrderId(null)} />
+      {FEATURES.integrations ? <InvoiceSheet orderId={invoiceOrderId} onClose={() => setInvoiceOrderId(null)} /> : null}
     </AppScreen>
   )
 }
