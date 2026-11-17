@@ -106,6 +106,7 @@ export function ItemList({ controlsRef, onItemsChange }: { controlsRef: RefObjec
               onChangeText={setSearch}
               onClear={() => setSearch('')}
               clearLabel={t('list.clearSearch')}
+              onScan={setSearch}
               autoCapitalize="none"
               autoCorrect={false}
               returnKeyType="search"

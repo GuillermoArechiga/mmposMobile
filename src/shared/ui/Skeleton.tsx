@@ -8,7 +8,7 @@ import { theme } from '../theme/theme'
 
 const Pulse = createContext<Animated.Value | number>(1)
 
-function SkeletonGroup({ children, label }: { children: ReactNode; label?: string }) {
+export function SkeletonGroup({ children, label }: { children: ReactNode; label?: string }) {
   const [value] = useState(() => new Animated.Value(0.55))
   const [still, setStill] = useState(false)
   useEffect(() => {

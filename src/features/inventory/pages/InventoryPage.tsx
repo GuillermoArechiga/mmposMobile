@@ -1,4 +1,5 @@
-import { History, Package as PackageIcon, ShoppingCart, Warehouse as WarehouseIcon } from 'lucide-react-native'
+import { History, Package as PackageIcon, ScanBarcode, ShoppingCart, Warehouse as WarehouseIcon } from 'lucide-react-native'
+import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
@@ -19,6 +20,7 @@ export function InventoryPage() {
   const { t } = useTranslation('inventory')
   const locationId = useLocationStore((s) => s.selectedLocationId)
   const loaded = useLocationStore((s) => s.loaded)
+  const router = useRouter()
   const [tab, setTab] = useState<Tab>('stock')
 
   // One fetch feeds the header count, the stock list and the restock page's "current" figures.
@@ -29,7 +31,7 @@ export function InventoryPage() {
   })
 
   return (
-    <AppScreen icon={WarehouseIcon} hue="teal" title={t('pageTitle')} subtitle={t('trackedCount', { count: stock.data?.length ?? 0 })} onRefresh={() => stock.refetch()}>
+    <AppScreen icon={WarehouseIcon} hue="teal" title={t('pageTitle')} subtitle={t('trackedCount', { count: stock.data?.length ?? 0 })} onRefresh={() => stock.refetch()} actions={[{ label: t('quickInvOpenDirect'), icon: ScanBarcode, onPress: () => router.navigate('/manager/quick-inventory') }]}>
       <Tabs
         tabs={[
           { value: 'stock', label: t('tabStockLevels'), icon: PackageIcon },

@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'rea
 import { Eye, EyeOff, X, type LucideIcon } from 'lucide-react-native'
 import { withOpacity } from '../theme/color'
 import { theme } from '../theme/theme'
+import { BarcodeScanButton } from './BarcodeScanButton'
 import { Text } from './Text'
 
 type Props = Omit<TextInputProps, 'style'> & {
@@ -19,13 +20,15 @@ type Props = Omit<TextInputProps, 'style'> & {
   /** A clear (×) button while there is text (search bars). */
   onClear?: () => void
   clearLabel?: string
+  /** A camera button inside the field that scans a barcode into it (barcode fields, product searches). */
+  onScan?: (code: string) => void
 }
 
 /**
  * The web's form field: label row (with an optional aside), a 44px bordered input with an optional leading icon,
  * a primary border + soft ring on focus, and the error below in words.
  */
-export function TextField({ label, labelAside, error, icon: Icon, secret, showLabel, hideLabel, onClear, clearLabel, onFocus, onBlur, ...input }: Props) {
+export function TextField({ label, labelAside, error, icon: Icon, secret, showLabel, hideLabel, onClear, clearLabel, onScan, onFocus, onBlur, ...input }: Props) {
   const [hidden, setHidden] = useState(Boolean(secret))
   const [focused, setFocused] = useState(false)
   return (
@@ -65,6 +68,7 @@ export function TextField({ label, labelAside, error, icon: Icon, secret, showLa
             <X size={14} color={theme.color.textSecondary} />
           </Pressable>
         ) : null}
+        {onScan ? <BarcodeScanButton variant="inline" onScan={onScan} /> : null}
         {secret ? (
           <Pressable onPress={() => setHidden((h) => !h)} hitSlop={8} accessibilityRole="button" accessibilityLabel={hidden ? showLabel : hideLabel}>
             {hidden ? <Eye size={16} color={theme.color.textFaint} /> : <EyeOff size={16} color={theme.color.textFaint} />}

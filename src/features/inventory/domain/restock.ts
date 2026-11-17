@@ -8,6 +8,9 @@ export type RestockEntry = {
   variationName: string | null
   categoryName: string | null
   soldByWeight: boolean
+  /** What the label / catalogue says, to match a scanned code exactly. */
+  barcode?: string | null
+  sku?: string | null
 }
 
 type SearchItem = {
@@ -16,7 +19,9 @@ type SearchItem = {
   isActive: boolean
   inventoryMode?: string | null
   soldByWeight?: boolean
-  variations: readonly { id: string; name: string; isActive?: boolean }[]
+  barcode?: string | null
+  sku?: string | null
+  variations: readonly { id: string; name: string; isActive?: boolean; barcode?: string | null; sku?: string | null }[]
   recipes: readonly unknown[]
 }
 
@@ -33,14 +38,17 @@ export function restockEntries(items: readonly SearchItem[], categoryNameOf: (id
   for (const item of items.filter(isRestockable)) {
     if (item.inventoryMode === 'VARIATION') {
       for (const v of item.variations.filter((x) => x.isActive !== false)) {
-        out.push({ key: `${item.id}:${v.id}`, itemId: item.id, variationId: v.id, itemName: item.name, variationName: v.name, categoryName: categoryNameOf(item.id), soldByWeight: false })
+        out.push({ key: `${item.id}:${v.id}`, itemId: item.id, variationId: v.id, itemName: item.name, variationName: v.name, categoryName: categoryNameOf(item.id), soldByWeight: false, barcode: v.barcode ?? null, sku: v.sku ?? null })
       }
     } else {
-      out.push({ key: item.id, itemId: item.id, variationId: null, itemName: item.name, variationName: null, categoryName: categoryNameOf(item.id), soldByWeight: Boolean(item.soldByWeight) })
+      out.push({ key: item.id, itemId: item.id, variationId: null, itemName: item.name, variationName: null, categoryName: categoryNameOf(item.id), soldByWeight: Boolean(item.soldByWeight), barcode: item.barcode ?? null, sku: item.sku ?? null })
     }
   }
   return out
 }
+
+/** "Shirt · M" or just the name. */
+export const entryTitle = (e: Pick<RestockEntry, 'itemName' | 'variationName'>): string => (e.variationName ? `${e.itemName} · ${e.variationName}` : e.itemName)
 
 export type RestockLine = RestockEntry & { lineId: string; currentQty: number | null; qty: string; qtyUnit: WeightUnit; cost: string; date: string }
 

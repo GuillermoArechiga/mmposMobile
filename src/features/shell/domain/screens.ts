@@ -10,6 +10,7 @@ export const MANAGER_SCREENS = [
   'orders',
   'items',
   'inventory',
+  'quick-inventory',
   'locations',
   'integrations',
   'integrations/mexico',

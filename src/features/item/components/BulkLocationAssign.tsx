@@ -72,7 +72,7 @@ export function BulkLocationAssign() {
   return (
     <>
       <SectionCard title={t('bulkLocationsFindHeading')} subtitle={t('bulkLocationsSubtitle')}>
-        <TextField label={t('bulkLocationsSearchPlaceholder')} value={query} onChangeText={setQuery} autoCapitalize="none" autoCorrect={false} />
+        <TextField label={t('bulkLocationsSearchPlaceholder')} value={query} onChangeText={setQuery} onScan={setQuery} autoCapitalize="none" autoCorrect={false} />
         {!debounced ? (
           <Text variant="caption" tone="muted">
             {t('bulkLocationsSearchHint')}

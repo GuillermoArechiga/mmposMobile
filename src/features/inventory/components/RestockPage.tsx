@@ -100,7 +100,7 @@ export function RestockPage({ stock, onDone }: { stock: StockEntry[]; onDone: ()
   return (
     <>
       <SectionCard title={t('restockFindHeading')} subtitle={t('restockSubtitle')}>
-        <TextField label={t('restockSearchPlaceholder')} value={query} onChangeText={setQuery} autoCapitalize="none" autoCorrect={false} />
+        <TextField label={t('restockSearchPlaceholder')} value={query} onChangeText={setQuery} onScan={setQuery} autoCapitalize="none" autoCorrect={false} />
         {!debounced ? (
           <Text variant="caption" tone="muted">
             {t('restockSearchHint')}

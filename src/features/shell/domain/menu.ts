@@ -32,7 +32,7 @@ export const MENU: readonly MenuSection[] = [
     items: [
       { id: 'orders', label: 'orders', route: '/manager/orders', roles: ['ADMIN'], hue: 'violet' },
       { id: 'products', label: 'products', route: '/manager/items', roles: ['ADMIN'], hue: 'amber' },
-      { id: 'inventory', label: 'inventory', route: '/manager/inventory', roles: ['ADMIN'], hue: 'teal' },
+      { id: 'inventory', label: 'inventory', route: '/manager/inventory', activeRoutes: ['/manager/inventory', '/manager/quick-inventory'], roles: ['ADMIN'], hue: 'teal' },
       { id: 'locations', label: 'locations', route: '/manager/locations', roles: ['ADMIN'], hue: 'rose' },
       { id: 'integrations', label: 'integrations', route: '/manager/integrations', roles: ['ADMIN'], hue: 'indigo' }
     ]
