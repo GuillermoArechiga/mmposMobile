@@ -30,6 +30,7 @@ export function Screen({
       {header ? <View style={styles.header}>{header}</View> : null}
       {scroll ? (
         <ScrollView
+          showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
           // iOS: scroll the focused field above the keyboard. Tapping empty space hides it (taps="handled"); no

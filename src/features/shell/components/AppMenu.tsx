@@ -78,7 +78,7 @@ export function AppMenu() {
             </Pressable>
           </View>
 
-          <ScrollView contentContainerStyle={styles.nav}>
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.nav}>
             {sections.map((section) => (
               <View key={section.id} style={styles.section}>
                 <Text variant="label" weight="bold" style={styles.sectionLabel}>

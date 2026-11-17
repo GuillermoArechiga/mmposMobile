@@ -49,6 +49,7 @@ export function AppScreen({ title, subtitle, icon, hue = 'primary', children, on
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <TopBar backTo={backTo} />
       <ScrollView
+        showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
         // iOS: scroll the focused field above the keyboard. Tapping empty space hides it (taps="handled"); no
