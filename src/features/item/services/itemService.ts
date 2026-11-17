@@ -44,6 +44,17 @@ export const itemService = {
     const variables = Object.keys(clean).length ? { filters: clean } : {}
     return (await gql.request(ITEMS, variables, { schema: itemsResponseSchema })).items
   },
+  /**
+   * A scanned barcode / SKU as text to search BY NAME: the matching product's name, or the code itself when nothing
+   * matches or the lookup fails. For lists that only carry product names (stock rows, report products).
+   */
+  async nameForCode(code: string): Promise<string> {
+    try {
+      return (await itemService.list({ search: code }))[0]?.name ?? code
+    } catch {
+      return code
+    }
+  },
   async get(id: string): Promise<Item | null> {
     return (await gql.request(ITEM, { id }, { schema: itemResponseSchema })).item ?? null
   },

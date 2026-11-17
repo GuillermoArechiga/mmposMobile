@@ -11,6 +11,7 @@ import { QueryBoundary } from '@/shared/ui/QueryBoundary'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
 import { toneColors } from '@/shared/ui/tone'
+import { itemService } from '@/features/item/services/itemService'
 import { isReady, type ReportFilters } from '../domain/reportFilters'
 import { reportService, TOP_PRODUCTS_COUNT } from '../services/reportService'
 import type { ProductRow } from '../schemas'
@@ -39,7 +40,7 @@ export function ItemsTab({ scope }: { scope: Scope }) {
 
   return (
     <>
-      <TextField label={t('sections.searchProducts')} value={search} onChangeText={setSearch} autoCapitalize="none" autoCorrect={false} />
+      <TextField label={t('sections.searchProducts')} value={search} onChangeText={setSearch} onScan={(code) => void itemService.nameForCode(code).then(setSearch)} autoCapitalize="none" autoCorrect={false} />
       <QueryBoundary state={products} skeleton={<ListSkeleton rows={8} />} onRetry={() => void products.refetch()}>
         {(data) => (
           <>

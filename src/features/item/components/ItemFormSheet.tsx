@@ -138,7 +138,7 @@ function ItemForm({ target, categories, onClose, onSaved }: { target: Item | 'ne
               {t('costReadOnly')}
             </Text>
           )}
-          <TextField label={t('form.sku')} value={values.sku} onChangeText={(v) => set('sku', v)} autoCapitalize="characters" />
+          <TextField label={t('form.sku')} value={values.sku} onChangeText={(v) => set('sku', v)} onScan={(code) => set('sku', code)} autoCapitalize="characters" />
           <TextField label={t('form.barcode')} value={values.barcode} onChangeText={(v) => set('barcode', v)} onScan={(code) => set('barcode', code)} keyboardType="number-pad" />
           <SwitchRow label={t('form.variablePrice')} value={values.variablePrice} onChange={(on) => setValues((v) => withFlag(v, 'variablePrice', on))} />
           <SwitchRow label={t('form.soldByWeight')} value={values.soldByWeight} onChange={(on) => setValues((v) => withFlag(v, 'soldByWeight', on))} />

@@ -43,15 +43,6 @@ export function StockList({ state, onChanged }: { state: QueryState<StockEntry[]
     () => filterStock(stock, { search, status, locationName: showLocation ? (id) => (id ? (nameById.get(id) ?? '—') : '—') : undefined }),
     [stock, search, status, showLocation, nameById]
   )
-  // Stock rows only carry the product name, so turn a scanned barcode / SKU into the product's name before filtering.
-  // An unknown code is searched as scanned.
-  const scanToSearch = async (code: string) => {
-    try {
-      setSearch((await itemService.list({ search: code }))[0]?.name ?? code)
-    } catch {
-      setSearch(code)
-    }
-  }
   const shownRows = useProgressiveList(rows, `${search}|${status}|${selectedLocationId}`)
   const low = countLow(stock)
   const out = countOut(stock)
@@ -73,7 +64,7 @@ export function StockList({ state, onChanged }: { state: QueryState<StockEntry[]
         </View>
       ) : null}
 
-      <TextField label={t('searchPlaceholder')} value={search} onChangeText={setSearch} onScan={(code) => void scanToSearch(code)} autoCapitalize="none" autoCorrect={false} />
+      <TextField label={t('searchPlaceholder')} value={search} onChangeText={setSearch} onScan={(code) => void itemService.nameForCode(code).then(setSearch)} autoCapitalize="none" autoCorrect={false} />
       <View style={styles.chips}>
         <Chip label={t('filterLowStock')} selected={status === 'low'} onPress={() => setStatus((s) => (s === 'low' ? 'all' : 'low'))} />
         <Chip label={t('filterOutOfStock')} selected={status === 'out'} onPress={() => setStatus((s) => (s === 'out' ? 'all' : 'out'))} />

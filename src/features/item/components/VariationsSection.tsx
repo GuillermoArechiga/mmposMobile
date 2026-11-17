@@ -93,7 +93,7 @@ function VariationForm({ itemId, target, onDone, onCancel }: { itemId: string; t
       <TextField label={t('form.nameLabel')} value={values.name} onChangeText={(v) => set('name', v)} error={err('name')} />
       <TextField label={t('form.price')} value={values.price} onChangeText={(v) => set('price', v)} keyboardType="decimal-pad" error={err('price')} />
       {!editing ? <TextField label={t('form.cost')} value={values.cost} onChangeText={(v) => set('cost', v)} keyboardType="decimal-pad" error={err('cost')} /> : null}
-      <TextField label={t('form.sku')} value={values.sku} onChangeText={(v) => set('sku', v)} autoCapitalize="characters" />
+      <TextField label={t('form.sku')} value={values.sku} onChangeText={(v) => set('sku', v)} onScan={(code) => set('sku', code)} autoCapitalize="characters" />
       <TextField label={t('form.barcode')} value={values.barcode} onChangeText={(v) => set('barcode', v)} onScan={(code) => set('barcode', code)} keyboardType="number-pad" />
       {failure ? (
         <Text variant="caption" tone="error">
