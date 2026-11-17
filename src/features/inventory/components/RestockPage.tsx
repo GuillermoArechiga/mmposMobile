@@ -22,7 +22,7 @@ import { TextLink } from '@/shared/ui/TextLink'
 import { toneColors } from '@/shared/ui/tone'
 import { itemService } from '@/features/item/services/itemService'
 import type { Item } from '@/features/item/schemas'
-import { useLocationStore } from '@/features/location/store/useLocationStore'
+import { useEffectiveLocationId } from '@/features/location/store/useLocationStore'
 import { resolveScannedEntry } from '../domain/quickInventory'
 import { costLines, entryTitle, resultingQty, restockEntries, sameUnit, toBatchItems, validLines, type RestockEntry, type RestockLine } from '../domain/restock'
 import { formatKgAs, toKg, type WeightUnit } from '../domain/weightUnits'
@@ -40,7 +40,7 @@ const today = (): string => new Date().toISOString().split('T')[0]
 export function RestockPage({ stock, onDone }: { stock: StockEntry[]; onDone: () => void }) {
   const { t } = useTranslation('inventory')
   const format = useFormatters()
-  const locationId = useLocationStore((s) => s.selectedLocationId)
+  const locationId = useEffectiveLocationId()
   const [query, setQuery] = useState('')
   const debounced = useDebouncedValue(query.trim(), 350)
   const [lines, setLines] = useState<RestockLine[]>([])

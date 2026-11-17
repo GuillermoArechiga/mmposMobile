@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { toAppError, type AppError } from '../../../shared/api/errors.ts'
 import { registerResettableStore } from '../../../shared/store/resettable.ts'
+import { effectiveLocationId } from '../domain/pickerFilter.ts'
 import { locationService } from '../services/locationService.ts'
 import type { Location } from '../schemas.ts'
 
@@ -41,3 +42,6 @@ export const useLocationStore = create<LocationState>((set, get) => ({
 }))
 
 registerResettableStore(() => useLocationStore.setState({ ...initial }))
+
+/** The location one-location screens act on (see effectiveLocationId): chosen, or the only one there is. */
+export const useEffectiveLocationId = (): string | null => useLocationStore((s) => effectiveLocationId(s.locations, s.selectedLocationId))

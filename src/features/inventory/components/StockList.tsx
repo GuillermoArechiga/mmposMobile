@@ -16,7 +16,7 @@ import { TextField } from '@/shared/ui/TextField'
 import { toneColors } from '@/shared/ui/tone'
 import type { QueryState } from '@/shared/query/queryState'
 import { itemService } from '@/features/item/services/itemService'
-import { useLocationStore } from '@/features/location/store/useLocationStore'
+import { useEffectiveLocationId, useLocationStore } from '@/features/location/store/useLocationStore'
 import { filterStock, statusCounts, stockStatus, type StatusFilter } from '../domain/stock'
 import type { StockEntry } from '../schemas'
 import { STATUS_LABEL, STATUS_TONE, StockItemSheet } from './StockItemSheet'
@@ -28,7 +28,7 @@ import { stockText } from './stockText'
  */
 export function StockList({ state, onChanged }: { state: QueryState<StockEntry[]> & { refetch: () => Promise<void> }; onChanged: () => void }) {
   const { t } = useTranslation('inventory')
-  const selectedLocationId = useLocationStore((s) => s.selectedLocationId)
+  const selectedLocationId = useEffectiveLocationId()
   const locations = useLocationStore((s) => s.locations)
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState<StatusFilter>('all')

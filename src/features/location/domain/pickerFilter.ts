@@ -22,3 +22,14 @@ export const showsSearch = (count: number): boolean => count > SEARCH_THRESHOLD
 
 /** With a single location there is nothing to filter: the picker hides itself. */
 export const showsPicker = (locations: readonly { isActive: boolean }[]): boolean => locations.filter((l) => l.isActive).length > 1
+
+/**
+ * The location a screen that acts on ONE location uses (restock, quick inventory, stock forms): the one chosen in the
+ * picker, or, when the business has a single active location (so the picker is hidden), that one. null = several
+ * locations and "All" chosen: the person must pick.
+ */
+export function effectiveLocationId(locations: readonly { id: string; isActive: boolean }[], selectedId: string | null): string | null {
+  if (selectedId) return selectedId
+  const active = locations.filter((l) => l.isActive)
+  return active.length === 1 ? active[0].id : null
+}

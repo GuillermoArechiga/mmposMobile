@@ -5,7 +5,7 @@ import { Button } from '@/shared/ui/Button'
 import { SelectField } from '@/shared/ui/SelectField'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
-import { useLocationStore } from '@/features/location/store/useLocationStore'
+import { useEffectiveLocationId, useLocationStore } from '@/features/location/store/useLocationStore'
 import { itemService } from '@/features/item/services/itemService'
 import { parseCost, planQuickSave, quickAmount } from '../domain/quickInventory'
 import { countDelta, parseCount, parseThreshold } from '../domain/stock'
@@ -48,7 +48,7 @@ function LocationSelect({ value, onChange }: { value: string | null; onChange: (
 /** Correct stock by typing the real count: the change is computed and saved as an ADJUSTMENT with a mandatory reason. */
 export function AdjustForm({ entry, onClose, onDone }: { entry: StockEntry; onClose: () => void; onDone: () => void }) {
   const { t } = useTranslation('inventory')
-  const globalLocation = useLocationStore((s) => s.selectedLocationId)
+  const globalLocation = useEffectiveLocationId()
   const weight = entry.soldByWeight
   const [locationId, setLocationId] = useState<string | null>(entry.locationId ?? globalLocation)
   const { record, loading } = useStockAt(entry, locationId)
@@ -110,7 +110,7 @@ export function AdjustForm({ entry, onClose, onDone }: { entry: StockEntry; onCl
 /** Fix the starting stock and the min / max alert thresholds; a new location just initializes a row. */
 export function ThresholdsForm({ entry, onClose, onDone }: { entry: StockEntry; onClose: () => void; onDone: () => void }) {
   const { t } = useTranslation('inventory')
-  const globalLocation = useLocationStore((s) => s.selectedLocationId)
+  const globalLocation = useEffectiveLocationId()
   const weight = entry.soldByWeight
   const [locationId, setLocationId] = useState<string | null>(entry.locationId ?? globalLocation)
   const { record, loading } = useStockAt(entry, locationId)
@@ -186,7 +186,7 @@ export function ThresholdsForm({ entry, onClose, onDone }: { entry: StockEntry; 
 /** Goods arrived for this product: the amount (g / kg for weighed items), an optional new cost and a note; one restock. */
 export function AddStockForm({ entry, onClose, onDone }: { entry: StockEntry; onClose: () => void; onDone: () => void }) {
   const { t } = useTranslation('inventory')
-  const globalLocation = useLocationStore((s) => s.selectedLocationId)
+  const globalLocation = useEffectiveLocationId()
   const weight = entry.soldByWeight
   const [locationId, setLocationId] = useState<string | null>(entry.locationId ?? globalLocation)
   const { record, loading } = useStockAt(entry, locationId)

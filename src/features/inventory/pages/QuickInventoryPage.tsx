@@ -21,7 +21,7 @@ import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
 import { itemService } from '@/features/item/services/itemService'
 import type { Item } from '@/features/item/schemas'
-import { useLocationStore } from '@/features/location/store/useLocationStore'
+import { useEffectiveLocationId, useLocationStore } from '@/features/location/store/useLocationStore'
 import { AppScreen } from '@/features/shell/components/AppScreen'
 import { parseCost, planQuickSave, previewDelta, quickAmount, resolveScannedEntry, startingAmount, type QuickMode } from '../domain/quickInventory'
 import { entryTitle, restockEntries, sameUnit, type RestockEntry } from '../domain/restock'
@@ -38,11 +38,8 @@ export function QuickInventoryPage() {
   const { t } = useTranslation('inventory')
   const format = useFormatters()
   const loaded = useLocationStore((s) => s.loaded)
-  const selectedLocationId = useLocationStore((s) => s.selectedLocationId)
-  const locations = useLocationStore((s) => s.locations)
   // One active location is the common case: nothing to pick. Several: the scope bar under the header chooses one.
-  const active = locations.filter((l) => l.isActive)
-  const locationId = selectedLocationId ?? (active.length === 1 ? active[0].id : null)
+  const locationId = useEffectiveLocationId()
 
   const [query, setQuery] = useState('')
   const debounced = useDebouncedValue(query.trim(), 350)

@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { pickableLocations, showsPicker, showsSearch } from './pickerFilter.ts'
+import { pickableLocations, showsPicker, showsSearch, effectiveLocationId } from './pickerFilter.ts'
 
 const loc = (id: string, name: string, over: Partial<{ code: string | null; city: string | null; isActive: boolean }> = {}) => ({ id, name, code: null, city: null, isActive: true, ...over })
 
@@ -24,4 +24,13 @@ test('the picker hides with one location; the search shows only for long lists',
   assert.equal(showsPicker([{ isActive: true }, { isActive: true }]), true)
   assert.equal(showsSearch(6), false)
   assert.equal(showsSearch(7), true)
+})
+
+test('one-location screens use the chosen location, or the only active one; several and "All" means pick', () => {
+  const one = [{ id: 'a', isActive: true }, { id: 'old', isActive: false }]
+  const two = [{ id: 'a', isActive: true }, { id: 'b', isActive: true }]
+  assert.equal(effectiveLocationId(one, null), 'a')
+  assert.equal(effectiveLocationId(two, null), null)
+  assert.equal(effectiveLocationId(two, 'b'), 'b')
+  assert.equal(effectiveLocationId([], null), null)
 })

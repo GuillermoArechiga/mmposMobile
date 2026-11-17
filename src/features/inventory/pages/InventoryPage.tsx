@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { queryKey } from '@/shared/query/queryState'
 import { Tabs } from '@/shared/ui/Tabs'
-import { useLocationStore } from '@/features/location/store/useLocationStore'
+import { useEffectiveLocationId, useLocationStore } from '@/features/location/store/useLocationStore'
 import { AppScreen } from '@/features/shell/components/AppScreen'
 import { MovementList } from '../components/MovementList'
 import { RestockPage } from '../components/RestockPage'
@@ -18,7 +18,7 @@ type Tab = 'stock' | 'restock' | 'movements'
 /** The web's Inventory page: stock levels, add stock (batch restock) and the movement history. */
 export function InventoryPage() {
   const { t } = useTranslation('inventory')
-  const locationId = useLocationStore((s) => s.selectedLocationId)
+  const locationId = useEffectiveLocationId()
   const loaded = useLocationStore((s) => s.loaded)
   const router = useRouter()
   const [tab, setTab] = useState<Tab>('stock')
