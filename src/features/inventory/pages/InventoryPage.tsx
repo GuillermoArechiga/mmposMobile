@@ -1,4 +1,4 @@
-import { History, Package as PackageIcon, ScanBarcode, ShoppingCart, Warehouse as WarehouseIcon } from 'lucide-react-native'
+import { History, Package as PackageIcon, ScanBarcode, Truck, Warehouse as WarehouseIcon } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -31,12 +31,12 @@ export function InventoryPage() {
   })
 
   return (
-    <AppScreen icon={WarehouseIcon} hue="teal" title={t('pageTitle')} subtitle={t('trackedCount', { count: stock.data?.length ?? 0 })} onRefresh={() => stock.refetch()} actions={[{ label: t('quickInvOpenDirect'), icon: ScanBarcode, onPress: () => router.navigate('/manager/quick-inventory') }]}>
+    <AppScreen icon={WarehouseIcon} hue="teal" title={t('pageTitle')} subtitle={t('trackedCount', { count: stock.data?.length ?? 0 })} onRefresh={() => stock.refetch()} actions={[{ label: t('quickInvOpenDirect'), icon: ScanBarcode, primary: true, onPress: () => router.navigate('/manager/quick-inventory') }]}>
       <Tabs
         tabs={[
-          { value: 'stock', label: t('tabStockLevels'), icon: PackageIcon },
-          { value: 'restock', label: t('tabAddStock'), icon: ShoppingCart },
-          { value: 'movements', label: t('tabMovementHistory'), icon: History }
+          { value: 'stock', label: t('tabStock'), icon: PackageIcon },
+          { value: 'restock', label: t('tabRestock'), icon: Truck },
+          { value: 'movements', label: t('tabMovements'), icon: History }
         ]}
         value={tab}
         onChange={setTab}

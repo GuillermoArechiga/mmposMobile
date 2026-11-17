@@ -1,4 +1,4 @@
-import { formatKgAs, toKg, type WeightUnit } from './weightUnits.ts'
+import { defaultWeightUnit, formatKgAs, toKg, type WeightUnit } from './weightUnits.ts'
 
 export type StockLike = { quantity: number; minStock: number | null }
 export type StatusFilter = 'all' | 'low' | 'out'
@@ -66,4 +66,19 @@ export function formatDelta(delta: number, weight: boolean, unit: WeightUnit): s
 export function parseThreshold(text: string, weight: boolean, unit: WeightUnit): number | null {
   if (text.trim() === '') return null
   return weight ? toKg(text, unit) : Number(text)
+}
+
+/**
+ * A stock quantity as people read it: weighed products in g below 1 kg and in kg above (stock is stored in kg, and
+ * "0.25" with no unit reads as a quarter of a piece), anything else as a plain count (unit null).
+ */
+export function stockAmount(quantity: number, weight: boolean): { amount: number; unit: WeightUnit | null } {
+  if (!weight) return { amount: quantity, unit: null }
+  const unit = defaultWeightUnit(Math.abs(quantity))
+  return { amount: unit === 'g' ? Math.round(quantity * 1000 * 100) / 100 : quantity, unit }
+}
+
+/** How many rows each status tile shows (all / low / out). */
+export function statusCounts(stock: readonly StockLike[]): Record<StatusFilter, number> {
+  return { all: stock.length, low: countLow(stock), out: countOut(stock) }
 }

@@ -3,19 +3,17 @@ import { useTranslation } from 'react-i18next'
 import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
 import { Button } from '@/shared/ui/Button'
 import { SelectField } from '@/shared/ui/SelectField'
-import { SheetModal } from '@/shared/ui/SheetModal'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
 import { useLocationStore } from '@/features/location/store/useLocationStore'
+import { itemService } from '@/features/item/services/itemService'
+import { parseCost, planQuickSave, quickAmount } from '../domain/quickInventory'
 import { countDelta, parseCount, parseThreshold } from '../domain/stock'
 import { defaultWeightUnit, formatKgAs, toKg, type WeightUnit } from '../domain/weightUnits'
 import { inventoryService } from '../services/inventoryService'
 import type { StockEntry } from '../schemas'
 import { QuantityField } from './QuantityField'
 
-type SheetProps = { entry: StockEntry | null; onClose: () => void; onDone: () => void }
-
-const title = (base: string, entry: StockEntry) => `${base} — ${entry.itemName}${entry.variationName ? ` · ${entry.variationName}` : ''}`
 const show = (kg: number | null | undefined, weight: boolean, unit: WeightUnit) => (kg === null || kg === undefined ? '' : weight ? formatKgAs(kg, unit) : String(Number(kg)))
 
 /**
@@ -48,16 +46,7 @@ function LocationSelect({ value, onChange }: { value: string | null; onChange: (
 }
 
 /** Correct stock by typing the real count: the change is computed and saved as an ADJUSTMENT with a mandatory reason. */
-export function AdjustSheet({ entry, onClose, onDone }: SheetProps) {
-  const { t } = useTranslation('inventory')
-  return (
-    <SheetModal visible={entry !== null} title={entry ? title(t('adjustButton'), entry) : ''} onClose={onClose}>
-      {entry ? <AdjustForm key={entry.id} entry={entry} onClose={onClose} onDone={onDone} /> : null}
-    </SheetModal>
-  )
-}
-
-function AdjustForm({ entry, onClose, onDone }: { entry: StockEntry; onClose: () => void; onDone: () => void }) {
+export function AdjustForm({ entry, onClose, onDone }: { entry: StockEntry; onClose: () => void; onDone: () => void }) {
   const { t } = useTranslation('inventory')
   const globalLocation = useLocationStore((s) => s.selectedLocationId)
   const weight = entry.soldByWeight
@@ -119,16 +108,7 @@ function AdjustForm({ entry, onClose, onDone }: { entry: StockEntry; onClose: ()
 }
 
 /** Fix the starting stock and the min / max alert thresholds; a new location just initializes a row. */
-export function ThresholdsSheet({ entry, onClose, onDone }: SheetProps) {
-  const { t } = useTranslation('inventory')
-  return (
-    <SheetModal visible={entry !== null} title={entry ? title(t('editThresholdsTitle'), entry) : ''} onClose={onClose}>
-      {entry ? <ThresholdsForm key={entry.id} entry={entry} onClose={onClose} onDone={onDone} /> : null}
-    </SheetModal>
-  )
-}
-
-function ThresholdsForm({ entry, onClose, onDone }: { entry: StockEntry; onClose: () => void; onDone: () => void }) {
+export function ThresholdsForm({ entry, onClose, onDone }: { entry: StockEntry; onClose: () => void; onDone: () => void }) {
   const { t } = useTranslation('inventory')
   const globalLocation = useLocationStore((s) => s.selectedLocationId)
   const weight = entry.soldByWeight
@@ -198,6 +178,79 @@ function ThresholdsForm({ entry, onClose, onDone }: { entry: StockEntry; onClose
         </Text>
       ) : null}
       <Button label={t('save')} onPress={() => void save()} loading={busy} disabled={loading || !Number.isFinite(counted)} />
+      <Button variant="ghost" label={t('cancel')} onPress={onClose} disabled={busy} />
+    </>
+  )
+}
+
+/** Goods arrived for this product: the amount (g / kg for weighed items), an optional new cost and a note; one restock. */
+export function AddStockForm({ entry, onClose, onDone }: { entry: StockEntry; onClose: () => void; onDone: () => void }) {
+  const { t } = useTranslation('inventory')
+  const globalLocation = useLocationStore((s) => s.selectedLocationId)
+  const weight = entry.soldByWeight
+  const [locationId, setLocationId] = useState<string | null>(entry.locationId ?? globalLocation)
+  const { record, loading } = useStockAt(entry, locationId)
+  const [unit, setUnit] = useState<WeightUnit>(weight ? defaultWeightUnit(entry.quantity) : 'kg')
+  const [typed, setTyped] = useState('')
+  const [cost, setCost] = useState('')
+  const [note, setNote] = useState('')
+  const [invalid, setInvalid] = useState(false)
+  const [failure, setFailure] = useState<AppError | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  const amount = quickAmount(typed, weight, unit)
+  const plan = planQuickSave({ mode: 'add', amount, current: record?.quantity ?? null })
+
+  function changeUnit(next: WeightUnit) {
+    if (next === unit) return
+    setTyped((prev) => (prev === '' ? '' : formatKgAs(toKg(prev, unit), next)))
+    setUnit(next)
+  }
+
+  async function save() {
+    if (!locationId) return
+    if (plan.kind !== 'restock') return setInvalid(true)
+    setInvalid(false)
+    setBusy(true)
+    setFailure(null)
+    try {
+      await inventoryService.batchRestock({ locationId, items: [{ itemId: entry.itemId, variationId: entry.variationId, quantity: plan.quantity, movementDate: null }], reason: note.trim() || null })
+      const newCost = parseCost(cost)
+      if (newCost !== null) {
+        if (entry.variationId) await itemService.updateVariation({ id: entry.variationId, cost: newCost })
+        else await itemService.update({ id: entry.itemId, cost: newCost })
+      }
+      onDone()
+    } catch (err) {
+      setFailure(toAppError(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <>
+      <LocationSelect value={locationId} onChange={setLocationId} />
+      <QuantityField
+        label={t('quickAmountToAdd')}
+        value={typed}
+        onChange={setTyped}
+        weight={weight}
+        unit={unit}
+        onUnitChange={changeUnit}
+        placeholder="0"
+        error={invalid ? t('restockEnterQty') : null}
+        delta={plan.kind === 'restock' ? plan.quantity : null}
+        loading={loading}
+      />
+      <TextField label={t('restockColumnCost')} value={cost} onChangeText={setCost} keyboardType="decimal-pad" placeholder={t('quickAddCostPlaceholder')} />
+      <TextField label={t('quickAddNoteLabel')} value={note} onChangeText={setNote} placeholder={t('quickAddNotePlaceholder')} />
+      {failure ? (
+        <Text variant="caption" tone="error">
+          {failure.serverMessage ?? t(userMessageKey(failure))}
+        </Text>
+      ) : null}
+      <Button label={t('save')} onPress={() => void save()} loading={busy} disabled={loading} />
       <Button variant="ghost" label={t('cancel')} onPress={onClose} disabled={busy} />
     </>
   )

@@ -2,9 +2,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { defaultWeightUnit, formatKgAs, toKg } from './weightUnits.ts'
-import { countDelta, countLow, countOut, filterStock, formatDelta, isLowStock, isOutOfStock, parseCount, parseThreshold, stockStatus } from './stock.ts'
+import { countDelta, countLow, countOut, filterStock, formatDelta, isLowStock, isOutOfStock, parseCount, parseThreshold, statusCounts, stockAmount, stockStatus } from './stock.ts'
 import { costLines, lineQtyKg, resultingQty, restockEntries, sameUnit, toBatchItems, validLines, type RestockLine } from './restock.ts'
-import { formatMovementQty, movementsPage, movementsPages, systemReasonKey } from './movements.ts'
+import { formatMovementQty, groupByDay, localDayOf, movementDirection, movementsPage, movementsPages, systemReasonKey } from './movements.ts'
 
 test('weights are typed in g or kg but always stored in kg', () => {
   assert.equal(toKg('250', 'g'), 0.25)
@@ -92,4 +92,25 @@ test('movement quantities take their sign from the stored value', () => {
   assert.equal(movementsPages(41), 3)
   assert.equal(movementsPages(0), 1)
   assert.equal(movementsPage(40), 3)
+})
+
+test('quantities read with their unit: weighed in g below 1 kg and kg above; counts plain', () => {
+  assert.deepEqual(stockAmount(12, false), { amount: 12, unit: null })
+  assert.deepEqual(stockAmount(0.25, true), { amount: 250, unit: 'g' })
+  assert.deepEqual(stockAmount(1.5, true), { amount: 1.5, unit: 'kg' })
+  assert.deepEqual(stockAmount(0, true), { amount: 0, unit: 'kg' })
+  assert.deepEqual(stockAmount(-0.2, true), { amount: -200, unit: 'g' })
+})
+
+test('the status tiles count all, low and out', () => {
+  const rows = [{ quantity: 0, minStock: 2 }, { quantity: 1, minStock: 2 }, { quantity: 9, minStock: 2 }, { quantity: 5, minStock: null }]
+  assert.deepEqual(statusCounts(rows), { all: 4, low: 1, out: 1 })
+})
+
+test('movements group by local day in order, and read as in, out or none', () => {
+  const at = (d: number, h: number) => new Date(2026, 10, d, h).toISOString()
+  const groups = groupByDay([{ createdAt: at(16, 20) }, { createdAt: at(16, 8) }, { createdAt: at(15, 23) }, { createdAt: null }])
+  assert.deepEqual(groups.map((g) => [g.day, g.rows.length]), [['2026-11-16', 2], ['2026-11-15', 1], ['', 1]])
+  assert.equal(localDayOf('nope'), '')
+  assert.deepEqual([movementDirection(3), movementDirection(-1), movementDirection(0)], ['in', 'out', 'none'])
 })
