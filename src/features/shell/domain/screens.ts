@@ -16,6 +16,5 @@ export const MANAGER_SCREENS = [
   'integrations/mexico',
   'settings',
   'users',
-  'business',
-  'profile'
+  'business'
 ] as const

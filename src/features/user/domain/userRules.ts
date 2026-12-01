@@ -8,6 +8,9 @@ export const assignableRoles = (currentRole: string | null | undefined): readonl
 
 export const canRestore = (role: string | null | undefined): boolean => role === 'ADMIN' || role === 'SUPER_ADMIN'
 
+/** Admins delete (soft) and turn users on/off, but never their own account: that would lock them out. */
+export const canManage = (me: { id: string; role: string } | null | undefined, target: { id: string }): boolean => canRestore(me?.role) && me?.id !== target.id
+
 export const fullName = (u: { name: string; lastName: string }): string => [u.name, u.lastName].filter(Boolean).join(' ')
 
 export type UserFormValues = { name: string; lastName: string; email: string; phonePrefix: string; phone: string; role: string }
@@ -39,11 +42,20 @@ export function toCreateInput(v: UserFormValues) {
   return { name: v.name.trim(), lastName: v.lastName.trim(), email: orNull(v.email), phone: orNull(v.phone), phonePrefix: v.phone.trim() ? orNull(v.phonePrefix) : null, role: v.role }
 }
 
-/** What an edit sends: your own role is never changed, and the business is never moved from here. */
+/**
+ * What an edit sends: your own role and phone are never changed (the phone is how you sign in), and the business is
+ * never moved from here.
+ */
 export function toUpdateInput(id: string, v: UserFormValues, isSelf: boolean): Record<string, unknown> {
-  const input: Record<string, unknown> = { id, name: v.name.trim(), lastName: v.lastName.trim(), email: orNull(v.email), phone: orNull(v.phone), phonePrefix: orNull(v.phonePrefix) }
-  if (!isSelf) input.role = v.role
+  const input: Record<string, unknown> = { id, name: v.name.trim(), lastName: v.lastName.trim(), email: orNull(v.email) }
+  if (!isSelf) Object.assign(input, { phone: orNull(v.phone), phonePrefix: orNull(v.phonePrefix), role: v.role })
   return input
+}
+
+/** The signed-in user always leads the list; everyone else keeps the server's order. */
+export function meFirst<T extends { id: string }>(users: readonly T[], meId: string | null | undefined): T[] {
+  const mine = users.filter((u) => u.id === meId)
+  return mine.length ? [...mine, ...users.filter((u) => u.id !== meId)] : [...users]
 }
 
 /** Soft-deleted users live in the Deleted tab, never in the main list. */

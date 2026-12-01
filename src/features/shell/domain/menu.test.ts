@@ -20,7 +20,7 @@ test('home matches only itself; others match their sub-pages; settings also cove
   assert.equal(isMenuItemActive(home, '/manager'), true)
   assert.equal(isMenuItemActive(home, '/manager/orders'), false)
   assert.equal(isMenuItemActive(MENU[1].items[0], '/manager/orders'), true)
-  for (const path of ['/manager/settings', '/manager/users', '/manager/business', '/manager/profile']) assert.equal(isMenuItemActive(settings, path), true, path)
+  for (const path of ['/manager/settings', '/manager/users', '/manager/business']) assert.equal(isMenuItemActive(settings, path), true, path)
 })
 
 test('integrations stay in the menu but are off for now; an entry with no switch is always on', () => {

@@ -49,7 +49,7 @@ export const MENU: readonly MenuSection[] = [
         id: 'settings',
         label: 'settings',
         route: '/manager/settings',
-        activeRoutes: ['/manager/settings', '/manager/profile', '/manager/users', '/manager/business'],
+        activeRoutes: ['/manager/settings', '/manager/users', '/manager/business'],
         roles: ['ADMIN', 'SUPER_ADMIN'],
         hue: 'orange'
       }

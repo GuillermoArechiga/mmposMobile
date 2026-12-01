@@ -11,6 +11,7 @@ const CREATE = `mutation CreateUser($input: CreateUserInput!) { createUser(input
 const UPDATE = `mutation UpdateUser($input: UpdateUserInput!) { updateUser(input: $input) { success message user { ${MUTATION_FIELDS} } } }`
 const ENABLE = `mutation EnableUser($id: ID!) { enableUser(id: $id) { success message user { id isActive } } }`
 const DISABLE = `mutation DisableUser($id: ID!) { disableUser(id: $id) { success message user { id isActive } } }`
+const DELETE = `mutation DeleteUser($id: ID!) { deleteUser(id: $id) { success message user { id deletedAt } } }`
 
 function ensure<T extends { success: boolean; message: string | null }>(r: T): T {
   if (!r.success) throw new AppError('VALIDATION', r.message ?? 'failed', r.message ?? 'failed')
@@ -33,6 +34,10 @@ export const userService = {
   async setActive(id: string, active: boolean): Promise<void> {
     if (active) ensure((await gql.request(ENABLE, { id }, { schema: userMutationSchema('enableUser') })).enableUser)
     else ensure((await gql.request(DISABLE, { id }, { schema: userMutationSchema('disableUser') })).disableUser)
+  },
+  /** Soft delete: the user moves to the Deleted tab and can be restored. */
+  async remove(id: string): Promise<void> {
+    ensure((await gql.request(DELETE, { id }, { schema: userMutationSchema('deleteUser') })).deleteUser)
   },
   /** Undo a soft delete (the web does it through updateUser with deletedAt: null). */
   async restore(id: string): Promise<void> {

@@ -17,6 +17,10 @@ export default {
     editTitle: 'Edit profile',
     editSubtitle: 'Changes save automatically.',
     readOnly: 'Managed by your business',
+    personal: 'Personal details',
+    personalHint: 'Your name as it shows on tickets, shifts and reports.',
+    contact: 'Contact',
+    contactHint: 'How your business reaches you.',
   },
   users: {
     title: 'Users',

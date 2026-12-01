@@ -17,6 +17,10 @@ export default {
     editTitle: 'Editar perfil',
     editSubtitle: 'Los cambios se guardan automáticamente.',
     readOnly: 'Administrado por tu negocio',
+    personal: 'Datos personales',
+    personalHint: 'Tu nombre como aparece en tickets, turnos y reportes.',
+    contact: 'Contacto',
+    contactHint: 'Cómo te encuentra tu negocio.',
   },
   users: {
     title: 'Usuarios',
