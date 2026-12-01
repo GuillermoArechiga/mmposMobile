@@ -64,6 +64,8 @@ export default {
     namePlaceholder: 'e.g. Accountant, Cleaning service…',
     amount: 'Monthly amount',
     effectiveFrom: 'Applies from',
+    monthFirst: 'Pick the month first: your changes save on their own from that month on.',
+    monthLocked: 'Changes in this edit apply from {{month}}. For another month, close and edit again.',
     effectiveHint: 'Earlier months keep their previous amount, so your history stays accurate.',
     notes: 'Notes',
   },

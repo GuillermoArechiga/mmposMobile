@@ -64,6 +64,8 @@ export default {
     namePlaceholder: 'p. ej. Contador, Servicio de limpieza…',
     amount: 'Monto mensual',
     effectiveFrom: 'Aplica desde',
+    monthFirst: 'Elige primero el mes: tus cambios se guardan solos a partir de ese mes.',
+    monthLocked: 'Los cambios de esta edición se aplican desde {{month}}. Para otro mes, cierra y vuelve a editar.',
     effectiveHint: 'Los meses anteriores conservan su monto previo, así tu historial se mantiene correcto.',
     notes: 'Notas',
   },

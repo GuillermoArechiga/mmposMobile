@@ -147,6 +147,7 @@ export function ExpensesPage() {
           setForm(null)
           void state.refetch()
         }}
+        onChanged={() => void state.refetch()}
       />
       <ExpenseHistorySheet target={history} onClose={() => setHistory(null)} />
     </AppScreen>
