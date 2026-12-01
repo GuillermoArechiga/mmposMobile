@@ -18,6 +18,12 @@ export default {
     updateBusiness: 'Update Business',
     cancel: 'Cancel',
   },
+  sections: {
+    info: 'Business details',
+    infoHint: 'How your business shows on tickets, invoices and reports.',
+    regional: 'Regional',
+    regionalHint: 'Language and currency apply across the app.',
+  },
   errors: {
     nameRequired: 'Business name is required',
     failedUpdate: 'Failed to update business',
