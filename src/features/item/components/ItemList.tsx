@@ -172,7 +172,7 @@ export function ItemList({ controlsRef, onItemsChange }: { controlsRef: RefObjec
         }
       </QueryBoundary>
 
-      <ItemFormSheet target={target} categories={allCategories} onClose={() => setTarget(null)} onSaved={changed} />
+      <ItemFormSheet target={target} categories={allCategories} onClose={() => setTarget(null)} onSaved={changed} onChanged={() => void state.refetch()} />
       <DeleteItemSheet item={deleteTarget} onClose={() => setDeleteTarget(null)} onDone={changed} />
     </>
   )

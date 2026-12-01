@@ -13,7 +13,19 @@ export const variationSchema = z.object({
 })
 export type Variation = z.infer<typeof variationSchema>
 
-/** `items` / `item` (mmPosWeb api/item.gql.js). Modifiers and recipes are parsed lightly (they are shown, not edited, here). */
+/** A business-wide modifier (extra cheese, no onion): shared by every product it is linked to. */
+export const modifierSchema = z.object({ id: z.string(), name: str, price: num, isActive: flag })
+export type Modifier = z.infer<typeof modifierSchema>
+
+/** The link between one product and a modifier (`id` is the link; deleting it unlinks, the modifier stays). */
+export const itemModifierSchema = z.object({ id: str, modifierId: optStr, isActive: flag, modifier: modifierSchema.partial({ isActive: true }).nullish() })
+export type ItemModifier = z.infer<typeof itemModifierSchema>
+
+/** One ingredient of a recipe/combo: selling the product takes `quantity` of it from stock. */
+export const recipeSchema = z.object({ id: str, ingredientId: optStr, ingredientVariationId: optStr, quantity: num, ingredientName: optStr, ingredientVariationName: optStr })
+export type Recipe = z.infer<typeof recipeSchema>
+
+/** `items` / `item` (mmPosWeb api/item.gql.js). */
 export const itemSchema = z.object({
   id: z.string(),
   name: str,
@@ -31,8 +43,8 @@ export const itemSchema = z.object({
   locationIds: list(z.string()),
   categoryId: optStr,
   variations: list(variationSchema),
-  modifiers: list(z.object({ id: str, modifier: z.object({ id: str, name: str, price: num }).nullish() })),
-  recipes: list(z.object({ id: str, ingredientName: optStr, quantity: num })),
+  modifiers: list(itemModifierSchema),
+  recipes: list(recipeSchema),
   createdAt: optStr,
   updatedAt: optStr
 })
@@ -47,3 +59,10 @@ export const updateItemResponseSchema = z.object({ updateItem: z.object({ ...bas
 export const toggleItemResponseSchema = (key: string) => z.object({ [key]: z.object(base) })
 export const variationResponseSchema = (key: string) => z.object({ [key]: z.object({ ...base, variation: variationSchema.nullish() }) })
 export const bulkLocationsResponseSchema = z.object({ bulkSetItemLocations: z.object({ ...base, count: num }) })
+
+export const costHistorySchema = z.object({ id: str, itemId: optStr, variationId: optStr, cost: nullableNum, previousCost: nullableNum, source: optStr, createdAt: optStr })
+export type CostHistoryEntry = z.infer<typeof costHistorySchema>
+export const costHistoryResponseSchema = z.object({ itemCostHistory: list(costHistorySchema) })
+export const modifiersResponseSchema = z.object({ modifiers: list(modifierSchema) })
+export const itemModifierResponseSchema = (key: string) => z.object({ [key]: z.object({ ...base, itemModifier: itemModifierSchema.nullish() }) })
+export const recipeResponseSchema = (key: string) => z.object({ [key]: z.object({ ...base, recipe: recipeSchema.nullish() }) })

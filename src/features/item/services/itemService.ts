@@ -2,13 +2,19 @@ import { AppError } from '../../../shared/api/errors.ts'
 import { gql } from '../../../shared/api/gql.ts'
 import {
   bulkLocationsResponseSchema,
+  costHistoryResponseSchema,
+  itemModifierResponseSchema,
+  modifiersResponseSchema,
+  recipeResponseSchema,
   createItemResponseSchema,
   itemResponseSchema,
   itemsResponseSchema,
   toggleItemResponseSchema,
   updateItemResponseSchema,
   variationResponseSchema,
-  type Item
+  type CostHistoryEntry,
+  type Item,
+  type Modifier
 } from '../schemas.ts'
 
 const VARIATION_FIELDS = 'id itemId name price cost isActive sku barcode createdAt updatedAt'
@@ -31,6 +37,16 @@ const BULK_LOCATIONS = `mutation BulkSetItemLocations($input: BulkSetItemLocatio
 const CREATE_VARIATION = `mutation CreateItemVariation($input: CreateItemVariationInput!) { createItemVariation(input: $input) { success message variation { ${VARIATION_FIELDS} } } }`
 const UPDATE_VARIATION = `mutation UpdateItemVariation($input: UpdateItemVariationInput!) { updateItemVariation(input: $input) { success message variation { ${VARIATION_FIELDS} } } }`
 const DELETE_VARIATION = `mutation DeleteItemVariation($id: ID!) { deleteItemVariation(id: $id) { success message } }`
+const COST_HISTORY = `query ItemCostHistory($itemId: ID!) { itemCostHistory(itemId: $itemId) { id itemId variationId cost previousCost source createdAt } }`
+const MODIFIER_FIELDS = 'id itemId modifierId isActive min max modifier { id name price isActive }'
+const MODIFIERS = `query Modifiers($businessId: ID) { modifiers(businessId: $businessId) { id name price isActive } }`
+const CREATE_MODIFIER = `mutation CreateItemModifier($input: CreateItemModifierInput!) { createItemModifier(input: $input) { success message itemModifier { ${MODIFIER_FIELDS} } } }`
+const LINK_MODIFIER = `mutation LinkItemModifier($input: LinkItemModifierInput!) { linkItemModifier(input: $input) { success message itemModifier { ${MODIFIER_FIELDS} } } }`
+const UPDATE_MODIFIER = `mutation UpdateItemModifier($input: UpdateItemModifierInput!) { updateItemModifier(input: $input) { success message itemModifier { ${MODIFIER_FIELDS} } } }`
+const DELETE_MODIFIER = `mutation DeleteItemModifier($id: ID!) { deleteItemModifier(id: $id) { success message } }`
+const RECIPE_FIELDS = 'id itemId ingredientId ingredientVariationId quantity ingredientName ingredientVariationName'
+const CREATE_RECIPE = `mutation CreateItemRecipe($input: CreateItemRecipeInput!) { createItemRecipe(input: $input) { success message recipe { ${RECIPE_FIELDS} } } }`
+const DELETE_RECIPE = `mutation DeleteItemRecipe($id: ID!) { deleteItemRecipe(id: $id) { success message } }`
 
 function ensure(result: { success: boolean; message: string | null }): void {
   if (!result.success) throw new AppError('VALIDATION', result.message ?? 'failed', result.message ?? 'failed')
@@ -77,13 +93,44 @@ export const itemService = {
     ensure(r)
     return r.count
   },
-  async createVariation(input: Record<string, unknown>): Promise<void> {
-    ensure((await gql.request(CREATE_VARIATION, { input }, { schema: variationResponseSchema('createItemVariation') })).createItemVariation)
+  /** Returns the new variation's id (to give it starting stock right after). */
+  async createVariation(input: Record<string, unknown>): Promise<string | null> {
+    const r = (await gql.request(CREATE_VARIATION, { input }, { schema: variationResponseSchema('createItemVariation') })).createItemVariation
+    ensure(r)
+    return (r.variation as { id?: string } | null | undefined)?.id ?? null
   },
   async updateVariation(input: Record<string, unknown>): Promise<void> {
     ensure((await gql.request(UPDATE_VARIATION, { input }, { schema: variationResponseSchema('updateItemVariation') })).updateItemVariation)
   },
   async deleteVariation(id: string): Promise<void> {
     ensure((await gql.request(DELETE_VARIATION, { id }, { schema: toggleItemResponseSchema('deleteItemVariation') })).deleteItemVariation)
+  },
+  /** Every cost change of the product and its variations, newest first (the server records them on each cost save). */
+  async costHistory(itemId: string): Promise<CostHistoryEntry[]> {
+    return (await gql.request(COST_HISTORY, { itemId }, { schema: costHistoryResponseSchema })).itemCostHistory
+  },
+  /** The business's active modifiers, by name (to link an existing one to a product). */
+  async modifiers(): Promise<Modifier[]> {
+    return (await gql.request(MODIFIERS, {}, { schema: modifiersResponseSchema })).modifiers
+  },
+  async createModifier(input: { itemId: string; name: string; price: number }): Promise<void> {
+    ensure((await gql.request(CREATE_MODIFIER, { input }, { schema: itemModifierResponseSchema('createItemModifier') })).createItemModifier)
+  },
+  async linkModifier(input: { itemId: string; modifierId: string }): Promise<void> {
+    ensure((await gql.request(LINK_MODIFIER, { input }, { schema: itemModifierResponseSchema('linkItemModifier') })).linkItemModifier)
+  },
+  /** Renames / reprices the shared modifier: every product linked to it changes too. `id` is the product's link id. */
+  async updateModifier(input: { id: string; name: string; price: number }): Promise<void> {
+    ensure((await gql.request(UPDATE_MODIFIER, { input }, { schema: itemModifierResponseSchema('updateItemModifier') })).updateItemModifier)
+  },
+  /** Unlinks the modifier from this product (`id` is the link id); the modifier itself stays for other products. */
+  async deleteModifier(id: string): Promise<void> {
+    ensure((await gql.request(DELETE_MODIFIER, { id }, { schema: toggleItemResponseSchema('deleteItemModifier') })).deleteItemModifier)
+  },
+  async createRecipe(input: { itemId: string; ingredientId: string; ingredientVariationId: string | null; quantity: number }): Promise<void> {
+    ensure((await gql.request(CREATE_RECIPE, { input }, { schema: recipeResponseSchema('createItemRecipe') })).createItemRecipe)
+  },
+  async deleteRecipe(id: string): Promise<void> {
+    ensure((await gql.request(DELETE_RECIPE, { id }, { schema: toggleItemResponseSchema('deleteItemRecipe') })).deleteItemRecipe)
   }
 }

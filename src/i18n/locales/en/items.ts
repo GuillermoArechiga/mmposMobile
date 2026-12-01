@@ -42,6 +42,9 @@ export default {
     atLeastOneRequired: 'Add at least one variation, or switch to a single product.',
   },
   modifiers: {
+    remove: 'Remove modifier',
+    removeConfirm: 'Remove this modifier from the product?',
+    sharedHint: 'This modifier is shared: changing its name or price changes it on every product that uses it.',
     title: 'Modifiers',
     empty: 'No modifiers yet. Add extras or customisation options.',
     addModifier: 'Add Modifier',
@@ -53,6 +56,8 @@ export default {
     searchPlaceholder: 'Search modifiers…',
   },
   recipes: {
+    remove: 'Remove ingredient',
+    removeConfirm: 'Remove this ingredient from the recipe?',
     title: 'Recipe/Combo',
     empty: 'No ingredients yet — this item carries its own stock.',
     hint: 'Add ingredients to make this a recipe/combo item: selling it deducts stock from its ingredients instead of its own — it should not track its own inventory.',
@@ -188,6 +193,9 @@ export default {
   categorySave: 'Save category',
   categoryEnable: 'Turn on',
   categoryDisable: 'Turn off',
+  partialSaved: 'The product was created, but these could not be saved: {{steps}}. Check and try again here.',
+  stockNeedsLocationError: 'Choose the location for the starting stock.',
+  stockInvalid: 'Check the stock: enter numbers of 0 or more.',
   editProduct: 'Edit product',
   productSaved: 'Saved.',
   costReadOnly: 'Cost is managed from its history on the web.',

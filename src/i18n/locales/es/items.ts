@@ -42,6 +42,9 @@ export default {
     atLeastOneRequired: 'Agrega al menos una variación, o cambia a producto simple.',
   },
   modifiers: {
+    remove: 'Quitar modificador',
+    removeConfirm: '¿Quitar este modificador del producto?',
+    sharedHint: 'Este modificador se comparte: cambiar su nombre o precio lo cambia en todos los productos que lo usan.',
     title: 'Modificadores',
     empty: 'Sin modificadores todavía. Agrega extras o opciones de personalización.',
     addModifier: 'Agregar modificador',
@@ -53,6 +56,8 @@ export default {
     searchPlaceholder: 'Buscar modificadores…',
   },
   recipes: {
+    remove: 'Quitar ingrediente',
+    removeConfirm: '¿Quitar este ingrediente de la receta?',
     title: 'Receta/Combo',
     empty: 'Aún no hay ingredientes — este artículo maneja su propio inventario.',
     hint: 'Agrega ingredientes para convertir esto en una receta/combo: al venderlo se descuenta el stock de sus ingredientes en lugar del propio — no debería rastrear su propio inventario.',
@@ -188,6 +193,9 @@ export default {
   categorySave: 'Guardar categoría',
   categoryEnable: 'Activar',
   categoryDisable: 'Desactivar',
+  partialSaved: 'El producto se creó, pero no se pudo guardar: {{steps}}. Revisa y vuelve a intentarlo aquí.',
+  stockNeedsLocationError: 'Elige la sucursal del stock inicial.',
+  stockInvalid: 'Revisa el stock: escribe números mayores o iguales a 0.',
   editProduct: 'Editar producto',
   productSaved: 'Guardado.',
   costReadOnly: 'El costo se administra con su historial en la web.',
