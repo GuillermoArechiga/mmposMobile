@@ -11,6 +11,8 @@ type Props = Omit<TextInputProps, 'style'> & {
   /** Right side of the label row (e.g. "Forgot your password?"). */
   labelAside?: ReactNode
   error?: string | null
+  /** Muted help under the field (hidden while an error shows). */
+  hint?: string | null
   /** Leading icon inside the field (the web's IconInput). */
   icon?: LucideIcon
   /** Show/hide toggle for passwords and PINs. */
@@ -28,7 +30,7 @@ type Props = Omit<TextInputProps, 'style'> & {
  * The web's form field: label row (with an optional aside), a 44px bordered input with an optional leading icon,
  * a primary border + soft ring on focus, and the error below in words.
  */
-export function TextField({ label, labelAside, error, icon: Icon, secret, showLabel, hideLabel, onClear, clearLabel, onScan, onFocus, onBlur, ...input }: Props) {
+export function TextField({ label, labelAside, error, hint, icon: Icon, secret, showLabel, hideLabel, onClear, clearLabel, onScan, onFocus, onBlur, ...input }: Props) {
   const [hidden, setHidden] = useState(Boolean(secret))
   const [focused, setFocused] = useState(false)
   return (
@@ -78,6 +80,10 @@ export function TextField({ label, labelAside, error, icon: Icon, secret, showLa
       {error ? (
         <Text variant="caption" tone="error">
           {error}
+        </Text>
+      ) : hint ? (
+        <Text variant="caption" tone="muted">
+          {hint}
         </Text>
       ) : null}
     </View>

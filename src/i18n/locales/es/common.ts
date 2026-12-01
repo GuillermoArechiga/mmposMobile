@@ -4,6 +4,10 @@ export default {
   edit: 'Editar',
   delete: 'Eliminar',
   save: 'Guardar',
+  autoSave: {
+    saving: 'Guardando cambios…',
+    saved: 'Todos los cambios guardados',
+  },
   close: 'Cerrar',
   back: 'Atrás',
   confirm: 'Confirmar',
