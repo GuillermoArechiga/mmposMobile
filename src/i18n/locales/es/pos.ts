@@ -32,7 +32,6 @@ export default {
   },
   tables: {
     title: 'Mesas',
-    allAreas: 'Todas',
     noArea: 'Sin área',
     empty: 'No hay mesas activas en esta sucursal.',
     summary: '{{free}} libres de {{total}}',

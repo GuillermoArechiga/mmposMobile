@@ -32,7 +32,6 @@ export default {
   },
   tables: {
     title: 'Tables',
-    allAreas: 'All',
     noArea: 'No area',
     empty: 'There are no active tables at this location.',
     summary: '{{free}} free of {{total}}',

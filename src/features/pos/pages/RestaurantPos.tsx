@@ -21,7 +21,7 @@ import { MenuBrowser } from '../components/MenuBrowser'
 import { OrderPanel, useFlash } from '../components/OrderPanel'
 import { AreaChips, StatusLine, StatusTiles, TableCard } from '../components/TableCards'
 import { tableStatus, type TableStatus } from '../domain/orderRules'
-import { areasOf, buildFloor, countByStatus, elapsedLabel, filterFloor } from '../domain/tables'
+import { areasOf, buildFloor, countByStatus, elapsedLabel, filterFloor, pickArea } from '../domain/tables'
 import type { Area, Category, MenuItem, Order, PosState, Table } from '../schemas'
 import { posService } from '../services/posService'
 import { useOrder } from '../store/useOrder'
@@ -70,7 +70,7 @@ function TablesView({ onOpen }: { onOpen: (table: Table, orderId: string | null)
     fetcher: () => posService.areas(locationId),
     enabled: Boolean(locationId)
   })
-  const [area, setArea] = useState<string | null>(null)
+  const [chosenArea, setChosenArea] = useState<string | null>(null)
   const [status, setStatus] = useState<TableStatus | null>(null)
 
   const floor = useMemo(() => buildFloor(tables.data ?? [], state.data?.orders ?? []), [tables.data, state.data])
@@ -80,6 +80,8 @@ function TablesView({ onOpen }: { onOpen: (table: Table, orderId: string | null)
     const at = (name: string) => (name === '' ? Infinity : (rank.get(name) ?? rank.size))
     return areasOf(floor).sort((a, b) => at(a) - at(b) || a.localeCompare(b))
   }, [floor, areaList.data])
+  // One area at a time (no "all" view): the chosen one, else the first.
+  const area = pickArea(areas, chosenArea)
   // The counters describe the area being looked at, like the desktop's.
   const inArea = useMemo(() => filterFloor(floor, { area, status: null }), [floor, area])
   const counts = countByStatus(inArea)
@@ -106,7 +108,7 @@ function TablesView({ onOpen }: { onOpen: (table: Table, orderId: string | null)
         </Text>
       </View>
       <StatusTiles counts={counts} selected={status} onSelect={setStatus} />
-      <AreaChips areas={areas} selected={area} onSelect={setArea} allLabel={t('tables.allAreas')} noAreaLabel={t('tables.noArea')} />
+      <AreaChips areas={areas} selected={area} onSelect={setChosenArea} noAreaLabel={t('tables.noArea')} />
       {floor.length === 0 ? (
         <EmptyNote>{t('tables.empty')}</EmptyNote>
       ) : shown.length === 0 ? (

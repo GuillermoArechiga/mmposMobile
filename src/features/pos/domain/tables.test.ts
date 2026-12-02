@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { areasOf, buildFloor, countByStatus, elapsedLabel, filterFloor, TABLE_STATUSES } from './tables.ts'
+import { areasOf, buildFloor, countByStatus, elapsedLabel, filterFloor, pickArea, TABLE_STATUSES } from './tables.ts'
 
 const NOW = new Date('2026-12-02T12:00:00Z').getTime()
 const ago = (minutes: number) => new Date(NOW - minutes * 60000).toISOString()
@@ -74,4 +74,14 @@ test('filters by area and status, each optional', () => {
 
 test('areas are alphabetical with "no area" last', () => {
   assert.deepEqual(areasOf(buildFloor(tables, orders)), ['Interior', 'Patio', ''])
+})
+
+test('there is no "all areas" view: the chosen area, else the first, else nothing', () => {
+  const areas = ['Interior', 'Patio', '']
+  assert.equal(pickArea(areas, null), 'Interior')
+  assert.equal(pickArea(areas, 'Patio'), 'Patio')
+  assert.equal(pickArea(areas, ''), '')
+  // A chosen area that no longer exists falls back to the first.
+  assert.equal(pickArea(areas, 'Terraza'), 'Interior')
+  assert.equal(pickArea([], null), null)
 })

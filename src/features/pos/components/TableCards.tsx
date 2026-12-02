@@ -70,20 +70,17 @@ export function AreaChips({
   areas,
   selected,
   onSelect,
-  allLabel,
   noAreaLabel
 }: {
   areas: string[]
   selected: string | null
-  onSelect: (area: string | null) => void
-  allLabel: string
+  onSelect: (area: string) => void
   noAreaLabel: string
 }) {
   if (areas.length < 2) return null
   return (
     <View style={styles.chipStrip}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-        <Chip label={allLabel} selected={selected === null} onPress={() => onSelect(null)} />
         {areas.map((area) => (
           <Chip key={area || '-'} label={area || noAreaLabel} selected={selected === area} onPress={() => onSelect(area)} />
         ))}

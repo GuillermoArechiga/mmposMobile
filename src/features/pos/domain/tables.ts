@@ -65,6 +65,14 @@ export function filterFloor<T extends TableLike, O extends ActiveOrderLike>(floo
   return floor.filter((entry) => (filter.area === null || (entry.table.areaName ?? '') === filter.area) && (filter.status === null || entry.status === filter.status))
 }
 
+/**
+ * The area to show: the one the waiter chose, or the first one when none was chosen yet or the chosen one is gone.
+ * There is no "all areas" view: the floor is always one area at a time. Null only when there are no tables at all.
+ */
+export function pickArea(areas: readonly string[], chosen: string | null): string | null {
+  return chosen !== null && areas.includes(chosen) ? chosen : (areas[0] ?? null)
+}
+
 /** The area names that have tables, alphabetical ("" = tables without an area, shown last). */
 export function areasOf<T extends TableLike, O extends ActiveOrderLike>(floor: readonly FloorTable<T, O>[]): string[] {
   const names = [...new Set(floor.map((entry) => entry.table.areaName ?? ''))]
