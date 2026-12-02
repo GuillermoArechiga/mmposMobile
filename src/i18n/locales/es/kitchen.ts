@@ -38,5 +38,5 @@ export default {
     }
   },
   retailTitle: 'La cocina es para restaurantes',
-  retailBody: 'El POS principal es de tipo tienda, así que no tiene cocina. Cambia de modo o conéctate a un POS de restaurante.'
+  retailBody: 'El POS principal es de tienda, así que no tiene cocina. Elige otro modo; este celular sigue vinculado.'
 }

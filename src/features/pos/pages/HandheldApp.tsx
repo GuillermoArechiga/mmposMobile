@@ -59,7 +59,8 @@ function LinkedPos() {
     if (!context.data) return
     useFormatSettings.getState().setCurrency(business?.currency)
     setContext({
-      kind: posKind(device?.posType ?? savedPosType),
+      // The saved type follows the main while this screen is open (LinkGate); the context is read less often.
+      kind: posKind(savedPosType ?? device?.posType),
       locationId: device?.locationId ?? null,
       businessName: business?.name ?? null,
       mainName
@@ -170,7 +171,7 @@ function TopBar() {
 }
 
 function OptionsButton() {
-  return <DeviceOptions onBeforeUnlink={() => posService.lock('user')} />
+  return <DeviceOptions onBeforeLeave={() => posService.lock('user')} />
 }
 
 const styles = StyleSheet.create({

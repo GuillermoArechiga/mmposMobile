@@ -28,6 +28,8 @@ prompt). There is no typed-address field: the QR code is the way in for a main o
    for a computer (kind `terminal`) is refused with `403 {error:"PIN_FOR_COMPUTER"}`, and one made for another
    kind than `wants` with `403 {error:"PIN_WRONG_KIND"}`; both stay valid for the right device.
 3. The token lives in `expo-secure-store`; the address and names in local settings. Default port `45678`.
+   While linked, the phone sends `x-local-token` with `/health` (every 10 s): the main counts it as connected even on a
+   screen that reads nothing else. Searching for a main sends no token.
 4. **The main's IP changed:** when requests stop reaching it, the device looks for mains on its network and asks each
    `POST {url}/locate {id: sha256(token), nonce}` → `{ok, proof: sha256(token|nonce|<main's address>)}`. It moves only
    to an address whose proof matches; the token itself is never sent to find out.
@@ -60,6 +62,11 @@ handler error → `VALIDATION` (carries the main's message), answer failing its 
   `PENDING` or `IN_PROGRESS`, oldest first.
 - `ws://{main}/ws` with `x-display-type: kitchen` pushes `{type:"refetch"}` when the board changes. The phone also
   polls every 5 s as a fallback, like the desktop's kitchen display.
+
+## Changing mode without linking again (D27)
+- Version 6. `POST /role` (token) `{wants:"handheld"|"kitchen"|"display"}` → `{ok, role}`. Only a device that has one
+  of those roles can ask, and only for one of them (`403` otherwise: never manager or terminal). The token stays; a
+  handheld staff session ends, the wrong-PIN count does not reset. `404`: the main is older.
 
 ## Secondary display (D22)
 - Role `display` (PIN made for it): like the kitchen role it can call **no** `/rpc` channel; it reads `/display/*` and

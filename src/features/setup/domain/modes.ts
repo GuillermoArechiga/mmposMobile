@@ -36,6 +36,21 @@ export function isDeviceMode(value: unknown): value is DeviceMode {
   return typeof value === 'string' && (DEVICE_MODES as readonly string[]).includes(value)
 }
 
+/** What the linked main is, from its POS type; null while unknown (not linked yet). */
+export function businessKindOf(posType: string | null | undefined): 'restaurant' | 'retail' | null {
+  const type = posType?.toUpperCase()
+  return type === 'RESTAURANT' ? 'restaurant' : type === 'RETAIL' ? 'retail' : null
+}
+
+/**
+ * A mode the linked main's kind of business has no use for (D28): a restaurant does not use the secondary screen, and a
+ * store has no kitchen. Unknown turns nothing off.
+ */
+export function isModeOffFor(mode: DeviceMode, posType: string | null): boolean {
+  const kind = businessKindOf(posType)
+  return (mode === 'display' && kind === 'restaurant') || (mode === 'kitchen' && kind === 'retail')
+}
+
 /** Where the app opens: the chosen mode's home, or the mode picker. */
 export function startRouteFor(mode: unknown): ModeRoute | typeof SETUP_ROUTE {
   return isDeviceMode(mode) ? MODE_ROUTES[mode] : SETUP_ROUTE

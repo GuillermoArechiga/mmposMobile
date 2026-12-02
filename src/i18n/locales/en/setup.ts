@@ -14,11 +14,11 @@ export default {
     },
     kitchen: {
       title: 'Kitchen display',
-      description: 'Shows the kitchen orders live: pending and in progress, with how long each has waited.'
+      description: 'For restaurants: shows the kitchen orders live: pending and in progress, with how long each has waited.'
     },
     display: {
       title: 'Second display',
-      description: 'Show customers their bill and change, or a summary of orders and tables.'
+      description: 'For stores: show customers their bill and change, or a summary of the shift’s sales.'
     }
   },
   changeMode: 'Change mode'

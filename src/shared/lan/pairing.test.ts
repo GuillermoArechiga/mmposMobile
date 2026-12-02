@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { fetchMainHealth, generateDeviceId, pairWithMain } from './pairing.ts'
+import { fetchMainHealth, generateDeviceId, pairWithMain, requestRole } from './pairing.ts'
 import { AppError } from '../api/errors.ts'
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -117,4 +117,31 @@ test('pair: a PIN made for a till or display (a computer) is refused with its ow
     ),
     'PIN_FOR_COMPUTER'
   )
+})
+
+test('changing mode sends the token and the new mode; an old main and a revoked link are told apart', async () => {
+  const input = { url: 'http://main:45678', token: 'secret', wants: 'kitchen' as const }
+  let seen: unknown = null
+  await requestRole(
+    input,
+    fakeFetch((url, init) => {
+      seen = { url, token: (init?.headers as Record<string, string>)['x-local-token'], body: JSON.parse(String(init?.body)) }
+      return json({ ok: true, role: 'kitchen' })
+    })
+  )
+  assert.deepEqual(seen, { url: 'http://main:45678/role', token: 'secret', body: { wants: 'kitchen' } })
+  for (const [status, code] of [[401, 'UNLINKED'], [403, 'FORBIDDEN'], [404, 'MAIN_TOO_OLD'], [500, 'SERVER']] as const) {
+    assert.equal(await errorCode(requestRole(input, fakeFetch(() => json({ ok: false }, status)))), code)
+  }
+})
+
+test('health: a linked phone says who it is; looking for a main sends nothing', async () => {
+  const seen: unknown[] = []
+  const answer = fakeFetch((_url, init) => {
+    seen.push(init?.headers ?? null)
+    return json({ ok: true, role: 'main_server' })
+  })
+  await fetchMainHealth('http://main:45678', answer)
+  await fetchMainHealth('http://main:45678', answer, 'secret')
+  assert.deepEqual(seen, [null, { 'x-local-token': 'secret' }])
 })

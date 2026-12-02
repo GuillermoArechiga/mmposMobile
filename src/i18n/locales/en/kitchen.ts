@@ -38,5 +38,5 @@ export default {
     }
   },
   retailTitle: 'The kitchen is for restaurants',
-  retailBody: 'The main POS is a retail one, so it has no kitchen. Change mode or connect to a restaurant POS.'
+  retailBody: 'The main POS is a retail one, so it has no kitchen. Choose another mode; this phone stays linked.'
 }

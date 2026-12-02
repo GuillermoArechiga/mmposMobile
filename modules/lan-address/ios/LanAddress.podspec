@@ -5,7 +5,7 @@ Pod::Spec.new do |s|
   s.description    = s.summary
   s.license        = 'UNLICENSED'
   s.author         = 'mmPos'
-  s.homepage       = 'https://mmpos.novacoders.cc'
+  s.homepage       = 'https://mmpos.cc'
   s.platforms      = { :ios => '16.4' }
   s.source         = { :path => '.' }
   s.static_framework = true

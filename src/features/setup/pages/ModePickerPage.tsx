@@ -1,7 +1,10 @@
+import { useEffect } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { BarChart3, ChefHat, ChevronRight, MonitorSmartphone, ShoppingCart, type LucideIcon } from 'lucide-react-native'
+import { useLinkStore } from '@/shared/lan/linkStore'
+import { useFollowMain } from '@/shared/lan/useFollowMain'
 import { withOpacity } from '@/shared/theme/color'
 import { theme } from '@/shared/theme/theme'
 import { Badge } from '@/shared/ui/Badge'
@@ -9,8 +12,9 @@ import { Brand } from '@/shared/ui/Brand'
 import { Card } from '@/shared/ui/Card'
 import { Screen } from '@/shared/ui/Screen'
 import { Text } from '@/shared/ui/Text'
+import { LinkedMain } from '@/features/link/components/LinkedMain'
 import { AppLanguageSwitcher } from '@/features/shell/components/AppLanguageSwitcher'
-import { MODE_DEFINITIONS, type DeviceMode } from '../domain/modes'
+import { isModeOffFor, MODE_DEFINITIONS, type DeviceMode } from '../domain/modes'
 import { useDeviceModeStore } from '../store/useDeviceModeStore'
 
 const ICONS: Record<DeviceMode, LucideIcon> = { manager: BarChart3, handheld: ShoppingCart, kitchen: ChefHat, display: MonitorSmartphone }
@@ -21,11 +25,27 @@ export function ModePickerPage() {
   const { t } = useTranslation('setup')
   const router = useRouter()
   const setMode = useDeviceModeStore((s) => s.setMode)
+  // A phone still linked to a main knows its kind of business, and so which modes it has no use for.
+  const status = useLinkStore((s) => s.status)
+  const posType = useLinkStore((s) => s.posType)
+  const hydrate = useLinkStore((s) => s.hydrate)
+  useEffect(() => {
+    if (status === 'loading') void hydrate()
+  }, [status, hydrate])
+  useFollowMain(status === 'linked')
+  // Modes the linked main has no use for are left out.
+  const modes = status === 'loading' ? [] : MODE_DEFINITIONS.filter((mode) => !(status === 'linked' && isModeOffFor(mode.id, posType)))
 
+  // Logo and language stay put; only what is under them scrolls.
   return (
-    <Screen>
+    <Screen
+      header={
+        <View style={styles.brand}>
+          <Brand size="lg" right={<AppLanguageSwitcher />} />
+        </View>
+      }
+    >
       <View style={styles.column}>
-        <Brand size="lg" right={<AppLanguageSwitcher />} />
         <View style={styles.titles}>
           <Text variant="title">{t('title')}</Text>
           <Text variant="caption" style={styles.subtitle}>
@@ -33,8 +53,11 @@ export function ModePickerPage() {
           </Text>
         </View>
 
+        {status === 'linked' ? <LinkedMain /> : null}
+
+        {/* Not before the link is read: a mode would show and then vanish. */}
         <View style={styles.list}>
-          {MODE_DEFINITIONS.map((mode) => {
+          {modes.map((mode) => {
             const Icon = ICONS[mode.id]
             const hue = theme.color.hue[HUES[mode.id]]
             return (
@@ -69,7 +92,7 @@ export function ModePickerPage() {
           })}
         </View>
         <Text variant="label" style={styles.footer}>
-          mmPOS · novacoders.cc
+          mmPOS · mmpos.cc
         </Text>
       </View>
     </Screen>
@@ -77,7 +100,8 @@ export function ModePickerPage() {
 }
 
 const styles = StyleSheet.create({
-  column: { width: '100%', maxWidth: 480, alignSelf: 'center', gap: theme.space.x3, paddingTop: theme.space.lg },
+  brand: { width: '100%', maxWidth: 480, alignSelf: 'center', paddingTop: theme.space.lg },
+  column: { width: '100%', maxWidth: 480, alignSelf: 'center', gap: theme.space.x3 },
   titles: { gap: theme.space.sm },
   subtitle: { color: withOpacity(theme.color.text, 0.5) },
   list: { gap: theme.space.md },

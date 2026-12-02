@@ -11,7 +11,9 @@ export default {
     unlink: 'Desvincular este celular',
     unlinkConfirmTitle: '¿Desvincular este celular?',
     unlinkConfirmBody: 'Para volver a vender tendrás que vincularlo con un PIN nuevo del principal.',
-    changeMode: 'Cambiar modo'
+    changeMode: 'Cambiar modo',
+    switchFailedTitle: 'No se pudo cambiar de modo',
+    switchFailedBody: 'Actualiza el POS principal e inténtalo de nuevo, o desvincula este celular desde el menú ⋮ y vincúlalo otra vez.'
   },
   lock: {
     title: 'Ingresa tu PIN',

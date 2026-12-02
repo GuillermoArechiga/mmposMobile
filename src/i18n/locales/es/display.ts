@@ -4,8 +4,10 @@ export default {
     title: 'Elige qué mostrará esta pantalla',
     hint: 'Puedes cambiarla después desde el menú ⋮.',
     customer: { title: 'Pantalla del cliente', description: 'Muestra al cliente su cuenta mientras se arma, lo que paga y el cambio.' },
-    summary: { title: 'Resumen del POS', description: 'Para el personal: órdenes activas, su estado, el tiempo que llevan y el total en curso.' }
+    summary: { title: 'Resumen del POS', description: 'Para el personal: el turno, sus ventas y las más recientes.' }
   },
+  restaurantTitle: 'La pantalla secundaria no se usa en restaurantes',
+  restaurantBody: 'El POS principal es de restaurante. Elige otro modo; este celular sigue vinculado.',
   changeScreen: 'Cambiar pantalla',
   offline: 'Sin conexión con el principal. Reintentando…',
   customer: {

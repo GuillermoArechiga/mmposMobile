@@ -168,3 +168,20 @@ The POS creates every order `IN_PROGRESS` (the table is occupied), so the kitche
 prepared. The kitchen board now derives its stage from the assignment: pending until a cook takes it with their PIN,
 back to pending when they send it back. The order's own status is not changed. A screen nobody can take orders on
 (the desktop kitchen display) lists them as pending until a cook takes them on a phone or tablet.
+
+**D27 A linked phone changes mode without linking again; the PIN links by itself.** (2026-12-02)
+Re-linking for every change of mode was too much. The main now changes the role of a linked phone among handheld,
+kitchen and display when the app asks (`/role`), which relaxes D21/D22 ("a kitchen or display device holds no selling
+access"): whoever holds a linked phone can switch it. Selling still needs a staff PIN for every session and taking a
+kitchen order the cook's PIN, but the display's POS summary (shift sales) needs no PIN. Manager and terminal are never
+reachable this way. If that is too open, the next step is to ask for an admin PIN to switch. The link screen has no
+button: the sixth digit of the PIN links.
+
+**D28 A main's kind of business turns modes off, and the phone follows it.** (2026-12-02)
+A restaurant shows the customer an order only while charging it, so a phone kept as a second screen sat on the welcome
+screen; a store has no kitchen. For a restaurant main the phone disables "Pantalla secundaria" (customer screen and
+POS summary), for a retail main "Pantalla de cocina": left out of the mode list (when linked), and a mode already open
+says why and offers to change. While linked the phone re-reads the main's `/health` every 10 s and on returning to the
+front, so changing the type on the main reaches it (the handheld swaps between restaurant and retail POS too). The
+mode list and the ⋮ menu show which main it is linked to and its kind. The rule is the app's (`isModeOffFor`); the
+main and the desktop's own second monitor are unchanged.

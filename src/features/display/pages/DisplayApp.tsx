@@ -18,9 +18,12 @@ import { Screen } from '@/shared/ui/Screen'
 import { LoadingState } from '@/shared/ui/StateViews'
 import { Text } from '@/shared/ui/Text'
 import { useLanguageStore } from '@/i18n/languageStore'
+import { useLinkStore } from '@/shared/lan/linkStore'
 import { DeviceOptions } from '@/features/link/components/DeviceOptions'
 import { LinkGate } from '@/features/link/components/LinkGate'
 import { MainStatus } from '@/features/link/components/MainStatus'
+import { ModeOff } from '@/features/link/components/ModeOff'
+import { isModeOffFor } from '@/features/setup/domain/modes'
 import type { PosState } from '@/features/pos/schemas'
 import { posService } from '@/features/pos/services/posService'
 import { CustomerScreen } from '../components/CustomerScreen'
@@ -34,6 +37,7 @@ import { useDisplayKindStore } from '../store/useDisplayKindStore'
  * The secondary display mode: a phone or tablet linked to the main with a display PIN shows either the customer's own
  * screen (their bill, what they pay, the change) or the POS summary for the staff, live, with the screen kept awake.
  * Read-only: the main gives a display device no other access. What it shows is chosen once and can be changed from ⋮.
+ * A restaurant main does not use it (D28), so it says so instead.
  */
 export function DisplayApp() {
   return (
@@ -50,7 +54,10 @@ function DisplayHome() {
   useEffect(() => {
     if (!hydrated) void hydrate()
   }, [hydrated, hydrate])
+  const posType = useLinkStore((s) => s.posType)
+  const { t } = useTranslation('display')
 
+  if (isModeOffFor('display', posType)) return <ModeOff title={t('restaurantTitle')} body={t('restaurantBody')} />
   if (!hydrated) return <LoadingState />
   if (!kind) {
     return (

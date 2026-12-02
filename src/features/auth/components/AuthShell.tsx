@@ -12,10 +12,16 @@ import { AppLanguageSwitcher } from '@/features/shell/components/AppLanguageSwit
  * flag on the right, the title block, the form, and the small footer.
  */
 export function AuthShell({ title, subtitle, children, below }: { title: string; subtitle?: string | null; children: ReactNode; below?: ReactNode }) {
+  // Logo and language stay put; only what is under them scrolls.
   return (
-    <Screen>
+    <Screen
+      header={
+        <View style={styles.brand}>
+          <Brand size="lg" right={<AppLanguageSwitcher />} />
+        </View>
+      }
+    >
       <View style={styles.column}>
-        <Brand size="lg" right={<AppLanguageSwitcher />} />
         <View style={styles.titles}>
           <Text variant="title">{title}</Text>
           {subtitle ? (
@@ -27,7 +33,7 @@ export function AuthShell({ title, subtitle, children, below }: { title: string;
         <View style={styles.form}>{children}</View>
         {below ? <View style={styles.below}>{below}</View> : null}
         <Text variant="label" style={styles.footer}>
-          mmPOS · novacoders.cc
+          mmPOS · mmpos.cc
         </Text>
       </View>
     </Screen>
@@ -35,7 +41,8 @@ export function AuthShell({ title, subtitle, children, below }: { title: string;
 }
 
 const styles = StyleSheet.create({
-  column: { width: '100%', maxWidth: 400, alignSelf: 'center', gap: theme.space.x3, paddingTop: theme.space.lg },
+  brand: { width: '100%', maxWidth: 400, alignSelf: 'center', paddingTop: theme.space.lg },
+  column: { width: '100%', maxWidth: 400, alignSelf: 'center', gap: theme.space.x3 },
   titles: { gap: theme.space.sm },
   subtitle: { color: withOpacity(theme.color.text, 0.5) },
   form: { gap: theme.space.xl },

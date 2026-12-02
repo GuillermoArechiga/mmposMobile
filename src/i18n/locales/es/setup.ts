@@ -15,11 +15,11 @@ export default {
     },
     kitchen: {
       title: 'Pantalla de cocina',
-      description: 'Muestra en vivo las órdenes de la cocina: pendientes y en preparación, con el tiempo que llevan esperando.'
+      description: 'Para restaurantes: muestra en vivo las órdenes de la cocina: pendientes y en preparación, con el tiempo que llevan esperando.'
     },
     display: {
       title: 'Pantalla secundaria',
-      description: 'Muestra al cliente su cuenta y el cambio, o un resumen de órdenes y mesas.'
+      description: 'Para tiendas: muestra al cliente su cuenta y el cambio, o un resumen de las ventas del turno.'
     }
   },
   changeMode: 'Cambiar modo'

@@ -4,8 +4,10 @@ export default {
     title: 'Choose what this screen shows',
     hint: 'You can change it later from the ⋮ menu.',
     customer: { title: 'Customer display', description: 'Shows the customer their bill as it is built, what they pay and their change.' },
-    summary: { title: 'POS summary', description: 'For the staff: active orders, their status, how long they have waited and the running total.' }
+    summary: { title: 'POS summary', description: 'For staff: the shift, its sales and the latest ones.' }
   },
+  restaurantTitle: 'Restaurants do not use the secondary screen',
+  restaurantBody: 'The main POS is a restaurant one. Choose another mode; this phone stays linked.',
   changeScreen: 'Change screen',
   offline: 'Cannot reach the main device. Retrying…',
   customer: {

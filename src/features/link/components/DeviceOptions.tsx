@@ -7,14 +7,15 @@ import { confirmAction } from '@/shared/ui/confirm'
 import { IconButton } from '@/shared/ui/IconButton'
 import { SheetModal } from '@/shared/ui/SheetModal'
 import { useChangeMode } from '@/features/setup/hooks/useChangeMode'
+import { LinkedMain } from './LinkedMain'
 
 /**
- * The "⋮" menu of a LAN mode: change what this device is, or unlink it from the main (asks first). The words live in
- * the `pos` namespace (bar.options, gate.*), shared by every LAN mode. `onBeforeUnlink` lets a mode clean up first
- * (the handheld ends its staff session); `extra` adds the mode's own entries above the common ones (the display's
- * "change screen").
+ * The "⋮" menu of a LAN mode: change what this device is (the link is kept; the main is told the new mode when it
+ * opens, see LinkGate), or unlink it from the main (asks first). The words live in the `pos` namespace (bar.options,
+ * gate.*), shared by every LAN mode. `onBeforeLeave` lets a mode clean up first (the handheld ends its staff session);
+ * `extra` adds the mode's own entries above the common ones (the display's "change screen").
  */
-export function DeviceOptions({ onBeforeUnlink, extra }: { onBeforeUnlink?: () => void; extra?: (close: () => void) => ReactNode }) {
+export function DeviceOptions({ onBeforeLeave, extra }: { onBeforeLeave?: () => void; extra?: (close: () => void) => ReactNode }) {
   const { t } = useTranslation('pos')
   const [open, setOpen] = useState(false)
   const unlink = useLinkStore((s) => s.unlink)
@@ -23,8 +24,17 @@ export function DeviceOptions({ onBeforeUnlink, extra }: { onBeforeUnlink?: () =
     <>
       <IconButton icon={MoreVertical} label={t('bar.options')} onPress={() => setOpen(true)} />
       <SheetModal visible={open} title={t('bar.options')} onClose={() => setOpen(false)}>
+        <LinkedMain />
         {extra?.(() => setOpen(false))}
-        <Button variant="outline" label={t('gate.changeMode')} onPress={() => void changeMode()} />
+        <Button
+          variant="outline"
+          label={t('gate.changeMode')}
+          onPress={() => {
+            onBeforeLeave?.()
+            setOpen(false)
+            void changeMode()
+          }}
+        />
         <Button
           variant="dangerSoft"
           icon={Unlink}
@@ -36,7 +46,7 @@ export function DeviceOptions({ onBeforeUnlink, extra }: { onBeforeUnlink?: () =
               confirmLabel: t('gate.unlink'),
               cancelLabel: t('cancel.keep'),
               onConfirm: async () => {
-                onBeforeUnlink?.()
+                onBeforeLeave?.()
                 setOpen(false)
                 await unlink()
               }

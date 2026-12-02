@@ -30,9 +30,12 @@ async function post(url: string, init: RequestInit, fetchImpl: typeof fetch): Pr
   }
 }
 
-/** Is there a main device at this address? Returns its name, so people can confirm. */
-export async function fetchMainHealth(url: string, fetchImpl: typeof fetch = fetch): Promise<MainHealth> {
-  const res = await post(`${url}/health`, { method: 'GET' }, fetchImpl)
+/**
+ * Is there a main device at this address? Returns its name, so people can confirm. A linked phone passes its `token`,
+ * so the main counts it as connected even while its screen asks for nothing else.
+ */
+export async function fetchMainHealth(url: string, fetchImpl: typeof fetch = fetch, token?: string | null): Promise<MainHealth> {
+  const res = await post(`${url}/health`, { method: 'GET', ...(token ? { headers: { 'x-local-token': token } } : {}) }, fetchImpl)
   let body: HealthBody
   try {
     body = (await res.json()) as HealthBody
@@ -81,4 +84,16 @@ export function generateDeviceId(randomBytes: (n: number) => Uint8Array): string
   b[8] = (b[8] & 0x3f) | 0x80
   const hex = Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('')
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
+}
+
+/**
+ * Changes what this linked phone is on the main (its role), keeping the link. A main older than LAN API 6 cannot
+ * (MAIN_TOO_OLD).
+ */
+export async function requestRole(input: { url: string; token: string; wants: PairingKind }, fetchImpl: typeof fetch = fetch): Promise<void> {
+  const res = await post(`${input.url}/role`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-local-token': input.token }, body: JSON.stringify({ wants: input.wants }) }, fetchImpl)
+  if (res.status === 401) throw new AppError('UNLINKED')
+  if (res.status === 403) throw new AppError('FORBIDDEN', 'role')
+  if (res.status === 404) throw new AppError('MAIN_TOO_OLD', 'no /role')
+  if (!res.ok) throw new AppError('SERVER', `role: HTTP ${res.status}`)
 }

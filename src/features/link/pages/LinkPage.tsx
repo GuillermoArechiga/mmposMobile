@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { Platform, StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { QrCode } from 'lucide-react-native'
 import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
+import { isValidPin } from '@/shared/lan/mainUrl'
 import { useLinkStore } from '@/shared/lan/linkStore'
 import type { PairingKind } from '@/shared/lan/pairing'
 import { parsePairingQr } from '@/shared/lan/pairingQr'
@@ -16,11 +17,11 @@ import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
 import { FoundMains } from '../components/FoundMains'
 import { PinBoxes } from '../components/PinBoxes'
-import { defaultDeviceName, MAX_DEVICE_NAME, validateLinkForm, type LinkFormErrors } from '../domain/linkForm'
+import { defaultDeviceName, MAX_DEVICE_NAME } from '../domain/linkForm'
 
 /**
  * Link this phone to the location's main device. The main is found on the Wi-Fi by itself (like the desktop does):
- * choose it, type the 6-digit PIN it shows, done. Or scan its QR code, which carries the address and the PIN (also
+ * choose it and type the 6-digit PIN it shows: the sixth digit links, there is no button. Or scan its QR code, which carries the address and the PIN (also
  * the way in for a main on another network). Local only, no account sign-in.
  */
 export function LinkPage({ onBack, minApiVersion = 1, wants }: { onBack?: () => void; minApiVersion?: number; wants?: PairingKind }) {
@@ -38,7 +39,6 @@ export function LinkPage({ onBack, minApiVersion = 1, wants }: { onBack?: () => 
 
   const [pin, setPin] = useState('')
   const [deviceName, setDeviceName] = useState(savedName ?? defaultDeviceName(Platform.OS))
-  const [errors, setErrors] = useState<LinkFormErrors>({})
   const [failure, setFailure] = useState<AppError | null>(null)
   const [busy, setBusy] = useState(false)
   const [scanning, setScanning] = useState(false)
@@ -48,19 +48,31 @@ export function LinkPage({ onBack, minApiVersion = 1, wants }: { onBack?: () => 
     setFailure(null)
     setBusy(true)
     try {
-      await pair({ addresses, pin: code, deviceName: deviceName.trim(), minApiVersion, wants })
+      await pair({ addresses, pin: code, deviceName: deviceName.trim() || defaultDeviceName(Platform.OS), minApiVersion, wants })
     } catch (err) {
       setFailure(toAppError(err))
+      // Empty boxes: typing the PIN again is trying again.
+      setPin('')
     } finally {
       setBusy(false)
     }
   }
 
-  function submit() {
-    const found = validateLinkForm({ address: selectedUrl ?? '', pin, deviceName })
-    setErrors(found)
-    if (Object.keys(found).length > 0 || !selectedUrl) return
-    void link([selectedUrl], pin)
+  // A whole PIN and a chosen main: link. (The main can also turn up after the PIN is typed.)
+  const typed = isValidPin(pin) && selectedUrl ? `${selectedUrl} ${pin}` : null
+  const linkTyped = useEffectEvent(() => {
+    if (selectedUrl && !busy) void link([selectedUrl], pin)
+  })
+  useEffect(() => {
+    if (!typed) return undefined
+    const start = setTimeout(() => linkTyped(), 0)
+    return () => clearTimeout(start)
+  }, [typed])
+
+  function typePin(value: string) {
+    if (busy) return
+    if (value) setFailure(null)
+    setPin(value)
   }
 
   /** A pairing QR carries the main's addresses and the PIN: it links right away (the name keeps what is typed). */
@@ -68,14 +80,11 @@ export function LinkPage({ onBack, minApiVersion = 1, wants }: { onBack?: () => 
     setScanning(false)
     const qr = parsePairingQr(text)
     setNotPairingCode(!qr)
-    if (!qr) return
-    setPin(qr.pin)
+    if (!qr || busy) return
+    setPin('')
     setPicked(qr.urls[0])
-    if (!deviceName.trim()) return setErrors({ deviceName: 'invalidDeviceName' })
     void link(qr.urls, qr.pin)
   }
-
-  const fieldError = (key: keyof LinkFormErrors) => (errors[key] ? t(`link:${errors[key]}`) : null)
 
   return (
     <Screen>
@@ -91,30 +100,26 @@ export function LinkPage({ onBack, minApiVersion = 1, wants }: { onBack?: () => 
         </Card>
       ) : null}
 
+      <TextField label={t('link:deviceNameLabel')} value={deviceName} onChangeText={setDeviceName} maxLength={MAX_DEVICE_NAME} />
+
       <FoundMains status={discovery.status} searching={discovery.searching} found={discovery.found} selectedUrl={selectedUrl} minApiVersion={minApiVersion} onPick={setPicked} onRescan={discovery.rescan} />
-      {errors.address ? (
-        <Text variant="caption" tone="error">
-          {fieldError('address')}
-        </Text>
-      ) : null}
 
       <View style={styles.step}>
         <Text variant="label">{t('link:pinLabel')}</Text>
-        <PinBoxes value={pin} onChange={setPin} label={t('link:pinLabel')} error={fieldError('pin')} />
+        <PinBoxes value={pin} onChange={typePin} label={t('link:pinLabel')} error={failure ? t(userMessageKey(failure)) : null} />
+        {busy ? (
+          <Text weight="semibold" tone="secondary" accessibilityLiveRegion="polite">
+            {t('link:connecting')}
+          </Text>
+        ) : isValidPin(pin) && !selectedUrl ? (
+          <Text variant="caption" tone="error" accessibilityLiveRegion="polite">
+            {t('link:chooseMain')}
+          </Text>
+        ) : null}
         <Text variant="caption" tone="muted">
           {t('link:pinHint')}
         </Text>
       </View>
-
-      <TextField label={t('link:deviceNameLabel')} value={deviceName} onChangeText={setDeviceName} maxLength={MAX_DEVICE_NAME} error={fieldError('deviceName')} />
-
-      {failure ? (
-        <Text tone="error" accessibilityLiveRegion="polite">
-          {t(userMessageKey(failure))}
-        </Text>
-      ) : null}
-
-      <Button label={busy ? t('link:connecting') : t('link:connect')} onPress={submit} loading={busy} />
 
       <View style={styles.or}>
         <View style={styles.rule} />

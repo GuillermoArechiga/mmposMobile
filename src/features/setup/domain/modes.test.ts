@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { DEVICE_MODES, MODE_DEFINITIONS, MODE_ROUTES, SETUP_ROUTE, isDeviceMode, startRouteFor } from './modes.ts'
+import { DEVICE_MODES, MODE_DEFINITIONS, MODE_ROUTES, SETUP_ROUTE, isDeviceMode, isModeOffFor, startRouteFor } from './modes.ts'
 import { resources } from '../../../i18n/resources.ts'
 
 test('every mode is defined once, with its own route', () => {
@@ -29,6 +29,13 @@ test('the app opens on the chosen mode, or the picker when there is none / it is
   assert.equal(startRouteFor('cashier'), SETUP_ROUTE)
   assert.equal(startRouteFor('admin'), SETUP_ROUTE) // the old name from before D17
   assert.equal(isDeviceMode('display'), true)
+})
+
+test('the kind of main turns off what it has no use for: the secondary screen in a restaurant, the kitchen in a store', () => {
+  const off = (posType: string | null) => DEVICE_MODES.filter((mode) => isModeOffFor(mode, posType))
+  assert.deepEqual(off('restaurant'), ['display'])
+  assert.deepEqual(off('RETAIL'), ['kitchen'])
+  assert.deepEqual(off(null), [])
 })
 
 test('every mode has words in both languages', () => {
