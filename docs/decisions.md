@@ -149,3 +149,16 @@ the default one, and a display shows one station or the whole kitchen (chosen on
 stations and who-has-what are **local to the main, not synced**: how a location's kitchen works is that main's own
 setting, and an assignment only matters while the order is in the kitchen. Only the new roles sync (backend enum
 `UserRole` gained `CHEF` and `KITCHEN_HELPER`: deploy the migration before the clients that assign them). LAN API 5.
+
+**D24 One "phone or tablet" PIN; the app's mode decides the role.** (2026-12-02)
+The main offers two things to link: a computer or a phone/tablet. A phone-or-tablet PIN (Electron `PAIRING_MOBILE`)
+gives the device the role it sends as `wants`: handheld, kitchen or display, replacing the admin picking one of them
+(the rule "the phone cannot pick the role" in D19, D21 and D22). Manager and terminal can never be obtained with it;
+the LAN manager PIN is no longer offered (D18). The handheld still needs a staff PIN for every session. No phone-side
+protocol change: the app already sends `wants`.
+
+**D25 A local native module gives the phone's own address on iOS.** (2026-12-02)
+`expo-network` on iOS returns the last `en*` interface's IPv4. With a USB cable to a computer that is the cable's
+self-assigned 169.254 address, so the app said there was no Wi-Fi and could not search for the main.
+`modules/lan-address` lists every `en*` address (en0 first) and `shared/lan/lanAddress.ts` takes the first private
+one, falling back to `expo-network`. Changing it needs a native build (`npm run phone`).

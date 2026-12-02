@@ -12,14 +12,12 @@ import { useMainLive } from '@/shared/lan/useMainLive'
 import { useStaffSession } from '@/shared/lan/staffSession'
 import { queryKey } from '@/shared/query/queryState'
 import { theme } from '@/shared/theme/theme'
-import { Button } from '@/shared/ui/Button'
-import { Card } from '@/shared/ui/Card'
-import { ContentColumn } from '@/shared/ui/ContentColumn'
 import { IconButton } from '@/shared/ui/IconButton'
 import { LoadingState } from '@/shared/ui/StateViews'
 import { Text } from '@/shared/ui/Text'
 import { DeviceOptions } from '@/features/link/components/DeviceOptions'
 import { LinkGate } from '@/features/link/components/LinkGate'
+import { MainStatus } from '@/features/link/components/MainStatus'
 import { posKind } from '../domain/menu'
 import type { PosContext, Shift } from '../schemas'
 import { posService } from '../services/posService'
@@ -69,10 +67,19 @@ function LinkedPos() {
   }, [context.data, business, device, savedPosType, mainName, setContext])
 
   if (!context.data) {
-    return context.error ? <Problem title={t(userMessageKey(context.error))} onRetry={() => void context.refetch()} /> : <Problem title={t('gate.connecting')} waiting />
+    const { error } = context
+    return (
+      <MainStatus
+        title={error ? t(userMessageKey(error)) : t('gate.connecting')}
+        waiting={!error}
+        unreachable={!error || error.isConnectivity}
+        onRetry={() => void context.refetch()}
+        options={<OptionsButton />}
+      />
+    )
   }
-  if (!context.data.signedIn) return <Problem title={t('gate.notSignedInTitle')} body={t('gate.notSignedInBody')} onRetry={() => void context.refetch()} />
-  if (!device?.locationId) return <Problem title={t('gate.noLocationTitle')} body={t('gate.noLocationBody')} onRetry={() => void context.refetch()} />
+  if (!context.data.signedIn) return <MainStatus title={t('gate.notSignedInTitle')} body={t('gate.notSignedInBody')} onRetry={() => void context.refetch()} options={<OptionsButton />} />
+  if (!device?.locationId) return <MainStatus title={t('gate.noLocationTitle')} body={t('gate.noLocationBody')} onRetry={() => void context.refetch()} options={<OptionsButton />} />
 
   const title = business?.name || mainName || 'mmPos'
   if (!staff) return <LockScreen title={title} subtitle={mainName} footer={<OptionsButton />} />
@@ -166,30 +173,9 @@ function OptionsButton() {
   return <DeviceOptions onBeforeUnlink={() => posService.lock('user')} />
 }
 
-function Problem({ title, body, onRetry, waiting }: { title: string; body?: string; onRetry?: () => void; waiting?: boolean }) {
-  const { t } = useTranslation('pos')
-  return (
-    <SafeAreaView style={[styles.safe, styles.center]}>
-      <ContentColumn max="form">
-        <Card>
-          <View style={styles.problem}>
-            <Text variant="heading">{title}</Text>
-            {body ? <Text tone="secondary">{body}</Text> : null}
-            {waiting ? <LoadingState /> : null}
-            {onRetry ? <Button label={t('gate.retry')} onPress={onRetry} /> : null}
-            <OptionsButton />
-          </View>
-        </Card>
-      </ContentColumn>
-    </SafeAreaView>
-  )
-}
-
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: theme.color.page },
   fill: { flex: 1 },
-  center: { justifyContent: 'center', padding: theme.gutter },
-  problem: { gap: theme.space.lg },
   bar: {
     flexDirection: 'row',
     alignItems: 'center',

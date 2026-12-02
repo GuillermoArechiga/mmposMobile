@@ -91,7 +91,7 @@ export function LinkPage({ onBack, minApiVersion = 1, wants }: { onBack?: () => 
         </Card>
       ) : null}
 
-      <FoundMains status={discovery.status} found={discovery.found} selectedUrl={selectedUrl} minApiVersion={minApiVersion} onPick={setPicked} onRescan={discovery.rescan} />
+      <FoundMains status={discovery.status} searching={discovery.searching} found={discovery.found} selectedUrl={selectedUrl} minApiVersion={minApiVersion} onPick={setPicked} onRescan={discovery.rescan} />
       {errors.address ? (
         <Text variant="caption" tone="error">
           {fieldError('address')}

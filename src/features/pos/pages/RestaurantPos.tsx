@@ -3,6 +3,7 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-n
 import { ArrowLeft, ChevronUp, ShoppingBag } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { toAppError, userMessageKey } from '@/shared/api/errors'
+import { usePullRefresh } from '@/shared/hooks/usePullRefresh'
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { useNow } from '@/shared/hooks/useNow'
@@ -91,11 +92,7 @@ function TablesView({ onOpen }: { onOpen: (table: Table, orderId: string | null)
   const inArea = useMemo(() => filterFloor(floor, { area, status: null }), [floor, area])
   const counts = countByStatus(inArea)
   const shown = useMemo(() => filterFloor(floor, { area, status }), [floor, area, status])
-  const refresh = () => {
-    void tables.refetch()
-    void state.refetch()
-    void areaList.refetch()
-  }
+  const pull = usePullRefresh(() => Promise.all([tables.refetch(), state.refetch(), areaList.refetch()]))
 
   if (!tables.data) return <View style={styles.pad}>{tables.error ? <Text tone="error">{t(userMessageKey(toAppError(tables.error)))}</Text> : <CardGridSkeleton count={8} height={128} />}</View>
 
@@ -104,7 +101,7 @@ function TablesView({ onOpen }: { onOpen: (table: Table, orderId: string | null)
       style={styles.fill}
       contentContainerStyle={styles.pad}
       showsVerticalScrollIndicator={false}
-      refreshControl={<RefreshControl refreshing={tables.refreshing || state.refreshing} onRefresh={refresh} tintColor={theme.color.primary} />}
+      refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={theme.color.primary} />}
     >
       <ContentColumn max="pos" style={styles.column}>
         <View style={styles.titleRow}>

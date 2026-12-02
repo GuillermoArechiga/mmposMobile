@@ -5,6 +5,8 @@ export default {
     notSignedInBody: 'Inicia sesión en el POS principal para poder vender desde este celular.',
     noLocationTitle: 'El principal no tiene sucursal',
     noLocationBody: 'Asigna una sucursal al POS principal en Configuración → Dispositivo.',
+    unreachableHint: 'Revisa que el POS principal esté abierto y en la misma red Wi-Fi. Si cambió su dirección, se vuelve a encontrar solo en unos segundos.',
+    mainAddress: 'Dirección del principal: {{address}}',
     retry: 'Reintentar',
     unlink: 'Desvincular este celular',
     unlinkConfirmTitle: '¿Desvincular este celular?',

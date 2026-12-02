@@ -83,6 +83,8 @@ native_stale() {
   [ ! -d "$WORKSPACE" ] && return 0
   [ app.json -nt ios/Podfile.lock ] && return 0
   [ package.json -nt ios/Podfile.lock ] && return 0
+  # Our own native modules need a new pod install too.
+  [ -d modules ] && [ -n "$(find modules -newer ios/Podfile.lock -print -quit)" ] && return 0
   return 1
 }
 

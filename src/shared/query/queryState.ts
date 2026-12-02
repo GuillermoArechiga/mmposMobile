@@ -15,7 +15,8 @@ export type QueryState<T> = {
 }
 
 export type QueryEvent<T> =
-  | { type: 'start' }
+  /** `silent`: an automatic re-ask (a poll). What is on screen, an error included, stays until the answer. */
+  | { type: 'start'; silent?: boolean }
   | { type: 'snapshot'; data: T; savedAt: number }
   | { type: 'success'; data: T; savedAt: number }
   | { type: 'failure'; error: AppError }
@@ -37,7 +38,9 @@ export const initialQueryState = <T>(): QueryState<T> => ({
 export function queryReducer<T>(state: QueryState<T>, event: QueryEvent<T>): QueryState<T> {
   switch (event.type) {
     case 'start': {
-      const status = state.data ? 'ready' : 'loading'
+      if (event.silent) return state.refreshing ? state : { ...state, refreshing: true }
+      // An answer of "nothing" (no sale yet, no open shift) is still an answer: don't go back to loading for it.
+      const status = state.data !== null || state.status === 'ready' ? 'ready' : 'loading'
       if (state.refreshing && state.error === null && state.status === status) return state
       return { ...state, refreshing: true, error: null, status }
     }
@@ -65,6 +68,8 @@ export type RunQueryDeps<T> = {
   /** false once a newer request (different key) superseded this one. */
   isCurrent: () => boolean
   now?: () => number
+  /** An automatic re-ask: see the `start` event. */
+  silent?: boolean
 }
 
 /**
@@ -73,7 +78,7 @@ export type RunQueryDeps<T> = {
  */
 export async function runQuery<T>(deps: RunQueryDeps<T>): Promise<void> {
   const now = deps.now ?? Date.now
-  deps.dispatch({ type: 'start' })
+  deps.dispatch({ type: 'start', silent: deps.silent })
 
   try {
     const snapshot = await deps.readSnapshot()
@@ -90,6 +95,34 @@ export async function runQuery<T>(deps: RunQueryDeps<T>): Promise<void> {
     deps.dispatch({ type: 'success', data, savedAt })
   } catch (err) {
     if (deps.isCurrent()) deps.dispatch({ type: 'failure', error: toAppError(err) })
+  }
+}
+
+/**
+ * Which request of a query is the live one. Starting another supersedes it (its answer is ignored), so a poll must
+ * wait while one is in flight: with a poll shorter than the request timeout, neither an answer slower than the poll
+ * nor the "can't reach the main" error would ever land.
+ */
+export function createRequestGate() {
+  let latest = 0
+  let busy = false
+  return {
+    start() {
+      const mine = ++latest
+      busy = true
+      return {
+        isCurrent: () => latest === mine,
+        finish: () => {
+          if (latest === mine) busy = false
+        }
+      }
+    },
+    /** Ignore whatever is in flight (the screen lost focus). */
+    cancel() {
+      latest++
+      busy = false
+    },
+    isBusy: () => busy
   }
 }
 

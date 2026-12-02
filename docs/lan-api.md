@@ -18,16 +18,20 @@ prompt). There is no typed-address field: the QR code is the way in for a main o
 /24 is scanned), because it carries the main's addresses and the PIN. No change on the main is needed.
 
 ## Linking
-1. On the main: Settings → Link devices → generate a PIN; the admin picks what it grants (terminal, **handheld**,
-   manager, **kitchen** on a restaurant POS, **display**). The phone cannot pick the role. The phone finds the main by itself (above), the person enters the PIN,
+1. On the main: Settings → Link devices → generate a PIN for a **computer** or a **phone or tablet** (PIN kind
+   `mobile`). A phone-or-tablet PIN gives the phone the role it sends as `wants` (handheld, kitchen or display; never
+   manager or terminal), see D24. The phone finds the main by itself (above), the person enters the PIN,
    or scans the QR the main shows: `{"t":"mmpos-pair","v":1,"urls":[...],"pin":"123456"}`.
 2. Phone: `GET {url}/health` → `{ok, role:"main_server", deviceName, posType:"RESTAURANT"|"RETAIL", apiVersion}`
    (the handheld needs `apiVersion >= 2`, the kitchen display `>= 3`, the secondary display `>= 4`), then
    `POST {url}/pair {pin, deviceId, deviceName, client:"mobile", wants:"handheld"|"kitchen"|"display"}` → `{ok, token}`; a PIN made
-   for a till or display (role `terminal`) is refused with `403 {error:"PIN_FOR_COMPUTER"}`, and one made for another
+   for a computer (kind `terminal`) is refused with `403 {error:"PIN_FOR_COMPUTER"}`, and one made for another
    kind than `wants` with `403 {error:"PIN_WRONG_KIND"}`; both stay valid for the right device.
 3. The token lives in `expo-secure-store`; the address and names in local settings. Default port `45678`.
-4. Unlink on the phone: `POST /unpair` (best effort) + wipe. Unlink on the main: the next call returns `401`.
+4. **The main's IP changed:** when requests stop reaching it, the device looks for mains on its network and asks each
+   `POST {url}/locate {id: sha256(token), nonce}` → `{ok, proof: sha256(token|nonce|<main's address>)}`. It moves only
+   to an address whose proof matches; the token itself is never sent to find out.
+5. Unlink on the phone: `POST /unpair` (best effort) + wipe. Unlink on the main: the next call returns `401`.
 
 ## Calls
 `POST {url}/rpc` with headers `x-local-token` (and `x-staff-session` once a staff member unlocked) and body

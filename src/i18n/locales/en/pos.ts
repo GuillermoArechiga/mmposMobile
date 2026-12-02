@@ -5,6 +5,8 @@ export default {
     notSignedInBody: 'Sign in on the main POS to sell from this phone.',
     noLocationTitle: 'The main has no location',
     noLocationBody: 'Assign a location to the main POS in Settings → Device.',
+    unreachableHint: 'Check that the main POS is open and on the same Wi-Fi network. If its address changed, it is found again by itself in a few seconds.',
+    mainAddress: 'Main device address: {{address}}',
     retry: 'Retry',
     unlink: 'Unlink this phone',
     unlinkConfirmTitle: 'Unlink this phone?',

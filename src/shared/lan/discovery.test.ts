@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { discoverMains, isPrivateIPv4, probeMain, subnetHosts } from './discovery.ts'
+import { discoverMains, isPrivateIPv4, probeMain, subnetHosts, refreshMains, upsertMain, type FoundMain } from './discovery.ts'
 
 const MAIN = { ok: true, role: 'main_server', deviceId: 'dev-1', deviceName: 'Caja', posType: 'RESTAURANT', apiVersion: 2 }
 
@@ -98,4 +98,11 @@ test('aborting stops the scan early', async () => {
   setTimeout(() => controller.abort(), 5)
   await scan
   assert.ok(stats.asked.length < 253, `asked ${stats.asked.length}`)
+})
+
+test('searching again keeps the list steady: same places, gone ones leave, new ones follow', () => {
+  const main = (deviceId: string, host = deviceId): FoundMain => ({ url: `http://${host}:45678`, name: deviceId, posType: null, apiVersion: 5, deviceId })
+  const shown = [main('a'), main('b'), main('c')]
+  assert.deepEqual(refreshMains(shown, [main('d'), main('c', 'moved'), main('a')]), [main('a'), main('c', 'moved'), main('d')])
+  assert.deepEqual(upsertMain(shown, main('b', 'moved'))[1], main('b', 'moved'))
 })

@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useReducer, useRef } from 'react'
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { useFocusEffect } from 'expo-router'
 import { memoryCache } from '../query/memoryCache.ts'
-import { initialQueryState, queryReducer, runQuery, type QueryState } from '../query/queryState.ts'
+import { createRequestGate, initialQueryState, queryReducer, runQuery, type QueryState } from '../query/queryState.ts'
 
 type Options<T> = {
   /** Cache key (see queryKey). A new key starts a new query. */
@@ -20,33 +20,39 @@ type Options<T> = {
  */
 export function useLiveQuery<T>({ cacheKey, fetcher, enabled = true, pollMs }: Options<T>) {
   const [state, dispatch] = useReducer(queryReducer<T>, undefined, initialQueryState<T>)
-  const token = useRef(0)
+  const [gate] = useState(createRequestGate)
   const fetcherRef = useRef(fetcher)
   useEffect(() => {
     fetcherRef.current = fetcher
   })
 
-  const run = useCallback(async () => {
-    const mine = ++token.current
+  const execute = useCallback(async (silent: boolean) => {
+    const request = gate.start()
     await runQuery<T>({
+      silent,
       readSnapshot: async () => memoryCache.get<T>(cacheKey),
       writeSnapshot: async (data) => memoryCache.put(cacheKey, data),
       fetcher: () => fetcherRef.current(),
       dispatch,
-      isCurrent: () => token.current === mine
+      isCurrent: request.isCurrent
     })
-  }, [cacheKey])
+    request.finish()
+  }, [cacheKey, gate])
+  const run = useCallback(() => execute(false), [execute])
 
   useFocusEffect(
     useCallback(() => {
       if (!enabled) return undefined
       void run()
-      const timer = pollMs ? setInterval(() => void run(), pollMs) : null
+      const poll = () => {
+        if (!gate.isBusy()) void execute(true)
+      }
+      const timer = pollMs ? setInterval(poll, pollMs) : null
       return () => {
-        token.current++
+        gate.cancel()
         if (timer) clearInterval(timer)
       }
-    }, [enabled, run, pollMs])
+    }, [enabled, run, execute, pollMs, gate])
   )
 
   return { ...state, refetch: run } as QueryState<T> & { refetch: () => Promise<void> }

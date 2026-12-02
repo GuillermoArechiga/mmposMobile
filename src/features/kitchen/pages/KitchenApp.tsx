@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
+import { userMessageKey } from '@/shared/api/errors'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { useLinkStore } from '@/shared/lan/linkStore'
 import { KITCHEN_MIN_API_VERSION } from '@/shared/lan/pairing'
@@ -10,10 +11,11 @@ import { theme } from '@/shared/theme/theme'
 import { Card } from '@/shared/ui/Card'
 import { ContentColumn } from '@/shared/ui/ContentColumn'
 import { Screen } from '@/shared/ui/Screen'
-import { ErrorState, LoadingState } from '@/shared/ui/StateViews'
+import { LoadingState } from '@/shared/ui/StateViews'
 import { Text } from '@/shared/ui/Text'
 import { DeviceOptions } from '@/features/link/components/DeviceOptions'
 import { LinkGate } from '@/features/link/components/LinkGate'
+import { MainStatus } from '@/features/link/components/MainStatus'
 import { StationPicker } from '../components/StationPicker'
 import { resolveStation, stationIdOf } from '../domain/kitchen'
 import type { KitchenStation } from '../schemas'
@@ -42,6 +44,7 @@ export function KitchenApp() {
  */
 function KitchenHome() {
   const { t } = useTranslation('kitchen')
+  const { t: tLink } = useTranslation('pos')
   const stored = useKitchenStationStore((s) => s.stored)
   const hydrated = useKitchenStationStore((s) => s.hydrated)
   const hydrate = useKitchenStationStore((s) => s.hydrate)
@@ -52,14 +55,17 @@ function KitchenHome() {
   // Stations are re-read now and then: one added or deleted on the main is noticed without restarting.
   const stations = useLiveQuery<KitchenStation[]>({ cacheKey: queryKey('lan', 'kitchenStations'), fetcher: () => kitchenService.stations(), pollMs: STATIONS_POLL_MS })
 
-  if (!hydrated || (stations.status === 'loading' && !stations.data)) return <LoadingState />
-  if (stations.status === 'error' && !stations.data) return <ErrorState error={stations.error!} onRetry={() => void stations.refetch()} />
+  if (!hydrated) return <LoadingState />
+  if (!stations.data) {
+    const { error } = stations
+    return <MainStatus title={error ? tLink(userMessageKey(error)) : tLink('gate.connecting')} waiting={!error} unreachable={!error || error.isConnectivity} onRetry={() => void stations.refetch()} />
+  }
 
-  const choice = resolveStation(stations.data ?? [], stored)
+  const choice = resolveStation(stations.data, stored)
   if (choice.kind === 'choose') {
     return (
       <Screen>
-        <StationPicker stations={stations.data ?? []} onPick={(value) => void choose(value)} />
+        <StationPicker stations={stations.data} onPick={(value) => void choose(value)} />
       </Screen>
     )
   }

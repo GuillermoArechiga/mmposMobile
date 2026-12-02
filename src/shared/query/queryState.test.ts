@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { AppError } from '../api/errors.ts'
 import {
+  createRequestGate,
   initialQueryState,
   isOfflineCopy,
   queryKey,
@@ -145,4 +146,37 @@ test('refreshes that change nothing never redraw: same state, same data objects'
   const changed = queryReducer(refreshing, { type: 'success', data: { rows: [{ id: 1 }, { id: 3 }] }, savedAt: 3 })
   assert.notEqual(changed.data, ready.data)
   assert.equal(changed.data!.rows[0], ready.data!.rows[0])
+})
+
+test('a poll waits for the request in flight; a newer request or leaving the screen supersedes it', () => {
+  const gate = createRequestGate()
+  const first = gate.start()
+  assert.equal(gate.isBusy(), true)
+
+  const second = gate.start()
+  assert.equal(first.isCurrent(), false)
+  first.finish()
+  assert.equal(gate.isBusy(), true, 'the superseded request does not free the gate')
+  second.finish()
+  assert.equal(gate.isBusy(), false)
+  assert.equal(second.isCurrent(), true)
+
+  const third = gate.start()
+  gate.cancel()
+  assert.equal(third.isCurrent(), false)
+  assert.equal(gate.isBusy(), false)
+})
+
+test('a poll changes nothing on screen: neither the error nor an empty answer turns back into loading', () => {
+  const failed = queryReducer(initialQueryState<string>(), { type: 'failure', error: new AppError('NETWORK') })
+  const polled = queryReducer(failed, { type: 'start', silent: true })
+  assert.equal(polled.status, 'error')
+  assert.equal(polled.error, failed.error)
+
+  const empty = queryReducer(initialQueryState<string | null>(), { type: 'success', data: null, savedAt: 1 })
+  assert.equal(queryReducer(empty, { type: 'start', silent: true }).status, 'ready')
+  assert.equal(queryReducer(empty, { type: 'start' }).status, 'ready')
+
+  // Someone asking again (retry) does see it load.
+  assert.equal(queryReducer(failed, { type: 'start' }).status, 'loading')
 })

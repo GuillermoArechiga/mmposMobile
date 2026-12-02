@@ -15,6 +15,8 @@ export const hostOf = (url: string): string => url.replace(/^https?:\/\//, '').r
 
 type Props = {
   status: DiscoveryStatus
+  /** A search is running (the first one, or one asked for again). */
+  searching: boolean
   found: FoundMain[]
   selectedUrl: string | null
   /** Oldest LAN API version the caller can work with; older mains are shown but cannot be chosen. */
@@ -24,10 +26,11 @@ type Props = {
 }
 
 /**
- * Main devices on the Wi-Fi, as the desktop auto-detects them: a pulsing radar (and nothing else) while the network
- * is checked, then each device as a card the moment it answers, or a clear reason when nothing is there.
+ * Main devices on the Wi-Fi, as the desktop auto-detects them: a pulsing radar while the network is checked, then
+ * each device as a card the moment it answers, or a clear reason when nothing is there. Searching again changes
+ * nothing but the radar's pulse and the small button's label until there is a new answer.
  */
-export function FoundMains({ status, found, selectedUrl, minApiVersion = 1, onPick, onRescan }: Props) {
+export function FoundMains({ status, searching, found, selectedUrl, minApiVersion = 1, onPick, onRescan }: Props) {
   const { t } = useTranslation('link')
   const scanning = status === 'scanning'
 
@@ -36,7 +39,7 @@ export function FoundMains({ status, found, selectedUrl, minApiVersion = 1, onPi
     return (
       <Card>
         <View style={styles.hero}>
-          <RadarSearch active={scanning} icon={noWifi || !scanning ? WifiOff : Radar} color={scanning ? theme.color.primary : theme.color.warning} />
+          <RadarSearch active={searching} icon={scanning ? Radar : WifiOff} color={scanning ? theme.color.primary : theme.color.warning} />
           <View style={styles.heroText} accessibilityLiveRegion="polite">
             <Text variant="heading" style={styles.center}>
               {scanning ? t('searchingTitle') : noWifi ? t('noWifiTitle') : t('noneFoundTitle')}
@@ -45,7 +48,9 @@ export function FoundMains({ status, found, selectedUrl, minApiVersion = 1, onPi
               {scanning ? t('searchingBody') : noWifi ? t('noWifi') : t('noneFound')}
             </Text>
           </View>
-          {scanning ? null : <Button variant="outline" icon={RefreshCw} label={t('scanAgain')} onPress={onRescan} block={false} />}
+          <View>
+            <Button variant="ghost" size="sm" icon={RefreshCw} block={false} label={searching ? t('searching') : t('scanAgain')} onPress={onRescan} disabled={searching} />
+          </View>
         </View>
       </Card>
     )
@@ -60,13 +65,7 @@ export function FoundMains({ status, found, selectedUrl, minApiVersion = 1, onPi
         <Text weight="semibold" style={styles.flex} accessibilityLiveRegion="polite">
           {found.length === 1 ? t('foundOne') : t('foundMany')}
         </Text>
-        {scanning ? (
-          <Text variant="caption" tone="muted">
-            {t('stillSearching')}
-          </Text>
-        ) : (
-          <Button variant="ghost" size="sm" icon={RefreshCw} block={false} label={t('scanAgain')} onPress={onRescan} />
-        )}
+        <Button variant="ghost" size="sm" icon={RefreshCw} block={false} label={searching ? t('stillSearching') : t('scanAgain')} onPress={onRescan} disabled={searching} />
       </View>
       {found.map((main) => (
         <MainCard key={main.deviceId ?? main.url} main={main} selected={main.url === selectedUrl} tooOld={main.apiVersion < minApiVersion} onPick={() => onPick(main.url)} />

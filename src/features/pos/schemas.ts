@@ -134,7 +134,7 @@ export const orderSchema = z.object({
 })
 export type Order = z.infer<typeof orderSchema>
 
-/** `GET /display/pos-state`: the location's active orders (light) and the open shift. */
+/** `GET /display/pos-state`: the location's active orders (light), the open shift and what it has sold. */
 export const posStateSchema = z.object({
   orders: list(
     z.object({
@@ -148,7 +148,17 @@ export const posStateSchema = z.object({
       updatedAt: optStr
     })
   ),
-  shift: z.object({ id: z.string(), status: optStr, openedAt: optStr }).nullish()
+  shift: z.object({ id: z.string(), status: optStr, openedAt: optStr }).nullish(),
+  // Older mains send none of the three below.
+  currency: optStr,
+  posType: optStr,
+  sales: z
+    .object({
+      count: num,
+      total: num,
+      recent: list(z.object({ id: z.string(), total: num, itemCount: num, paidAt: optStr, methods: optStr }))
+    })
+    .nullish()
 })
 export type PosState = z.infer<typeof posStateSchema>
 export type ActiveOrder = PosState['orders'][number]

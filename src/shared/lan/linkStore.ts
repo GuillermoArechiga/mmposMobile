@@ -8,6 +8,8 @@ import { resetAllStores } from '../store/resettable.ts'
 import { normalizeMainUrl } from './mainUrl.ts'
 import { fetchMainHealth, generateDeviceId, pairWithMain, type PairingKind } from './pairing.ts'
 import type { MainLink } from './rpcClient.ts'
+import { relocateMain } from './relocate.ts'
+import { lanAddress } from './lanAddress.ts'
 
 const META = { url: 'lan.url', mainName: 'lan.mainName', deviceName: 'lan.deviceName', deviceId: 'device.id', posType: 'lan.posType' }
 // SecureStore keys: alphanumerics, ".", "-" and "_" only. Never leaves this device's backups.
@@ -38,9 +40,16 @@ type LinkState = {
   unlink: () => Promise<void>
   markUnlinked: () => void
   getLink: () => Promise<MainLink | null>
+  /** The main stopped answering: look for it at a new address. Safe to call on every failed request. */
+  relocate: () => Promise<void>
 }
 
 let tokenCache: string | null = null
+
+// A search asks the whole subnet: one at a time, and not again right after one.
+const RELOCATE_EVERY_MS = 30_000
+let relocating = false
+let lastRelocateAt = 0
 
 async function loadToken(): Promise<string | null> {
   tokenCache ??= await SecureStore.getItemAsync(TOKEN_KEY, KEYCHAIN)
@@ -144,6 +153,34 @@ export const useLinkStore = create<LinkState>((set, get) => ({
     memoryCache.clear()
     resetAllStores()
     set({ status: 'unlinked', reason: 'revoked' })
+  },
+
+  async relocate() {
+    if (relocating || Date.now() - lastRelocateAt < RELOCATE_EVERY_MS) return
+    relocating = true
+    lastRelocateAt = Date.now()
+    try {
+      const token = await loadToken()
+      const { url } = get()
+      const localIp = await lanAddress()
+      if (!token || !url || !localIp) return
+      const moved = await relocateMain({
+        token,
+        currentUrl: url,
+        localIp,
+        digest: (text) => Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, text),
+        nonce: () => Array.from(Crypto.getRandomBytes(16), (byte) => byte.toString(16).padStart(2, '0')).join('')
+      })
+      // Unlinked or re-linked while we were looking: leave the new setup alone.
+      if (!moved || get().url !== url || tokenCache !== token) return
+      const { meta } = await getLocalDb()
+      await meta.set(META.url, moved)
+      set({ url: moved })
+    } catch {
+      // no network module or no network: nothing to look through
+    } finally {
+      relocating = false
+    }
   },
 
   async getLink() {

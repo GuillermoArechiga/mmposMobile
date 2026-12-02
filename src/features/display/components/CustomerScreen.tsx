@@ -154,7 +154,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: theme.space.md,
-    paddingHorizontal: theme.space.x3,
+    paddingLeft: theme.space.x3,
+    // Room for the ⋮ menu that floats over this corner.
+    paddingRight: theme.space.x3 + theme.touch.minTarget,
     paddingVertical: theme.space.lg,
     borderBottomWidth: theme.borderWidth,
     borderBottomColor: theme.color.border

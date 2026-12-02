@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { useNow } from '@/shared/hooks/useNow'
+import { usePullRefresh } from '@/shared/hooks/usePullRefresh'
 import { useWindowClass } from '@/shared/layout/useWindowClass'
 import { useLinkStore } from '@/shared/lan/linkStore'
 import { useMainLive } from '@/shared/lan/useMainLive'
@@ -54,7 +55,8 @@ export function KitchenBoard({ stationId, stationName }: { stationId: string | n
   const { pending, inProgress } = useMemo(() => splitBoard(board.data ?? []), [board.data])
   const total = pending.length + inProgress.length
   const disconnected = liveDown || (board.error !== null && board.data !== null)
-  const refresh = <RefreshControl refreshing={board.refreshing && board.data !== null} onRefresh={() => void board.refetch()} tintColor={theme.color.primary} />
+  const pull = usePullRefresh(board.refetch)
+  const refresh = <RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={theme.color.primary} />
 
   let body: React.ReactNode
   if (!board.data) {

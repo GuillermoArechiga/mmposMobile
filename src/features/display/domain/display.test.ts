@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { customerAnswerSchema, type CustomerSnapshot } from '../schemas.ts'
 import { customerMoney, customerStateOf, languageOf, lineQuantityText, paidShowsChange, paymentRows } from './customer.ts'
-import { oldestFirst, runningTotal, statusCounts } from './summary.ts'
+import { methodCodes, oldestFirst, runningTotal, showsSales, statusCounts } from './summary.ts'
 
 const parse = (snapshot: unknown): CustomerSnapshot => customerAnswerSchema.parse({ snapshot }).snapshot as CustomerSnapshot
 const line = { id: 'l1', name: 'Taco', quantity: 2, total: 50 }
@@ -99,4 +99,12 @@ test('the POS summary counts each status, adds up the open orders and lists the 
   assert.deepEqual(statusCounts([]), [])
   assert.equal(runningTotal([]), 0)
   assert.equal(runningTotal([{ total: Number.NaN }]), 0)
+})
+
+test('a retail main that reports sales shows them; a restaurant or an older main keeps the order summary', () => {
+  assert.equal(showsSales({ posType: 'RETAIL', sales: { count: 0 } }), true)
+  assert.equal(showsSales({ posType: 'RESTAURANT', sales: { count: 3 } }), false)
+  assert.equal(showsSales({ posType: null, sales: undefined }), false)
+  assert.deepEqual(methodCodes('CASH,CARD'), ['CASH', 'CARD'])
+  assert.deepEqual(methodCodes(null), [])
 })

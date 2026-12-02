@@ -53,6 +53,21 @@ export async function probeMain(url: string, options: { fetchImpl?: typeof fetch
   }
 }
 
+/** One main whatever address it answered on. */
+const identityOf = (main: FoundMain): string => main.deviceId ?? main.url
+
+/** The list with `main` added, or updated where it already was, so nothing on screen moves. */
+export function upsertMain(list: FoundMain[], main: FoundMain): FoundMain[] {
+  const at = list.findIndex((m) => identityOf(m) === identityOf(main))
+  return at < 0 ? [...list, main] : list.map((m, i) => (i === at ? main : m))
+}
+
+/** The list after a new search: those still answering keep their place, the gone ones leave, new ones follow. */
+export function refreshMains(previous: FoundMain[], latest: FoundMain[]): FoundMain[] {
+  const answering = new Set(latest.map(identityOf))
+  return latest.reduce(upsertMain, previous.filter((m) => answering.has(identityOf(m))))
+}
+
 export type DiscoverOptions = {
   /** This phone's own IPv4 on the Wi-Fi network. */
   localIp: string
@@ -84,7 +99,7 @@ export async function discoverMains(options: DiscoverOptions): Promise<FoundMain
       const main = await probeMain(url, { fetchImpl, timeoutMs })
       if (!main || signal?.aborted) continue
       // One main can answer on several addresses of the same network; it is listed once.
-      const identity = main.deviceId ?? main.url
+      const identity = identityOf(main)
       if (seen.has(identity)) continue
       seen.add(identity)
       found.push(main)

@@ -10,6 +10,8 @@ export type RpcClientDeps = {
   getLink: () => Promise<MainLink | null>
   fetchImpl?: typeof fetch
   timeoutMs?: number
+  /** A request never reached the main (off, or at a new address). */
+  onUnreachable?: () => void
   /** The main said this device is no longer linked (token revoked). */
   onUnlinked: () => void
   /** Handheld: the staff session sent as `x-staff-session` (null while nobody is unlocked). */
@@ -65,6 +67,7 @@ export function createRpcClient(deps: RpcClientDeps) {
       })
     } catch (err) {
       const aborted = err instanceof Error && err.name === 'AbortError'
+      deps.onUnreachable?.()
       throw new AppError(aborted ? 'TIMEOUT' : 'NETWORK', err instanceof Error ? err.message : String(err))
     } finally {
       clearTimeout(timer)
@@ -118,6 +121,7 @@ export function createRpcClient(deps: RpcClientDeps) {
       })
     } catch (err) {
       const aborted = err instanceof Error && err.name === 'AbortError'
+      deps.onUnreachable?.()
       throw new AppError(aborted ? 'TIMEOUT' : 'NETWORK', err instanceof Error ? err.message : String(err))
     } finally {
       clearTimeout(timer)
