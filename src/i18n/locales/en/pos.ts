@@ -15,6 +15,7 @@ export default {
     title: 'Enter your PIN',
     idle: 'Locked after inactivity.',
     main: 'The session ended. Enter your PIN again.',
+    clear: 'Clear all',
     deleteDigit: 'Delete digit',
     checking: 'Checking…'
   },

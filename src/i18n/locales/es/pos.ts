@@ -15,6 +15,7 @@ export default {
     title: 'Ingresa tu PIN',
     idle: 'Se bloqueó por inactividad.',
     main: 'La sesión terminó. Ingresa tu PIN de nuevo.',
+    clear: 'Borrar todo',
     deleteDigit: 'Borrar dígito',
     checking: 'Verificando…'
   },
