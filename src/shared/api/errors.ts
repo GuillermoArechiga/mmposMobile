@@ -12,6 +12,11 @@ export type ErrorCode =
   | 'MAIN_SUPERSEDED' // that main was replaced by another one for the location
   | 'FORBIDDEN' // this device's role may not call that channel
   | 'INVALID_PIN'
+  | 'STAFF_LOCKED' // handheld: nobody is unlocked (or the staff session expired) — show the PIN pad
+  | 'STAFF_PIN_WRONG' // handheld: that staff PIN is not valid at this location
+  | 'STAFF_PIN_LOCKED' // handheld: too many wrong staff PINs, wait a minute
+  | 'STAFF_ROLE' // handheld: that person's role cannot sell
+  | 'MAIN_TOO_OLD' // the main's app is older than this feature needs
   | 'SERVER' // unexpected answer from the main
   | 'VALIDATION' // the main rejected the request (carries its message)
   | 'CONTRACT' // the answer did not match what this app expects
@@ -54,6 +59,11 @@ const MESSAGE_KEYS: Record<ErrorCode, string> = {
   MAIN_SUPERSEDED: 'errors:mainSuperseded',
   FORBIDDEN: 'errors:forbidden',
   INVALID_PIN: 'errors:invalidPin',
+  STAFF_LOCKED: 'errors:staffLocked',
+  STAFF_PIN_WRONG: 'errors:staffPinWrong',
+  STAFF_PIN_LOCKED: 'errors:staffPinLocked',
+  STAFF_ROLE: 'errors:staffRole',
+  MAIN_TOO_OLD: 'errors:mainTooOld',
   SERVER: 'errors:server',
   VALIDATION: 'errors:validation',
   CONTRACT: 'errors:contract',

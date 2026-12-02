@@ -1,8 +1,11 @@
 import { AppError } from '../api/errors.ts'
 
-export type MainHealth = { name: string; posType: string | null }
+export type MainHealth = { name: string; posType: string | null; apiVersion: number }
 
-type HealthBody = { ok?: boolean; deviceName?: string; posType?: string | null; role?: string }
+/** The handheld (mobile POS) needs the main's staff sessions (D19): LAN API version 2. */
+export const HANDHELD_MIN_API_VERSION = 2
+
+type HealthBody = { ok?: boolean; deviceName?: string; posType?: string | null; role?: string; apiVersion?: number }
 type PairBody = { ok?: boolean; token?: string; error?: string }
 
 const TIMEOUT_MS = 8_000
@@ -32,7 +35,7 @@ export async function fetchMainHealth(url: string, fetchImpl: typeof fetch = fet
   if (!res.ok || body.ok !== true || body.role !== 'main_server') {
     throw new AppError('SERVER', 'not a mmPos main device')
   }
-  return { name: body.deviceName || 'Main POS', posType: body.posType ?? null }
+  return { name: body.deviceName || 'Main POS', posType: body.posType ?? null, apiVersion: typeof body.apiVersion === 'number' ? body.apiVersion : 1 }
 }
 
 /**

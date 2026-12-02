@@ -1,5 +1,3 @@
-import { ModeHomePlaceholder } from '@/features/setup/pages/ModeHomePlaceholder'
+import { HandheldApp } from '@/features/pos/pages/HandheldApp'
 
-export default function HandheldHome() {
-  return <ModeHomePlaceholder mode="handheld" />
-}
+export default HandheldApp

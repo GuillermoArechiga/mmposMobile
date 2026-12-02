@@ -9,6 +9,11 @@ export default {
     'Ese dispositivo ya no es el principal de la sucursal. Conéctate al principal actual.',
   forbidden: 'Este equipo no tiene permiso para hacer eso.',
   invalidPin: 'PIN incorrecto o vencido. Genera uno nuevo en el dispositivo principal.',
+  staffLocked: 'La sesión se bloqueó. Ingresa tu PIN para continuar.',
+  staffPinWrong: 'PIN incorrecto.',
+  staffPinLocked: 'Demasiados intentos. Espera un minuto e intenta de nuevo.',
+  staffRole: 'Tu usuario no puede vender en el POS.',
+  mainTooOld: 'El dispositivo principal necesita actualizarse para usar el POS móvil.',
   server: 'El dispositivo principal respondió algo inesperado. Intenta de nuevo.',
   validation: 'El dispositivo principal no aceptó la solicitud.',
   contract:

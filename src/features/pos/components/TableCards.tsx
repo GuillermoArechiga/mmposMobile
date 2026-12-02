@@ -1,0 +1,246 @@
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { Clock, Users } from 'lucide-react-native'
+import { useTranslation } from 'react-i18next'
+import { useFormatters } from '@/shared/hooks/useFormatters'
+import { withOpacity } from '@/shared/theme/color'
+import { theme } from '@/shared/theme/theme'
+import { Chip } from '@/shared/ui/Chip'
+import { Text } from '@/shared/ui/Text'
+import { toneColors, type Tone } from '@/shared/ui/tone'
+import type { TableStatus } from '../domain/orderRules'
+import { elapsedLabel, TABLE_STATUSES, type FloorTable } from '../domain/tables'
+import type { ActiveOrder, Table } from '../schemas'
+
+/** The desktop's colours for a table: green free, red taken, amber on hold, blue waiting to pay. */
+export const TABLE_TONE: Record<TableStatus, Tone> = {
+  FREE: 'success',
+  OCCUPIED: 'error',
+  HOLD: 'warning',
+  BILLING: 'info'
+}
+
+/**
+ * The four statuses as tiles with how many tables each has. Tapping one shows only those tables; tapping it again
+ * shows them all.
+ */
+export function StatusTiles({ counts, selected, onSelect }: { counts: Record<TableStatus, number>; selected: TableStatus | null; onSelect: (status: TableStatus | null) => void }) {
+  const { t } = useTranslation('pos')
+  return (
+    <View style={styles.tiles} accessibilityRole="radiogroup">
+      {TABLE_STATUSES.map((status) => {
+        const tone = toneColors(TABLE_TONE[status])
+        const on = selected === status
+        return (
+          <Pressable
+            key={status}
+            onPress={() => onSelect(on ? null : status)}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: on }}
+            accessibilityLabel={`${t(`tables.status.${status}`)}: ${counts[status]}`}
+            style={({ pressed }) => [
+              styles.tile,
+              on
+                ? {
+                    borderColor: tone.fg,
+                    backgroundColor: withOpacity(tone.fg, 0.1)
+                  }
+                : null,
+              pressed ? styles.pressed : null
+            ]}
+          >
+            <View style={styles.tileTop}>
+              <View style={[styles.dot, { backgroundColor: tone.fg }]} />
+              <Text variant="title">{counts[status]}</Text>
+            </View>
+            <Text variant="caption" tone={on ? 'default' : 'muted'} numberOfLines={1}>
+              {t(`tables.status.${status}`)}
+            </Text>
+          </Pressable>
+        )
+      })}
+    </View>
+  )
+}
+
+/**
+ * Area filter chips. The strip has a fixed height: a horizontal ScrollView alone takes whatever height the layout
+ * leaves it and clipped the chips.
+ */
+export function AreaChips({
+  areas,
+  selected,
+  onSelect,
+  allLabel,
+  noAreaLabel
+}: {
+  areas: string[]
+  selected: string | null
+  onSelect: (area: string | null) => void
+  allLabel: string
+  noAreaLabel: string
+}) {
+  if (areas.length < 2) return null
+  return (
+    <View style={styles.chipStrip}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+        <Chip label={allLabel} selected={selected === null} onPress={() => onSelect(null)} />
+        {areas.map((area) => (
+          <Chip key={area || '-'} label={area || noAreaLabel} selected={selected === area} onPress={() => onSelect(area)} />
+        ))}
+      </ScrollView>
+    </View>
+  )
+}
+
+/** "● Occupied · 🕒 12 min": a table's status and how long its order has been open, for a screen header. */
+export function StatusLine({ status, elapsed }: { status: TableStatus; elapsed: string | null }) {
+  const { t } = useTranslation('pos')
+  const tone = toneColors(TABLE_TONE[status])
+  return (
+    <View style={styles.statusLine}>
+      <View style={styles.status}>
+        <View style={[styles.dot, { backgroundColor: tone.fg }]} />
+        <Text variant="caption" weight="semibold" style={{ color: tone.fg }}>
+          {t(`tables.status.${status}`)}
+        </Text>
+      </View>
+      {elapsed ? (
+        <View style={styles.elapsed}>
+          <Clock size={12} color={theme.color.textMuted} />
+          <Text variant="caption" tone="muted">
+            {elapsed}
+          </Text>
+        </View>
+      ) : null}
+    </View>
+  )
+}
+
+/**
+ * One table. The coloured edge and the status say at a glance whether it is free, taken, on hold or waiting to pay;
+ * a table with an order also shows how long it has been open, its total and how many items it has.
+ */
+export function TableCard({ entry, now, onPress }: { entry: FloorTable<Table, ActiveOrder>; now: number; onPress: () => void }) {
+  const { t } = useTranslation('pos')
+  const format = useFormatters()
+  const { table, order, status } = entry
+  const tone = toneColors(TABLE_TONE[status])
+  const free = status === 'FREE'
+  const elapsed = elapsedLabel(order?.createdAt, now)
+  const statusText = t(`tables.status.${status}`)
+
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={[table.name, statusText, order ? format.money(order.total) : null].filter(Boolean).join(', ')}
+      style={({ pressed }) => [
+        styles.card,
+        free
+          ? null
+          : {
+              borderColor: withOpacity(tone.fg, 0.45),
+              backgroundColor: withOpacity(tone.fg, 0.07)
+            },
+        pressed ? styles.pressed : null
+      ]}
+    >
+      <View style={[styles.stripe, { backgroundColor: free ? withOpacity(tone.fg, 0.55) : tone.fg }]} />
+      <View style={styles.topRow}>
+        <View style={styles.status}>
+          <View style={[styles.dot, { backgroundColor: tone.fg }]} />
+          <Text variant="caption" weight="semibold" style={{ color: tone.fg }} numberOfLines={1}>
+            {statusText}
+          </Text>
+        </View>
+        {elapsed ? (
+          <View style={styles.elapsed}>
+            <Clock size={12} color={theme.color.textMuted} />
+            <Text variant="caption" tone="muted" numberOfLines={1}>
+              {elapsed}
+            </Text>
+          </View>
+        ) : null}
+      </View>
+      <Text variant="title" numberOfLines={1} style={styles.name}>
+        {table.name}
+      </Text>
+      {order ? (
+        <View style={styles.footer}>
+          <Text variant="money" numberOfLines={1}>
+            {format.money(order.total)}
+          </Text>
+          <Text variant="caption" tone="muted" numberOfLines={1}>
+            {t('ticket.items', { count: order.itemCount })}
+          </Text>
+        </View>
+      ) : (
+        <View style={styles.seats}>
+          <Users size={14} color={theme.color.textMuted} />
+          <Text variant="caption" tone="muted">
+            {table.seats ?? 1}
+          </Text>
+        </View>
+      )}
+    </Pressable>
+  )
+}
+
+const styles = StyleSheet.create({
+  pressed: { opacity: 0.8 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  tiles: { flexDirection: 'row', gap: theme.space.sm },
+  tile: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 2,
+    paddingVertical: theme.space.md,
+    paddingHorizontal: theme.space.xs,
+    borderRadius: theme.radius.box,
+    borderWidth: theme.borderWidth,
+    borderColor: theme.color.border,
+    backgroundColor: theme.color.surface
+  },
+  tileTop: { flexDirection: 'row', alignItems: 'center', gap: theme.space.xs },
+  chipStrip: { height: 48 },
+  chips: {
+    gap: theme.space.sm,
+    alignItems: 'center',
+    paddingRight: theme.gutter
+  },
+  card: {
+    width: '48.5%',
+    minHeight: 128,
+    overflow: 'hidden',
+    gap: theme.space.xs,
+    paddingVertical: theme.space.md,
+    paddingLeft: theme.space.lg + 4,
+    paddingRight: theme.space.md,
+    borderRadius: theme.radius.box,
+    borderWidth: 1.5,
+    borderColor: theme.color.border,
+    backgroundColor: theme.color.surface
+  },
+  stripe: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 5 },
+  topRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: theme.space.xs
+  },
+  status: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
+  elapsed: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  statusLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.space.md
+  },
+  name: { marginTop: theme.space.xs },
+  footer: { marginTop: 'auto', gap: 2 },
+  seats: {
+    marginTop: 'auto',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6
+  }
+})

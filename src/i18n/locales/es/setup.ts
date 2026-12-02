@@ -10,8 +10,8 @@ export default {
         'Ventas del día, órdenes, turnos, productos e inventario, en vivo desde el dispositivo principal.'
     },
     handheld: {
-      title: 'Comandera / caja móvil',
-      description: 'Toma órdenes en la mesa y cobra como caja secundaria.'
+      title: 'POS móvil',
+      description: 'Vende desde el celular con los datos del POS principal: mesas y comandas en restaurante, o caja en tienda.'
     },
     kitchen: {
       title: 'Pantalla de cocina',

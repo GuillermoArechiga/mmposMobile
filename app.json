@@ -10,7 +10,13 @@
     "backgroundColor": "#0a0b0c",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.mmpos.mobile"
+      "bundleIdentifier": "com.mmpos.mobile",
+      "infoPlist": {
+        "NSLocalNetworkUsageDescription": "MMPos connects to your main POS on this Wi-Fi network to sell and take orders.",
+        "NSAppTransportSecurity": {
+          "NSAllowsLocalNetworking": true
+        }
+      }
     },
     "android": {
       "package": "com.mmpos.mobile",
@@ -42,7 +48,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "MMPos uses the camera to scan product barcodes.",
+          "cameraPermission": "MMPos uses the camera to scan product barcodes and the main POS's linking QR code.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }

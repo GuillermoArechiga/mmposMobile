@@ -96,3 +96,13 @@ does not need a main device or a LAN. Tokens live in `expo-secure-store`; a refr
 network never does. Handheld, kitchen and second display stay LAN secondaries of a main (D17). The Electron
 manager-role PIN (LAN manager) built earlier is no longer used by this mode.
 
+
+**D19 The handheld is a local-only mobile POS with staff sessions on the main.** (2026-12-01)
+The handheld mode sells (restaurant or retail, chosen by the main's `/health` `posType`) using only the main's
+database over the LAN: no cloud login, no business data stored on the phone. It pairs with a PIN generated for the
+**handheld** role (Electron `stationChannels.js` `HANDHELD_*`), by choosing the main the phone found on the Wi-Fi
+and typing the PIN, or by scanning the QR code (`{t:"mmpos-pair",v:1,urls,pin}`). There is no typed-address field. Staff unlock with their own PIN through `staff:unlock`, checked on the main (location-scoped, POS
+roles only, 5 failures lock the pad for 60 s); the main returns a session id sent as `x-staff-session`, stamps that
+staff member and its own location on every write (the phone's `userId`/`userRole` are ignored), strips credentials
+from every answer, and expires idle sessions after 15 minutes. Receipts, pre-tickets and kitchen tickets print on the
+main's printers. Desktop cashier stations are unchanged. Requires LAN API version 2 (`/health` `apiVersion`).

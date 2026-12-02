@@ -1,0 +1,176 @@
+import { useMemo, useState } from 'react'
+import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { Layers, ScanLine, Search } from 'lucide-react-native'
+import { useTranslation } from 'react-i18next'
+import { useFormatters } from '@/shared/hooks/useFormatters'
+import { theme } from '@/shared/theme/theme'
+import { Chip } from '@/shared/ui/Chip'
+import { EmptyNote } from '@/shared/ui/EmptyNote'
+import { IconButton } from '@/shared/ui/IconButton'
+import { Text } from '@/shared/ui/Text'
+import { TextField } from '@/shared/ui/TextField'
+import { activeModifiers, activeVariations, filterMenu } from '../domain/menu'
+import type { Category, MenuItem } from '../schemas'
+
+type Props = {
+  items: MenuItem[]
+  categories: Category[]
+  locationId: string | null
+  /** Units of each product already on the order (by product id): those cards show a count and stand out. */
+  inCart?: Record<string, number>
+  onPick: (item: MenuItem) => void
+  onScan: () => void
+  disabled?: boolean
+}
+
+/**
+ * The restaurant menu: a search (name, SKU, barcode) with camera scan, category chips, and a two-column grid of
+ * products. A product already on the order is highlighted with how many there are, so the waiter sees what has been
+ * taken without opening the order.
+ */
+export function MenuBrowser({ items, categories, locationId, inCart = {}, onPick, onScan, disabled }: Props) {
+  const { t } = useTranslation('pos')
+  const format = useFormatters()
+  const [categoryId, setCategoryId] = useState<string | null>(null)
+  const [search, setSearch] = useState('')
+  const shown = useMemo(() => filterMenu(items, { locationId, categoryId, search }), [items, locationId, categoryId, search])
+  const usedCategories = useMemo(() => categories.filter((c) => items.some((i) => i.categoryId === c.id)), [categories, items])
+
+  const priceOf = (item: MenuItem) => {
+    const prices = activeVariations(item).map((v) => v.price)
+    if (prices.length === 0) return item.variablePrice ? '—' : format.money(item.price)
+    const min = Math.min(...prices)
+    const max = Math.max(...prices)
+    return min === max ? format.money(min) : `${format.money(min)} – ${format.money(max)}`
+  }
+
+  /** "3 options" for a product with several variations, "Extras" when it only has modifiers, nothing otherwise. */
+  const hintOf = (item: MenuItem) => {
+    const variations = activeVariations(item).length
+    if (variations > 1) return t('menu.optionsCount', { count: variations })
+    return activeModifiers(item).length > 0 ? t('menu.extras') : null
+  }
+
+  return (
+    <View style={styles.wrap}>
+      <View style={styles.searchRow}>
+        <View style={styles.flex}>
+          <TextField icon={Search} placeholder={t('menu.search')} value={search} onChangeText={setSearch} onClear={() => setSearch('')} autoCorrect={false} />
+        </View>
+        <IconButton icon={ScanLine} tone="primary" label={t('menu.scan')} onPress={onScan} />
+      </View>
+
+      {/* A fixed-height strip: a horizontal ScrollView on its own took whatever height the layout left it and clipped the chips. */}
+      <View style={styles.chipStrip}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+          <Chip label={t('menu.all')} selected={categoryId === null} onPress={() => setCategoryId(null)} />
+          {usedCategories.map((c) => (
+            <Chip key={c.id} label={c.name} selected={categoryId === c.id} onPress={() => setCategoryId(c.id)} />
+          ))}
+        </ScrollView>
+      </View>
+
+      <FlatList
+        data={shown}
+        extraData={inCart}
+        keyExtractor={(i) => i.id}
+        numColumns={2}
+        columnWrapperStyle={styles.gridRow}
+        contentContainerStyle={styles.grid}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        ListEmptyComponent={<EmptyNote>{t('menu.empty')}</EmptyNote>}
+        renderItem={({ item }) => {
+          const quantity = inCart[item.id] ?? 0
+          const hint = hintOf(item)
+          return (
+            <Pressable
+              onPress={() => onPick(item)}
+              disabled={disabled}
+              accessibilityRole="button"
+              accessibilityLabel={quantity > 0 ? `${item.name}, ${priceOf(item)}, ${t('menu.onOrder', { count: quantity })}` : `${item.name}, ${priceOf(item)}`}
+              style={({ pressed }) => [styles.card, quantity > 0 ? styles.cardOn : null, pressed ? styles.pressed : null, disabled ? styles.disabled : null]}
+            >
+              <Text weight="semibold" numberOfLines={2} style={quantity > 0 ? styles.nameOn : null}>
+                {item.name}
+              </Text>
+              <View style={styles.cardFoot}>
+                <Text weight="semibold" tone={quantity > 0 ? 'primary' : 'default'} numberOfLines={1} style={styles.price}>
+                  {priceOf(item)}
+                </Text>
+                {hint ? (
+                  <View style={styles.hint}>
+                    <Layers size={11} color={theme.color.textMuted} />
+                    <Text variant="caption" tone="muted" numberOfLines={1}>
+                      {hint}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
+              {quantity > 0 ? (
+                <View style={styles.badge}>
+                  <Text variant="caption" weight="bold" style={styles.badgeText}>
+                    {quantity}
+                  </Text>
+                </View>
+              ) : null}
+            </Pressable>
+          )
+        }}
+      />
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  wrap: { flex: 1, gap: theme.space.sm },
+  flex: { flex: 1 },
+  searchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.space.sm
+  },
+  chipStrip: { height: 48 },
+  chips: {
+    gap: theme.space.sm,
+    alignItems: 'center',
+    paddingRight: theme.gutter
+  },
+  grid: { gap: theme.space.sm, paddingBottom: theme.space.lg },
+  gridRow: { gap: theme.space.sm },
+  card: {
+    flex: 1,
+    minHeight: 92,
+    justifyContent: 'space-between',
+    gap: theme.space.sm,
+    padding: theme.space.md,
+    borderRadius: theme.radius.box,
+    backgroundColor: theme.color.surface,
+    borderWidth: theme.borderWidth,
+    borderColor: theme.color.border
+  },
+  cardOn: {
+    borderColor: theme.color.primary,
+    borderWidth: 1.5,
+    backgroundColor: theme.color.primaryTint
+  },
+  nameOn: { paddingRight: 26 },
+  pressed: { opacity: 0.8 },
+  disabled: { opacity: theme.opacity.disabled },
+  cardFoot: { gap: 2 },
+  price: { fontVariant: ['tabular-nums'] },
+  hint: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  badge: {
+    position: 'absolute',
+    top: theme.space.sm,
+    right: theme.space.sm,
+    minWidth: 22,
+    height: 22,
+    paddingHorizontal: 6,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: theme.color.primary
+  },
+  badgeText: { color: theme.color.on.primary }
+})

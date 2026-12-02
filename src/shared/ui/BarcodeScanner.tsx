@@ -15,22 +15,28 @@ const BARCODE_TYPES = ['ean13', 'ean8', 'upc_a', 'upc_e', 'code128', 'code39', '
 type CameraModule = typeof import('expo-camera')
 type Phase = { kind: 'starting' } | { kind: 'ready'; camera: CameraModule } | { kind: 'denied' } | { kind: 'unavailable' }
 
-type Props = { visible: boolean; onScan: (code: string) => void; onClose: () => void }
+type Props = {
+  visible: boolean
+  onScan: (code: string) => void
+  onClose: () => void
+  /** `qr` reads QR codes only (e.g. linking to the main device), with a square frame. */
+  kind?: 'barcode' | 'qr'
+}
 
 /**
  * Full-screen camera scanner: the back camera, a framed target, a torch button, one code reported to `onScan` (the
  * host closes it). The camera module loads on demand, so a build without the native camera shows a message instead of
  * crashing, and the camera is released as soon as the scanner closes.
  */
-export function BarcodeScanner({ visible, onScan, onClose }: Props) {
+export function BarcodeScanner({ visible, onScan, onClose, kind = 'barcode' }: Props) {
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <ScannerBody onScan={onScan} onClose={onClose} />
+      <ScannerBody onScan={onScan} onClose={onClose} kind={kind} />
     </Modal>
   )
 }
 
-function ScannerBody({ onScan, onClose }: Omit<Props, 'visible'>) {
+function ScannerBody({ onScan, onClose, kind = 'barcode' }: Omit<Props, 'visible'>) {
   const { t } = useTranslation()
   const { width } = useWindowDimensions()
   const [phase, setPhase] = useState<Phase>({ kind: 'starting' })
@@ -63,7 +69,7 @@ function ScannerBody({ onScan, onClose }: Omit<Props, 'visible'>) {
   }
 
   const frameWidth = Math.min(width * 0.82, 380)
-  const frameHeight = frameWidth * 0.5
+  const frameHeight = kind === 'qr' ? frameWidth : frameWidth * 0.5
 
   return (
     <View style={styles.screen}>
@@ -72,7 +78,7 @@ function ScannerBody({ onScan, onClose }: Omit<Props, 'visible'>) {
           style={StyleSheet.absoluteFill}
           facing="back"
           enableTorch={torch}
-          barcodeScannerSettings={{ barcodeTypes: [...BARCODE_TYPES] }}
+          barcodeScannerSettings={{ barcodeTypes: kind === 'qr' ? ['qr'] : [...BARCODE_TYPES] }}
           onBarcodeScanned={handle}
         />
       ) : null}

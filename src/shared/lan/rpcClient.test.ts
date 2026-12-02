@@ -108,3 +108,21 @@ test('a matching schema returns the parsed (coerced) value', async () => {
   const { rpc } = client(() => json({ ok: true, result: { total: 5, extra: true } }))
   assert.deepEqual(await rpc.call('x', [], { schema: z.object({ total: z.number() }) }), { total: 5 })
 })
+
+test('handheld: sends the staff session and maps 423 to STAFF_LOCKED', async () => {
+  let sentHeaders: Record<string, string> = {}
+  let locked = 0
+  const client = createRpcClient({
+    getLink: async () => ({ url: 'http://main', token: 't' }),
+    getStaffSession: () => 'sess-1',
+    onUnlinked: () => {},
+    onStaffLocked: () => locked++,
+    fetchImpl: (async (_url: string, init: RequestInit) => {
+      sentHeaders = init.headers as Record<string, string>
+      return new Response(JSON.stringify({ ok: false, error: 'STAFF_LOCKED' }), { status: 423 })
+    }) as unknown as typeof fetch
+  })
+  await assert.rejects(client.call('item:getAll'), (err: AppError) => err.code === 'STAFF_LOCKED')
+  assert.equal(sentHeaders['x-staff-session'], 'sess-1')
+  assert.equal(locked, 1)
+})

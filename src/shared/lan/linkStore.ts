@@ -9,7 +9,7 @@ import { normalizeMainUrl } from './mainUrl.ts'
 import { fetchMainHealth, generateDeviceId, pairWithMain } from './pairing.ts'
 import type { MainLink } from './rpcClient.ts'
 
-const META = { url: 'lan.url', mainName: 'lan.mainName', deviceName: 'lan.deviceName', deviceId: 'device.id' }
+const META = { url: 'lan.url', mainName: 'lan.mainName', deviceName: 'lan.deviceName', deviceId: 'device.id', posType: 'lan.posType' }
 // SecureStore keys: alphanumerics, ".", "-" and "_" only. Never leaves this device's backups.
 const TOKEN_KEY = 'mmpos.lan.token'
 const KEYCHAIN = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY }
@@ -20,10 +20,18 @@ type LinkState = {
   url: string | null
   mainName: string | null
   deviceName: string | null
+  /** The main's POS type when last checked (RESTAURANT | RETAIL): which POS the handheld shows. */
+  posType: string | null
   /** Why we are unlinked, to show the right message. */
   reason: 'never' | 'revoked' | null
   hydrate: () => Promise<void>
-  pair: (input: { address: string; pin: string; deviceName: string }) => Promise<void>
+  /**
+   * Links to the main with its one-time PIN. `addresses` are tried in order (a QR lists every address of the main);
+   * `minApiVersion` refuses a main too old for the caller's mode.
+   */
+  pair: (input: { addresses: string[]; pin: string; deviceName: string; minApiVersion?: number }) => Promise<void>
+  /** Re-reads the main's name and POS type (it can change on the main between sessions). */
+  refreshHealth: () => Promise<void>
   unlink: () => Promise<void>
   markUnlinked: () => void
   getLink: () => Promise<MainLink | null>
@@ -41,31 +49,48 @@ export const useLinkStore = create<LinkState>((set, get) => ({
   url: null,
   mainName: null,
   deviceName: null,
+  posType: null,
   reason: null,
 
   async hydrate() {
     const { meta } = await getLocalDb()
-    const [url, mainName, deviceName, token] = await Promise.all([
+    const [url, mainName, deviceName, posType, token] = await Promise.all([
       meta.get(META.url),
       meta.get(META.mainName),
       meta.get(META.deviceName),
+      meta.get(META.posType),
       loadToken()
     ])
     set({
       url,
       mainName,
       deviceName,
+      posType,
       status: url && token ? 'linked' : 'unlinked',
       reason: url && token ? null : 'never'
     })
   },
 
-  async pair({ address, pin, deviceName }) {
-    const url = normalizeMainUrl(address)
-    if (!url) throw new AppError('VALIDATION', 'address')
+  async pair({ addresses, pin, deviceName, minApiVersion = 1 }) {
+    const candidates = [...new Set(addresses.map(normalizeMainUrl).filter((u): u is string => Boolean(u)))]
+    if (candidates.length === 0) throw new AppError('VALIDATION', 'address')
     const { meta } = await getLocalDb()
 
-    const main = await fetchMainHealth(url)
+    // The first address that answers as a main wins (a QR lists every network the main is on).
+    let url: string | null = null
+    let main: Awaited<ReturnType<typeof fetchMainHealth>> | null = null
+    let lastError: unknown = null
+    for (const candidate of candidates) {
+      try {
+        main = await fetchMainHealth(candidate)
+        url = candidate
+        break
+      } catch (err) {
+        lastError = err
+      }
+    }
+    if (!url || !main) throw lastError ?? new AppError('NETWORK')
+    if (main.apiVersion < minApiVersion) throw new AppError('MAIN_TOO_OLD', `api ${main.apiVersion}`)
     let deviceId = await meta.get(META.deviceId)
     if (!deviceId) {
       deviceId = generateDeviceId((n) => Crypto.getRandomBytes(n))
@@ -78,9 +103,19 @@ export const useLinkStore = create<LinkState>((set, get) => ({
     await Promise.all([
       meta.set(META.url, url),
       meta.set(META.mainName, main.name),
-      meta.set(META.deviceName, deviceName)
+      meta.set(META.deviceName, deviceName),
+      main.posType ? meta.set(META.posType, main.posType) : meta.delete(META.posType)
     ])
-    set({ url, mainName: main.name, deviceName, status: 'linked', reason: null })
+    set({ url, mainName: main.name, deviceName, posType: main.posType, status: 'linked', reason: null })
+  },
+
+  async refreshHealth() {
+    const { url } = get()
+    if (!url) return
+    const main = await fetchMainHealth(url)
+    const { meta } = await getLocalDb()
+    await Promise.all([meta.set(META.mainName, main.name), main.posType ? meta.set(META.posType, main.posType) : meta.delete(META.posType)])
+    set({ mainName: main.name, posType: main.posType })
   },
 
   async unlink() {
@@ -93,10 +128,10 @@ export const useLinkStore = create<LinkState>((set, get) => ({
     const { meta } = await getLocalDb()
     await SecureStore.deleteItemAsync(TOKEN_KEY, KEYCHAIN)
     tokenCache = null
-    await Promise.all([meta.delete(META.url), meta.delete(META.mainName)])
+    await Promise.all([meta.delete(META.url), meta.delete(META.mainName), meta.delete(META.posType)])
     memoryCache.clear()
     resetAllStores()
-    set({ url: null, mainName: null, status: 'unlinked', reason: 'never' })
+    set({ url: null, mainName: null, posType: null, status: 'unlinked', reason: 'never' })
   },
 
   /** The main rejected our token: it was unlinked there. Keep the address to re-link quickly. */

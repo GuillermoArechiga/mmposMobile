@@ -9,8 +9,8 @@ export default {
       description: "Today's sales, orders, shifts, products and stock, live from the main device."
     },
     handheld: {
-      title: 'Order taker / mobile till',
-      description: 'Take orders at the table and charge as a second till.'
+      title: 'Mobile POS',
+      description: "Sell from the phone with the main POS's data: tables and orders in a restaurant, or a till in a store."
     },
     kitchen: {
       title: 'Kitchen display',

@@ -19,9 +19,9 @@ test('every mode is defined once, with its own route', () => {
   assert.equal(new Set(MODE_DEFINITIONS.map((m) => m.route)).size, DEVICE_MODES.length)
 })
 
-test('manager is built; the other secondary modes are still on the plan', () => {
+test('manager and the handheld POS are built; kitchen and display are still on the plan', () => {
   const available = MODE_DEFINITIONS.filter((m) => m.available).map((m) => m.id)
-  assert.deepEqual(available, ['manager'])
+  assert.deepEqual(available, ['manager', 'handheld'])
 })
 
 test('there is no "main" or cloud-login mode: these are all LAN secondaries (D17)', () => {

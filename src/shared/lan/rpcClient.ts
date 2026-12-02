@@ -12,6 +12,10 @@ export type RpcClientDeps = {
   timeoutMs?: number
   /** The main said this device is no longer linked (token revoked). */
   onUnlinked: () => void
+  /** Handheld: the staff session sent as `x-staff-session` (null while nobody is unlocked). */
+  getStaffSession?: () => string | null
+  /** Handheld: the main answered 423, the staff session ended (idle or locked elsewhere). */
+  onStaffLocked?: () => void
 }
 
 type RpcResponse = { ok?: boolean; result?: unknown; error?: string }
@@ -48,6 +52,7 @@ export function createRpcClient(deps: RpcClientDeps) {
     const link = await deps.getLink()
     if (!link) throw new AppError('NOT_LINKED')
 
+    const staffSession = deps.getStaffSession?.() ?? null
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), timeoutMs)
     let res: Response
@@ -55,7 +60,11 @@ export function createRpcClient(deps: RpcClientDeps) {
       res = await fetchImpl(`${link.url}/rpc`, {
         method: 'POST',
         signal: controller.signal,
-        headers: { 'Content-Type': 'application/json', 'x-local-token': link.token },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-local-token': link.token,
+          ...(staffSession ? { 'x-staff-session': staffSession } : {})
+        },
         body: JSON.stringify({ channel, ...encodeArgs(args) })
       })
     } catch (err) {
@@ -76,6 +85,10 @@ export function createRpcClient(deps: RpcClientDeps) {
       deps.onUnlinked()
       throw new AppError('UNLINKED')
     }
+    if (res.status === 423) {
+      deps.onStaffLocked?.()
+      throw new AppError('STAFF_LOCKED', channel)
+    }
     if (res.status === 403) throw new AppError('FORBIDDEN', channel)
     if (res.status === 409) throw new AppError('MAIN_SUPERSEDED')
     if (!res.ok) throw new AppError('SERVER', `HTTP ${res.status}`)
@@ -90,7 +103,39 @@ export function createRpcClient(deps: RpcClientDeps) {
     return parsed.data
   }
 
-  return { call }
+  /** A token-authenticated GET on the main (e.g. `/display/pos-state`), with the same error mapping as `call`. */
+  async function get<T = unknown>(path: string, options: { schema?: Validator<T> } = {}): Promise<T> {
+    const link = await deps.getLink()
+    if (!link) throw new AppError('NOT_LINKED')
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), timeoutMs)
+    let res: Response
+    try {
+      res = await fetchImpl(`${link.url}${path}`, { method: 'GET', signal: controller.signal, headers: { 'x-local-token': link.token } })
+    } catch (err) {
+      const aborted = err instanceof Error && err.name === 'AbortError'
+      throw new AppError(aborted ? 'TIMEOUT' : 'NETWORK', err instanceof Error ? err.message : String(err))
+    } finally {
+      clearTimeout(timer)
+    }
+    if (res.status === 401) {
+      deps.onUnlinked()
+      throw new AppError('UNLINKED')
+    }
+    let body: unknown
+    try {
+      body = await res.json()
+    } catch {
+      throw new AppError('SERVER', `HTTP ${res.status}: not JSON`)
+    }
+    if (!res.ok) throw new AppError('SERVER', `HTTP ${res.status}`)
+    if (!options.schema) return body as T
+    const parsed = options.schema.safeParse(body)
+    if (!parsed.success) throw new AppError('CONTRACT', `${path}: ${parsed.error.message}`.slice(0, 600))
+    return parsed.data
+  }
+
+  return { call, get }
 }
 
 export type RpcClient = ReturnType<typeof createRpcClient>
