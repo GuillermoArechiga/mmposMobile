@@ -22,7 +22,8 @@ prompt). There is no typed-address field: the QR code is the way in for a main o
    manager). The phone cannot pick the role. The phone finds the main by itself (above), the person enters the PIN,
    or scans the QR the main shows: `{"t":"mmpos-pair","v":1,"urls":[...],"pin":"123456"}`.
 2. Phone: `GET {url}/health` → `{ok, role:"main_server", deviceName, posType:"RESTAURANT"|"RETAIL", apiVersion}`
-   (the handheld needs `apiVersion >= 2`), then `POST {url}/pair {pin, deviceId, deviceName}` → `{ok, token}`.
+   (the handheld needs `apiVersion >= 2`), then `POST {url}/pair {pin, deviceId, deviceName, client:"mobile"}` → `{ok, token}`; a PIN made for a
+   till or display (role `terminal`) is refused with `403 {error:"PIN_FOR_COMPUTER"}` and stays valid.
 3. The token lives in `expo-secure-store`; the address and names in local settings. Default port `45678`.
 4. Unlink on the phone: `POST /unpair` (best effort) + wipe. Unlink on the main: the next call returns `401`.
 

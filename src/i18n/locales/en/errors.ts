@@ -7,6 +7,7 @@ export default {
   mainSuperseded: 'That device is no longer the location’s main device. Connect to the current main.',
   forbidden: 'This device is not allowed to do that.',
   invalidPin: 'Wrong or expired PIN. Generate a new one on the main device.',
+  pinForComputer: 'This PIN is for a till or display (a computer). On the main POS choose “Mobile POS” or “Manager (mobile)” and generate a new PIN.',
   staffLocked: 'The session locked. Enter your PIN to continue.',
   staffPinWrong: 'Wrong PIN.',
   staffPinLocked: 'Too many tries. Wait a minute and try again.',

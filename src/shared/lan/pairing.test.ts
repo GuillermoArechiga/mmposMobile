@@ -50,7 +50,7 @@ test('pair: sends the PIN and device identity, returns the token', async () => {
   assert.deepEqual(token, { token: 'secret' })
   assert.deepEqual(seen, {
     url: 'http://main:45678/pair',
-    body: { pin: '123456', deviceId: 'dev-1', deviceName: 'iPhone' }
+    body: { pin: '123456', deviceId: 'dev-1', deviceName: 'iPhone', client: 'mobile' }
   })
 })
 
@@ -59,4 +59,9 @@ test('pair: a wrong PIN, a replaced main and a broken answer are told apart; the
   assert.equal(await errorCode(pairWithMain(input, fakeFetch(() => json({ ok: false, error: 'INVALID_PIN' }, 401)))), 'INVALID_PIN')
   assert.equal(await errorCode(pairWithMain(input, fakeFetch(() => json({ ok: false }, 409)))), 'MAIN_SUPERSEDED')
   assert.equal(await errorCode(pairWithMain(input, fakeFetch(() => json({ ok: true }, 200)))), 'SERVER')
+})
+
+test('pair: a PIN made for a till or display (a computer) is refused with its own message', async () => {
+  const input = { url: 'http://main:45678', pin: '123456', deviceId: 'd', deviceName: 'n' }
+  assert.equal(await errorCode(pairWithMain(input, fakeFetch(() => json({ ok: false, error: 'PIN_FOR_COMPUTER' }, 403)))), 'PIN_FOR_COMPUTER')
 })

@@ -51,7 +51,8 @@ export async function pairWithMain(
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ pin: input.pin, deviceId: input.deviceId, deviceName: input.deviceName })
+      // `client` lets the main refuse a PIN made for a till or display (a computer) instead of linking the phone.
+      body: JSON.stringify({ pin: input.pin, deviceId: input.deviceId, deviceName: input.deviceName, client: 'mobile' })
     },
     fetchImpl
   )
@@ -62,6 +63,7 @@ export async function pairWithMain(
     throw new AppError('SERVER', 'pair: not JSON')
   }
   if (res.status === 401 || body.error === 'INVALID_PIN') throw new AppError('INVALID_PIN')
+  if (body.error === 'PIN_FOR_COMPUTER') throw new AppError('PIN_FOR_COMPUTER')
   if (res.status === 409) throw new AppError('MAIN_SUPERSEDED')
   if (!res.ok || !body.ok || !body.token) throw new AppError('SERVER', `pair: HTTP ${res.status}`)
   return { token: body.token }

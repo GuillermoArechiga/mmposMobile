@@ -9,6 +9,7 @@ export default {
     'Ese dispositivo ya no es el principal de la sucursal. Conéctate al principal actual.',
   forbidden: 'Este equipo no tiene permiso para hacer eso.',
   invalidPin: 'PIN incorrecto o vencido. Genera uno nuevo en el dispositivo principal.',
+  pinForComputer: 'Este PIN es para una caja o pantalla (computadora). En el POS principal elige «POS móvil» o «Manager (celular)» y genera un PIN nuevo.',
   staffLocked: 'La sesión se bloqueó. Ingresa tu PIN para continuar.',
   staffPinWrong: 'PIN incorrecto.',
   staffPinLocked: 'Demasiados intentos. Espera un minuto e intenta de nuevo.',
