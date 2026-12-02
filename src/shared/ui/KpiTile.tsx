@@ -43,7 +43,6 @@ export function KpiTile({ icon: Icon, iconColor = theme.color.textMuted, label, 
 
 const styles = StyleSheet.create({
   tile: {
-    flexBasis: '47%',
     flexGrow: 1,
     gap: theme.space.xs,
     padding: theme.space.lg,

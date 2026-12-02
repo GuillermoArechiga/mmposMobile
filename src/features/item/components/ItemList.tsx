@@ -1,3 +1,4 @@
+import { ResponsiveGrid } from '@/shared/ui/ResponsiveGrid'
 import { CardGridSkeleton, ListSkeleton } from '@/shared/ui/Skeleton'
 import { CircleDot, LayoutGrid, List, Search, Tags } from 'lucide-react-native'
 import { useEffect, useMemo, useState, type RefObject } from 'react'
@@ -156,7 +157,7 @@ export function ItemList({ controlsRef, onItemsChange }: { controlsRef: RefObjec
           ) : view === 'list' ? (
             <ItemTable items={shown} categoryName={nameOf} onEdit={(id) => setTarget(items.find((i) => i.id === id) ?? null)} />
           ) : (
-            <View style={styles.grid}>
+            <ResponsiveGrid minItem={170} max={5}>
               {shown.map((item) => (
                 <ItemCard
                   key={item.id}
@@ -167,7 +168,7 @@ export function ItemList({ controlsRef, onItemsChange }: { controlsRef: RefObjec
                   onEnable={() => void itemService.setActive(item.id, true).then(() => state.refetch())}
                 />
               ))}
-            </View>
+            </ResponsiveGrid>
           )
         }
       </QueryBoundary>
@@ -185,6 +186,5 @@ const styles = StyleSheet.create({
   half: { flex: 1, minWidth: 0 },
   iconButton: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius.field, borderWidth: theme.borderWidth, borderColor: theme.color.border, backgroundColor: theme.color.surface },
   pressed: { backgroundColor: theme.color.primaryTint, borderColor: theme.color.primary },
-  results: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.space.md, paddingTop: theme.space.xs },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.md }
+  results: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.space.md, paddingTop: theme.space.xs }
 })

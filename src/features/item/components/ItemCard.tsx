@@ -61,7 +61,7 @@ export function ItemCard({ item, categoryName, onEdit, onDelete, onEnable }: Pro
 }
 
 const styles = StyleSheet.create({
-  card: { flexBasis: '47%', flexGrow: 1, gap: theme.space.xs, padding: theme.space.md, borderRadius: theme.radius.card, borderWidth: theme.borderWidth, borderColor: theme.color.border, backgroundColor: theme.color.surface },
+  card: { flexGrow: 1, gap: theme.space.xs, padding: theme.space.md, borderRadius: theme.radius.card, borderWidth: theme.borderWidth, borderColor: theme.color.border, backgroundColor: theme.color.surface },
   off: { opacity: 0.55 },
   icon: { height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius.field, backgroundColor: theme.color.primaryTint, marginBottom: theme.space.sm },
   footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: theme.space.xs },

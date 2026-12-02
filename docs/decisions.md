@@ -106,3 +106,14 @@ roles only, 5 failures lock the pad for 60 s); the main returns a session id sen
 staff member and its own location on every write (the phone's `userId`/`userRole` are ignored), strips credentials
 from every answer, and expires idle sessions after 15 minutes. Receipts, pre-tickets and kitchen tickets print on the
 main's printers. Desktop cashier stations are unchanged. Requires LAN API version 2 (`/health` `apiVersion`).
+
+**D20 The app is built for phones and tablets (iPad, Android tablets), with one layout system.** (2026-12-02)
+`ios.supportsTablet` is on and the orientation is free. Screen sizes are classed like Material 3 window sizes
+(`shared/layout/windowClass.ts`, tested): **compact** < 600 dp (phones), **medium** 600–839 (small tablets, iPad
+portrait), **expanded** ≥ 840 (big tablets, iPad landscape). Pages adapt through shared pieces, not per-page
+numbers: `Screen` / `AppScreen` centre their content in a readable column (form 640, page 1040 dp); `SheetModal` is
+a centred dialog on tablets and a bottom sheet on phones; `ResponsiveGrid` gives tiles as many columns as fit (two
+on a phone); the admin menu is a permanent sidebar when expanded and a drawer otherwise; the POS shows the menu and
+the order side by side from 700 dp (restaurant and retail) instead of a bar + sheet. The screen is read with
+`useWindowClass` (follows rotation and split view), never `Dimensions.get`. `tabletLayout.test.ts` keeps fixed
+two-column grids and portrait-only Modals out of the code.

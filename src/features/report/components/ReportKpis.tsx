@@ -6,6 +6,7 @@ import { theme } from '@/shared/theme/theme'
 import { Card } from '@/shared/ui/Card'
 import { ChangeBadge } from '@/shared/ui/ChangeBadge'
 import { KpiTile } from '@/shared/ui/KpiTile'
+import { ResponsiveGrid } from '@/shared/ui/ResponsiveGrid'
 import { Text } from '@/shared/ui/Text'
 import { toneColors } from '@/shared/ui/tone'
 import type { Report } from '../schemas'
@@ -28,7 +29,7 @@ export function ReportKpis({ report }: { report: Report }) {
 
   return (
     <>
-      <View style={styles.grid}>
+      <ResponsiveGrid minItem={150} max={4}>
         <KpiTile icon={DollarSign} iconColor={toneColors('success').fg} label={t('kpi.netSales')} value={format.money(totals.netSales)} hint={t('kpi.gross', { amount: format.money(totals.grossSales) })} trend={trend(comparison?.netSalesChange)} />
         <KpiTile icon={Receipt} iconColor={theme.color.primary} label={t('kpi.paidOrders')} value={format.number(totals.paidOrders)} hint={t('kpi.totalOrders', { count: format.number(totals.totalOrders) })} trend={trend(comparison?.orderCountChange)} />
         <KpiTile icon={ShoppingBag} iconColor={theme.color.secondary} label={t('kpi.avgTicket')} value={format.money(totals.averageTicket)} hint={t('kpi.largest', { amount: format.money(totals.largestTicket) })} trend={trend(comparison?.averageTicketChange)} />
@@ -40,7 +41,7 @@ export function ReportKpis({ report }: { report: Report }) {
           hint={withExpenses ? t('kpi.profitBreakdown', { gross: format.money(profit.grossProfit), pct: format.percent(profit.marginPct), expenses: format.money(profit.drawerExpenses) }) : t('kpi.margin', { pct: format.percent(profit.marginPct) })}
           trend={trend(comparison?.netProfitChange ?? comparison?.grossProfitChange)}
         />
-      </View>
+      </ResponsiveGrid>
       <Card>
         <View style={styles.strip}>
           <Segment icon={Tags} color={theme.color.warning} value={format.money(totals.tax)} label={t('kpi.taxDiscounts')} hint={t('kpi.discounts', { amount: format.money(totals.discounts) })} />
@@ -73,7 +74,6 @@ function Segment({ icon: Icon, color, value, label, hint }: { icon: typeof Tags;
 }
 
 const styles = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.md },
   trend: { flexDirection: 'row', alignItems: 'center', gap: theme.space.xs },
   trendText: { flexShrink: 1 },
   strip: { gap: theme.space.lg },

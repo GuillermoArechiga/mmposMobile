@@ -9,6 +9,7 @@ import { theme } from '@/shared/theme/theme'
 import { Badge } from '@/shared/ui/Badge'
 import { KeyValue } from '@/shared/ui/KeyValue'
 import { KpiTile } from '@/shared/ui/KpiTile'
+import { ResponsiveGrid } from '@/shared/ui/ResponsiveGrid'
 import { QueryBoundary } from '@/shared/ui/QueryBoundary'
 import { SectionCard } from '@/shared/ui/SectionCard'
 import { SheetModal } from '@/shared/ui/SheetModal'
@@ -57,12 +58,12 @@ function ShiftContent({ summary }: { summary: ShiftSummary }) {
           .join(' · ')}
       </Text>
 
-      <View style={styles.grid}>
+      <ResponsiveGrid minItem={150} max={2}>
         <KpiTile icon={TrendingUp} iconColor={toneColors('success').fg} label={t('shift.salesTotal')} value={format.money(summary.sales.total)} />
         <KpiTile icon={Receipt} iconColor={theme.color.primary} label={t('shift.averageTicket')} value={format.money(summary.sales.averageTicket)} />
         <KpiTile icon={ClipboardList} iconColor={toneColors('info').fg} label={t('shift.paidOrders')} value={String(summary.paidOrderCount)} hint={t('shift.ofOrders', { count: summary.orderCount })} />
         <KpiTile icon={Banknote} iconColor={toneColors('error').fg} label={t('shift.expenses')} value={minus(cash.expenses)} hint={t('shift.expenseCount', { count: summary.expenses.length })} />
-      </View>
+      </ResponsiveGrid>
 
       <CashCount summary={summary} result={result} />
 
@@ -159,7 +160,6 @@ function CashCount({ summary, result }: { summary: ShiftSummary; result: CashRes
 
 const styles = StyleSheet.create({
   badges: { flexDirection: 'row', gap: theme.space.sm, flexWrap: 'wrap' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.md },
   expense: { flexDirection: 'row', alignItems: 'flex-start', gap: theme.space.md, paddingVertical: theme.space.sm },
   flex: { flex: 1 }
 })

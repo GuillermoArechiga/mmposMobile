@@ -37,6 +37,6 @@ export function DeltaTile({ label, pct, formatPct, noReference, hint }: Props) {
 }
 
 const styles = StyleSheet.create({
-  tile: { flexBasis: '47%', flexGrow: 1, gap: theme.space.xs, padding: theme.space.md, borderRadius: theme.radius.field, backgroundColor: theme.color.page },
+  tile: { flexGrow: 1, gap: theme.space.xs, padding: theme.space.md, borderRadius: theme.radius.field, backgroundColor: theme.color.page },
   line: { flexDirection: 'row', alignItems: 'center', gap: theme.space.xs }
 })

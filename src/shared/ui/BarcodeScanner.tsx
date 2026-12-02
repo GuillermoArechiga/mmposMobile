@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { CameraOff, Flashlight, FlashlightOff, X } from 'lucide-react-native'
 import { acceptScan, NO_SCAN, normalizeScan } from '../barcode/scanPolicy'
 import { withOpacity } from '../theme/color'
+import { MEDIUM_MIN } from '../layout/windowClass.ts'
 import { theme } from '../theme/theme'
 import { Button } from './Button'
 import { Text } from './Text'
@@ -30,7 +31,7 @@ type Props = {
  */
 export function BarcodeScanner({ visible, onScan, onClose, kind = 'barcode' }: Props) {
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose} statusBarTranslucent supportedOrientations={['portrait', 'landscape']}>
       <ScannerBody onScan={onScan} onClose={onClose} kind={kind} />
     </Modal>
   )
@@ -68,7 +69,8 @@ function ScannerBody({ onScan, onClose, kind = 'barcode' }: Omit<Props, 'visible
     onScan(next.code)
   }
 
-  const frameWidth = Math.min(width * 0.82, 380)
+  // A tablet's camera view is much bigger: a larger frame is easier to aim than a 380 dp one in the middle of it.
+  const frameWidth = Math.min(width * 0.82, width >= MEDIUM_MIN ? 520 : 380)
   const frameHeight = kind === 'qr' ? frameWidth : frameWidth * 0.5
 
   return (
@@ -175,7 +177,16 @@ const styles = StyleSheet.create({
   maskTop: { flex: 1 },
   maskBottom: { flex: 1.3, alignItems: 'center', gap: theme.space.xl, paddingTop: theme.space.xl },
   hint: { textAlign: 'center', paddingHorizontal: theme.gutter },
-  torch: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: withOpacity(theme.color.text, 0.12), borderWidth: theme.borderWidth, borderColor: withOpacity(theme.color.text, 0.2) },
+  torch: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: withOpacity(theme.color.text, 0.12),
+    borderWidth: theme.borderWidth,
+    borderColor: withOpacity(theme.color.text, 0.2)
+  },
   torchOn: { backgroundColor: theme.color.primaryTint, borderColor: theme.color.primary },
   corner: { ...corner },
   tl: { top: 0, left: 0, borderRightWidth: 0, borderBottomWidth: 0, borderTopLeftRadius: 14 },

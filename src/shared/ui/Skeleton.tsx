@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { AccessibilityInfo, Animated, Easing, StyleSheet, View, type DimensionValue, type ViewStyle } from 'react-native'
 import { withOpacity } from '../theme/color'
 import { theme } from '../theme/theme'
+import { ResponsiveGrid } from './ResponsiveGrid'
 
 // Loading placeholders that keep the page's shape while data arrives (port of the web's Skeletons.jsx). Every block
 // in one placeholder pulses together from a single animated value; with "Reduce motion" on they stay still.
@@ -69,13 +70,19 @@ export function ListSkeleton({ rows = 6, label }: { rows?: number; label?: strin
 export function CardGridSkeleton({ count = 6, height = 112, columns = 2, label }: { count?: number; height?: number; columns?: 1 | 2; label?: string }) {
   return (
     <SkeletonGroup label={label}>
-      <View style={styles.grid}>
-        {Array.from({ length: count }).map((_, i) => (
-          <View key={i} style={columns === 1 ? styles.fullCell : styles.gridCell}>
-            <Bone height={height} radius={theme.radius.card} />
-          </View>
-        ))}
-      </View>
+      {columns === 1 ? (
+        <View style={styles.stack}>
+          {Array.from({ length: count }).map((_, i) => (
+            <Bone key={i} height={height} radius={theme.radius.card} />
+          ))}
+        </View>
+      ) : (
+        <ResponsiveGrid minItem={160} max={5}>
+          {Array.from({ length: count }).map((_, i) => (
+            <Bone key={i} height={height} radius={theme.radius.card} />
+          ))}
+        </ResponsiveGrid>
+      )}
     </SkeletonGroup>
   )
 }
@@ -119,24 +126,20 @@ export function DashboardSkeleton({ label }: { label?: string }) {
           <Bone width={90} height={11} />
           <Bone width="60%" height={32} />
           <Bone width="45%" height={12} />
-          <View style={styles.grid}>
-            <View style={styles.gridCell}>
-              <Bone height={64} radius={theme.radius.field} />
-            </View>
-            <View style={styles.gridCell}>
-              <Bone height={64} radius={theme.radius.field} />
-            </View>
-          </View>
+          <ResponsiveGrid minItem={140} max={2}>
+            <Bone height={64} radius={theme.radius.field} />
+            <Bone height={64} radius={theme.radius.field} />
+          </ResponsiveGrid>
         </View>
-        <View style={styles.grid}>
+        <ResponsiveGrid minItem={150} max={4}>
           {Array.from({ length: 4 }).map((_, i) => (
-            <View key={i} style={[styles.gridCell, styles.kpi]}>
+            <View key={i} style={styles.kpi}>
               <Bone width={36} height={36} radius={theme.radius.selector} />
               <Bone width="70%" height={18} />
               <Bone width="50%" height={11} />
             </View>
           ))}
-        </View>
+        </ResponsiveGrid>
         <View style={styles.card}>
           <Bone width="40%" height={16} />
           <Bone height={180} radius={theme.radius.box} />
@@ -159,9 +162,6 @@ const styles = StyleSheet.create({
   stack: { gap: theme.space.md },
   row: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md, padding: theme.space.md, borderRadius: theme.radius.box, borderWidth: theme.borderWidth, borderColor: theme.color.border, backgroundColor: theme.color.surface },
   lines: { flex: 1, gap: theme.space.sm },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.md },
-  gridCell: { flexBasis: '47%', flexGrow: 1 },
-  fullCell: { flexBasis: '100%' },
   kpi: { ...card, gap: theme.space.sm },
   card,
   field: { gap: theme.space.sm },

@@ -5,6 +5,7 @@ import { Target, Wallet } from 'lucide-react-native'
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { theme } from '@/shared/theme/theme'
 import { Button } from '@/shared/ui/Button'
+import { ResponsiveGrid } from '@/shared/ui/ResponsiveGrid'
 import { DeltaTile } from '@/shared/ui/DeltaTile'
 import { ProgressBar } from '@/shared/ui/ProgressBar'
 import { SectionCard } from '@/shared/ui/SectionCard'
@@ -35,7 +36,7 @@ export function TodayHero({ report, pace, breakEven, weekdayLabel }: { report: R
           {format.money(totals.netSales)}
         </Text>
         <Text tone="secondary">{t('hero.summary', { orders: format.number(totals.paidOrders), ticket: format.money(totals.averageTicket) })}</Text>
-        <View style={styles.deltas}>
+        <ResponsiveGrid minItem={140} max={2}>
           <DeltaTile
             label={t('hero.vsYesterday')}
             pct={changePct(today.sales, yesterday.sales)}
@@ -50,7 +51,7 @@ export function TodayHero({ report, pace, breakEven, weekdayLabel }: { report: R
             noReference={t('hero.noReference')}
             hint={t('hero.byNow', { reference: format.moneyWhole(lastWeek.sales), current: format.moneyWhole(today.sales) })}
           />
-        </View>
+        </ResponsiveGrid>
       </SectionCard>
       <DailyGoal report={report} breakEven={breakEven} />
     </>
@@ -120,7 +121,6 @@ function DailyGoal({ report, breakEven }: { report: Report; breakEven: BreakEven
 
 const styles = StyleSheet.create({
   figure: { fontSize: theme.fontSize['3xl'] },
-  deltas: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.md },
   empty: { gap: theme.space.sm, alignItems: 'flex-start' },
   emptyIcon: { width: 36, height: 36, borderRadius: theme.radius.field, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.color.page },
   goalHead: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },

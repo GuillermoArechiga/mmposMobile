@@ -4,6 +4,8 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import type { LucideIcon } from 'lucide-react-native'
 import { createScrollEnd, ScrollEndContext } from '@/shared/hooks/useProgressiveList'
 import { theme } from '@/shared/theme/theme'
+import { useWindowClass } from '@/shared/layout/useWindowClass'
+import { ContentColumn } from '@/shared/ui/ContentColumn'
 import { PageHeader, type HeaderAction, type Hue } from '@/shared/ui/PageHeader'
 import { LocationPicker } from '@/features/location/components/LocationPicker'
 import { TopBar } from './TopBar'
@@ -31,6 +33,7 @@ type Props = {
 /** Every admin page: the top bar, then the scrolling page with the web's PageHeader and the content. */
 export function AppScreen({ title, subtitle, icon, hue = 'primary', children, onRefresh, withLocation = true, backTo, actions }: Props) {
   const [pulling, setPulling] = useState(false)
+  const { gutter } = useWindowClass()
   // Long lists draw in chunks (useProgressiveList); this tells them when the bottom is near.
   const [scrollEnd] = useState(createScrollEnd)
   const onScroll = ({ nativeEvent: { layoutMeasurement, contentOffset, contentSize } }: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -50,7 +53,7 @@ export function AppScreen({ title, subtitle, icon, hue = 'primary', children, on
       <TopBar backTo={backTo} />
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, { padding: gutter, paddingBottom: theme.space.x5 }]}
         keyboardShouldPersistTaps="handled"
         // iOS: scroll the focused field above the keyboard. Tapping empty space hides it (taps="handled"); no
         // drag-to-dismiss: the automatic scroll into view can count as a drag and close the keyboard as it opens.
@@ -59,11 +62,14 @@ export function AppScreen({ title, subtitle, icon, hue = 'primary', children, on
         scrollEventThrottle={120}
         refreshControl={onRefresh ? <RefreshControl refreshing={pulling} onRefresh={() => void pull()} tintColor={theme.color.primary} /> : undefined}
       >
-        <PageHeader icon={icon} hue={hue} title={title} subtitle={subtitle} actions={actions} />
-        {withLocation ? <LocationPicker /> : null}
-        <ScrollEndContext.Provider value={scrollEnd}>
-          <View style={styles.body}>{children}</View>
-        </ScrollEndContext.Provider>
+        {/* A readable width, centred, on a tablet; the full width on a phone. */}
+        <ContentColumn max="page" style={styles.column}>
+          <PageHeader icon={icon} hue={hue} title={title} subtitle={subtitle} actions={actions} />
+          {withLocation ? <LocationPicker /> : null}
+          <ScrollEndContext.Provider value={scrollEnd}>
+            <View style={styles.body}>{children}</View>
+          </ScrollEndContext.Provider>
+        </ContentColumn>
       </ScrollView>
     </SafeAreaView>
   )
@@ -74,6 +80,7 @@ const NEAR_END_PX = 900
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: theme.color.page },
-  content: { padding: theme.gutter, paddingBottom: theme.space.x5, gap: theme.space.xl },
+  content: { padding: theme.gutter, paddingBottom: theme.space.x5 },
+  column: { gap: theme.space.xl },
   body: { gap: theme.space.lg }
 })

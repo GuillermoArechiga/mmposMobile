@@ -1,12 +1,12 @@
-import { StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Ban, Percent, Receipt, ShoppingBag, Ticket, TrendingUp } from 'lucide-react-native'
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { theme } from '@/shared/theme/theme'
 import { KpiTile } from '@/shared/ui/KpiTile'
+import { ResponsiveGrid } from '@/shared/ui/ResponsiveGrid'
 import type { Report } from '@/features/report/schemas'
 
-/** Six numbers that span the full width (two per row on a phone). */
+/** Six numbers that span the full width: two per row on a phone, three on a tablet (3 + 3). */
 export function TodayKpis({ report }: { report: Report }) {
   const { t } = useTranslation('reportToday')
   const format = useFormatters()
@@ -14,7 +14,7 @@ export function TodayKpis({ report }: { report: Report }) {
   const canceled = totals.canceledOrders > 0
 
   return (
-    <View style={styles.grid}>
+    <ResponsiveGrid minItem={150} max={3}>
       <KpiTile
         icon={ShoppingBag}
         label={t('kpi.orders')}
@@ -44,8 +44,6 @@ export function TodayKpis({ report }: { report: Report }) {
         tone={canceled ? 'error' : 'neutral'}
         hint={canceled ? format.money(report.cancellations.amount) : t('kpi.noneCanceled')}
       />
-    </View>
+    </ResponsiveGrid>
   )
 }
-
-const styles = StyleSheet.create({ grid: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.md } })
