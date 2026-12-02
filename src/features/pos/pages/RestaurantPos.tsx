@@ -78,7 +78,12 @@ function TablesView({ onOpen }: { onOpen: (table: Table, orderId: string | null)
   const [chosenView, setChosenView] = useState<'plan' | 'list' | null>(null)
 
   const floor = useMemo(() => buildFloor(tables.data ?? [], state.data?.orders ?? []), [tables.data, state.data])
-  const areas = useMemo(() => areasOf(floor), [floor])
+  // In the order arranged on the main POS (area:getAll comes sorted by position); tables without an area last.
+  const areas = useMemo(() => {
+    const rank = new Map((areaList.data ?? []).map((a, i) => [a.name, i]))
+    const at = (name: string) => (name === '' ? Infinity : (rank.get(name) ?? rank.size))
+    return areasOf(floor).sort((a, b) => at(a) - at(b) || a.localeCompare(b))
+  }, [floor, areaList.data])
   // The counters describe the area being looked at, like the desktop's.
   const inArea = useMemo(() => filterFloor(floor, { area, status: null }), [floor, area])
   const counts = countByStatus(inArea)
