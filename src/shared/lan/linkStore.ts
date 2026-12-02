@@ -24,6 +24,9 @@ type LinkState = {
   posType: string | null
   /** Why we are unlinked, to show the right message. */
   reason: 'never' | 'revoked' | null
+  /** True right after linking in this session, so the app can confirm it before moving on (cleared by ackLinked). */
+  justLinked: boolean
+  ackLinked: () => void
   hydrate: () => Promise<void>
   /**
    * Links to the main with its one-time PIN. `addresses` are tried in order (a QR lists every address of the main);
@@ -51,6 +54,11 @@ export const useLinkStore = create<LinkState>((set, get) => ({
   deviceName: null,
   posType: null,
   reason: null,
+  justLinked: false,
+
+  ackLinked() {
+    set({ justLinked: false })
+  },
 
   async hydrate() {
     const { meta } = await getLocalDb()
@@ -106,7 +114,7 @@ export const useLinkStore = create<LinkState>((set, get) => ({
       meta.set(META.deviceName, deviceName),
       main.posType ? meta.set(META.posType, main.posType) : meta.delete(META.posType)
     ])
-    set({ url, mainName: main.name, deviceName, posType: main.posType, status: 'linked', reason: null })
+    set({ url, mainName: main.name, deviceName, posType: main.posType, status: 'linked', reason: null, justLinked: true })
   },
 
   async refreshHealth() {

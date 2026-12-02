@@ -1,5 +1,10 @@
 export default {
   title: 'Link to the main device',
+  successTitle: 'Phone linked!',
+  successConnectedTo: 'Connected to',
+  successAs: 'This phone shows up as “{{device}}”',
+  successMainFallback: 'the main device',
+  successAnnounce: 'Phone linked to {{main}}',
   subtitle: "This phone sells with the main device's data, over the local network. No sign-in needed.",
   searchingTitle: 'Looking for your main device',
   searchingBody: 'Checking your Wi-Fi network.',

@@ -20,6 +20,7 @@ import { IconButton } from '@/shared/ui/IconButton'
 import { SheetModal } from '@/shared/ui/SheetModal'
 import { LoadingState } from '@/shared/ui/StateViews'
 import { Text } from '@/shared/ui/Text'
+import { LinkedSuccess } from '@/features/link/components/LinkedSuccess'
 import { LinkPage } from '@/features/link/pages/LinkPage'
 import { SETUP_ROUTE } from '@/features/setup/domain/modes'
 import { useDeviceModeStore } from '@/features/setup/store/useDeviceModeStore'
@@ -42,6 +43,10 @@ const IDLE_LOCK_MS = 3 * 60 * 1000
 export function HandheldApp() {
   const status = useLinkStore((s) => s.status)
   const hydrate = useLinkStore((s) => s.hydrate)
+  const justLinked = useLinkStore((s) => s.justLinked)
+  const ackLinked = useLinkStore((s) => s.ackLinked)
+  const mainName = useLinkStore((s) => s.mainName)
+  const deviceName = useLinkStore((s) => s.deviceName)
   const changeMode = useChangeMode()
 
   useEffect(() => {
@@ -50,6 +55,8 @@ export function HandheldApp() {
 
   if (status === 'loading') return <LoadingState />
   if (status === 'unlinked') return <LinkPage minApiVersion={HANDHELD_MIN_API_VERSION} onBack={changeMode} />
+  // Just linked: say so (and to which main) for a moment before the POS opens.
+  if (justLinked) return <LinkedSuccess mainName={mainName} deviceName={deviceName} onDone={ackLinked} />
   return <LinkedPos />
 }
 

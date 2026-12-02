@@ -1,5 +1,10 @@
 export default {
   title: 'Vincular con el dispositivo principal',
+  successTitle: '¡Celular vinculado!',
+  successConnectedTo: 'Conectado a',
+  successAs: 'Este celular aparece como «{{device}}»',
+  successMainFallback: 'el dispositivo principal',
+  successAnnounce: 'Celular vinculado a {{main}}',
   subtitle: 'Este celular vende con los datos del dispositivo principal, por la red local. No necesita iniciar sesión.',
   searchingTitle: 'Buscando tu dispositivo principal',
   searchingBody: 'Revisando tu red Wi-Fi.',
