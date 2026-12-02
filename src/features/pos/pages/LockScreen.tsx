@@ -91,7 +91,12 @@ export function LockScreen({ title, subtitle, footer }: { title: string; subtitl
                 disabled={busy}
                 accessibilityRole="button"
                 accessibilityLabel={key === 'back' ? t('lock.deleteDigit') : key === 'clear' ? t('lock.clear') : key}
-                style={({ pressed }) => [styles.key, key === 'clear' ? styles.keyClear : key === 'back' ? styles.keyBack : styles.keyDigit, pressed ? styles.keyPressed : null, busy ? styles.keyBusy : null]}
+                style={({ pressed }) => [
+                  styles.key,
+                  key === 'clear' ? styles.keyClear : key === 'back' ? styles.keyBack : styles.keyDigit,
+                  pressed ? styles.keyPressed : null,
+                  busy ? styles.keyBusy : null
+                ]}
               >
                 {key === 'back' ? (
                   <Delete size={26} color={theme.color.on.warning} />
@@ -118,7 +123,17 @@ export function LockScreen({ title, subtitle, footer }: { title: string; subtitl
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: theme.color.page, paddingHorizontal: theme.gutter },
   center: { flex: 1, justifyContent: 'center' },
-  card: { width: '100%', maxWidth: 420, alignSelf: 'center', gap: theme.space.lg, padding: theme.space.xl, borderRadius: theme.radius.hero, backgroundColor: theme.color.surface, borderWidth: theme.borderWidth, borderColor: theme.color.border },
+  card: {
+    width: '100%',
+    maxWidth: 420,
+    alignSelf: 'center',
+    gap: theme.space.lg,
+    padding: theme.space.xl,
+    borderRadius: theme.radius.hero,
+    backgroundColor: theme.color.surface,
+    borderWidth: theme.borderWidth,
+    borderColor: theme.color.border
+  },
   header: { alignItems: 'center', gap: theme.space.xs },
   badge: { width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.color.primaryTint, marginBottom: theme.space.xs },
   text: { textAlign: 'center' },

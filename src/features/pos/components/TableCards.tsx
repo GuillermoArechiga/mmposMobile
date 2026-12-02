@@ -66,17 +66,7 @@ export function StatusTiles({ counts, selected, onSelect }: { counts: Record<Tab
  * Area filter chips. The strip has a fixed height: a horizontal ScrollView alone takes whatever height the layout
  * leaves it and clipped the chips.
  */
-export function AreaChips({
-  areas,
-  selected,
-  onSelect,
-  noAreaLabel
-}: {
-  areas: string[]
-  selected: string | null
-  onSelect: (area: string) => void
-  noAreaLabel: string
-}) {
+export function AreaChips({ areas, selected, onSelect, noAreaLabel }: { areas: string[]; selected: string | null; onSelect: (area: string) => void; noAreaLabel: string }) {
   if (areas.length < 2) return null
   return (
     <View style={styles.chipStrip}>
@@ -206,7 +196,7 @@ const styles = StyleSheet.create({
     paddingRight: theme.gutter
   },
   card: {
-    width: '48.5%',
+    flexGrow: 1,
     minHeight: 128,
     overflow: 'hidden',
     gap: theme.space.xs,

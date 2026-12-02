@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
-import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { FlatList, Pressable, ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native'
 import { Layers, ScanLine, Search } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { useFormatters } from '@/shared/hooks/useFormatters'
+import { columnsFor } from '@/shared/layout/windowClass'
 import { theme } from '@/shared/theme/theme'
 import { Chip } from '@/shared/ui/Chip'
 import { EmptyNote } from '@/shared/ui/EmptyNote'
@@ -23,6 +24,11 @@ type Props = {
   disabled?: boolean
 }
 
+/** The narrowest a product card may get. */
+const CARD_MIN_WIDTH = 150
+
+type Filler = { id: string; filler: true }
+
 /**
  * The restaurant menu: a search (name, SKU, barcode) with camera scan, category chips, and a two-column grid of
  * products. A product already on the order is highlighted with how many there are, so the waiter sees what has been
@@ -33,7 +39,15 @@ export function MenuBrowser({ items, categories, locationId, inCart = {}, onPick
   const format = useFormatters()
   const [categoryId, setCategoryId] = useState<string | null>(null)
   const [search, setSearch] = useState('')
+  // Product cards in as many columns as fit this pane: two on a phone, three to five on a tablet.
+  const [paneWidth, setPaneWidth] = useState(0)
+  const columns = paneWidth > 0 ? columnsFor(paneWidth, CARD_MIN_WIDTH, theme.space.sm, 5) : 2
   const shown = useMemo(() => filterMenu(items, { locationId, categoryId, search }), [items, locationId, categoryId, search])
+  // The last row is completed with empty cells, so a lone card does not stretch across a 4–5 column tablet row.
+  const cells = useMemo<(MenuItem | Filler)[]>(() => {
+    const missing = shown.length === 0 || columns < 2 ? 0 : (columns - (shown.length % columns)) % columns
+    return [...shown, ...Array.from({ length: missing }, (_, i): Filler => ({ id: `filler-${i}`, filler: true }))]
+  }, [shown, columns])
   const usedCategories = useMemo(() => categories.filter((c) => items.some((i) => i.categoryId === c.id)), [categories, items])
 
   const priceOf = (item: MenuItem) => {
@@ -52,7 +66,7 @@ export function MenuBrowser({ items, categories, locationId, inCart = {}, onPick
   }
 
   return (
-    <View style={styles.wrap}>
+    <View style={styles.wrap} onLayout={(e: LayoutChangeEvent) => setPaneWidth(e.nativeEvent.layout.width)}>
       <View style={styles.searchRow}>
         <View style={styles.flex}>
           <TextField icon={Search} placeholder={t('menu.search')} value={search} onChangeText={setSearch} onClear={() => setSearch('')} autoCorrect={false} />
@@ -71,16 +85,19 @@ export function MenuBrowser({ items, categories, locationId, inCart = {}, onPick
       </View>
 
       <FlatList
-        data={shown}
+        data={cells}
         extraData={inCart}
         keyExtractor={(i) => i.id}
-        numColumns={2}
-        columnWrapperStyle={styles.gridRow}
+        // A FlatList cannot change its column count in place: a new key remounts it when the pane resizes.
+        key={columns}
+        numColumns={columns}
+        columnWrapperStyle={columns > 1 ? styles.gridRow : undefined}
         contentContainerStyle={styles.grid}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         ListEmptyComponent={<EmptyNote>{t('menu.empty')}</EmptyNote>}
         renderItem={({ item }) => {
+          if ('filler' in item) return <View style={styles.filler} />
           const quantity = inCart[item.id] ?? 0
           const hint = hintOf(item)
           return (
@@ -149,6 +166,7 @@ const styles = StyleSheet.create({
     borderWidth: theme.borderWidth,
     borderColor: theme.color.border
   },
+  filler: { flex: 1 },
   cardOn: {
     borderColor: theme.color.primary,
     borderWidth: 1.5,

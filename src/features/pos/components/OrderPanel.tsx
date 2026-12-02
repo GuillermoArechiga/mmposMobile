@@ -159,10 +159,12 @@ export function useFlash(ms = 2200) {
     timer.current = setTimeout(() => setMessage(null), ms)
   }
   const node = message ? (
-    <View style={styles.flash} accessibilityLiveRegion="polite">
-      <Text weight="semibold" style={styles.flashText}>
-        {message}
-      </Text>
+    <View style={styles.flashWrap} pointerEvents="none">
+      <View style={styles.flash} accessibilityLiveRegion="polite">
+        <Text weight="semibold" style={styles.flashText}>
+          {message}
+        </Text>
+      </View>
     </View>
   ) : null
   return { flash, node }
@@ -178,12 +180,11 @@ const styles = StyleSheet.create({
   actions: { gap: theme.space.sm },
   row: { flexDirection: 'row', gap: theme.space.sm },
   cell: { flex: 1 },
+  // Full width on a phone; on a tablet a centred, readable banner instead of one stretched across the screen.
+  flashWrap: { position: 'absolute', top: theme.space.sm, left: 0, right: 0, zIndex: 10, alignItems: 'center', paddingHorizontal: theme.gutter },
   flash: {
-    position: 'absolute',
-    top: theme.space.sm,
-    left: theme.gutter,
-    right: theme.gutter,
-    zIndex: 10,
+    width: '100%',
+    maxWidth: 520,
     padding: theme.space.md,
     borderRadius: theme.radius.box,
     backgroundColor: theme.color.primary

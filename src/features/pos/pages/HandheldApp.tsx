@@ -15,6 +15,7 @@ import { queryKey } from '@/shared/query/queryState'
 import { theme } from '@/shared/theme/theme'
 import { Button } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
+import { ContentColumn } from '@/shared/ui/ContentColumn'
 import { confirmAction } from '@/shared/ui/confirm'
 import { IconButton } from '@/shared/ui/IconButton'
 import { SheetModal } from '@/shared/ui/SheetModal'
@@ -224,15 +225,17 @@ function Problem({ title, body, onRetry, waiting }: { title: string; body?: stri
   const { t } = useTranslation('pos')
   return (
     <SafeAreaView style={[styles.safe, styles.center]}>
-      <Card>
-        <View style={styles.problem}>
-          <Text variant="heading">{title}</Text>
-          {body ? <Text tone="secondary">{body}</Text> : null}
-          {waiting ? <LoadingState /> : null}
-          {onRetry ? <Button label={t('gate.retry')} onPress={onRetry} /> : null}
-          <OptionsButton />
-        </View>
-      </Card>
+      <ContentColumn max="form">
+        <Card>
+          <View style={styles.problem}>
+            <Text variant="heading">{title}</Text>
+            {body ? <Text tone="secondary">{body}</Text> : null}
+            {waiting ? <LoadingState /> : null}
+            {onRetry ? <Button label={t('gate.retry')} onPress={onRetry} /> : null}
+            <OptionsButton />
+          </View>
+        </Card>
+      </ContentColumn>
     </SafeAreaView>
   )
 }

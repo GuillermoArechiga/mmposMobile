@@ -9,6 +9,7 @@ import { theme } from '@/shared/theme/theme'
 import { Button } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
+import { ContentColumn } from '@/shared/ui/ContentColumn'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
 import { OPENING_CASH_SHORTCUTS } from '../domain/orderRules'
@@ -41,27 +42,29 @@ export function OpenShiftPage({ locationId, onOpened }: { locationId: string; on
 
   return (
     <View style={styles.wrap}>
-      <Card>
-        <View style={styles.body}>
-          <View style={styles.head}>
-            <Wallet size={20} color={theme.color.primary} />
-            <Text variant="heading">{t('shift.openTitle')}</Text>
+      <ContentColumn max="form">
+        <Card>
+          <View style={styles.body}>
+            <View style={styles.head}>
+              <Wallet size={20} color={theme.color.primary} />
+              <Text variant="heading">{t('shift.openTitle')}</Text>
+            </View>
+            <Text tone="secondary">{t('shift.openBody')}</Text>
+            <TextField label={t('shift.openingCash')} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="0.00" error={invalid ? t('shift.invalid') : null} />
+            <View style={styles.chips}>
+              {OPENING_CASH_SHORTCUTS.map((v) => (
+                <Chip key={v} label={format.moneyWhole(v)} selected={parseDecimal(amount) === v} onPress={() => setAmount(String(v))} />
+              ))}
+            </View>
+            {failure ? (
+              <Text variant="caption" tone="error">
+                {failure.serverMessage ?? t(userMessageKey(failure))}
+              </Text>
+            ) : null}
+            <Button label={t('shift.open')} onPress={() => void open()} loading={busy} />
           </View>
-          <Text tone="secondary">{t('shift.openBody')}</Text>
-          <TextField label={t('shift.openingCash')} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="0.00" error={invalid ? t('shift.invalid') : null} />
-          <View style={styles.chips}>
-            {OPENING_CASH_SHORTCUTS.map((v) => (
-              <Chip key={v} label={format.moneyWhole(v)} selected={parseDecimal(amount) === v} onPress={() => setAmount(String(v))} />
-            ))}
-          </View>
-          {failure ? (
-            <Text variant="caption" tone="error">
-              {failure.serverMessage ?? t(userMessageKey(failure))}
-            </Text>
-          ) : null}
-          <Button label={t('shift.open')} onPress={() => void open()} loading={busy} />
-        </View>
-      </Card>
+        </Card>
+      </ContentColumn>
     </View>
   )
 }

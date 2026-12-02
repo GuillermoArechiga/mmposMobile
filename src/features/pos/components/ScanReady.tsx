@@ -1,13 +1,13 @@
 import { StyleSheet, View } from 'react-native'
-import { Barcode } from 'lucide-react-native'
+import { Barcode, type LucideIcon } from 'lucide-react-native'
 import { theme } from '@/shared/theme/theme'
 import { Text } from '@/shared/ui/Text'
 
-/** The empty sale of the retail POS (same as the desktop's): a big quiet barcode and "ready to scan", centred. */
-export function ScanReady({ label }: { label: string }) {
+/** An empty ticket: a big quiet icon (the barcode for the retail "ready to scan", like the desktop's) and a line, centred. */
+export function ScanReady({ label, icon: Icon = Barcode }: { label: string; icon?: LucideIcon }) {
   return (
     <View style={styles.box} accessibilityRole="text" accessibilityLabel={label}>
-      <Barcode size={72} strokeWidth={1.5} color={theme.color.textFaint} />
+      <Icon size={72} strokeWidth={1.5} color={theme.color.textFaint} />
       <Text tone="muted" style={styles.text}>
         {label}
       </Text>

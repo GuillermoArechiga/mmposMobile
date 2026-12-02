@@ -8,16 +8,21 @@ import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { useNow } from '@/shared/hooks/useNow'
 import { useStaffSession } from '@/shared/lan/staffSession'
 import { queryKey } from '@/shared/query/queryState'
+import { useWindowClass } from '@/shared/layout/useWindowClass'
+import { TICKET_WIDTH } from '@/shared/layout/windowClass'
 import { theme } from '@/shared/theme/theme'
 import { BarcodeScanner } from '@/shared/ui/BarcodeScanner'
 import { Button } from '@/shared/ui/Button'
+import { ContentColumn } from '@/shared/ui/ContentColumn'
 import { EmptyNote } from '@/shared/ui/EmptyNote'
 import { IconButton } from '@/shared/ui/IconButton'
 import { SheetModal } from '@/shared/ui/SheetModal'
+import { ResponsiveGrid } from '@/shared/ui/ResponsiveGrid'
 import { CardGridSkeleton } from '@/shared/ui/Skeleton'
 import { Text } from '@/shared/ui/Text'
 import { useAddItem, type NewLine } from '../components/AddItemSheets'
 import { MenuBrowser } from '../components/MenuBrowser'
+import { ScanReady } from '../components/ScanReady'
 import { OrderPanel, useFlash } from '../components/OrderPanel'
 import { AreaChips, StatusLine, StatusTiles, TableCard } from '../components/TableCards'
 import { tableStatus, type TableStatus } from '../domain/orderRules'
@@ -101,28 +106,30 @@ function TablesView({ onOpen }: { onOpen: (table: Table, orderId: string | null)
       showsVerticalScrollIndicator={false}
       refreshControl={<RefreshControl refreshing={tables.refreshing || state.refreshing} onRefresh={refresh} tintColor={theme.color.primary} />}
     >
-      <View style={styles.titleRow}>
-        <Text variant="title">{t('tables.title')}</Text>
-        <Text variant="caption" tone="muted">
-          {t('tables.summary', { free: counts.FREE, total: inArea.length })}
-        </Text>
-      </View>
-      <StatusTiles counts={counts} selected={status} onSelect={setStatus} />
-      <AreaChips areas={areas} selected={area} onSelect={setChosenArea} noAreaLabel={t('tables.noArea')} />
-      {floor.length === 0 ? (
-        <EmptyNote>{t('tables.empty')}</EmptyNote>
-      ) : shown.length === 0 ? (
-        <View style={styles.none}>
-          <EmptyNote>{t('tables.none')}</EmptyNote>
-          <Button variant="outline" size="sm" block={false} label={t('tables.showAll')} onPress={() => setStatus(null)} />
+      <ContentColumn max="pos" style={styles.column}>
+        <View style={styles.titleRow}>
+          <Text variant="title">{t('tables.title')}</Text>
+          <Text variant="caption" tone="muted">
+            {t('tables.summary', { free: counts.FREE, total: inArea.length })}
+          </Text>
         </View>
-      ) : (
-        <View style={styles.grid}>
-          {shown.map((entry) => (
-            <TableCard key={entry.table.id} entry={entry} now={now} onPress={() => onOpen(entry.table, entry.order?.id ?? null)} />
-          ))}
-        </View>
-      )}
+        <StatusTiles counts={counts} selected={status} onSelect={setStatus} />
+        <AreaChips areas={areas} selected={area} onSelect={setChosenArea} noAreaLabel={t('tables.noArea')} />
+        {floor.length === 0 ? (
+          <EmptyNote>{t('tables.empty')}</EmptyNote>
+        ) : shown.length === 0 ? (
+          <View style={styles.none}>
+            <EmptyNote>{t('tables.none')}</EmptyNote>
+            <Button variant="outline" size="sm" block={false} label={t('tables.showAll')} onPress={() => setStatus(null)} />
+          </View>
+        ) : (
+          <ResponsiveGrid minItem={160} max={6}>
+            {shown.map((entry) => (
+              <TableCard key={entry.table.id} entry={entry} now={now} onPress={() => onOpen(entry.table, entry.order?.id ?? null)} />
+            ))}
+          </ResponsiveGrid>
+        )}
+      </ContentColumn>
     </ScrollView>
   )
 }
@@ -187,6 +194,73 @@ function TableOrder({ table, initialOrderId, shiftId, onBack, flash }: { table: 
   const count = Object.values(units).reduce((n, q) => n + q, 0)
   const hasLines = Boolean(order) && count > 0
   const locked = order?.status === 'BILLING' && !['ADMIN', 'SUPER_ADMIN', 'MANAGER'].includes(String(role))
+  const { split, width } = useWindowClass()
+
+  const orderPanel = (afterDone: () => void) =>
+    order ? (
+      <OrderPanel
+        order={order}
+        kind="restaurant"
+        role={role}
+        busy={busy}
+        error={error}
+        run={run}
+        flash={flash}
+        onDone={() => {
+          afterDone()
+          onBack()
+        }}
+      />
+    ) : null
+
+  // A tablet (iPad, Android tablet): the menu and the order side by side, the order always in view. No bar and no sheet.
+  if (split) {
+    const ticketWidth = Math.min(TICKET_WIDTH, Math.round(width * 0.42))
+    return (
+      <View style={styles.fill}>
+        <View style={styles.header}>
+          <IconButton icon={ArrowLeft} label={t('actions.tables')} onPress={onBack} />
+          <View style={styles.headerText}>
+            <Text variant="heading" numberOfLines={1}>
+              {table.name}
+            </Text>
+            <StatusLine status={tableStatus(order)} elapsed={elapsedLabel(order?.createdAt, now)} />
+          </View>
+        </View>
+        <View style={styles.splitRow}>
+          <View style={styles.splitMenu}>
+            <MenuBrowser
+              items={menu.data ?? []}
+              categories={categories.data ?? []}
+              locationId={locationId}
+              inCart={units}
+              onPick={(item) => start(item)}
+              onScan={() => setScanning(true)}
+              disabled={busy || locked}
+            />
+          </View>
+          <View style={[styles.splitTicket, { width: ticketWidth }]}>
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.splitTicketBody} keyboardShouldPersistTaps="handled">
+              {order && hasLines ? (
+                orderPanel(() => undefined)
+              ) : (
+                <View style={styles.splitEmpty}>
+                  <ScanReady icon={ShoppingBag} label={t('ticket.emptyShort')} />
+                  {error ? (
+                    <Text variant="caption" tone="error" style={styles.errorLine}>
+                      {error.serverMessage ?? t(userMessageKey(error))}
+                    </Text>
+                  ) : null}
+                </View>
+              )}
+            </ScrollView>
+          </View>
+        </View>
+        {sheets}
+        <BarcodeScanner visible={scanning} onScan={(c) => void scanned(c)} onClose={() => setScanning(false)} />
+      </View>
+    )
+  }
 
   return (
     <View style={styles.fill}>
@@ -253,21 +327,7 @@ function TableOrder({ table, initialOrderId, shiftId, onBack, flash }: { table: 
       {sheets}
       <BarcodeScanner visible={scanning} onScan={(c) => void scanned(c)} onClose={() => setScanning(false)} />
       <SheetModal visible={ticketOpen && Boolean(order)} title={table.name} onClose={() => setTicketOpen(false)}>
-        {order ? (
-          <OrderPanel
-            order={order}
-            kind="restaurant"
-            role={role}
-            busy={busy}
-            error={error}
-            run={run}
-            flash={flash}
-            onDone={() => {
-              setTicketOpen(false)
-              onBack()
-            }}
-          />
-        ) : null}
+        {orderPanel(() => setTicketOpen(false))}
       </SheetModal>
     </View>
   )
@@ -286,12 +346,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: theme.space.md
   },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    rowGap: theme.space.md
-  },
+  column: { gap: theme.space.lg },
   none: { gap: theme.space.md, alignItems: 'center' },
   pressed: { opacity: 0.85 },
   header: {
@@ -303,6 +358,12 @@ const styles = StyleSheet.create({
   },
   headerText: { flex: 1, minWidth: 0, gap: 2 },
   body: { flex: 1, paddingHorizontal: theme.gutter },
+  // Tablet: menu | order.
+  splitRow: { flex: 1, flexDirection: 'row', gap: theme.space.lg, paddingHorizontal: theme.gutter, paddingBottom: theme.space.md },
+  splitMenu: { flex: 1, minWidth: 0 },
+  splitTicket: { borderRadius: theme.radius.hero, borderWidth: theme.borderWidth, borderColor: theme.color.border, backgroundColor: theme.color.surface },
+  splitTicketBody: { flexGrow: 1, padding: theme.space.lg },
+  splitEmpty: { flex: 1, justifyContent: 'center' },
   errorLine: { paddingHorizontal: theme.gutter, paddingBottom: theme.space.xs },
   bar: {
     flexDirection: 'row',
