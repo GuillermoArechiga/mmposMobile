@@ -6,7 +6,7 @@ import { getLocalDb } from '../db/database.ts'
 import { memoryCache } from '../query/memoryCache.ts'
 import { resetAllStores } from '../store/resettable.ts'
 import { normalizeMainUrl } from './mainUrl.ts'
-import { fetchMainHealth, generateDeviceId, pairWithMain } from './pairing.ts'
+import { fetchMainHealth, generateDeviceId, pairWithMain, type PairingKind } from './pairing.ts'
 import type { MainLink } from './rpcClient.ts'
 
 const META = { url: 'lan.url', mainName: 'lan.mainName', deviceName: 'lan.deviceName', deviceId: 'device.id', posType: 'lan.posType' }
@@ -32,7 +32,7 @@ type LinkState = {
    * Links to the main with its one-time PIN. `addresses` are tried in order (a QR lists every address of the main);
    * `minApiVersion` refuses a main too old for the caller's mode.
    */
-  pair: (input: { addresses: string[]; pin: string; deviceName: string; minApiVersion?: number }) => Promise<void>
+  pair: (input: { addresses: string[]; pin: string; deviceName: string; minApiVersion?: number; wants?: PairingKind }) => Promise<void>
   /** Re-reads the main's name and POS type (it can change on the main between sessions). */
   refreshHealth: () => Promise<void>
   unlink: () => Promise<void>
@@ -62,13 +62,7 @@ export const useLinkStore = create<LinkState>((set, get) => ({
 
   async hydrate() {
     const { meta } = await getLocalDb()
-    const [url, mainName, deviceName, posType, token] = await Promise.all([
-      meta.get(META.url),
-      meta.get(META.mainName),
-      meta.get(META.deviceName),
-      meta.get(META.posType),
-      loadToken()
-    ])
+    const [url, mainName, deviceName, posType, token] = await Promise.all([meta.get(META.url), meta.get(META.mainName), meta.get(META.deviceName), meta.get(META.posType), loadToken()])
     set({
       url,
       mainName,
@@ -79,7 +73,7 @@ export const useLinkStore = create<LinkState>((set, get) => ({
     })
   },
 
-  async pair({ addresses, pin, deviceName, minApiVersion = 1 }) {
+  async pair({ addresses, pin, deviceName, minApiVersion = 1, wants }) {
     const candidates = [...new Set(addresses.map(normalizeMainUrl).filter((u): u is string => Boolean(u)))]
     if (candidates.length === 0) throw new AppError('VALIDATION', 'address')
     const { meta } = await getLocalDb()
@@ -104,7 +98,7 @@ export const useLinkStore = create<LinkState>((set, get) => ({
       deviceId = generateDeviceId((n) => Crypto.getRandomBytes(n))
       await meta.set(META.deviceId, deviceId)
     }
-    const { token } = await pairWithMain({ url, pin: pin.trim(), deviceId, deviceName })
+    const { token } = await pairWithMain({ url, pin: pin.trim(), deviceId, deviceName, wants })
 
     await SecureStore.setItemAsync(TOKEN_KEY, token, KEYCHAIN)
     tokenCache = token

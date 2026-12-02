@@ -1,5 +1,3 @@
-import { ModeHomePlaceholder } from '@/features/setup/pages/ModeHomePlaceholder'
+import { KitchenApp } from '@/features/kitchen/pages/KitchenApp'
 
-export default function KitchenHome() {
-  return <ModeHomePlaceholder mode="kitchen" />
-}
+export default KitchenApp

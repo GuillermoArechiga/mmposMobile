@@ -13,6 +13,7 @@ export type ErrorCode =
   | 'FORBIDDEN' // this device's role may not call that channel
   | 'INVALID_PIN'
   | 'PIN_FOR_COMPUTER' // a LAN pairing PIN made for a till or display, typed on a phone
+  | 'PIN_WRONG_KIND' // a PIN made for another kind of device (e.g. a kitchen PIN in the handheld POS)
   | 'STAFF_LOCKED' // handheld: nobody is unlocked (or the staff session expired) — show the PIN pad
   | 'STAFF_PIN_WRONG' // handheld: that staff PIN is not valid at this location
   | 'STAFF_PIN_LOCKED' // handheld: too many wrong staff PINs, wait a minute
@@ -61,6 +62,7 @@ const MESSAGE_KEYS: Record<ErrorCode, string> = {
   FORBIDDEN: 'errors:forbidden',
   INVALID_PIN: 'errors:invalidPin',
   PIN_FOR_COMPUTER: 'errors:pinForComputer',
+  PIN_WRONG_KIND: 'errors:pinWrongKind',
   STAFF_LOCKED: 'errors:staffLocked',
   STAFF_PIN_WRONG: 'errors:staffPinWrong',
   STAFF_PIN_LOCKED: 'errors:staffPinLocked',

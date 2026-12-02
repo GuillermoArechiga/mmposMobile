@@ -117,3 +117,13 @@ on a phone); the admin menu is a permanent sidebar when expanded and a drawer ot
 the order side by side from 700 dp (restaurant and retail) instead of a bar + sheet. The screen is read with
 `useWindowClass` (follows rotation and split view), never `Dimensions.get`. `tabletLayout.test.ts` keeps fixed
 two-column grids and portrait-only Modals out of the code.
+
+**D21 The kitchen display is a read-only LAN secondary with its own role.** (2026-12-02)
+The phone/tablet "Cocina" mode is the desktop's kitchen display: two columns (pending, in progress), oldest first,
+green / amber after 10 min / red after 20 min, live through the main's `/ws` (`x-display-type: kitchen`) plus a 5 s
+poll, screen kept awake. It needs a PIN made for the new **`kitchen`** role (Electron `ROLE_KITCHEN`, LAN API
+version 3): a kitchen device can read `/display/kitchen` and receive pushes and can call no `/rpc` channel at all,
+so a tablet on the kitchen wall holds no selling or manager access. The phone sends `wants: "kitchen" | "handheld"`
+when pairing and the main refuses a PIN made for another kind (`PIN_WRONG_KIND`, the PIN stays valid). Only a
+restaurant main has a kitchen (the desktop offers the PIN only there, the phone says so on a retail main). Marking an
+order ready is not built: like the desktop's display, it only shows.

@@ -4,6 +4,11 @@ export type MainHealth = { name: string; posType: string | null; apiVersion: num
 
 /** The handheld (mobile POS) needs the main's staff sessions (D19): LAN API version 2. */
 export const HANDHELD_MIN_API_VERSION = 2
+/** The kitchen display needs the main's kitchen role (D21): LAN API version 3. */
+export const KITCHEN_MIN_API_VERSION = 3
+
+/** What a phone is being set up as; the main refuses a PIN made for another kind. */
+export type PairingKind = 'handheld' | 'kitchen'
 
 type HealthBody = { ok?: boolean; deviceName?: string; posType?: string | null; role?: string; apiVersion?: number }
 type PairBody = { ok?: boolean; token?: string; error?: string }
@@ -42,17 +47,14 @@ export async function fetchMainHealth(url: string, fetchImpl: typeof fetch = fet
  * Links this phone to the main with the one-time PIN an admin generated there.
  * The PIN — not this app — decides the role (manager, terminal...).
  */
-export async function pairWithMain(
-  input: { url: string; pin: string; deviceId: string; deviceName: string },
-  fetchImpl: typeof fetch = fetch
-): Promise<{ token: string }> {
+export async function pairWithMain(input: { url: string; pin: string; deviceId: string; deviceName: string; wants?: PairingKind }, fetchImpl: typeof fetch = fetch): Promise<{ token: string }> {
   const res = await post(
     `${input.url}/pair`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       // `client` lets the main refuse a PIN made for a till or display (a computer) instead of linking the phone.
-      body: JSON.stringify({ pin: input.pin, deviceId: input.deviceId, deviceName: input.deviceName, client: 'mobile' })
+      body: JSON.stringify({ pin: input.pin, deviceId: input.deviceId, deviceName: input.deviceName, client: 'mobile', ...(input.wants ? { wants: input.wants } : {}) })
     },
     fetchImpl
   )
@@ -64,6 +66,7 @@ export async function pairWithMain(
   }
   if (res.status === 401 || body.error === 'INVALID_PIN') throw new AppError('INVALID_PIN')
   if (body.error === 'PIN_FOR_COMPUTER') throw new AppError('PIN_FOR_COMPUTER')
+  if (body.error === 'PIN_WRONG_KIND') throw new AppError('PIN_WRONG_KIND')
   if (res.status === 409) throw new AppError('MAIN_SUPERSEDED')
   if (!res.ok || !body.ok || !body.token) throw new AppError('SERVER', `pair: HTTP ${res.status}`)
   return { token: body.token }

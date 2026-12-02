@@ -18,12 +18,14 @@ prompt). There is no typed-address field: the QR code is the way in for a main o
 /24 is scanned), because it carries the main's addresses and the PIN. No change on the main is needed.
 
 ## Linking
-1. On the main: Settings → Device → generate a PIN; the admin picks what it grants (terminal, **handheld**,
-   manager). The phone cannot pick the role. The phone finds the main by itself (above), the person enters the PIN,
+1. On the main: Settings → Link devices → generate a PIN; the admin picks what it grants (terminal, **handheld**,
+   manager, **kitchen** on a restaurant POS). The phone cannot pick the role. The phone finds the main by itself (above), the person enters the PIN,
    or scans the QR the main shows: `{"t":"mmpos-pair","v":1,"urls":[...],"pin":"123456"}`.
 2. Phone: `GET {url}/health` → `{ok, role:"main_server", deviceName, posType:"RESTAURANT"|"RETAIL", apiVersion}`
-   (the handheld needs `apiVersion >= 2`), then `POST {url}/pair {pin, deviceId, deviceName, client:"mobile"}` → `{ok, token}`; a PIN made for a
-   till or display (role `terminal`) is refused with `403 {error:"PIN_FOR_COMPUTER"}` and stays valid.
+   (the handheld needs `apiVersion >= 2`, the kitchen display `>= 3`), then
+   `POST {url}/pair {pin, deviceId, deviceName, client:"mobile", wants:"handheld"|"kitchen"}` → `{ok, token}`; a PIN made
+   for a till or display (role `terminal`) is refused with `403 {error:"PIN_FOR_COMPUTER"}`, and one made for another
+   kind than `wants` with `403 {error:"PIN_WRONG_KIND"}`; both stay valid for the right device.
 3. The token lives in `expo-secure-store`; the address and names in local settings. Default port `45678`.
 4. Unlink on the phone: `POST /unpair` (best effort) + wipe. Unlink on the main: the next call returns `401`.
 
@@ -46,3 +48,11 @@ handler error → `VALIDATION` (carries the main's message), answer failing its 
   shift}` for the main's location: the tables screen and held sales.
 - `ws://{main}/ws` with headers `x-local-token` and `x-display-type: pos` pushes `{type:"refetch"}` on order or shift
   changes.
+
+## Kitchen display (D21)
+- Role `kitchen` (PIN made for it): it can call **no** `/rpc` channel; it only reads the board and the live channel.
+- `GET /display/kitchen` (token) → `{ok, orders:[{id,tableId,status,notes,createdAt,updatedAt,tableName,
+  items:[{id,quantity,name,variationName,modifiers:[{action,name}]}]}], timestamp}`: the location's orders in
+  `PENDING` or `IN_PROGRESS`, oldest first.
+- `ws://{main}/ws` with `x-display-type: kitchen` pushes `{type:"refetch"}` when the board changes. The phone also
+  polls every 5 s as a fallback, like the desktop's kitchen display.

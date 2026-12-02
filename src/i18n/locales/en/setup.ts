@@ -14,7 +14,7 @@ export default {
     },
     kitchen: {
       title: 'Kitchen display',
-      description: 'Orders arrive in real time; mark each one when it is ready.'
+      description: 'Shows the kitchen orders live: pending and in progress, with how long each has waited.'
     },
     display: {
       title: 'Second display',

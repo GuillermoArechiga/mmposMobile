@@ -1,14 +1,7 @@
 /// <reference types="node" />
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import {
-  DEVICE_MODES,
-  MODE_DEFINITIONS,
-  MODE_ROUTES,
-  SETUP_ROUTE,
-  isDeviceMode,
-  startRouteFor
-} from './modes.ts'
+import { DEVICE_MODES, MODE_DEFINITIONS, MODE_ROUTES, SETUP_ROUTE, isDeviceMode, startRouteFor } from './modes.ts'
 import { resources } from '../../../i18n/resources.ts'
 
 test('every mode is defined once, with its own route', () => {
@@ -19,9 +12,9 @@ test('every mode is defined once, with its own route', () => {
   assert.equal(new Set(MODE_DEFINITIONS.map((m) => m.route)).size, DEVICE_MODES.length)
 })
 
-test('manager and the handheld POS are built; kitchen and display are still on the plan', () => {
+test('manager, the handheld POS and the kitchen display are built; the second display is still on the plan', () => {
   const available = MODE_DEFINITIONS.filter((m) => m.available).map((m) => m.id)
-  assert.deepEqual(available, ['manager', 'handheld'])
+  assert.deepEqual(available, ['manager', 'handheld', 'kitchen'])
 })
 
 test('there is no "main" or cloud-login mode: these are all LAN secondaries (D17)', () => {

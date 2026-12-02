@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { QrCode } from 'lucide-react-native'
 import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
 import { useLinkStore } from '@/shared/lan/linkStore'
+import type { PairingKind } from '@/shared/lan/pairing'
 import { parsePairingQr } from '@/shared/lan/pairingQr'
 import { useDiscoverMains } from '@/shared/lan/useDiscoverMains'
 import { BarcodeScanner } from '@/shared/ui/BarcodeScanner'
@@ -22,7 +23,7 @@ import { defaultDeviceName, MAX_DEVICE_NAME, validateLinkForm, type LinkFormErro
  * choose it, type the 6-digit PIN it shows, done. Or scan its QR code, which carries the address and the PIN (also
  * the way in for a main on another network). Local only, no account sign-in.
  */
-export function LinkPage({ onBack, minApiVersion = 1 }: { onBack?: () => void; minApiVersion?: number }) {
+export function LinkPage({ onBack, minApiVersion = 1, wants }: { onBack?: () => void; minApiVersion?: number; wants?: PairingKind }) {
   const { t } = useTranslation()
   const reason = useLinkStore((s) => s.reason)
   const savedUrl = useLinkStore((s) => s.url)
@@ -47,7 +48,7 @@ export function LinkPage({ onBack, minApiVersion = 1 }: { onBack?: () => void; m
     setFailure(null)
     setBusy(true)
     try {
-      await pair({ addresses, pin: code, deviceName: deviceName.trim(), minApiVersion })
+      await pair({ addresses, pin: code, deviceName: deviceName.trim(), minApiVersion, wants })
     } catch (err) {
       setFailure(toAppError(err))
     } finally {

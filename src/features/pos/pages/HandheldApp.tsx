@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { useRouter } from 'expo-router'
-import { Lock, MoreVertical, Unlink, WifiOff } from 'lucide-react-native'
+import { Lock, WifiOff } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { userMessageKey } from '@/shared/api/errors'
 import { useFormatSettings } from '@/shared/format/formatSettings'
@@ -16,15 +15,11 @@ import { theme } from '@/shared/theme/theme'
 import { Button } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
 import { ContentColumn } from '@/shared/ui/ContentColumn'
-import { confirmAction } from '@/shared/ui/confirm'
 import { IconButton } from '@/shared/ui/IconButton'
-import { SheetModal } from '@/shared/ui/SheetModal'
 import { LoadingState } from '@/shared/ui/StateViews'
 import { Text } from '@/shared/ui/Text'
-import { LinkedSuccess } from '@/features/link/components/LinkedSuccess'
-import { LinkPage } from '@/features/link/pages/LinkPage'
-import { SETUP_ROUTE } from '@/features/setup/domain/modes'
-import { useDeviceModeStore } from '@/features/setup/store/useDeviceModeStore'
+import { DeviceOptions } from '@/features/link/components/DeviceOptions'
+import { LinkGate } from '@/features/link/components/LinkGate'
 import { posKind } from '../domain/menu'
 import type { PosContext, Shift } from '../schemas'
 import { posService } from '../services/posService'
@@ -42,32 +37,11 @@ const IDLE_LOCK_MS = 3 * 60 * 1000
  * restaurant or retail POS, chosen by the main's POS type. Nothing is stored on the phone but the link.
  */
 export function HandheldApp() {
-  const status = useLinkStore((s) => s.status)
-  const hydrate = useLinkStore((s) => s.hydrate)
-  const justLinked = useLinkStore((s) => s.justLinked)
-  const ackLinked = useLinkStore((s) => s.ackLinked)
-  const mainName = useLinkStore((s) => s.mainName)
-  const deviceName = useLinkStore((s) => s.deviceName)
-  const changeMode = useChangeMode()
-
-  useEffect(() => {
-    if (status === 'loading') void hydrate()
-  }, [status, hydrate])
-
-  if (status === 'loading') return <LoadingState />
-  if (status === 'unlinked') return <LinkPage minApiVersion={HANDHELD_MIN_API_VERSION} onBack={changeMode} />
-  // Just linked: say so (and to which main) for a moment before the POS opens.
-  if (justLinked) return <LinkedSuccess mainName={mainName} deviceName={deviceName} onDone={ackLinked} />
-  return <LinkedPos />
-}
-
-function useChangeMode() {
-  const router = useRouter()
-  const clearMode = useDeviceModeStore((s) => s.clearMode)
-  return async () => {
-    await clearMode()
-    router.replace(SETUP_ROUTE)
-  }
+  return (
+    <LinkGate minApiVersion={HANDHELD_MIN_API_VERSION} wants="handheld">
+      <LinkedPos />
+    </LinkGate>
+  )
 }
 
 function LinkedPos() {
@@ -189,36 +163,7 @@ function TopBar() {
 }
 
 function OptionsButton() {
-  const { t } = useTranslation('pos')
-  const [open, setOpen] = useState(false)
-  const unlink = useLinkStore((s) => s.unlink)
-  const changeMode = useChangeMode()
-  return (
-    <>
-      <IconButton icon={MoreVertical} label={t('bar.options')} onPress={() => setOpen(true)} />
-      <SheetModal visible={open} title={t('bar.options')} onClose={() => setOpen(false)}>
-        <Button variant="outline" label={t('gate.changeMode')} onPress={() => void changeMode()} />
-        <Button
-          variant="dangerSoft"
-          icon={Unlink}
-          label={t('gate.unlink')}
-          onPress={() =>
-            confirmAction({
-              title: t('gate.unlinkConfirmTitle'),
-              body: t('gate.unlinkConfirmBody'),
-              confirmLabel: t('gate.unlink'),
-              cancelLabel: t('cancel.keep'),
-              onConfirm: async () => {
-                posService.lock('user')
-                setOpen(false)
-                await unlink()
-              }
-            })
-          }
-        />
-      </SheetModal>
-    </>
-  )
+  return <DeviceOptions onBeforeUnlink={() => posService.lock('user')} />
 }
 
 function Problem({ title, body, onRetry, waiting }: { title: string; body?: string; onRetry?: () => void; waiting?: boolean }) {

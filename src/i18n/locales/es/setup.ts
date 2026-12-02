@@ -15,7 +15,7 @@ export default {
     },
     kitchen: {
       title: 'Pantalla de cocina',
-      description: 'Las órdenes llegan en tiempo real; marca cada una cuando esté lista.'
+      description: 'Muestra en vivo las órdenes de la cocina: pendientes y en preparación, con el tiempo que llevan esperando.'
     },
     display: {
       title: 'Pantalla secundaria',
