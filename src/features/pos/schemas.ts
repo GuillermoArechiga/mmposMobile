@@ -75,12 +75,8 @@ export const categorySchema = z.object({
 })
 export type Category = z.infer<typeof categorySchema>
 
-/** An area of the floor; `layout` is its floor plan (JSON text) designed on the main POS. */
-export const areaSchema = z.object({
-  id: z.string(),
-  name: str,
-  layout: optStr
-})
+/** An area of the floor (the tables screen lists areas in the order arranged on the main POS). */
+export const areaSchema = z.object({ id: z.string(), name: str })
 export type Area = z.infer<typeof areaSchema>
 
 export const tableSchema = z.object({

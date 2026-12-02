@@ -38,8 +38,6 @@ export default {
     summary: '{{free}} free of {{total}}',
     none: 'No tables with this status.',
     showAll: 'Show all',
-    plan: 'Floor plan',
-    list: 'Cards',
     status: {
       FREE: 'Free',
       OCCUPIED: 'Occupied',

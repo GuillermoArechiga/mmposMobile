@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
-import { ArrowLeft, ChevronUp, LayoutGrid, Map as MapIcon, ShoppingBag } from 'lucide-react-native'
+import { ArrowLeft, ChevronUp, ShoppingBag } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { toAppError, userMessageKey } from '@/shared/api/errors'
 import { useFormatters } from '@/shared/hooks/useFormatters'
@@ -13,16 +13,13 @@ import { BarcodeScanner } from '@/shared/ui/BarcodeScanner'
 import { Button } from '@/shared/ui/Button'
 import { EmptyNote } from '@/shared/ui/EmptyNote'
 import { IconButton } from '@/shared/ui/IconButton'
-import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { SheetModal } from '@/shared/ui/SheetModal'
 import { CardGridSkeleton } from '@/shared/ui/Skeleton'
 import { Text } from '@/shared/ui/Text'
 import { useAddItem, type NewLine } from '../components/AddItemSheets'
-import { FloorPlan } from '../components/FloorPlan'
 import { MenuBrowser } from '../components/MenuBrowser'
 import { OrderPanel, useFlash } from '../components/OrderPanel'
 import { AreaChips, StatusLine, StatusTiles, TableCard } from '../components/TableCards'
-import { hasPlan } from '../domain/floorPlan'
 import { tableStatus, type TableStatus } from '../domain/orderRules'
 import { areasOf, buildFloor, countByStatus, elapsedLabel, filterFloor } from '../domain/tables'
 import type { Area, Category, MenuItem, Order, PosState, Table } from '../schemas'
@@ -75,7 +72,6 @@ function TablesView({ onOpen }: { onOpen: (table: Table, orderId: string | null)
   })
   const [area, setArea] = useState<string | null>(null)
   const [status, setStatus] = useState<TableStatus | null>(null)
-  const [chosenView, setChosenView] = useState<'plan' | 'list' | null>(null)
 
   const floor = useMemo(() => buildFloor(tables.data ?? [], state.data?.orders ?? []), [tables.data, state.data])
   // In the order arranged on the main POS (area:getAll comes sorted by position); tables without an area last.
@@ -88,16 +84,6 @@ function TablesView({ onOpen }: { onOpen: (table: Table, orderId: string | null)
   const inArea = useMemo(() => filterFloor(floor, { area, status: null }), [floor, area])
   const counts = countByStatus(inArea)
   const shown = useMemo(() => filterFloor(floor, { area, status }), [floor, area, status])
-  // The floor plan is per area: shown when an area has tables. Until the waiter picks, the plan is the default as
-  // soon as one area has a plan designed on the main POS.
-  const namedAreas = areas.filter((name) => name !== '')
-  const canPlan = namedAreas.length > 0
-  const anyPlan = (areaList.data ?? []).some((a) => hasPlan(a.layout))
-  const view = canPlan ? (chosenView ?? (anyPlan ? 'plan' : 'list')) : 'list'
-  const planAreas = area === null ? namedAreas : area === '' ? [] : [area]
-  const unassigned = area === null || area === '' ? filterFloor(floor, { area: '', status }) : []
-  const layoutOf = (name: string) => (areaList.data ?? []).find((a) => a.name === name)?.layout ?? null
-  const openEntry = (entry: (typeof floor)[number]) => onOpen(entry.table, entry.order?.id ?? null)
   const refresh = () => {
     void tables.refetch()
     void state.refetch()
@@ -121,43 +107,8 @@ function TablesView({ onOpen }: { onOpen: (table: Table, orderId: string | null)
       </View>
       <StatusTiles counts={counts} selected={status} onSelect={setStatus} />
       <AreaChips areas={areas} selected={area} onSelect={setArea} allLabel={t('tables.allAreas')} noAreaLabel={t('tables.noArea')} />
-      {canPlan && floor.length > 0 ? (
-        <SegmentedControl
-          options={[
-            { value: 'plan', label: t('tables.plan'), icon: MapIcon },
-            { value: 'list', label: t('tables.list'), icon: LayoutGrid }
-          ]}
-          value={view}
-          onChange={setChosenView}
-        />
-      ) : null}
       {floor.length === 0 ? (
         <EmptyNote>{t('tables.empty')}</EmptyNote>
-      ) : view === 'plan' ? (
-        <View style={styles.plans}>
-          {planAreas.map((name) => (
-            <View key={name} style={styles.planGroup}>
-              {planAreas.length > 1 ? (
-                <Text variant="caption" weight="semibold" tone="muted" style={styles.planTitle}>
-                  {name.toUpperCase()}
-                </Text>
-              ) : null}
-              <FloorPlan layout={layoutOf(name)} entries={filterFloor(floor, { area: name, status: null })} now={now} status={status} onOpen={openEntry} />
-            </View>
-          ))}
-          {unassigned.length > 0 ? (
-            <View style={styles.planGroup}>
-              <Text variant="caption" weight="semibold" tone="muted" style={styles.planTitle}>
-                {t('tables.noArea').toUpperCase()}
-              </Text>
-              <View style={styles.grid}>
-                {unassigned.map((entry) => (
-                  <TableCard key={entry.table.id} entry={entry} now={now} onPress={() => openEntry(entry)} />
-                ))}
-              </View>
-            </View>
-          ) : null}
-        </View>
       ) : shown.length === 0 ? (
         <View style={styles.none}>
           <EmptyNote>{t('tables.none')}</EmptyNote>
@@ -321,9 +272,6 @@ function TableOrder({ table, initialOrderId, shiftId, onBack, flash }: { table: 
 }
 
 const styles = StyleSheet.create({
-  plans: { gap: theme.space.lg },
-  planGroup: { gap: theme.space.sm },
-  planTitle: { letterSpacing: 0.8 },
   fill: { flex: 1 },
   pad: {
     padding: theme.gutter,

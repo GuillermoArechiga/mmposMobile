@@ -12,7 +12,7 @@ import { elapsedLabel, TABLE_STATUSES, type FloorTable } from '../domain/tables'
 import type { ActiveOrder, Table } from '../schemas'
 
 /** The desktop's colours for a table: green free, red taken, amber on hold, blue waiting to pay. */
-export const TABLE_TONE: Record<TableStatus, Tone> = {
+const TABLE_TONE: Record<TableStatus, Tone> = {
   FREE: 'success',
   OCCUPIED: 'error',
   HOLD: 'warning',

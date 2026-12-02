@@ -38,8 +38,6 @@ export default {
     summary: '{{free}} libres de {{total}}',
     none: 'Ninguna mesa con este estado.',
     showAll: 'Ver todas',
-    plan: 'Plano',
-    list: 'Tarjetas',
     status: {
       FREE: 'Libre',
       OCCUPIED: 'Ocupada',
