@@ -153,6 +153,6 @@ export default {
     heldTitle: 'Sales on hold',
     heldEmpty: 'No sales on hold.',
     notFound: 'There is no product with that code.',
-    empty: 'The sale is empty. Scan or search a product.'
+    readyToScan: 'Ready to scan'
   }
 }

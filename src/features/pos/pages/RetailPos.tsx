@@ -17,6 +17,7 @@ import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
 import { useAddItem, type NewLine } from '../components/AddItemSheets'
 import { OrderPanel, useFlash } from '../components/OrderPanel'
+import { ScanReady } from '../components/ScanReady'
 import { filterMenu } from '../domain/menu'
 import { heldSales } from '../domain/orderRules'
 import type { MenuItem, PosState } from '../schemas'
@@ -105,7 +106,12 @@ export function RetailPos({ shiftId }: { shiftId: string }) {
         {held.length > 0 ? <Button variant="outline" size="sm" block={false} icon={PauseCircle} label={t('retail.held', { count: held.length })} onPress={() => setHeldOpen(true)} /> : null}
       </View>
 
-      <ScrollView style={styles.fill} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <ScrollView
+        style={styles.fill}
+        contentContainerStyle={[styles.body, !search.trim() && !current ? styles.bodyCentered : null]}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
         {search.trim() ? (
           results.length === 0 ? (
             <EmptyNote>{t('menu.empty')}</EmptyNote>
@@ -133,7 +139,7 @@ export function RetailPos({ shiftId }: { shiftId: string }) {
           <OrderPanel order={current} kind="retail" role={role} busy={busy} error={error} run={run} flash={flash} onDone={() => setSaleId(null)} />
         ) : (
           <>
-            <EmptyNote>{t('retail.empty')}</EmptyNote>
+            <ScanReady label={t('retail.readyToScan')} />
             {error ? (
               <Text variant="caption" tone="error">
                 {error.serverMessage ?? t(userMessageKey(error))}
@@ -182,6 +188,8 @@ const styles = StyleSheet.create({
     gap: theme.space.sm
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
+  // The empty sale: the icon sits in the middle of the free space.
+  bodyCentered: { flexGrow: 1, justifyContent: 'center' },
   body: {
     padding: theme.gutter,
     gap: theme.space.sm,

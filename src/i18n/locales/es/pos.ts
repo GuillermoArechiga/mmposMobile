@@ -153,6 +153,6 @@ export default {
     heldTitle: 'Ventas en espera',
     heldEmpty: 'No hay ventas en espera.',
     notFound: 'No hay un producto con ese código.',
-    empty: 'La venta está vacía. Escanea o busca un producto.'
+    readyToScan: 'Listo para escanear'
   }
 }
