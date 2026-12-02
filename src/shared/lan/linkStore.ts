@@ -39,8 +39,8 @@ type LinkState = {
   pair: (input: { addresses: string[]; pin: string; deviceName: string; minApiVersion?: number; wants?: PairingKind }) => Promise<void>
   /** Re-reads the main's name and POS type (it can change on the main between sessions). */
   refreshHealth: () => Promise<void>
-  /** The phone was set to another mode: tells the main, keeping the link. */
-  switchRole: (wants: PairingKind) => Promise<void>
+  /** The phone was set to another mode: tells the main, keeping the link. `minApiVersion` is what that mode needs. */
+  switchRole: (wants: PairingKind, minApiVersion?: number) => Promise<void>
   unlink: () => Promise<void>
   markUnlinked: () => void
   getLink: () => Promise<MainLink | null>
@@ -139,7 +139,7 @@ export const useLinkStore = create<LinkState>((set, get) => ({
     set({ mainName: main.name, posType: main.posType })
   },
 
-  async switchRole(wants) {
+  async switchRole(wants, minApiVersion = 1) {
     const { url, role } = get()
     const token = await loadToken()
     if (!url || !token || role === wants) return
@@ -151,6 +151,8 @@ export const useLinkStore = create<LinkState>((set, get) => ({
       // Linked before the role was remembered, to a main that cannot change it: it is most likely this one already.
       if (code === 'MAIN_TOO_OLD' && role === null) return set({ role: wants })
       if (code === 'NETWORK' || code === 'TIMEOUT') void get().relocate()
+      // A main that has never heard of this mode refuses it: say it needs updating, not just "no".
+      if (code === 'FORBIDDEN' && (await fetchMainHealth(url)).apiVersion < minApiVersion) throw new AppError('MAIN_TOO_OLD', 'role')
       throw err
     }
     const { meta } = await getLocalDb()

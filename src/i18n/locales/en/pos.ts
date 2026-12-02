@@ -1,4 +1,10 @@
 export default {
+  stock: {
+    roleDenied: 'Only an admin or manager can change inventory.',
+    untracked: 'Inventory tracking is off for this product: selling it takes nothing from this count. Turn it on from the main device.',
+    retry: 'Try again',
+    checkBeforeRetry: 'No answer came back. Check the current stock before saving again.'
+  },
   gate: {
     connecting: 'Connecting to the main device…',
     notSignedInTitle: 'The main device is signed out',

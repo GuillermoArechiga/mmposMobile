@@ -4,6 +4,9 @@ import { formatKgAs, toKg, type WeightUnit } from './weightUnits.ts'
 
 export type QuickMode = 'add' | 'adjust'
 
+/** One valid save: `amount` is what was typed in stock units (added, or the new total), `current` the count shown. */
+export type QuickSaveInput = { entry: RestockEntry; mode: QuickMode; amount: number; current: number | null; cost: number | null; reason: string | null }
+
 /**
  * The product a scanned code names. A scanned code is an exact value, not a typed guess, but the server search is a
  * "contains" match on the item AND its variations, so one variation's barcode can bring every sibling back too.

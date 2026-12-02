@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
-import { BarChart3, ChefHat, ChevronRight, MonitorSmartphone, ShoppingCart, type LucideIcon } from 'lucide-react-native'
+import { BarChart3, ChefHat, ChevronRight, MonitorSmartphone, PackagePlus, ShoppingCart, type LucideIcon } from 'lucide-react-native'
 import { useLinkStore } from '@/shared/lan/linkStore'
 import { useFollowMain } from '@/shared/lan/useFollowMain'
 import { withOpacity } from '@/shared/theme/color'
@@ -17,8 +17,8 @@ import { AppLanguageSwitcher } from '@/features/shell/components/AppLanguageSwit
 import { isModeOffFor, MODE_DEFINITIONS, type DeviceMode } from '../domain/modes'
 import { useDeviceModeStore } from '../store/useDeviceModeStore'
 
-const ICONS: Record<DeviceMode, LucideIcon> = { manager: BarChart3, handheld: ShoppingCart, kitchen: ChefHat, display: MonitorSmartphone }
-const HUES: Record<DeviceMode, keyof typeof theme.color.hue> = { manager: 'emerald', handheld: 'sky', kitchen: 'amber', display: 'violet' }
+const ICONS: Record<DeviceMode, LucideIcon> = { manager: BarChart3, handheld: ShoppingCart, inventory: PackagePlus, kitchen: ChefHat, display: MonitorSmartphone }
+const HUES: Record<DeviceMode, keyof typeof theme.color.hue> = { manager: 'emerald', handheld: 'sky', inventory: 'teal', kitchen: 'amber', display: 'violet' }
 
 /** First screen: brand + language, then what this device will be. Built modes come first and read as tappable. */
 export function ModePickerPage() {

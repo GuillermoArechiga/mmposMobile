@@ -9,8 +9,11 @@ export const KITCHEN_MIN_API_VERSION = 5
 /** The secondary display needs the main's display role and /display/customer (D22): LAN API version 4. */
 export const DISPLAY_MIN_API_VERSION = 4
 
+/** Quick inventory needs the main's inventory role (D29): LAN API version 7. */
+export const INVENTORY_MIN_API_VERSION = 7
+
 /** What a phone is being set up as; the main refuses a PIN made for another kind. */
-export type PairingKind = 'handheld' | 'kitchen' | 'display'
+export type PairingKind = 'handheld' | 'inventory' | 'kitchen' | 'display'
 
 type HealthBody = { ok?: boolean; deviceName?: string; posType?: string | null; role?: string; apiVersion?: number }
 type PairBody = { ok?: boolean; token?: string; error?: string }

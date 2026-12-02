@@ -6,7 +6,7 @@ import { locationsResponseSchema } from './location/schemas.ts'
 import { dayPaceSchema, productsResponseSchema, recentOrdersResponseSchema, reportResponseSchema, todayOrdersSchema } from './report/schemas.ts'
 import { breakEvenResponseSchema, expenseHistorySchema, expensesResponseSchema } from './expense/schemas.ts'
 import { ordersResponseSchema, shiftSummarySchema } from './order/schemas.ts'
-import { movementsResponseSchema, stockResponseSchema } from './inventory/schemas.ts'
+import { mainStockSchema, movementsResponseSchema, quickSaveSchema, stockResponseSchema } from './inventory/schemas.ts'
 import { usersResponseSchema } from './user/schemas.ts'
 import { businessResponseSchema } from './business/schemas.ts'
 import { itemsResponseSchema } from './item/schemas.ts'
@@ -163,4 +163,11 @@ test('catalog items with variations, report orders with audit logs and sold prod
 test('facturama connections', () => {
   const { facturamaConnections } = facturamaConnectionsResponseSchema.parse({ facturamaConnections: [{ id: 'c', locationId: 'l', environment: 'SANDBOX', expeditionPlace: '64000', isActive: true }] })
   assert.equal(facturamaConnections[0].environment, 'SANDBOX')
+})
+
+test('the main’s quick inventory answers: a missing stock row means not tracked yet', () => {
+  assert.equal(mainStockSchema.parse(null), null)
+  assert.equal(mainStockSchema.parse(undefined), undefined)
+  assert.equal(mainStockSchema.parse({ id: 'r', quantity: -2, version: 3 })?.quantity, -2)
+  assert.deepEqual(quickSaveSchema.parse({ changed: false, quantity: null }), { changed: false })
 })

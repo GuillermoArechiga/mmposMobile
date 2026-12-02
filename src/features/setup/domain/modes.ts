@@ -4,7 +4,7 @@
  * only the future "main" mode is offline-first and keeps its own database.
  * Pure data + rules: the UI decides icons, i18n decides words.
  */
-export const DEVICE_MODES = ['manager', 'handheld', 'kitchen', 'display'] as const
+export const DEVICE_MODES = ['manager', 'handheld', 'inventory', 'kitchen', 'display'] as const
 export type DeviceMode = (typeof DEVICE_MODES)[number]
 
 export type ModeDefinition = {
@@ -19,6 +19,7 @@ export type ModeDefinition = {
 export const MODE_ROUTES = {
   manager: '/manager',
   handheld: '/handheld',
+  inventory: '/stock',
   kitchen: '/kitchen',
   display: '/display'
 } as const
@@ -28,6 +29,7 @@ export const SETUP_ROUTE = '/setup' as const
 export const MODE_DEFINITIONS: readonly ModeDefinition[] = [
   { id: 'manager', module: 'reports', route: MODE_ROUTES.manager, available: true },
   { id: 'handheld', module: 'pos', route: MODE_ROUTES.handheld, available: true },
+  { id: 'inventory', module: 'inventory', route: MODE_ROUTES.inventory, available: true },
   { id: 'kitchen', module: 'inventory', route: MODE_ROUTES.kitchen, available: true },
   { id: 'display', module: 'shift', route: MODE_ROUTES.display, available: true }
 ]

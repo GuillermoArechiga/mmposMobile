@@ -12,9 +12,9 @@ test('every mode is defined once, with its own route', () => {
   assert.equal(new Set(MODE_DEFINITIONS.map((m) => m.route)).size, DEVICE_MODES.length)
 })
 
-test('every mode is built: manager, the handheld POS, the kitchen display and the secondary display', () => {
+test('every mode is built: manager, the handheld POS, quick inventory, the kitchen display and the secondary display', () => {
   const available = MODE_DEFINITIONS.filter((m) => m.available).map((m) => m.id)
-  assert.deepEqual(available, ['manager', 'handheld', 'kitchen', 'display'])
+  assert.deepEqual(available, ['manager', 'handheld', 'inventory', 'kitchen', 'display'])
 })
 
 test('there is no "main" or cloud-login mode: these are all LAN secondaries (D17)', () => {
@@ -36,6 +36,8 @@ test('the kind of main turns off what it has no use for: the secondary screen in
   assert.deepEqual(off('restaurant'), ['display'])
   assert.deepEqual(off('RETAIL'), ['kitchen'])
   assert.deepEqual(off(null), [])
+  // Both kinds of business keep stock.
+  assert.equal(isModeOffFor('inventory', 'RESTAURANT') || isModeOffFor('inventory', 'RETAIL'), false)
 })
 
 test('every mode has words in both languages', () => {

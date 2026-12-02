@@ -11,6 +11,8 @@ export type RestockEntry = {
   /** What the label / catalogue says, to match a scanned code exactly. */
   barcode?: string | null
   sku?: string | null
+  /** Its inventory switch is off on the main: a count can be kept, but sales do not subtract from it. */
+  untracked?: boolean
 }
 
 type SearchItem = {

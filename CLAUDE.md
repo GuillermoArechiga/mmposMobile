@@ -1,7 +1,7 @@
 # mmPos Mobile: working rules
 
-Expo app for mmPos with four modes on one install: **manager** ("manage my business" = the web admin on a
-phone, cloud login and data, D18), and the LAN secondaries **handheld order taker / mobile till**, **kitchen
+Expo app for mmPos with five modes on one install: **manager** ("manage my business" = the web admin on a
+phone, cloud login and data, D18), and the LAN secondaries **handheld order taker / mobile till**, **quick inventory** (D29), **kitchen
 display** and **second display** paired with the location's main POS (D17); only a future "main" mode is
 offline-first. The plan is `docs/mobile-plan.md` and decisions are in `docs/decisions.md`.
 

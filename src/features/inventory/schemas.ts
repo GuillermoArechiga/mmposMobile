@@ -49,3 +49,21 @@ export const adjustResponseSchema = z.object({ adjustInventory: z.object({ ...ba
 export const batchRestockResponseSchema = z.object({ batchRestockInventory: z.object({ ...base, count: num }) })
 export const initResponseSchema = z.object({ initInventoryItem: z.object({ ...base, entry: stockEntrySchema.nullish() }) })
 export const thresholdsResponseSchema = z.object({ updateInventoryThresholds: z.object({ ...base, entry: stockEntrySchema.partial().nullish() }) })
+
+// The main device's answers for quick inventory (LAN inventory mode): SQLite rows, so flags arrive as 0/1.
+const mainVariationSchema = z.object({ id: z.string(), name: str, isActive: flag, barcode: optStr, sku: optStr })
+export const mainItemSchema = z.object({
+  id: z.string(),
+  name: str,
+  isActive: flag,
+  inventoryMode: optStr,
+  soldByWeight: flag,
+  trackInventory: flag,
+  barcode: optStr,
+  sku: optStr,
+  categoryName: optStr,
+  variations: list(mainVariationSchema),
+  recipes: list(z.unknown())
+})
+export const mainStockSchema = z.object({ quantity: num }).nullish()
+export const quickSaveSchema = z.object({ changed: z.boolean() })

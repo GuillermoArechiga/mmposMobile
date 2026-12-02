@@ -42,14 +42,14 @@ export function LinkGate({ minApiVersion, wants, children }: { minApiVersion: nu
   useEffect(() => {
     if (!switching) return undefined
     let alive = true
-    switchRole(wants).then(
+    switchRole(wants, minApiVersion).then(
       () => alive && setFailure(null),
       (err) => alive && setFailure(toAppError(err))
     )
     return () => {
       alive = false
     }
-  }, [switching, wants, attempt, switchRole])
+  }, [switching, wants, minApiVersion, attempt, switchRole])
   // The main may only be off for a moment: keep asking.
   useEffect(() => {
     if (!switching || !failure?.isConnectivity) return undefined
@@ -71,5 +71,6 @@ function Switching({ failure, onRetry }: { failure: AppError | null; onRetry: ()
   const { t: tAll } = useTranslation()
   if (!failure) return <MainStatus title={t('gate.connecting')} waiting onRetry={onRetry} />
   if (failure.isConnectivity) return <MainStatus title={tAll(userMessageKey(failure))} unreachable onRetry={onRetry} />
+  if (failure.code === 'MAIN_TOO_OLD') return <MainStatus title={tAll(userMessageKey(failure))} onRetry={onRetry} />
   return <MainStatus title={t('gate.switchFailedTitle')} body={t('gate.switchFailedBody')} onRetry={onRetry} />
 }

@@ -185,3 +185,13 @@ says why and offers to change. While linked the phone re-reads the main's `/heal
 front, so changing the type on the main reaches it (the handheld swaps between restaurant and retail POS too). The
 mode list and the ⋮ menu show which main it is linked to and its kind. The rule is the app's (`isModeOffFor`); the
 main and the desktop's own second monitor are unchanged.
+
+**D29 Quick inventory on the main is its own phone mode.** (2026-12-02)
+The web's phone page "inventario rápido" (scan or search, then add stock or set the count, optional cost and note),
+local only, for stores and restaurants. It is a LAN role of its own (`inventory`) rather than a screen inside the
+handheld: it needs no open shift, and the role can call three channels and nothing else. Every change needs the PIN of
+an admin or manager (the desktop's Inventory page is admin-only; managers are included because counting stock is their
+job). The count is applied by the main in one transaction against its current stock, so a sale rung up meanwhile is
+kept. A product with its inventory switch off can be counted, and the screen warns that sales will not subtract from
+it; the switch is not changed from the phone. The screen is the manager mode's quick inventory with another source
+(`useQuickInventory`). A save whose answer is lost is not retried: the phone re-reads the count and says so.

@@ -12,6 +12,10 @@ export default {
       title: 'Mobile POS',
       description: "Sell from the phone with the main POS's data: tables and orders in a restaurant, or a till in a store."
     },
+    inventory: {
+      title: 'Quick inventory',
+      description: 'Scan or search a product and add stock or correct its count, straight on the main device.'
+    },
     kitchen: {
       title: 'Kitchen display',
       description: 'For restaurants: shows the kitchen orders live: pending and in progress, with how long each has waited.'

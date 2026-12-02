@@ -1,4 +1,4 @@
-# LAN API (handheld, kitchen, second display)
+# LAN API (handheld, quick inventory, kitchen, second display)
 
 > **Manager ("manage my business") does not use the LAN** (D18): it is the web admin on a phone, with cloud login
 > and the same GraphQL API as mmPosWeb. This page is only for the modes that pair with a main POS on the local
@@ -19,12 +19,12 @@ prompt). There is no typed-address field: the QR code is the way in for a main o
 
 ## Linking
 1. On the main: Settings → Link devices → generate a PIN for a **computer** or a **phone or tablet** (PIN kind
-   `mobile`). A phone-or-tablet PIN gives the phone the role it sends as `wants` (handheld, kitchen or display; never
+   `mobile`). A phone-or-tablet PIN gives the phone the role it sends as `wants` (handheld, inventory, kitchen or display; never
    manager or terminal), see D24. The phone finds the main by itself (above), the person enters the PIN,
    or scans the QR the main shows: `{"t":"mmpos-pair","v":1,"urls":[...],"pin":"123456"}`.
 2. Phone: `GET {url}/health` → `{ok, role:"main_server", deviceName, posType:"RESTAURANT"|"RETAIL", apiVersion}`
-   (the handheld needs `apiVersion >= 2`, the kitchen display `>= 3`, the secondary display `>= 4`), then
-   `POST {url}/pair {pin, deviceId, deviceName, client:"mobile", wants:"handheld"|"kitchen"|"display"}` → `{ok, token}`; a PIN made
+   (the handheld needs `apiVersion >= 2`, the kitchen display `>= 3`, the secondary display `>= 4`, quick inventory `>= 7`), then
+   `POST {url}/pair {pin, deviceId, deviceName, client:"mobile", wants:"handheld"|"inventory"|"kitchen"|"display"}` → `{ok, token}`; a PIN made
    for a computer (kind `terminal`) is refused with `403 {error:"PIN_FOR_COMPUTER"}`, and one made for another
    kind than `wants` with `403 {error:"PIN_WRONG_KIND"}`; both stay valid for the right device.
 3. The token lives in `expo-secure-store`; the address and names in local settings. Default port `45678`.
@@ -49,6 +49,18 @@ handler error → `VALIDATION` (carries the main's message), answer failing its 
   location on every write, and never returns credentials.
 - Allowed channels: `HANDHELD_*` in `mmPosApp/src/main/lib/stationChannels.js`.
 
+## Quick inventory (D29)
+- Version 7, role `inventory`. Staff sessions work as on the handheld (`staff:unlock`, `staff:lock`, `423`), but only
+  `ADMIN`, `SUPER_ADMIN` and `MANAGER` unlock it.
+- `item:searchMenu [{search}]` → the main's products at its location (at most 50), with `variations`, `recipes`,
+  `trackInventory` and `categoryName`.
+- `inventory:getStockForItem [{itemId, variationId}]` → the stock row `{quantity, ...}`, or null when not tracked.
+- `inventory:quickSave [{itemId, variationId, mode:"add"|"set", quantity, cost, reason}]` → `{changed, quantity}`.
+  "add" restocks `quantity`; "set" is a count: the main works out the difference from its stock at that moment.
+  `cost` (or null) is saved with its history. Movements only; combos and the wrong side of single/variation are
+  refused. The main fixes the location and who did it. Nothing else is callable
+  (`INVENTORY_*` in `stationChannels.js`).
+
 ## Live state
 - `GET /display/pos-state` (token) → `{orders:[{id,tableId,status,subtotal,tax,total,discount,tableName,itemCount,...}],
   shift}` for the main's location: the tables screen and held sales.
@@ -64,9 +76,9 @@ handler error → `VALIDATION` (carries the main's message), answer failing its 
   polls every 5 s as a fallback, like the desktop's kitchen display.
 
 ## Changing mode without linking again (D27)
-- Version 6. `POST /role` (token) `{wants:"handheld"|"kitchen"|"display"}` → `{ok, role}`. Only a device that has one
+- Version 6. `POST /role` (token) `{wants:"handheld"|"inventory"|"kitchen"|"display"}` → `{ok, role}`. Only a device that has one
   of those roles can ask, and only for one of them (`403` otherwise: never manager or terminal). The token stays; a
-  handheld staff session ends, the wrong-PIN count does not reset. `404`: the main is older.
+  staff session ends, the wrong-PIN count does not reset. `404`: the main is older.
 
 ## Secondary display (D22)
 - Role `display` (PIN made for it): like the kitchen role it can call **no** `/rpc` channel; it reads `/display/*` and

@@ -1,4 +1,10 @@
 export default {
+  stock: {
+    roleDenied: 'Solo un administrador o gerente puede cambiar el inventario.',
+    untracked: 'Este producto tiene el control de inventario apagado: venderlo no descuenta existencias. Actívalo en el equipo principal.',
+    retry: 'Reintentar',
+    checkBeforeRetry: 'No llegó la respuesta. Revisa las existencias actuales antes de guardar otra vez.'
+  },
   gate: {
     connecting: 'Conectando con el dispositivo principal…',
     notSignedInTitle: 'El dispositivo principal no tiene sesión',

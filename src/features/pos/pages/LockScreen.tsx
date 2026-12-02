@@ -14,7 +14,7 @@ import { posService } from '../services/posService'
  * The handheld's lock screen (the desktop's LockScreen, same look): staff type their 4-digit PIN on the same pad; the
  * main checks it and opens a session for them. Locks again on start, on the lock button, after inactivity, or when the main ends the session.
  */
-export function LockScreen({ title, subtitle, footer }: { title: string; subtitle?: string | null; footer?: React.ReactNode }) {
+export function LockScreen({ title, subtitle, footer, roleMessage }: { title: string; subtitle?: string | null; footer?: React.ReactNode; roleMessage?: string }) {
   const { t } = useTranslation('pos')
   const lockedBy = useStaffSession((s) => s.lockedBy)
   const [busy, setBusy] = useState(false)
@@ -26,7 +26,8 @@ export function LockScreen({ title, subtitle, footer }: { title: string; subtitl
     try {
       await posService.unlock(code)
     } catch (err) {
-      setMessage(t(userMessageKey(toAppError(err))))
+      const error = toAppError(err)
+      setMessage(error.code === 'STAFF_ROLE' && roleMessage ? roleMessage : t(userMessageKey(error)))
     } finally {
       setBusy(false)
     }
