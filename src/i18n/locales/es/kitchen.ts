@@ -7,7 +7,8 @@ export default {
   longestWait: 'Mayor espera: {{time}}',
   noItems: 'Sin artículos',
   empty: 'Sin órdenes pendientes',
-  emptyColumn: 'Nada aquí',
+  emptyColumn: { PENDING: 'No hay órdenes por empezar.', IN_PROGRESS: 'Todavía nadie está preparando una orden.' },
+  pendingHint: 'Toca «Empezar a preparar» y escribe tu PIN.',
   live: 'Conectado a {{main}}',
   offline: 'Sin conexión con el principal. Reintentando…',
   updated: 'Actualizado {{time}}',
@@ -20,18 +21,18 @@ export default {
     current: 'Estación: {{name}}'
   },
   assign: {
-    take: 'Tomar orden',
-    release: 'Soltar',
+    take: 'Empezar a preparar',
+    release: 'Regresar',
     preparing: 'Prepara {{name}}',
-    takeTitle: 'Tomar {{order}}',
-    releaseTitle: 'Soltar {{order}}',
+    takeTitle: 'Preparar {{order}}',
+    releaseTitle: 'Regresar {{order}} a pendientes',
     enterPin: 'Escribe tu PIN de cocina',
     errors: {
       invalidPin: 'PIN incorrecto.',
       pinLocked: 'Demasiados intentos. Espera un minuto.',
-      roleNotAllowed: 'Solo el personal de cocina (chef o ayudante) puede tomar órdenes.',
-      alreadyAssigned: 'Ya la tiene {{name}}. Solo el chef puede quitársela.',
-      notYours: 'La tiene {{name}}. Solo esa persona o el chef puede soltarla.',
+      roleNotAllowed: 'Solo el personal de cocina (chef o ayudante) puede preparar órdenes.',
+      alreadyAssigned: 'Ya la está preparando {{name}}. Solo el chef puede quitársela.',
+      notYours: 'La está preparando {{name}}. Solo esa persona o el chef puede regresarla.',
       gone: 'Esa orden ya salió de la cocina.',
       generic: 'No se pudo. Intenta de nuevo.'
     }

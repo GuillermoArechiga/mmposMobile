@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next'
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { withOpacity } from '@/shared/theme/color'
 import { theme } from '@/shared/theme/theme'
-import { Badge } from '@/shared/ui/Badge'
 import { Button } from '@/shared/ui/Button'
 import { Text } from '@/shared/ui/Text'
 import { toneColors, type Tone } from '@/shared/ui/tone'
@@ -12,7 +11,6 @@ import { initials, isRemoval, minutesOpen, modifierText, quantityText, shortId, 
 import type { KitchenOrder } from '../schemas'
 
 const URGENCY_TONE: Record<Urgency, Tone> = { ok: 'success', late: 'warning', overdue: 'error' }
-const STATUS_TONE: Record<string, Tone> = { PENDING: 'warning', IN_PROGRESS: 'info' }
 
 /**
  * One order on the board (the desktop's kitchen card): the table, how long it has waited (green, amber after 10
@@ -43,9 +41,6 @@ export function KitchenOrderCard({ order, now, onTake, onRelease }: { order: Kit
             #{shortId(order.id)}
             {order.createdAt ? ` · ${t('orderedAt', { time: format.time(order.createdAt) })}` : ''}
           </Text>
-          <View style={styles.statusRow}>
-            <Badge label={t(`status.${order.status}`, { defaultValue: order.status })} tone={STATUS_TONE[order.status] ?? 'neutral'} />
-          </View>
         </View>
         {/* How long the customer has waited: the number the kitchen watches, so it is big and takes the urgency colour. */}
         {waiting ? (
@@ -128,7 +123,6 @@ const styles = StyleSheet.create({
   card: { gap: theme.space.md, padding: theme.space.lg, borderRadius: theme.radius.card, borderWidth: 2, borderColor: theme.color.border, backgroundColor: theme.color.surface },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: theme.space.md },
   flex: { flex: 1, minWidth: 0 },
-  statusRow: { flexDirection: 'row', paddingTop: theme.space.xs },
   timer: { flexDirection: 'row', alignItems: 'center', gap: theme.space.xs, paddingHorizontal: theme.space.md, paddingVertical: theme.space.sm, borderRadius: theme.radius.box, borderWidth: 1.5 },
   timerText: { fontSize: 22, lineHeight: 26, fontVariant: ['tabular-nums'] },
   rule: { height: theme.borderWidth, backgroundColor: theme.color.border },

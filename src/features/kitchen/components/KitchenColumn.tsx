@@ -14,11 +14,15 @@ import { KitchenOrderCard } from './KitchenOrderCard'
 const COLUMN_TONE = { PENDING: 'warning', IN_PROGRESS: 'info' } as const
 const URGENCY_TONE: Record<Urgency, 'success' | 'warning' | 'error'> = { ok: 'success', late: 'warning', overdue: 'error' }
 
-/** The orders of one status: a tinted title with the count, then the cards (as many per row as the column fits). */
+/**
+ * The orders of one stage: a tinted title with the count and the longest wait (left out where tabs already name the
+ * column), what to do next, then the cards (as many per row as the column fits).
+ */
 export function KitchenColumn({
   id,
   orders,
   now,
+  titled = true,
   refreshControl,
   onTake,
   onRelease
@@ -26,6 +30,7 @@ export function KitchenColumn({
   id: ColumnId
   orders: KitchenOrder[]
   now: number
+  titled?: boolean
   refreshControl?: ReactElement<RefreshControlProps>
   onTake?: (order: KitchenOrder) => void
   onRelease?: (order: KitchenOrder) => void
@@ -37,19 +42,26 @@ export function KitchenColumn({
   const longestColor = toneColors(URGENCY_TONE[urgencyFor(longest)]).fg
   return (
     <View style={styles.column}>
-      <View style={[styles.title, { backgroundColor: withOpacity(color, 0.12) }]}>
-        <Text variant="label" weight="bold" style={[styles.titleText, { color }]}>
-          {`${t(`columns.${id}`).toUpperCase()} · ${orders.length}`}
-        </Text>
-        {orders.length > 0 ? (
-          <Text variant="caption" weight="bold" style={{ color: longestColor }}>
-            {t('longestWait', { time: waitLabel(longest) })}
+      {titled ? (
+        <View style={[styles.title, { backgroundColor: withOpacity(color, 0.12) }]}>
+          <Text variant="label" weight="bold" style={[styles.titleText, { color }]}>
+            {`${t(`columns.${id}`).toUpperCase()} · ${orders.length}`}
+          </Text>
+          {orders.length > 0 ? (
+            <Text variant="caption" weight="bold" style={{ color: longestColor }}>
+              {t('longestWait', { time: waitLabel(longest) })}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+      <ScrollView style={styles.fill} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false} refreshControl={refreshControl}>
+        {orders.length > 0 && id === 'PENDING' ? (
+          <Text variant="caption" tone="muted" style={styles.hint}>
+            {t('pendingHint')}
           </Text>
         ) : null}
-      </View>
-      <ScrollView style={styles.fill} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false} refreshControl={refreshControl}>
         {orders.length === 0 ? (
-          <EmptyNote>{t('emptyColumn')}</EmptyNote>
+          <EmptyNote>{t(`emptyColumn.${id}`)}</EmptyNote>
         ) : (
           <ResponsiveGrid minItem={280} max={3}>
             {orders.map((order) => (
@@ -75,5 +87,6 @@ const styles = StyleSheet.create({
     borderRadius: theme.radius.field
   },
   titleText: { letterSpacing: 1 },
-  body: { paddingVertical: theme.space.md, paddingBottom: theme.space.x5 }
+  body: { paddingVertical: theme.space.md, paddingBottom: theme.space.x5 },
+  hint: { textAlign: 'center', paddingBottom: theme.space.md }
 })

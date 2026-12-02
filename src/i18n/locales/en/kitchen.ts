@@ -7,7 +7,8 @@ export default {
   longestWait: 'Longest wait: {{time}}',
   noItems: 'No items',
   empty: 'No pending orders',
-  emptyColumn: 'Nothing here',
+  emptyColumn: { PENDING: 'No orders waiting to be started.', IN_PROGRESS: 'Nobody is preparing an order yet.' },
+  pendingHint: 'Tap “Start preparing” and enter your PIN.',
   live: 'Connected to {{main}}',
   offline: 'Cannot reach the main device. Retrying…',
   updated: 'Updated {{time}}',
@@ -20,18 +21,18 @@ export default {
     current: 'Station: {{name}}'
   },
   assign: {
-    take: 'Take order',
-    release: 'Let go',
+    take: 'Start preparing',
+    release: 'Send back',
     preparing: '{{name}} is on it',
-    takeTitle: 'Take {{order}}',
-    releaseTitle: 'Let go of {{order}}',
+    takeTitle: 'Prepare {{order}}',
+    releaseTitle: 'Send {{order}} back to pending',
     enterPin: 'Enter your kitchen PIN',
     errors: {
       invalidPin: 'Wrong PIN.',
       pinLocked: 'Too many tries. Wait a minute.',
-      roleNotAllowed: 'Only kitchen staff (chef or helper) can take orders.',
-      alreadyAssigned: '{{name}} already has it. Only the chef can take it from them.',
-      notYours: '{{name}} has it. Only that person or the chef can let go of it.',
+      roleNotAllowed: 'Only kitchen staff (chef or helper) can prepare orders.',
+      alreadyAssigned: '{{name}} is already preparing it. Only the chef can take it from them.',
+      notYours: '{{name}} is preparing it. Only that person or the chef can send it back.',
       gone: 'That order has already left the kitchen.',
       generic: 'That did not work. Try again.'
     }

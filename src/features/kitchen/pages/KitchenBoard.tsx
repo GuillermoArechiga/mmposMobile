@@ -80,7 +80,7 @@ export function KitchenBoard({ stationId, stationName }: { stationId: string | n
           value={column}
           onChange={setColumn}
         />
-        <KitchenColumn id={column} orders={column === 'PENDING' ? pending : inProgress} now={now} refreshControl={refresh} onTake={take} onRelease={release} />
+        <KitchenColumn id={column} titled={false} orders={column === 'PENDING' ? pending : inProgress} now={now} refreshControl={refresh} onTake={take} onRelease={release} />
       </View>
     )
   } else {
@@ -99,27 +99,29 @@ export function KitchenBoard({ stationId, stationName }: { stationId: string | n
           <ChefHat size={20} color={theme.color.warning} />
         </View>
         <View style={styles.titles}>
-          <Text variant="heading">{t('title')}</Text>
+          <View style={styles.titleRow}>
+            <Text variant="heading" numberOfLines={1}>
+              {t('title')}
+            </Text>
+            {total > 0 ? <Badge label={String(total)} tone="warning" /> : null}
+          </View>
           {stationName ? (
             <Text variant="caption" tone="muted" numberOfLines={1}>
               {t('station.current', { name: stationName })}
             </Text>
           ) : null}
-        </View>
-        {total > 0 ? <Badge label={String(total)} tone="warning" /> : null}
-        <View style={styles.fill} />
-        <View style={styles.status} accessibilityLiveRegion="polite">
-          {disconnected ? <WifiOff size={14} color={theme.color.error} /> : <Wifi size={14} color={theme.color.success} />}
-          <View>
-            <Text variant="caption" tone={disconnected ? 'error' : 'muted'} numberOfLines={1}>
+          <View style={styles.status} accessibilityLiveRegion="polite">
+            {disconnected ? <WifiOff size={14} color={theme.color.error} /> : <Wifi size={14} color={theme.color.success} />}
+            <Text variant="caption" tone={disconnected ? 'error' : 'muted'} numberOfLines={1} style={styles.statusText}>
               {disconnected ? t('offline') : t('live', { main: mainName ?? 'mmPos' })}
             </Text>
-            {board.savedAt ? (
-              <Text variant="label" numberOfLines={1}>
-                {t('updated', { time: format.time(new Date(board.savedAt).toISOString()) })}
-              </Text>
-            ) : null}
           </View>
+          {/* How old the board is only matters when it has stopped updating. */}
+          {disconnected && board.savedAt ? (
+            <Text variant="label" numberOfLines={1}>
+              {t('updated', { time: format.time(new Date(board.savedAt).toISOString()) })}
+            </Text>
+          ) : null}
         </View>
         <DeviceOptions
           extra={
@@ -144,7 +146,9 @@ export function KitchenBoard({ stationId, stationName }: { stationId: string | n
         mode={taking?.mode ?? 'assign'}
         stationId={stationId}
         onClose={() => setTaking(null)}
-        onDone={() => {
+        onDone={(moved) => {
+          // On a phone, follow the order to the column it went to.
+          if (moved) setColumn(taking?.mode === 'release' ? 'PENDING' : 'IN_PROGRESS')
           setTaking(null)
           void board.refetch()
         }}
@@ -166,9 +170,11 @@ const styles = StyleSheet.create({
     borderBottomWidth: theme.borderWidth,
     borderBottomColor: theme.color.border
   },
-  titles: { flexShrink: 1 },
+  titles: { flex: 1, minWidth: 0 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
   tile: { width: 36, height: 36, borderRadius: theme.radius.box, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.color.warningTint },
-  status: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, flexShrink: 1 },
+  status: { flexDirection: 'row', alignItems: 'center', gap: theme.space.xs },
+  statusText: { flexShrink: 1 },
   body: { flex: 1, padding: theme.gutter },
   columns: { flex: 1, flexDirection: 'row', gap: theme.space.lg },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: theme.space.md }

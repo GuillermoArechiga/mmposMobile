@@ -79,7 +79,10 @@ handler error → `VALIDATION` (carries the main's message), answer failing its 
   the whole kitchen, and remembers it on the device.
 - `GET /display/kitchen?station=<id>` → the board of that station only: each order's lines are only the station's, and
   an order with nothing for it is left out. Without `station` it is the whole kitchen. Each order carries
-  `assignedTo: {id,name,role,assignedAt} | null` (who is preparing it at that station).
+  `assignedTo: {id,name,role,assignedAt} | null` (who is preparing it). A station shows its own cook, else whoever took
+  the order for the whole kitchen; the whole kitchen shows that one, else any station's.
+- The board's `status` is the kitchen's stage, not the order's: `PENDING` while `assignedTo` is null, `IN_PROGRESS`
+  while a cook has it.
 - Line modifiers use the main's actions: `NO` (taken out → "✕"), `EXTRA`, `NORMAL`.
 - `POST /kitchen/assign` and `POST /kitchen/release` with `{orderId, stationId|null, pin}`: only a **kitchen** device
   may ask (`403` otherwise). The PIN identifies the cook and only **CHEF** and **KITCHEN_HELPER** users are accepted;

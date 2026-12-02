@@ -162,3 +162,9 @@ protocol change: the app already sends `wants`.
 self-assigned 169.254 address, so the app said there was no Wi-Fi and could not search for the main.
 `modules/lan-address` lists every `en*` address (en0 first) and `shared/lan/lanAddress.ts` takes the first private
 one, falling back to `expo-network`. Changing it needs a native build (`npm run phone`).
+
+**D26 An order is "in preparation" only once a cook starts it.** (2026-12-02)
+The POS creates every order `IN_PROGRESS` (the table is occupied), so the kitchen showed untouched orders as being
+prepared. The kitchen board now derives its stage from the assignment: pending until a cook takes it with their PIN,
+back to pending when they send it back. The order's own status is not changed. A screen nobody can take orders on
+(the desktop kitchen display) lists them as pending until a cook takes them on a phone or tablet.

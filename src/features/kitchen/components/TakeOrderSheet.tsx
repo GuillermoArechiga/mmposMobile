@@ -17,7 +17,7 @@ export type TakeMode = 'assign' | 'release'
  * checks the PIN, accepts only kitchen staff, and answers who has the order now. A refusal is explained and the pad
  * stays open to try again; on success the sheet closes and the board refreshes.
  */
-export function TakeOrderSheet({ order, mode, stationId, onClose, onDone }: { order: KitchenOrder | null; mode: TakeMode; stationId: string | null; onClose: () => void; onDone: () => void }) {
+export function TakeOrderSheet({ order, mode, stationId, onClose, onDone }: { order: KitchenOrder | null; mode: TakeMode; stationId: string | null; onClose: () => void; onDone: (moved: boolean) => void }) {
   const { t } = useTranslation('kitchen')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
@@ -31,12 +31,12 @@ export function TakeOrderSheet({ order, mode, stationId, onClose, onDone }: { or
       const act = mode === 'assign' ? kitchenService.assign : kitchenService.release
       const answer = await act({ orderId: order.id, stationId, pin })
       if (answer.ok) {
-        onDone()
+        onDone(true)
         return
       }
       setMessage(t(assignErrorKey(answer.error), { name: answer.assignedTo?.name ?? '—' }))
       // The order left the kitchen while the sheet was open: nothing to try again, show the board as it is.
-      if (answer.error === 'ORDER_NOT_IN_KITCHEN') onDone()
+      if (answer.error === 'ORDER_NOT_IN_KITCHEN') onDone(false)
     } catch (err) {
       setMessage(t(userMessageKey(toAppError(err))))
     } finally {
