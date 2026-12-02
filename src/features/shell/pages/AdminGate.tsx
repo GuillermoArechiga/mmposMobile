@@ -10,6 +10,7 @@ import { useAuthStore } from '@/features/auth/store/useAuthStore'
 import { useLocationStore } from '@/features/location/store/useLocationStore'
 import { SETUP_ROUTE } from '@/features/setup/domain/modes'
 import { useDeviceModeStore } from '@/features/setup/store/useDeviceModeStore'
+import { useSalesWidget } from '@/features/widget/hooks/useSalesWidget'
 
 /**
  * Everything under /manager passes through here, like the web's ProtectedRoutes: signed out → login,
@@ -23,6 +24,7 @@ export function AdminGate({ children }: { children: ReactNode }) {
   const logout = useAuthStore((s) => s.logout)
   const fetchLocations = useLocationStore((s) => s.fetchLocations)
   const clearMode = useDeviceModeStore((s) => s.clearMode)
+  useSalesWidget()
 
   useEffect(() => {
     if (status === 'signedIn') void fetchLocations()

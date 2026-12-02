@@ -11,6 +11,7 @@ import { usersResponseSchema } from './user/schemas.ts'
 import { businessResponseSchema } from './business/schemas.ts'
 import { itemsResponseSchema } from './item/schemas.ts'
 import { facturamaConnectionsResponseSchema } from './integration/schemas.ts'
+import { widgetTokenSchema } from './widget/schemas.ts'
 
 // What the cloud API answers for the queries the app sends (shapes from mmPosWeb/src/api/*.gql.js). The
 // backend leaves fields null/absent often, so every case also checks the "sparse" answer still parses.
@@ -170,4 +171,9 @@ test('the main’s quick inventory answers: a missing stock row means not tracke
   assert.equal(mainStockSchema.parse(undefined), undefined)
   assert.equal(mainStockSchema.parse({ id: 'r', quantity: -2, version: 3 })?.quantity, -2)
   assert.deepEqual(quickSaveSchema.parse({ changed: false, quantity: null }), { changed: false })
+})
+
+test('widget key answer, given or refused', () => {
+  assert.equal(widgetTokenSchema.parse({ createWidgetToken: { success: true, message: null, token: 'w' } }).createWidgetToken.token, 'w')
+  assert.equal(widgetTokenSchema.parse({ createWidgetToken: { success: false, message: 'No business context', token: null } }).createWidgetToken.success, false)
 })

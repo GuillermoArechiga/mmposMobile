@@ -195,3 +195,19 @@ job). The count is applied by the main in one transaction against its current st
 kept. A product with its inventory switch off can be counted, and the screen warns that sales will not subtract from
 it; the switch is not changed from the phone. The screen is the manager mode's quick inventory with another source
 (`useQuickInventory`). A save whose answer is lost is not retried: the phone re-reads the count and says so.
+
+**D30 The iPhone home screen widget fetches today's sales itself, with a key that can do nothing else.** (2026-12-02)
+A square (or wide) widget like the system ones: today's net sales, number of sales, the change against yesterday at the
+same hour, and a refresh button. `expo-widgets` was not enough (its widgets cannot fetch), so it is a small SwiftUI
+target in `targets/widget`, added to the generated project by `@bacons/apple-targets`. It has its own Spanish and
+English words and colours in Swift, because it cannot read the app's i18n or theme.
+It never gets the session's tokens. The server mints a separate widget key (`createWidgetToken`, 90 days, signed
+apart from access tokens) that only opens `GET /widget/today`, and rechecks on every call that the person is still an
+active member of the business. The app renews it whenever the manager screens open and stores it in a keychain group
+it shares with the widget (not an app group: building from the command line does not register one with Apple, and
+signing fails); signing out or a forced sign-out deletes it. The key is not revoked on the server, so a copy of it
+would read the day's total until it expires or the user is deactivated.
+It follows the manager mode's account, location and language. iOS decides when it refreshes (asked every 15 minutes,
+often later); the button and leaving the app refresh it at once. Offline it shows the last numbers of the same day,
+marked as such, never an older day's. Sales reach the cloud when the main POS syncs, so it is as fresh as that sync.
+Needs the backend with `createWidgetToken` deployed, iOS 17 or later, and a new native build (`npm run phone`).

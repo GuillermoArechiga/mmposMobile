@@ -85,6 +85,8 @@ native_stale() {
   [ package.json -nt ios/Podfile.lock ] && return 0
   # Our own native modules need a new pod install too.
   [ -d modules ] && [ -n "$(find modules -newer ios/Podfile.lock -print -quit)" ] && return 0
+  # The home screen widget's settings need a new prebuild; its Swift files are compiled from the folder as they are.
+  [ -d targets ] && [ -n "$(find targets -type f ! -name '*.swift' -newer ios/Podfile.lock -print -quit)" ] && return 0
   return 1
 }
 

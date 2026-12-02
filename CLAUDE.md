@@ -35,6 +35,7 @@ src/features/<feature>/ same feature names as mmPosWeb/src/app/<feature>
 src/shared/             theme, ui, db (local settings), lan, query, hooks, format, api; never imports features
 src/i18n/               i18next, es + en with the same keys (locales.test.ts)
 design/                 copy of mmPosWeb/design; don't edit (see design/SOURCE.md)
+targets/widget/         iPhone home screen widget (SwiftUI, D30); what it shares with the app is in src/shared/widget
 ```
 - `src/shared` never imports `src/features`. Only routes import from `src/app`.
 - Tests run under plain `node --test`, so domain code imported by tests uses relative imports

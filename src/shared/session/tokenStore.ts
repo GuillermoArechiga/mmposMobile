@@ -1,4 +1,5 @@
 import * as SecureStore from 'expo-secure-store'
+import { widgetStore } from '../widget/widgetStore.ts'
 
 // SecureStore keys allow only alphanumerics, ".", "-" and "_". Tokens never leave the keychain
 // (no AsyncStorage, SQLite, logs or URLs) and never reach iCloud backups (THIS_DEVICE_ONLY).
@@ -26,9 +27,14 @@ export const tokenStore = {
       await SecureStore.setItemAsync(REFRESH_KEY, tokens.refreshToken, OPTIONS)
     }
   },
+  /** Ends the session on this phone, which also signs out the home screen widget. */
   async clear(): Promise<void> {
     access = null
     refresh = null
-    await Promise.all([SecureStore.deleteItemAsync(ACCESS_KEY, OPTIONS), SecureStore.deleteItemAsync(REFRESH_KEY, OPTIONS)])
+    await Promise.all([
+      SecureStore.deleteItemAsync(ACCESS_KEY, OPTIONS),
+      SecureStore.deleteItemAsync(REFRESH_KEY, OPTIONS),
+      widgetStore.clear()
+    ])
   }
 }

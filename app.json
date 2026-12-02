@@ -11,7 +11,14 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.mmpos.mobile",
+      "entitlements": {
+        "keychain-access-groups": [
+          "$(AppIdentifierPrefix)com.mmpos.mobile",
+          "$(AppIdentifierPrefix)com.mmpos.mobile.shared"
+        ]
+      },
       "infoPlist": {
+        "MMPosKeychainGroup": "$(AppIdentifierPrefix)com.mmpos.mobile.shared",
         "NSLocalNetworkUsageDescription": "MMPos connects to your main POS on this Wi-Fi network to sell and take orders.",
         "NSAppTransportSecurity": {
           "NSAllowsLocalNetworking": true
@@ -52,7 +59,8 @@
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
-      ]
+      ],
+      "@bacons/apple-targets"
     ],
     "experiments": {
       "typedRoutes": true,
