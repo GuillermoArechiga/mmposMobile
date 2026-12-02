@@ -22,11 +22,5 @@ export default {
       description: 'Muestra al cliente su cuenta y el cambio, o un resumen de órdenes y mesas.'
     }
   },
-  comingSoon: {
-    title: 'En construcción',
-    handheld: 'Llegará después: toma de órdenes en la mesa.',
-    kitchen: 'Llegará después: tablero de órdenes y marcar como listas.',
-    display: 'Llegará después: pantalla para el cliente y resumen del POS.'
-  },
   changeMode: 'Cambiar modo'
 }

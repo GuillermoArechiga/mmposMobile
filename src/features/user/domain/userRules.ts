@@ -1,6 +1,6 @@
 // Port of mmPosWeb app/user/components/{UserAdd,UserEdit,UserList}.jsx rules.
 
-export const BASE_ROLES = ['MANAGER', 'CASHIER', 'WAITER', 'ACCOUNTER'] as const
+export const BASE_ROLES = ['MANAGER', 'CASHIER', 'WAITER', 'ACCOUNTER', 'CHEF', 'KITCHEN_HELPER'] as const
 const SUPER_ADMIN_ROLES = ['ADMIN', ...BASE_ROLES] as const
 
 /** Roles the signed-in user may assign: only the platform's super admin can create admins. */

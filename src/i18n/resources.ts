@@ -4,6 +4,7 @@ import esSetup from './locales/es/setup.ts'
 import esLink from './locales/es/link.ts'
 import esPos from './locales/es/pos.ts'
 import esKitchen from './locales/es/kitchen.ts'
+import esDisplay from './locales/es/display.ts'
 import esNav from './locales/es/nav.ts'
 import esToday from './locales/es/today.ts'
 import esOrders from './locales/es/orders.ts'
@@ -31,6 +32,7 @@ import enSetup from './locales/en/setup.ts'
 import enLink from './locales/en/link.ts'
 import enPos from './locales/en/pos.ts'
 import enKitchen from './locales/en/kitchen.ts'
+import enDisplay from './locales/en/display.ts'
 import enNav from './locales/en/nav.ts'
 import enToday from './locales/en/today.ts'
 import enOrders from './locales/en/orders.ts'
@@ -62,6 +64,7 @@ export const resources = {
     link: esLink,
     pos: esPos,
     kitchen: esKitchen,
+    display: esDisplay,
     nav: esNav,
     today: esToday,
     orders: esOrders,
@@ -91,6 +94,7 @@ export const resources = {
     link: enLink,
     pos: enPos,
     kitchen: enKitchen,
+    display: enDisplay,
     nav: enNav,
     today: enToday,
     orders: enOrders,

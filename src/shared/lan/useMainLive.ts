@@ -5,10 +5,10 @@ const BACKOFF_MS = [2000, 5000, 10000, 20000]
 
 /**
  * Live updates from the main (`ws://main/ws`): `onChange` runs whenever the main says what this screen shows changed
- * (x-display-type "pos": orders and the shift; "kitchen": the kitchen board), and once on every (re)connect so
+ * (x-display-type "pos": orders and the shift; "kitchen": the kitchen board; "customer": the customer screen), and once on every (re)connect so
  * nothing missed while offline stays stale. Reconnects with backoff; `onDown(true|false)` reports the connection state.
  */
-export function useMainLive(onChange: () => void, onDown: (down: boolean) => void, enabled = true, displayType: 'pos' | 'kitchen' = 'pos') {
+export function useMainLive(onChange: () => void, onDown: (down: boolean) => void, enabled = true, displayType: 'pos' | 'kitchen' | 'customer' = 'pos') {
   const onChangeRef = useRef(onChange)
   const onDownRef = useRef(onDown)
   useEffect(() => {

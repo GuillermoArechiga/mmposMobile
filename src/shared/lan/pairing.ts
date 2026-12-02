@@ -4,11 +4,13 @@ export type MainHealth = { name: string; posType: string | null; apiVersion: num
 
 /** The handheld (mobile POS) needs the main's staff sessions (D19): LAN API version 2. */
 export const HANDHELD_MIN_API_VERSION = 2
-/** The kitchen display needs the main's kitchen role (D21): LAN API version 3. */
-export const KITCHEN_MIN_API_VERSION = 3
+/** The kitchen display needs the main's kitchen role, stations and taking orders (D21, D23): LAN API version 5. */
+export const KITCHEN_MIN_API_VERSION = 5
+/** The secondary display needs the main's display role and /display/customer (D22): LAN API version 4. */
+export const DISPLAY_MIN_API_VERSION = 4
 
 /** What a phone is being set up as; the main refuses a PIN made for another kind. */
-export type PairingKind = 'handheld' | 'kitchen'
+export type PairingKind = 'handheld' | 'kitchen' | 'display'
 
 type HealthBody = { ok?: boolean; deviceName?: string; posType?: string | null; role?: string; apiVersion?: number }
 type PairBody = { ok?: boolean; token?: string; error?: string }

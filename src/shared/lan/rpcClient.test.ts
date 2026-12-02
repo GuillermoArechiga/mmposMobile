@@ -126,3 +126,29 @@ test('handheld: sends the staff session and maps 423 to STAFF_LOCKED', async () 
   assert.equal(sentHeaders['x-staff-session'], 'sess-1')
   assert.equal(locked, 1)
 })
+
+test('post: sends JSON with the device token, validates the answer, and returns a refusal instead of throwing it', async () => {
+  const { rpc, calls } = client(() => json({ ok: false, error: 'ALREADY_ASSIGNED', assignedTo: { name: 'Ana' } }))
+  const answer = z.object({ ok: z.boolean(), error: z.string().optional() })
+  const result = await rpc.post('/kitchen/assign', { orderId: 'o1', pin: '1111' }, { schema: answer })
+  assert.deepEqual(result, { ok: false, error: 'ALREADY_ASSIGNED' })
+  assert.equal(calls[0]?.url, 'http://main:45678/kitchen/assign')
+  assert.equal(calls[0]?.init.method, 'POST')
+  assert.deepEqual(JSON.parse(String(calls[0]?.init.body)), { orderId: 'o1', pin: '1111' })
+  assert.equal((calls[0]?.init.headers as Record<string, string>)['x-local-token'], 'tok')
+  assert.equal((calls[0]?.init.headers as Record<string, string>)['Content-Type'], 'application/json')
+})
+
+test('post: the same failures as everywhere (unlinked, forbidden, network, broken answer)', async () => {
+  const unlinked = client(() => json({ ok: false }, 401))
+  assert.equal(await code(unlinked.rpc.post('/kitchen/assign', {})), 'UNLINKED')
+  assert.equal(unlinked.unlinkedCount(), 1)
+  assert.equal(await code(client(() => json({ ok: false }, 403)).rpc.post('/kitchen/assign', {})), 'FORBIDDEN')
+  assert.equal(await code(client(() => Promise.reject(new TypeError('offline'))).rpc.post('/kitchen/assign', {})), 'NETWORK')
+  assert.equal(await code(client(() => json({ nope: 1 })).rpc.post('/kitchen/assign', {}, { schema: z.object({ ok: z.boolean() }) })), 'CONTRACT')
+  assert.equal(await code(client(() => json({}), null).rpc.post('/kitchen/assign', {})), 'NOT_LINKED')
+})
+
+test('get: a forbidden answer is FORBIDDEN too', async () => {
+  assert.equal(await code(client(() => json({ ok: false }, 403)).rpc.get('/display/kitchen')), 'FORBIDDEN')
+})

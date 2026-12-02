@@ -4,9 +4,9 @@ import assert from 'node:assert/strict'
 import { assignableRoles, canManage, canRestore, meFirst, emptyUserForm, formFromUser, fullName, toCreateInput, toUpdateInput, usersFor, validateUserForm } from './userRules.ts'
 
 test('only the platform super admin can create admins', () => {
-  assert.deepEqual(assignableRoles('ADMIN'), ['MANAGER', 'CASHIER', 'WAITER', 'ACCOUNTER'])
-  assert.deepEqual(assignableRoles('SUPER_ADMIN'), ['ADMIN', 'MANAGER', 'CASHIER', 'WAITER', 'ACCOUNTER'])
-  assert.deepEqual(assignableRoles(null), ['MANAGER', 'CASHIER', 'WAITER', 'ACCOUNTER'])
+  assert.deepEqual(assignableRoles('ADMIN'), ['MANAGER', 'CASHIER', 'WAITER', 'ACCOUNTER', 'CHEF', 'KITCHEN_HELPER'])
+  assert.deepEqual(assignableRoles('SUPER_ADMIN'), ['ADMIN', 'MANAGER', 'CASHIER', 'WAITER', 'ACCOUNTER', 'CHEF', 'KITCHEN_HELPER'])
+  assert.deepEqual(assignableRoles(null), ['MANAGER', 'CASHIER', 'WAITER', 'ACCOUNTER', 'CHEF', 'KITCHEN_HELPER'])
   assert.equal(canRestore('ADMIN'), true)
   assert.equal(canRestore('MANAGER'), false)
 })

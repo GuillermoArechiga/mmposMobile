@@ -12,7 +12,7 @@ export type ModeDefinition = {
   /** Design-system module gradient used for the mode's icon. */
   module: 'reports' | 'pos' | 'inventory' | 'shift'
   route: ModeRoute
-  /** Built yet? Modes still on the plan open a "coming soon" page. */
+  /** Built yet? An unbuilt mode shows as not selectable in the picker. */
   available: boolean
 }
 
@@ -29,7 +29,7 @@ export const MODE_DEFINITIONS: readonly ModeDefinition[] = [
   { id: 'manager', module: 'reports', route: MODE_ROUTES.manager, available: true },
   { id: 'handheld', module: 'pos', route: MODE_ROUTES.handheld, available: true },
   { id: 'kitchen', module: 'inventory', route: MODE_ROUTES.kitchen, available: true },
-  { id: 'display', module: 'shift', route: MODE_ROUTES.display, available: false }
+  { id: 'display', module: 'shift', route: MODE_ROUTES.display, available: true }
 ]
 
 export function isDeviceMode(value: unknown): value is DeviceMode {

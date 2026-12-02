@@ -19,11 +19,11 @@ prompt). There is no typed-address field: the QR code is the way in for a main o
 
 ## Linking
 1. On the main: Settings → Link devices → generate a PIN; the admin picks what it grants (terminal, **handheld**,
-   manager, **kitchen** on a restaurant POS). The phone cannot pick the role. The phone finds the main by itself (above), the person enters the PIN,
+   manager, **kitchen** on a restaurant POS, **display**). The phone cannot pick the role. The phone finds the main by itself (above), the person enters the PIN,
    or scans the QR the main shows: `{"t":"mmpos-pair","v":1,"urls":[...],"pin":"123456"}`.
 2. Phone: `GET {url}/health` → `{ok, role:"main_server", deviceName, posType:"RESTAURANT"|"RETAIL", apiVersion}`
-   (the handheld needs `apiVersion >= 2`, the kitchen display `>= 3`), then
-   `POST {url}/pair {pin, deviceId, deviceName, client:"mobile", wants:"handheld"|"kitchen"}` → `{ok, token}`; a PIN made
+   (the handheld needs `apiVersion >= 2`, the kitchen display `>= 3`, the secondary display `>= 4`), then
+   `POST {url}/pair {pin, deviceId, deviceName, client:"mobile", wants:"handheld"|"kitchen"|"display"}` → `{ok, token}`; a PIN made
    for a till or display (role `terminal`) is refused with `403 {error:"PIN_FOR_COMPUTER"}`, and one made for another
    kind than `wants` with `403 {error:"PIN_WRONG_KIND"}`; both stay valid for the right device.
 3. The token lives in `expo-secure-store`; the address and names in local settings. Default port `45678`.
@@ -56,3 +56,30 @@ handler error → `VALIDATION` (carries the main's message), answer failing its 
   `PENDING` or `IN_PROGRESS`, oldest first.
 - `ws://{main}/ws` with `x-display-type: kitchen` pushes `{type:"refetch"}` when the board changes. The phone also
   polls every 5 s as a fallback, like the desktop's kitchen display.
+
+## Secondary display (D22)
+- Role `display` (PIN made for it): like the kitchen role it can call **no** `/rpc` channel; it reads `/display/*` and
+  the live channel only.
+- `GET /display/customer` (token) → `{ok, snapshot, timestamp}` where `snapshot` is what the customer-facing screen
+  shows now, or `null` before the first sale: `{state:"idle"|"cart"|"paying"|"paid", businessName, currency, locale,
+  lines:[{id,name,variationName,quantity,soldByWeight,total}], subtotal, discount, tax, total, remaining, received,
+  change}` (the cashier window's `customerDisplaySnapshot.js`). It reflects the main POS's own cashier window.
+- `ws://{main}/ws` with `x-display-type: customer` pushes `{type:"refetch"}` whenever the snapshot changes (the phone
+  also polls every 3 s). The POS summary screen reads `GET /display/pos-state` and the `pos` channel (D19).
+
+## Kitchen stations and taking an order (D23)
+- Version 5. The main may split its kitchen into **stations** (Cocina 1, Cocina 2, Barra…): each product category is
+  prepared at one, and the categories nobody claimed go to the default station. No stations = one kitchen. Stations
+  are local to the main (Settings → Kitchens), not synced.
+- `GET /kitchen/stations` (token) → `{ok, stations:[{id,name,isDefault}]}`. A display with stations chooses one, or
+  the whole kitchen, and remembers it on the device.
+- `GET /display/kitchen?station=<id>` → the board of that station only: each order's lines are only the station's, and
+  an order with nothing for it is left out. Without `station` it is the whole kitchen. Each order carries
+  `assignedTo: {id,name,role,assignedAt} | null` (who is preparing it at that station).
+- Line modifiers use the main's actions: `NO` (taken out → "✕"), `EXTRA`, `NORMAL`.
+- `POST /kitchen/assign` and `POST /kitchen/release` with `{orderId, stationId|null, pin}`: only a **kitchen** device
+  may ask (`403` otherwise). The PIN identifies the cook and only **CHEF** and **KITCHEN_HELPER** users are accepted;
+  the same lockout as the handheld (5 wrong PINs lock the pad for 60 s). Answer `200`
+  `{ok:true, assignedTo}` or `{ok:false, error, assignedTo?}` with `INVALID_PIN`, `PIN_LOCKED`, `ROLE_NOT_ALLOWED`,
+  `ORDER_NOT_IN_KITCHEN`, `ALREADY_ASSIGNED` (someone else has it; a chef can take it over) or `NOT_YOURS` (only its
+  cook or a chef can release it). Both push `{type:"refetch"}` to every kitchen display.

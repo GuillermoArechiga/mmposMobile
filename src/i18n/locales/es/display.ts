@@ -1,0 +1,35 @@
+export default {
+  title: 'Pantalla secundaria',
+  picker: {
+    title: 'Elige qué mostrará esta pantalla',
+    hint: 'Puedes cambiarla después desde el menú ⋮.',
+    customer: { title: 'Pantalla del cliente', description: 'Muestra al cliente su cuenta mientras se arma, lo que paga y el cambio.' },
+    summary: { title: 'Resumen del POS', description: 'Para el personal: órdenes activas, su estado, el tiempo que llevan y el total en curso.' }
+  },
+  changeScreen: 'Cambiar pantalla',
+  offline: 'Sin conexión con el principal. Reintentando…',
+  customer: {
+    welcome: '¡Bienvenido!',
+    idleHint: 'Tu cuenta aparecerá aquí.',
+    thanks: '¡Gracias por tu compra!',
+    subtotal: 'Subtotal',
+    discount: 'Descuento',
+    tax: 'Impuesto',
+    total: 'Total',
+    toPay: 'Por pagar',
+    received: 'Recibido',
+    change: 'Cambio'
+  },
+  summary: {
+    title: 'Resumen del POS',
+    shiftSince: 'Turno abierto desde las {{time}}',
+    noShift: 'Sin turno abierto',
+    active: 'Órdenes activas',
+    runningTotal: 'Total en curso',
+    empty: 'Sin órdenes activas',
+    order: 'Orden',
+    items_one: '{{count}} artículo',
+    items_other: '{{count}} artículos',
+    status: { PENDING: 'Pendiente', IN_PROGRESS: 'En preparación', SERVED: 'Servida', BILLING: 'Por cobrar' }
+  }
+}

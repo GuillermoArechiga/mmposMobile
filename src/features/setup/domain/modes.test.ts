@@ -12,9 +12,9 @@ test('every mode is defined once, with its own route', () => {
   assert.equal(new Set(MODE_DEFINITIONS.map((m) => m.route)).size, DEVICE_MODES.length)
 })
 
-test('manager, the handheld POS and the kitchen display are built; the second display is still on the plan', () => {
+test('every mode is built: manager, the handheld POS, the kitchen display and the secondary display', () => {
   const available = MODE_DEFINITIONS.filter((m) => m.available).map((m) => m.id)
-  assert.deepEqual(available, ['manager', 'handheld', 'kitchen'])
+  assert.deepEqual(available, ['manager', 'handheld', 'kitchen', 'display'])
 })
 
 test('there is no "main" or cloud-login mode: these are all LAN secondaries (D17)', () => {
@@ -31,15 +31,11 @@ test('the app opens on the chosen mode, or the picker when there is none / it is
   assert.equal(isDeviceMode('display'), true)
 })
 
-test('every mode has words in both languages, and every unbuilt one a "coming soon" line', () => {
+test('every mode has words in both languages', () => {
   for (const lang of ['es', 'en'] as const) {
     for (const mode of MODE_DEFINITIONS) {
       assert.ok(resources[lang].setup.modes[mode.id].title, `${lang} ${mode.id} title`)
       assert.ok(resources[lang].setup.modes[mode.id].description, `${lang} ${mode.id} description`)
-      if (!mode.available) {
-        const comingSoon = resources[lang].setup.comingSoon as Record<string, string>
-        assert.ok(comingSoon[mode.id], `${lang} ${mode.id} coming soon`)
-      }
     }
   }
 })

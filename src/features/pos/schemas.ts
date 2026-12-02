@@ -148,7 +148,7 @@ export const posStateSchema = z.object({
       updatedAt: optStr
     })
   ),
-  shift: z.object({ id: z.string(), status: optStr }).nullish()
+  shift: z.object({ id: z.string(), status: optStr, openedAt: optStr }).nullish()
 })
 export type PosState = z.infer<typeof posStateSchema>
 export type ActiveOrder = PosState['orders'][number]

@@ -21,6 +21,8 @@ export default {
     CASHIER: 'Cashier',
     WAITER: 'Waiter',
     ACCOUNTER: 'Accounter',
+    CHEF: 'Chef',
+    KITCHEN_HELPER: 'Kitchen helper',
   },
   errors: {
     nameRequired: 'First name is required',

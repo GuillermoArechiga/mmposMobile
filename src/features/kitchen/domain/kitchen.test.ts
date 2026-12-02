@@ -1,12 +1,28 @@
 /// <reference types="node" />
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { kitchenBoardSchema } from '../schemas.ts'
-import { minutesOpen, modifierText, quantityText, shortId, splitBoard, urgencyFor } from './kitchen.ts'
+import { assignAnswerSchema, kitchenBoardSchema, stationsAnswerSchema } from '../schemas.ts'
+import {
+  ALL_STATIONS,
+  assignErrorKey,
+  boardPath,
+  initials,
+  isRemoval,
+  longestWait,
+  minutesOpen,
+  modifierText,
+  quantityText,
+  resolveStation,
+  shortId,
+  splitBoard,
+  stationIdOf,
+  urgencyFor,
+  waitLabel
+} from './kitchen.ts'
 
 const NOW = new Date('2026-12-02T12:00:00Z').getTime()
 const ago = (minutes: number) => new Date(NOW - minutes * 60000).toISOString()
-const order = (id: string, status: string, createdAt: string | null) => ({ id, status, createdAt, tableName: null, notes: null, items: [] })
+const order = (id: string, status: string, createdAt: string | null) => ({ id, status, createdAt, tableName: null, notes: null, items: [], assignedTo: null })
 
 test('time waited: whole minutes, never negative, never NaN', () => {
   assert.equal(minutesOpen(ago(0), NOW), 0)
@@ -15,6 +31,21 @@ test('time waited: whole minutes, never negative, never NaN', () => {
   assert.equal(minutesOpen(new Date(NOW + 5 * 60000).toISOString(), NOW), 0) // a clock a little ahead of the main's
   assert.equal(minutesOpen(null, NOW), 0)
   assert.equal(minutesOpen('not a date', NOW), 0)
+})
+
+test('the waiting time reads at a glance: minutes, then hours and minutes', () => {
+  assert.equal(waitLabel(0), '<1 min')
+  assert.equal(waitLabel(7), '7 min')
+  assert.equal(waitLabel(59), '59 min')
+  assert.equal(waitLabel(60), '1 h')
+  assert.equal(waitLabel(65), '1 h 05 min')
+  assert.equal(waitLabel(Number.NaN), '<1 min')
+  assert.equal(waitLabel(-3), '<1 min')
+})
+
+test('the longest wait of a column is the number the kitchen watches', () => {
+  assert.equal(longestWait([order('a', 'PENDING', ago(4)), order('b', 'PENDING', ago(18)), order('c', 'PENDING', null)], NOW), 18)
+  assert.equal(longestWait([], NOW), 0)
 })
 
 test('urgency follows the desktop: ok under 10 minutes, late from 10, overdue from 20', () => {
@@ -59,6 +90,11 @@ test('the ticket reference, modifiers and quantities read like the desktop', () 
   assert.equal(modifierText({ action: 'ADD', name: 'Extra queso' }), '+ Extra queso')
   assert.equal(modifierText({ action: 'NORMAL', name: 'Con hielo' }), '+ Con hielo')
   assert.equal(modifierText({ action: 'REMOVE', name: 'Sin cebolla' }), '✕ Sin cebolla')
+  // The main stores a taken-out ingredient as NO, an addition as EXTRA.
+  assert.equal(modifierText({ action: 'NO', name: 'Sin cebolla' }), '✕ Sin cebolla')
+  assert.equal(modifierText({ action: 'EXTRA', name: 'Queso' }), '+ Queso')
+  assert.equal(isRemoval('NO'), true)
+  assert.equal(isRemoval('NORMAL'), false)
   assert.equal(quantityText(2), '2×')
   assert.equal(quantityText(0.5), '0.5×')
   assert.equal(quantityText(1.2345), '1.23×')
@@ -95,4 +131,68 @@ test('the main’s answer is read tolerantly: missing fields get safe defaults, 
   assert.deepEqual(first?.items[1]?.modifiers, [])
   assert.deepEqual(board.orders[1]?.items, [])
   assert.equal(board.orders[1]?.createdAt, null)
+})
+
+const stations = [
+  { id: 's1', name: 'Cocina 1', isDefault: true },
+  { id: 's2', name: 'Barra', isDefault: false }
+]
+
+test('a kitchen with no stations is one kitchen: nothing to choose', () => {
+  assert.deepEqual(resolveStation([], null), { kind: 'single' })
+  assert.deepEqual(resolveStation([], 's1'), { kind: 'single' })
+  assert.equal(stationIdOf({ kind: 'single' }), null)
+})
+
+test('with stations a display chooses one, or the whole kitchen, and is asked again if its station is gone', () => {
+  assert.deepEqual(resolveStation(stations, null), { kind: 'choose' })
+  assert.deepEqual(resolveStation(stations, 'deleted'), { kind: 'choose' })
+  assert.deepEqual(resolveStation(stations, ALL_STATIONS), { kind: 'all' })
+  const choice = resolveStation(stations, 's2')
+  assert.deepEqual(choice, { kind: 'station', station: stations[1] })
+  assert.equal(stationIdOf(choice), 's2')
+  assert.equal(stationIdOf({ kind: 'all' }), null)
+  assert.equal(stationIdOf({ kind: 'choose' }), null)
+})
+
+test('the board is asked for with the station, encoded', () => {
+  assert.equal(boardPath(null), '/display/kitchen')
+  assert.equal(boardPath('s1'), '/display/kitchen?station=s1')
+  assert.equal(boardPath('a b&c'), '/display/kitchen?station=a%20b%26c')
+})
+
+test('every refusal of the main has its own explanation, and an unknown one a generic one', () => {
+  assert.equal(assignErrorKey('INVALID_PIN'), 'assign.errors.invalidPin')
+  assert.equal(assignErrorKey('PIN_LOCKED'), 'assign.errors.pinLocked')
+  assert.equal(assignErrorKey('ROLE_NOT_ALLOWED'), 'assign.errors.roleNotAllowed')
+  assert.equal(assignErrorKey('ALREADY_ASSIGNED'), 'assign.errors.alreadyAssigned')
+  assert.equal(assignErrorKey('NOT_YOURS'), 'assign.errors.notYours')
+  assert.equal(assignErrorKey('ORDER_NOT_IN_KITCHEN'), 'assign.errors.gone')
+  assert.equal(assignErrorKey('WHATEVER'), 'assign.errors.generic')
+  assert.equal(assignErrorKey(null), 'assign.errors.generic')
+})
+
+test('initials for the avatar', () => {
+  assert.equal(initials('Luis Pérez'), 'LP')
+  assert.equal(initials('ana'), 'A')
+  assert.equal(initials('María del Carmen López'), 'ML')
+  assert.equal(initials('  '), '?')
+})
+
+test('the main’s answers about stations and who has an order are read tolerantly', () => {
+  const board = kitchenBoardSchema.parse({
+    orders: [
+      { id: 'o1', status: 'PENDING', assignedTo: { id: 'u1', name: 'Luis X', role: 'KITCHEN_HELPER', assignedAt: '2026-12-02T10:00:00Z' } },
+      { id: 'o2', status: 'PENDING' }
+    ]
+  })
+  assert.deepEqual(board.orders[0]?.assignedTo, { id: 'u1', name: 'Luis X', role: 'KITCHEN_HELPER', assignedAt: '2026-12-02T10:00:00Z' })
+  assert.equal(board.orders[1]?.assignedTo, null)
+  assert.deepEqual(stationsAnswerSchema.parse({ ok: true, stations: [{ id: 's1', name: 'Barra', isDefault: 1 }] }).stations, [{ id: 's1', name: 'Barra', isDefault: true }])
+  assert.deepEqual(stationsAnswerSchema.parse({}).stations, [])
+  const refused = assignAnswerSchema.parse({ ok: false, error: 'ALREADY_ASSIGNED', assignedTo: { id: 'c', name: 'Ana' } })
+  assert.equal(refused.ok, false)
+  assert.equal(refused.error, 'ALREADY_ASSIGNED')
+  assert.equal(refused.assignedTo?.name, 'Ana')
+  assert.deepEqual(assignAnswerSchema.parse({ ok: true, assignedTo: null }), { ok: true, error: null, assignedTo: null })
 })

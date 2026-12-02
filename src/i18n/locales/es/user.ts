@@ -21,6 +21,8 @@ export default {
     CASHIER: 'Cajero',
     WAITER: 'Mesero',
     ACCOUNTER: 'Contador',
+    CHEF: 'Chef',
+    KITCHEN_HELPER: 'Ayudante de cocina',
   },
   errors: {
     nameRequired: 'El nombre es obligatorio',

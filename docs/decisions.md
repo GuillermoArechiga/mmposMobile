@@ -127,3 +127,25 @@ so a tablet on the kitchen wall holds no selling or manager access. The phone se
 when pairing and the main refuses a PIN made for another kind (`PIN_WRONG_KIND`, the PIN stays valid). Only a
 restaurant main has a kitchen (the desktop offers the PIN only there, the phone says so on a retail main). Marking an
 order ready is not built: like the desktop's display, it only shows.
+
+**D22 The secondary display shows the customer's screen or the POS summary, read-only, with its own role.** (2026-12-02)
+The phone/tablet "Pantalla secundaria" mode is chosen once after linking (stored on the device, changeable from ⋮):
+the **customer display** (the desktop's second-monitor screen: welcome, the sale as it is built, amount due / cash
+received / change while paying, thank-you with the change once paid; in the till's language and the main's currency)
+or the **POS summary** (the desktop's SecondaryPosDisplay: open shift, active orders, status pills, time open, total).
+It needs a PIN for the new **`display`** role (LAN API version 4): no `/rpc` channel at all, so a display on the
+counter holds no selling access. The customer screen is a local window of the main's cashier on the desktop, so the
+main now keeps the last snapshot (`customerSnapshot.js`), serves it at `/display/customer` and pushes a refetch on
+the `customer` live channel. It mirrors the main POS's own cashier window: a sale rung up on a handheld phone is not
+shown (the phone is not the main's cashier window).
+
+**D23 The kitchen has stations, and a cook takes an order with their own PIN.** (2026-12-02)
+New user roles **CHEF** and **KITCHEN_HELPER** (kitchen staff: they have a PIN, they do not sell; their PIN does not
+open the POS or the handheld). On a kitchen display a cook taps "Take order" and types their PIN; the main checks it,
+accepts only kitchen staff and records who is preparing that order **at that station**; a helper cannot take what
+someone has, a chef can take it over or release anyone's. The kitchen can be split into stations (Cocina 1, Cocina 2,
+Barra…) configured on the main (Settings → Kitchens): a category is prepared at one station, unclaimed categories go to
+the default one, and a display shows one station or the whole kitchen (chosen on the device, changeable from ⋮). The
+stations and who-has-what are **local to the main, not synced**: how a location's kitchen works is that main's own
+setting, and an assignment only matters while the order is in the kitchen. Only the new roles sync (backend enum
+`UserRole` gained `CHEF` and `KITCHEN_HELPER`: deploy the migration before the clients that assign them). LAN API 5.

@@ -8,6 +8,8 @@ export default {
     CASHIER: 'Cashier',
     WAITER: 'Waiter',
     ACCOUNTER: 'Accountant',
+    CHEF: 'Chef',
+    KITCHEN_HELPER: 'Kitchen helper',
     SUPER_ADMIN: 'Platform admin'
   },
   name: 'First name',

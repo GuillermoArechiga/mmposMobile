@@ -1,5 +1,3 @@
-import { ModeHomePlaceholder } from '@/features/setup/pages/ModeHomePlaceholder'
+import { DisplayApp } from '@/features/display/pages/DisplayApp'
 
-export default function DisplayHome() {
-  return <ModeHomePlaceholder mode="display" />
-}
+export default DisplayApp

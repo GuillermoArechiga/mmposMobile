@@ -44,11 +44,7 @@ export function createRpcClient(deps: RpcClientDeps) {
   const fetchImpl = deps.fetchImpl ?? fetch
   const timeoutMs = deps.timeoutMs ?? DEFAULT_TIMEOUT_MS
 
-  async function call<T = unknown>(
-    channel: string,
-    args: unknown[] = [],
-    options: { schema?: Validator<T> } = {}
-  ): Promise<T> {
+  async function call<T = unknown>(channel: string, args: unknown[] = [], options: { schema?: Validator<T> } = {}): Promise<T> {
     const link = await deps.getLink()
     if (!link) throw new AppError('NOT_LINKED')
 
@@ -103,15 +99,23 @@ export function createRpcClient(deps: RpcClientDeps) {
     return parsed.data
   }
 
-  /** A token-authenticated GET on the main (e.g. `/display/pos-state`), with the same error mapping as `call`. */
-  async function get<T = unknown>(path: string, options: { schema?: Validator<T> } = {}): Promise<T> {
+  /**
+   * A token-authenticated request on the main outside `/rpc` (`/display/pos-state`, `/kitchen/assign`...), with the
+   * same error mapping as `call`. The answer's own `ok:false` (a refusal the screen explains) is returned, not thrown.
+   */
+  async function request<T = unknown>(method: 'GET' | 'POST', path: string, payload: unknown, options: { schema?: Validator<T> } = {}): Promise<T> {
     const link = await deps.getLink()
     if (!link) throw new AppError('NOT_LINKED')
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), timeoutMs)
     let res: Response
     try {
-      res = await fetchImpl(`${link.url}${path}`, { method: 'GET', signal: controller.signal, headers: { 'x-local-token': link.token } })
+      res = await fetchImpl(`${link.url}${path}`, {
+        method,
+        signal: controller.signal,
+        headers: { 'x-local-token': link.token, ...(method === 'POST' ? { 'Content-Type': 'application/json' } : {}) },
+        ...(method === 'POST' ? { body: JSON.stringify(payload ?? {}) } : {})
+      })
     } catch (err) {
       const aborted = err instanceof Error && err.name === 'AbortError'
       throw new AppError(aborted ? 'TIMEOUT' : 'NETWORK', err instanceof Error ? err.message : String(err))
@@ -122,6 +126,7 @@ export function createRpcClient(deps: RpcClientDeps) {
       deps.onUnlinked()
       throw new AppError('UNLINKED')
     }
+    if (res.status === 403) throw new AppError('FORBIDDEN', path)
     let body: unknown
     try {
       body = await res.json()
@@ -135,7 +140,13 @@ export function createRpcClient(deps: RpcClientDeps) {
     return parsed.data
   }
 
-  return { call, get }
+  /** A token-authenticated GET on the main (e.g. `/display/pos-state`). */
+  const get = <T = unknown>(path: string, options: { schema?: Validator<T> } = {}): Promise<T> => request<T>('GET', path, undefined, options)
+
+  /** A token-authenticated POST of JSON on the main (e.g. `/kitchen/assign`). */
+  const post = <T = unknown>(path: string, payload: unknown, options: { schema?: Validator<T> } = {}): Promise<T> => request<T>('POST', path, payload, options)
+
+  return { call, get, post }
 }
 
 export type RpcClient = ReturnType<typeof createRpcClient>

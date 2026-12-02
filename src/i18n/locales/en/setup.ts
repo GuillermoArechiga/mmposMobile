@@ -21,11 +21,5 @@ export default {
       description: 'Show customers their bill and change, or a summary of orders and tables.'
     }
   },
-  comingSoon: {
-    title: 'Under construction',
-    handheld: 'Coming later: taking orders at the table.',
-    kitchen: 'Coming later: an order board with "mark ready".',
-    display: 'Coming later: customer display and POS summary.'
-  },
   changeMode: 'Change mode'
 }
