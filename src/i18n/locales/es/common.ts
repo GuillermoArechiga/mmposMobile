@@ -42,5 +42,10 @@ export default {
   thisYear: 'Este año',
   previous: 'Anterior',
   next: 'Siguiente',
-  clearFilters: 'Limpiar filtros'
+  clearFilters: 'Limpiar filtros',
+  legal: {
+    privacy: 'Privacidad',
+    terms: 'Términos',
+    support: 'Soporte'
+  }
 }

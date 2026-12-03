@@ -1,0 +1,56 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "version": "1.0.0",
+    "release": {
+      "automaticRelease": false
+    },
+    "info": {
+      "es-MX": {
+        "title": "mmPOS",
+        "subtitle": "Tu punto de venta en la mano",
+        "promoText": "Administra tu restaurante o tienda desde el teléfono y convierte iPhones y iPads en comanderos, contadores de inventario, pantallas de cocina y pantallas para el cliente.",
+        "description": "mmPOS es la app para los negocios que usan el punto de venta mmPOS.\n\nAdministra tu negocio desde cualquier lugar\n- Ventas de hoy, número de órdenes y cómo va el día.\n- Reportes, órdenes, turnos y gastos de caja.\n- Productos, inventario, sucursales y personal.\n- Un widget en la pantalla de inicio con las ventas de hoy.\n\nTrabaja junto a tu computadora principal, en el mismo Wi-Fi\n- Toma órdenes en la mesa o usa el teléfono como caja móvil en una tienda.\n- Escanea un código de barras para agregar existencias o corregir un conteo.\n- Muestra a la cocina lo pendiente y cuánto lleva esperando.\n- Enseña al cliente su cuenta y su cambio en una segunda pantalla.\n\nmmPOS es para negocios con una cuenta mmPOS. Los modos de órdenes, inventario, cocina y segunda pantalla necesitan una computadora con mmPOS en la misma red.\n\nEn español e inglés. Sin anuncios ni rastreo.",
+        "keywords": [
+          "punto de venta",
+          "pos",
+          "restaurante",
+          "tienda",
+          "inventario",
+          "cocina",
+          "comandas",
+          "ventas",
+          "mesero"
+        ],
+        "marketingUrl": "https://mmpos.cc/es",
+        "supportUrl": "https://mmpos.cc/support?lang=es",
+        "privacyPolicyUrl": "https://mmpos.cc/privacy?lang=es"
+      },
+      "en-US": {
+        "title": "mmPOS",
+        "subtitle": "Your point of sale, in hand",
+        "promoText": "Manage your restaurant or store from your phone, and turn iPhones and iPads into order takers, stock counters, kitchen screens and customer displays.",
+        "description": "mmPOS is the companion app for businesses that run the mmPOS point of sale.\n\nManage your business from anywhere\n- Today's sales, number of orders and how the day compares.\n- Reports, orders, shifts and drawer expenses.\n- Products, inventory, locations and staff.\n- A home screen widget with today's sales.\n\nWork next to your main computer, on the same Wi-Fi\n- Take orders at the table, or use the phone as a mobile till in a store.\n- Scan a barcode to add stock or correct a count.\n- Show the kitchen what is pending and how long it has waited.\n- Show customers their bill and change on a second screen.\n\nmmPOS is for businesses with an mmPOS account. The order, inventory, kitchen and second screen modes need a computer running mmPOS on the same network.\n\nSpanish and English. No ads and no tracking.",
+        "keywords": [
+          "pos",
+          "point of sale",
+          "restaurant",
+          "retail",
+          "inventory",
+          "kitchen",
+          "orders",
+          "sales",
+          "waiter"
+        ],
+        "marketingUrl": "https://mmpos.cc/en",
+        "supportUrl": "https://mmpos.cc/support?lang=en",
+        "privacyPolicyUrl": "https://mmpos.cc/privacy?lang=en"
+      }
+    },
+    "copyright": "2026 Novacoders",
+    "categories": [
+      "BUSINESS",
+      "FOOD_AND_DRINK"
+    ]
+  }
+}

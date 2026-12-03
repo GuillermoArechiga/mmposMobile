@@ -43,8 +43,9 @@ with a "pending" badge. TBD(owner: Guillermo, 2026-11-30).
 **D12 Order cancels from the phone.** Default: online only (GraphQL `cancelOrder`), never
 queued. TBD(owner: Guillermo, 2026-11-30).
 
-**D13 App id `com.mmpos.mobile`** (iOS bundle id and Android package). Provisional: it can
-change freely until the first store build. TBD(owner: Guillermo, before first EAS build).
+**D13 App id `cc.mmpos.mobile`** (iOS bundle id and Android package), after the product's domain, as FireSure
+does (`cc.firesure.field`). Decided 2026-12-02; it replaced the provisional `com.mmpos.mobile`. Fixed after the
+first upload to a store. Accepted.
 
 **D14 Repository visibility.** `GuillermoArechiga/mmposMobile` is public on GitHub. Nothing
 secret is committed (env values stay in `.env*.local`, which git ignores), but a POS client's
@@ -211,3 +212,11 @@ It follows the manager mode's account, location and language. iOS decides when i
 often later); the button and leaving the app refresh it at once. Offline it shows the last numbers of the same day,
 marked as such, never an older day's. Sales reach the cloud when the main POS syncs, so it is as fresh as that sync.
 Needs the backend with `createWidgetToken` deployed, iOS 17 or later, and a new native build (`npm run phone`).
+
+**D31 First store release: iPhone and iPad, Mexico and United States, free.** (2026-12-02)
+Released like FireSure: EAS builds, a push to `main` uploads to TestFlight, review and release stay manual.
+Version 1.0.0. The build points at the production API. Only the system's encryption is used, so
+`usesNonExemptEncryption` is false. The privacy manifest lists what the cloud mode collects; the widget has its own.
+The app gained links to Privacy, Terms and Support and a "Delete my account" for the signed-in person; the only
+administrator of a business is sent to support instead, so a business is never left without one. Store text, review
+notes and steps: `docs/app-store.md`, `docs/launch-runbook.md`, `store.config.json`. Accepted.

@@ -5,7 +5,7 @@
 export const WIDGET_KEY = 'mmpos.widget.config'
 export const WIDGET_SERVICE = 'mmpos.widget'
 /** The keychain group app and widget share; iOS puts the signing team's id in front (modules/widget-bridge). */
-export const WIDGET_GROUP = 'com.mmpos.mobile.shared'
+export const WIDGET_GROUP = 'cc.mmpos.mobile.shared'
 
 export type SalesWidgetConfig = {
   apiUrl: string

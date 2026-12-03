@@ -2,16 +2,20 @@ import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
-import { Settings as SettingsIcon, Building2, CalendarDays, ChevronRight, Mail, Pencil, Phone, User, Users, type LucideIcon } from 'lucide-react-native'
+import { Settings as SettingsIcon, Building2, CalendarDays, ChevronRight, Mail, Pencil, Phone, Trash2, User, Users, type LucideIcon } from 'lucide-react-native'
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { theme } from '@/shared/theme/theme'
 import { Badge } from '@/shared/ui/Badge'
+import { Button } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
+import { LegalLinks } from '@/shared/ui/LegalLinks'
 import { SheetModal } from '@/shared/ui/SheetModal'
 import { Text } from '@/shared/ui/Text'
 import { useAuthStore } from '@/features/auth/store/useAuthStore'
 import { AppScreen } from '@/features/shell/components/AppScreen'
+import { DeleteAccountForm } from '../components/DeleteAccountForm'
 import { ProfileEditor } from '../components/ProfileEditor'
+import { canDeleteOwnAccount } from '../domain/accountDeletion'
 import { initialsOf } from '../domain/profile'
 
 /** The web's Settings: who you are (role + business in the header), your profile, and the entries to Users and Business Info. */
@@ -24,6 +28,7 @@ export function SettingsPage() {
   const fullName = [user?.name, user?.lastName].filter(Boolean).join(' ') || user?.email || '—'
   const roleLabel = tUser(`roles.${user?.role}`, { defaultValue: user?.role ?? '—' })
   const [editing, setEditing] = useState(false)
+  const [deleting, setDeleting] = useState(false)
 
   return (
     <AppScreen icon={SettingsIcon} hue="primary" title={t('title')} subtitle={t('subtitle')} withLocation={false}>
@@ -84,6 +89,13 @@ export function SettingsPage() {
       <Text variant="label">{t('manage')}</Text>
       <LinkCard icon={Users} title={t('users.title')} description={t('users.description')} onPress={() => router.navigate('/manager/users' as never)} />
       <LinkCard icon={Building2} title={t('businessInfo.title')} description={t('businessInfo.description')} onPress={() => router.navigate('/manager/business' as never)} />
+
+      {canDeleteOwnAccount(user?.role) ? <Button variant="dangerSoft" icon={Trash2} label={t('delete.open')} onPress={() => setDeleting(true)} /> : null}
+      <LegalLinks />
+
+      <SheetModal visible={deleting} title={t('delete.title')} onClose={() => setDeleting(false)}>
+        {deleting ? <DeleteAccountForm /> : null}
+      </SheetModal>
     </AppScreen>
   )
 }

@@ -7,6 +7,7 @@ with the location's main POS. Only a future "main" mode would be offline-first.
 
 - Plan: [docs/mobile-plan.md](docs/mobile-plan.md)
 - Decisions: [docs/decisions.md](docs/decisions.md)
+- Releasing to the App Store: [docs/launch-runbook.md](docs/launch-runbook.md) and [docs/app-store.md](docs/app-store.md)
 - What the app asks the main device: [docs/lan-api.md](docs/lan-api.md)
 - Working rules: [CLAUDE.md](CLAUDE.md)
 

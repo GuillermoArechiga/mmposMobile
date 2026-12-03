@@ -10,6 +10,7 @@ import { theme } from '@/shared/theme/theme'
 import { Badge } from '@/shared/ui/Badge'
 import { Brand } from '@/shared/ui/Brand'
 import { Card } from '@/shared/ui/Card'
+import { LegalLinks } from '@/shared/ui/LegalLinks'
 import { Screen } from '@/shared/ui/Screen'
 import { Text } from '@/shared/ui/Text'
 import { LinkedMain } from '@/features/link/components/LinkedMain'
@@ -91,9 +92,12 @@ export function ModePickerPage() {
             )
           })}
         </View>
-        <Text variant="label" style={styles.footer}>
-          mmPOS · mmpos.cc
-        </Text>
+        <View style={styles.footerBlock}>
+          <LegalLinks />
+          <Text variant="label" style={styles.footer}>
+            mmPOS · mmpos.cc
+          </Text>
+        </View>
       </View>
     </Screen>
   )
@@ -111,5 +115,6 @@ const styles = StyleSheet.create({
   text: { flex: 1, gap: theme.space.xs },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
   flex: { flex: 1 },
+  footerBlock: { gap: theme.space.sm },
   footer: { textAlign: 'center', color: withOpacity(theme.color.text, 0.25) }
 })

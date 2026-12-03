@@ -12,6 +12,7 @@ import { businessResponseSchema } from './business/schemas.ts'
 import { itemsResponseSchema } from './item/schemas.ts'
 import { facturamaConnectionsResponseSchema } from './integration/schemas.ts'
 import { widgetTokenSchema } from './widget/schemas.ts'
+import { accountDeletionSchema } from './settings/schemas.ts'
 
 // What the cloud API answers for the queries the app sends (shapes from mmPosWeb/src/api/*.gql.js). The
 // backend leaves fields null/absent often, so every case also checks the "sparse" answer still parses.
@@ -176,4 +177,9 @@ test('the main’s quick inventory answers: a missing stock row means not tracke
 test('widget key answer, given or refused', () => {
   assert.equal(widgetTokenSchema.parse({ createWidgetToken: { success: true, message: null, token: 'w' } }).createWidgetToken.token, 'w')
   assert.equal(widgetTokenSchema.parse({ createWidgetToken: { success: false, message: 'No business context', token: null } }).createWidgetToken.success, false)
+})
+
+test('account deletion answer, done or refused', () => {
+  assert.equal(accountDeletionSchema.parse({ deleteMyAccount: { success: true, message: 'ACCOUNT_DELETED' } }).deleteMyAccount.success, true)
+  assert.equal(accountDeletionSchema.parse({ deleteMyAccount: { success: false, message: 'LAST_ADMIN' } }).deleteMyAccount.message, 'LAST_ADMIN')
 })

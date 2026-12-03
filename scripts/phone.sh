@@ -20,7 +20,7 @@ cd "$(dirname "$0")/.."
 [ -f .phone.local ] && . ./.phone.local
 
 DEVICE="${PHONE_DEVICE:-iPhone MM}"
-BUNDLE_ID="com.mmpos.mobile"
+BUNDLE_ID="cc.mmpos.mobile"
 SCHEME="MMPos"
 WORKSPACE="ios/${SCHEME}.xcworkspace"
 TEAM="${PHONE_TEAM_ID:-}"

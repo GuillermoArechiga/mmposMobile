@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native'
 import { theme } from '@/shared/theme/theme'
 import { withOpacity } from '@/shared/theme/color'
 import { Brand } from '@/shared/ui/Brand'
+import { LegalLinks } from '@/shared/ui/LegalLinks'
 import { Screen } from '@/shared/ui/Screen'
 import { Text } from '@/shared/ui/Text'
 import { AppLanguageSwitcher } from '@/features/shell/components/AppLanguageSwitcher'
@@ -32,9 +33,12 @@ export function AuthShell({ title, subtitle, children, below }: { title: string;
         </View>
         <View style={styles.form}>{children}</View>
         {below ? <View style={styles.below}>{below}</View> : null}
-        <Text variant="label" style={styles.footer}>
-          mmPOS · mmpos.cc
-        </Text>
+        <View style={styles.footerBlock}>
+          <LegalLinks />
+          <Text variant="label" style={styles.footer}>
+            mmPOS · mmpos.cc
+          </Text>
+        </View>
       </View>
     </Screen>
   )
@@ -47,5 +51,6 @@ const styles = StyleSheet.create({
   subtitle: { color: withOpacity(theme.color.text, 0.5) },
   form: { gap: theme.space.xl },
   below: { alignItems: 'center' },
-  footer: { textAlign: 'center', color: withOpacity(theme.color.text, 0.25), marginTop: theme.space.x3 }
+  footerBlock: { gap: theme.space.sm, marginTop: theme.space.x3 },
+  footer: { textAlign: 'center', color: withOpacity(theme.color.text, 0.25) }
 })

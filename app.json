@@ -2,7 +2,8 @@
   "expo": {
     "name": "MMPos",
     "slug": "mmpos-mobile",
-    "version": "0.1.0",
+    "version": "1.0.0",
+    "owner": "novacodersdevs",
     "scheme": "mmpos",
     "orientation": "default",
     "icon": "./assets/icon.png",
@@ -10,15 +11,82 @@
     "backgroundColor": "#0a0b0c",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.mmpos.mobile",
+      "bundleIdentifier": "cc.mmpos.mobile",
+      "icon": "./assets/icon-ios.png",
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "privacyManifests": {
+        "NSPrivacyTracking": false,
+        "NSPrivacyTrackingDomains": [],
+        "NSPrivacyCollectedDataTypes": [
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeName",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeEmailAddress",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypePhoneNumber",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypePhysicalAddress",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeUserID",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeOtherUserContent",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeOtherDataTypes",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          }
+        ]
+      },
       "entitlements": {
         "keychain-access-groups": [
-          "$(AppIdentifierPrefix)com.mmpos.mobile",
-          "$(AppIdentifierPrefix)com.mmpos.mobile.shared"
+          "$(AppIdentifierPrefix)cc.mmpos.mobile",
+          "$(AppIdentifierPrefix)cc.mmpos.mobile.shared"
         ]
       },
       "infoPlist": {
-        "MMPosKeychainGroup": "$(AppIdentifierPrefix)com.mmpos.mobile.shared",
+        "CFBundleAllowMixedLocalizations": true,
+        "MMPosKeychainGroup": "$(AppIdentifierPrefix)cc.mmpos.mobile.shared",
         "NSLocalNetworkUsageDescription": "MMPos connects to your main POS on this Wi-Fi network to sell and take orders.",
         "NSAppTransportSecurity": {
           "NSAllowsLocalNetworking": true
@@ -26,7 +94,7 @@
       }
     },
     "android": {
-      "package": "com.mmpos.mobile",
+      "package": "cc.mmpos.mobile",
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon.png",
         "backgroundColor": "#040405"
@@ -35,6 +103,10 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
+    },
+    "locales": {
+      "es": "./locales/es.json",
+      "en": "./locales/en.json"
     },
     "plugins": [
       "expo-router",
