@@ -76,13 +76,12 @@ main is unreachable, and it is wiped on unlink. The sync design below applies to
 **Displays:** nothing stored. They reconnect with backoff.
 
 ## 5. Prerequisites
-**Backend P0** (security hard stops)
-1. `POST /auth/logout-device` resets every admin PIN in the business to "0000". Fix it and add
-   a regression test.
-2. `/sync/download?table=user` returns `passwordHash`, `pinHash` and `twoFactorSecret`. Add a
-   per-client field allowlist.
-3. The device-token gate is probably skipped in production (loopback behind the proxy). Verify
-   it with `trustProxy`.
+**Backend P0** (security hard stops), checked 2026-12-02
+1. Done. `POST /auth/logout-device` no longer resets admin PINs unless asked to; covered by a regression test.
+2. Done. `/sync/download?table=user` no longer sends password or two-factor fields. Tills still receive PIN and badge
+   data, which they need offline.
+3. Verified, no change. The device-token gate only guards traffic that does not come through the proxy, on purpose: web
+   and phones come through it and sign in with their own session.
 
 **Backend, needed for mobile**
 
