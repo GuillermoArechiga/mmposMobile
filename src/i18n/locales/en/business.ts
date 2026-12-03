@@ -1,0 +1,31 @@
+export default {
+  title: 'Business',
+  subtitle: 'Manage your business profile and address.',
+  form: {
+    businessName: 'Business Name',
+    email: 'Email',
+    phone: 'Phone',
+    taxId: 'Tax ID',
+    address: 'Address',
+    city: 'City',
+    country: 'Country',
+    language: 'Language',
+    currency: 'Currency',
+    saving: 'Saving...',
+    saved: 'Saved',
+    failedSave: 'Failed to save',
+    saveBusiness: 'Save Business',
+    updateBusiness: 'Update Business',
+    cancel: 'Cancel',
+  },
+  sections: {
+    info: 'Business details',
+    infoHint: 'How your business shows on tickets, invoices and reports.',
+    regional: 'Regional',
+    regionalHint: 'Language and currency apply across the app.',
+  },
+  errors: {
+    nameRequired: 'Business name is required',
+    failedUpdate: 'Failed to update business',
+  },
+}

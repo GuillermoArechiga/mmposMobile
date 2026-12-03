@@ -1,0 +1,109 @@
+import { FormSkeleton } from '@/shared/ui/Skeleton'
+import { Building2 as Building2Icon, Globe, MapPin } from 'lucide-react-native'
+import { useState } from 'react'
+import { StyleSheet, View } from 'react-native'
+import { useTranslation } from 'react-i18next'
+import { toAppError, userMessageKey } from '@/shared/api/errors'
+import { useAutoSave } from '@/shared/hooks/useAutoSave'
+import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
+import { queryKey } from '@/shared/query/queryState'
+import { theme } from '@/shared/theme/theme'
+import { AutoSaveStatus } from '@/shared/ui/AutoSaveStatus'
+import { Badge } from '@/shared/ui/Badge'
+import { Card } from '@/shared/ui/Card'
+import { QueryBoundary } from '@/shared/ui/QueryBoundary'
+import { SectionCard } from '@/shared/ui/SectionCard'
+import { SelectField } from '@/shared/ui/SelectField'
+import { Text } from '@/shared/ui/Text'
+import { TextField } from '@/shared/ui/TextField'
+import { useAuthStore } from '@/features/auth/store/useAuthStore'
+import { initialsOf } from '@/features/settings/domain/profile'
+import { AppScreen } from '@/features/shell/components/AppScreen'
+import { CURRENCIES, formFromBusiness, toBusinessInput, validateBusinessForm, type BusinessFormValues } from '../domain/businessForm'
+import { businessService } from '../services/businessService'
+import type { Business } from '../schemas'
+
+/** The web's Business Info page: name, address, language and currency of the current business. */
+export function BusinessSettingsPage() {
+  const { t } = useTranslation('settings')
+  const businessId = useAuthStore((s) => s.user?.business?.id ?? s.user?.businessId ?? null)
+  const state = useLiveQuery<Business | null>({ cacheKey: queryKey('all', 'business', { id: businessId }), fetcher: () => (businessId ? businessService.get(businessId) : Promise.resolve(null)), enabled: Boolean(businessId) })
+
+  return (
+    <AppScreen icon={Building2Icon} hue="lime" title={t('businessInfo.title')} subtitle={t('businessInfo.description')} withLocation={false} backTo="/manager/settings" onRefresh={() => state.refetch()}>
+      <QueryBoundary state={state} skeleton={<FormSkeleton fields={4} />} onRetry={() => void state.refetch()} isEmpty={(b) => b === null} emptyMessage="—">
+        {(business) => (business ? <BusinessForm key={business.id} business={business} /> : null)}
+      </QueryBoundary>
+    </AppScreen>
+  )
+}
+
+/** Autosaves like every edit page on the web: no save button, the status sits in the header card. */
+function BusinessForm({ business }: { business: Business }) {
+  const { t } = useTranslation('business')
+  const patchBusiness = useAuthStore((s) => s.patchBusiness)
+  const [values, setValues] = useState<BusinessFormValues>(() => formFromBusiness(business))
+  const set = (patch: Partial<BusinessFormValues>) => setValues((v) => ({ ...v, ...patch }))
+  const errors = validateBusinessForm(values)
+  const { saving, error } = useAutoSave({
+    data: values,
+    validate: (v) => Object.keys(validateBusinessForm(v)).length === 0,
+    onSave: async (v) => {
+      const updated = await businessService.update(toBusinessInput(business.id, v))
+      // Language and currency follow the business everywhere (formatters, the app language).
+      patchBusiness({ id: business.id, ...(updated ?? {}), name: v.name.trim(), language: v.language, currency: v.currency })
+    }
+  })
+  const failure = error ? toAppError(error) : null
+  const name = values.name.trim() || '—'
+
+  return (
+    <>
+      <Card style={styles.heroCard}>
+        <View style={styles.hero}>
+          <View style={styles.avatar}>
+            <Text variant="title" tone="onPrimary">
+              {initialsOf({ name: values.name.trim().split(/\s+/)[0], lastName: values.name.trim().split(/\s+/)[1] })}
+            </Text>
+          </View>
+          <View style={styles.heroText}>
+            <Text variant="heading" numberOfLines={1}>
+              {name}
+            </Text>
+            <View style={styles.badges}>
+              <Badge label={LANGUAGES.find((l) => l.value === values.language)?.label ?? values.language} tone="neutral" />
+              <Badge label={values.currency} tone="neutral" />
+            </View>
+          </View>
+        </View>
+        <View style={styles.statusBar}>
+          <AutoSaveStatus saving={saving} error={failure ? (failure.serverMessage ?? t(userMessageKey(failure))) : null} />
+        </View>
+      </Card>
+
+      <SectionCard title={t('sections.info')} subtitle={t('sections.infoHint')} icon={Building2Icon}>
+        <TextField label={t('form.businessName')} value={values.name} onChangeText={(next) => set({ name: next })} autoCapitalize="words" error={errors.name ? t(errors.name) : null} />
+        <TextField label={t('form.address')} icon={MapPin} value={values.address} onChangeText={(address) => set({ address })} autoCapitalize="sentences" />
+      </SectionCard>
+
+      <SectionCard title={t('sections.regional')} subtitle={t('sections.regionalHint')} icon={Globe}>
+        <SelectField label={t('form.language')} value={values.language} options={LANGUAGES} onChange={(language) => set({ language })} />
+        <SelectField label={t('form.currency')} value={values.currency} options={CURRENCIES.map(([code, label]) => ({ value: code as string, label: `${code} — ${label}` }))} onChange={(currency) => set({ currency })} />
+      </SectionCard>
+    </>
+  )
+}
+
+const LANGUAGES = [
+  { value: 'es', label: 'Español' },
+  { value: 'en', label: 'English' }
+]
+
+const styles = StyleSheet.create({
+  heroCard: { padding: 0, borderRadius: theme.radius.hero, overflow: 'hidden' },
+  hero: { flexDirection: 'row', alignItems: 'center', gap: theme.space.lg, padding: theme.cardPadding },
+  avatar: { width: 56, height: 56, borderRadius: theme.radius.box, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.color.primary },
+  heroText: { flex: 1, minWidth: 0, gap: theme.space.xs },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm },
+  statusBar: { paddingHorizontal: theme.cardPadding, paddingVertical: theme.space.md, borderTopWidth: theme.borderWidth, borderTopColor: theme.color.border }
+})

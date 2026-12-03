@@ -1,0 +1,31 @@
+export default {
+  title: 'Negocio',
+  subtitle: 'Administra el perfil y dirección de tu negocio.',
+  form: {
+    businessName: 'Nombre del negocio',
+    email: 'Correo electrónico',
+    phone: 'Teléfono',
+    taxId: 'RFC / ID fiscal',
+    address: 'Dirección',
+    city: 'Ciudad',
+    country: 'País',
+    language: 'Idioma',
+    currency: 'Moneda',
+    saving: 'Guardando...',
+    saved: 'Guardado',
+    failedSave: 'Error al guardar',
+    saveBusiness: 'Guardar negocio',
+    updateBusiness: 'Actualizar negocio',
+    cancel: 'Cancelar',
+  },
+  sections: {
+    info: 'Datos del negocio',
+    infoHint: 'Cómo aparece tu negocio en tickets, facturas y reportes.',
+    regional: 'Regional',
+    regionalHint: 'El idioma y la moneda se aplican en toda la app.',
+  },
+  errors: {
+    nameRequired: 'El nombre del negocio es requerido',
+    failedUpdate: 'Error al actualizar el negocio',
+  },
+}

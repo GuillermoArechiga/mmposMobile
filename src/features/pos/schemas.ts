@@ -1,0 +1,171 @@
+import { z } from 'zod'
+import { flag, list, nullableNum, num, optStr, str } from '../../shared/api/schema.ts'
+
+// Answers of the main device's IPC channels over /rpc (mmPosApp src/main/db/services/*). Tolerant: extra fields are
+// ignored, and only what the POS uses is required.
+
+export const staffUserSchema = z.object({
+  id: z.string(),
+  name: str,
+  lastName: optStr,
+  role: str,
+  locationId: optStr
+})
+export const unlockSchema = z.object({
+  session: z.string(),
+  user: staffUserSchema,
+  idleMs: num
+})
+
+/** `station:getContext`: the main's business and device (location, POS type). */
+export const contextSchema = z.object({
+  signedIn: flag,
+  business: z.object({ id: optStr, name: optStr, currency: optStr, language: optStr }).nullish(),
+  device: z.object({ id: optStr, name: optStr, locationId: optStr, posType: optStr }).nullish()
+})
+export type PosContext = z.infer<typeof contextSchema>
+
+export const shiftSchema = z.object({
+  id: z.string(),
+  locationId: optStr,
+  status: optStr,
+  openedAt: optStr,
+  cashSession: z.object({ openingCash: nullableNum }).nullish()
+})
+export type Shift = z.infer<typeof shiftSchema>
+
+export const modifierLinkSchema = z.object({
+  id: z.string(),
+  modifierId: optStr,
+  isActive: flag,
+  modifier: z.object({ id: z.string(), name: str, price: num, isActive: flag }).nullish()
+})
+export const variationSchema = z.object({
+  id: z.string(),
+  name: str,
+  price: num,
+  isActive: flag,
+  sku: optStr,
+  barcode: optStr
+})
+export type MenuVariation = z.infer<typeof variationSchema>
+
+export const menuItemSchema = z.object({
+  id: z.string(),
+  name: str,
+  price: num,
+  categoryId: optStr,
+  sku: optStr,
+  barcode: optStr,
+  isActive: flag,
+  deletedAt: optStr,
+  productType: optStr,
+  variablePrice: flag,
+  soldByWeight: flag,
+  locationIds: list(z.string()),
+  variations: list(variationSchema),
+  modifiers: list(modifierLinkSchema)
+})
+export type MenuItem = z.infer<typeof menuItemSchema>
+
+export const categorySchema = z.object({
+  id: z.string(),
+  name: str,
+  isActive: z.unknown().optional()
+})
+export type Category = z.infer<typeof categorySchema>
+
+/** An area of the floor (the tables screen lists areas in the order arranged on the main POS). */
+export const areaSchema = z.object({ id: z.string(), name: str })
+export type Area = z.infer<typeof areaSchema>
+
+export const tableSchema = z.object({
+  id: z.string(),
+  name: str,
+  seats: nullableNum,
+  isActive: flag,
+  areaId: optStr,
+  areaName: optStr
+})
+export type Table = z.infer<typeof tableSchema>
+
+export const paymentMethodSchema = z.object({
+  code: z.string(),
+  label: optStr,
+  isEnabled: flag
+})
+export type PaymentMethod = z.infer<typeof paymentMethodSchema>
+
+export const orderModifierSchema = z.object({
+  id: optStr,
+  modifierId: optStr,
+  price: num,
+  name: optStr
+})
+export const orderItemSchema = z.object({
+  id: z.string(),
+  itemId: optStr,
+  variationId: optStr,
+  quantity: num,
+  unitPrice: num,
+  total: num,
+  name: optStr,
+  variationName: optStr,
+  soldByWeight: flag,
+  isActive: flag,
+  modifiers: list(orderModifierSchema)
+})
+export type OrderItem = z.infer<typeof orderItemSchema>
+
+export const orderSchema = z.object({
+  id: z.string(),
+  locationId: optStr,
+  tableId: optStr,
+  shiftId: optStr,
+  status: str,
+  subtotal: num,
+  tax: num,
+  discount: num,
+  total: num,
+  createdAt: optStr,
+  updatedAt: optStr,
+  items: list(orderItemSchema),
+  payments: list(z.object({ id: optStr, method: optStr, amount: num }))
+})
+export type Order = z.infer<typeof orderSchema>
+
+/** `GET /display/pos-state`: the location's active orders (light), the open shift and what it has sold. */
+export const posStateSchema = z.object({
+  orders: list(
+    z.object({
+      id: z.string(),
+      tableId: optStr,
+      status: str,
+      total: num,
+      tableName: optStr,
+      itemCount: num,
+      createdAt: optStr,
+      updatedAt: optStr
+    })
+  ),
+  shift: z.object({ id: z.string(), status: optStr, openedAt: optStr }).nullish(),
+  // Older mains send none of the three below.
+  currency: optStr,
+  posType: optStr,
+  sales: z
+    .object({
+      count: num,
+      total: num,
+      recent: list(z.object({ id: z.string(), total: num, itemCount: num, paidAt: optStr, methods: optStr }))
+    })
+    .nullish()
+})
+export type PosState = z.infer<typeof posStateSchema>
+export type ActiveOrder = PosState['orders'][number]
+
+export const findByCodeSchema = z
+  .object({
+    item: menuItemSchema.nullish(),
+    variation: variationSchema.nullish()
+  })
+  .nullish()

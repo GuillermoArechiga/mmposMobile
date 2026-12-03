@@ -1,0 +1,20 @@
+export default {
+  title: 'Overview',
+  netSales: 'Net sales',
+  orders: 'Orders',
+  averageTicket: 'Average ticket',
+  grossProfit: 'Gross profit',
+  vsPrevious: 'vs previous period',
+  noComparison: 'No previous period to compare',
+  hourly: 'Sales by hour',
+  payments: 'Payment methods',
+  topProducts: 'Top sellers',
+  staff: 'Staff',
+  lowStock: 'Low stock',
+  lowStockCount: '{{count}} products running low',
+  canceled: 'Canceled',
+  drawerExpenses: 'Drawer expenses',
+  noSales: 'No sales in this period yet.',
+  units: '{{count}} sold',
+  ordersOf: '{{count}} orders'
+}

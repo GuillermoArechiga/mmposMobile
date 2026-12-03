@@ -1,0 +1,56 @@
+# Every push to main ships the iPhone / iPad app to TestFlight (same flow as FireSure): checks, a store build, the upload.
+# main only moves through a release (dev -> main), so what reaches TestFlight is always a reviewed release. Nothing goes
+# public from here: sending a build to App Review and releasing it stay manual in App Store Connect.
+#
+# Needs, once: the GitHub repository linked to the Expo project, the signing certificate and profiles, the App Store
+# Connect API key (both kept by EAS, made by the first interactive build and submit) and `ascAppId` in eas.json.
+# Until then, leave main alone or put [eas skip] in the commit message. See docs/launch-runbook.md.
+name: Deploy iPhone and iPad app to TestFlight
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "**"
+      - "!docs/**"
+      - "!**/*.md"
+      - "!design/**"
+      - "!store.config.json"
+
+concurrency:
+  # A deploy in progress always finishes; a newer push waits, and replaces any older one still waiting.
+  group: ${{ workflow.filename }}
+  cancel_in_progress: false
+
+jobs:
+  checks:
+    name: Types, lint and tests
+    steps:
+      - uses: eas/checkout
+      - uses: eas/install_node_modules
+      - name: npm run check
+        # The worker's default Node cannot run the .ts tests; use Node 24, as on the developer's machine. Only this step
+        # changes Node; the build job keeps Expo's default.
+        run: |
+          export NVM_DIR="$HOME/.nvm"
+          . "$NVM_DIR/nvm.sh" --no-use
+          nvm install 24
+          node --version
+          npm run check
+
+  build_ios:
+    name: iOS store build
+    needs: [checks]
+    type: build
+    params:
+      platform: ios
+      profile: production
+
+  submit_ios:
+    name: Upload to TestFlight
+    needs: [build_ios]
+    type: submit
+    params:
+      build_id: ${{ needs.build_ios.outputs.build_id }}
+      profile: production

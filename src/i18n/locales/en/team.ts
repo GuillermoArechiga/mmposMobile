@@ -1,0 +1,32 @@
+export default {
+  title: 'Team',
+  createHint: 'Only admins have a login (email and password); everyone else, managers included, signs in with a PIN. Admin accounts and new logins are managed on the web or the main device.',
+  empty: 'There are no team members.',
+  role: {
+    ADMIN: 'Admin',
+    MANAGER: 'Manager',
+    CASHIER: 'Cashier',
+    WAITER: 'Waiter',
+    ACCOUNTER: 'Accountant',
+    CHEF: 'Chef',
+    KITCHEN_HELPER: 'Kitchen helper',
+    SUPER_ADMIN: 'Platform admin'
+  },
+  name: 'First name',
+  lastName: 'Last name',
+  roleLabel: 'Role',
+  locationLabel: 'Location',
+  noLocation: 'No location',
+  activeLabel: 'Active (can sign in)',
+  pinTitle: 'Access PIN',
+  newPin: 'New 4-digit PIN',
+  pinInvalid: 'The PIN is exactly 4 digits.',
+  setPin: 'Set PIN',
+  clearPin: 'Remove PIN',
+  clearPinTitle: 'Remove this PIN?',
+  clearPinBody: 'They will not be able to use a PIN until you set a new one.',
+  adminPinNote: 'Admin PINs are changed on the main device.',
+  remove: 'Remove from team',
+  removeTitle: 'Remove {{name}}?',
+  removeBody: 'They will no longer be able to sign in. Their past sales stay in the reports.'
+}

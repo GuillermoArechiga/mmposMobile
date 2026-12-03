@@ -1,0 +1,222 @@
+# Decisions
+
+Format: **D# Title**, then the decision, why, and its status. `TBD(owner, date)` marks an open
+decision that is running on a safe default until the owner decides.
+
+**D1 Expo SDK 58** (latest stable at scaffold, 2026-11-16). FireSure is on SDK 54. A new app
+starts on the current SDK. Accepted.
+
+**D2 Routes in `src/app/`, features in `src/features/`.** SDK 58 Expo Router reserves
+`src/app` for routes. The web keeps features in `src/app/<feature>`, so mobile uses the same
+feature names and inner layout (`pages/components/store`) under `src/features`, plus FireSure's
+`data/` and `domain/` layers. Accepted.
+
+**D3 TypeScript strict.** mmPosWeb is JavaScript, but the standards require strict typing at
+boundaries (FE principle 2). This deviates from the web on purpose. Accepted.
+
+**D4 State: zustand per feature plus repositories, no TanStack Query.** Offline-first data comes
+from SQLite through repositories. Admin reports use a small `useRemote` hook with SQLite
+snapshots. This matches FireSure. It deviates from the FE pack's "server data → TanStack Query"
+default because native is outside that profile. Revisit if online-only screens grow. Accepted.
+
+**D5 Tests: `node --test` for pure logic and guard tests** (tokens, contrast, layering, i18n
+parity), as in FireSure. React Native rendering tests are not part of the default suite. Accepted.
+
+**D6 Dark theme only.** The POS and the web ship dark. The design system's light theme is
+"proposed". Revisit when mmPosWeb/design marks light as shipped. Accepted.
+
+**D7 One app, four modes** (admin, handheld, kitchen, display), chosen at setup and changeable
+by an admin. Accepted.
+
+**D8 LAN modes hold no business data.** The main Electron POS is the only place data is
+stored, exactly like the cashier station. Handheld drafts are the only local queue. Accepted.
+
+**D9 Platforms.** Default: admin on Android and iOS; handheld and displays Android-first
+(cheap devices, kiosk mode). TBD(owner: Guillermo, 2026-11-30).
+
+**D10 Printing from the handheld.** Default: everything prints on the main POS's printers in
+v1; Bluetooth printers later. TBD(owner: Guillermo, 2026-11-30).
+
+**D11 Admin edits while offline.** Default: queue catalog and inventory edits in the outbox
+with a "pending" badge. TBD(owner: Guillermo, 2026-11-30).
+
+**D12 Order cancels from the phone.** Default: online only (GraphQL `cancelOrder`), never
+queued. TBD(owner: Guillermo, 2026-11-30).
+
+**D13 App id `cc.mmpos.mobile`** (iOS bundle id and Android package), after the product's domain, as FireSure
+does (`cc.firesure.field`). Decided 2026-12-02; it replaced the provisional `com.mmpos.mobile`. Fixed after the
+first upload to a store. Accepted.
+
+**D14 Repository visibility.** `GuillermoArechiga/mmposMobile` is public on GitHub. Nothing
+secret is committed (env values stay in `.env*.local`, which git ignores), but a POS client's
+code being public is a product decision. TBD(owner: Guillermo, 2026-11-30).
+
+**D15 One main POS per location, on any platform.** A location's *main* is the one device
+whose local database is the location's source of truth: the Electron POS today, and the Expo
+app in main mode later. Every other device (cashier station, handheld, displays) connects to
+it over the LAN and keeps no business database. The backend enforces it through
+`/devices/main` (`claim`, `status`, `release`, and a `transfer` that needs the admin
+password), under a per-location lock:
+- A second device can never become main while another active main exists. It gets
+  `409 MAIN_ALREADY_ASSIGNED`, along with the current main's name and when it was last seen.
+- That device must connect as a secondary, or an admin must transfer the main.
+- An Expo main must claim through the same endpoints before it starts using a location.
+- An Expo main never starts an unverified local database: claiming needs the server.
+- Periodic checks never block a main that is only offline.
+
+Accepted, 2026-11-16 (backend and Electron implemented).
+
+**D16 The Expo app can be a full main POS** (offline-first, own encrypted SQLite, cloud sync,
+LAN host), as well as a second cashier, handheld, kitchen display, second display or admin.
+Business logic is shared with Electron through a core package rather than written twice.
+Hosting the LAN works fully on Android; on iPad it only works while the app is in the
+foreground. Open questions: monorepo or versioned package, iPad as main, build order.
+TBD(owner: Guillermo, 2026-11-30).
+
+**D17 Offline-first only on the main device; everything else is a LAN secondary.** (2026-11-16)
+Only an Expo app configured as **main** keeps its own database, is offline-first and syncs with
+the cloud. The **manager** ("manage my business"), the **handheld**, the **kitchen** and the
+**second display** are secondaries: they have no business database, no cloud login and are not
+offline-first; they read and write through a main device over the LAN (Electron today, an Expo
+main later), with the same `/rpc` contract. The cloud-admin mode from the first plan is dropped.
+- A manager pairs with a PIN generated for the **manager** role (admin-only on the main). The
+  main grants that token a manager channel allowlist (reports, shifts, products, inventory) and
+  nothing else; the station allowlist is unchanged.
+- Consequences: the manager sees data only while it can reach the main (live, no stale cache),
+  and the main's own sync with the cloud keeps it current.
+- Supersedes the "Admin" row of the mode table and the cloud-sync parts of Phases 2–3 for
+  non-main modes. Cloud login / SQLCipher / outbox now belong to the future main mode only.
+- TBD(owner: Guillermo, 2026-12-15): require an ADMIN/MANAGER staff PIN per manager session,
+  enforced by the main per request (today the pairing PIN generated by an admin is the trust).
+
+**D18 "Manage my business" is the web admin on a phone: cloud login, server data, same menu and screens.** (2026-11-16)
+Supersedes D17 for the manager mode only. An admin signs in with phone or email + password (same GraphQL `login`
+as mmPosWeb), all data comes from the cloud API, and every screen is a port of the web page of the same name
+(same sidebar sections, charts, filters and strings; the web's i18n namespaces are copied verbatim). The device
+does not need a main device or a LAN. Tokens live in `expo-secure-store`; a refresh failure signs out, a flaky
+network never does. Handheld, kitchen and second display stay LAN secondaries of a main (D17). The Electron
+manager-role PIN (LAN manager) built earlier is no longer used by this mode.
+
+
+**D19 The handheld is a local-only mobile POS with staff sessions on the main.** (2026-12-01)
+The handheld mode sells (restaurant or retail, chosen by the main's `/health` `posType`) using only the main's
+database over the LAN: no cloud login, no business data stored on the phone. It pairs with a PIN generated for the
+**handheld** role (Electron `stationChannels.js` `HANDHELD_*`), by choosing the main the phone found on the Wi-Fi
+and typing the PIN, or by scanning the QR code (`{t:"mmpos-pair",v:1,urls,pin}`). There is no typed-address field. Staff unlock with their own PIN through `staff:unlock`, checked on the main (location-scoped, POS
+roles only, 5 failures lock the pad for 60 s); the main returns a session id sent as `x-staff-session`, stamps that
+staff member and its own location on every write (the phone's `userId`/`userRole` are ignored), strips credentials
+from every answer, and expires idle sessions after 15 minutes. Receipts, pre-tickets and kitchen tickets print on the
+main's printers. Desktop cashier stations are unchanged. Requires LAN API version 2 (`/health` `apiVersion`).
+
+**D20 The app is built for phones and tablets (iPad, Android tablets), with one layout system.** (2026-12-02)
+`ios.supportsTablet` is on and the orientation is free. Screen sizes are classed like Material 3 window sizes
+(`shared/layout/windowClass.ts`, tested): **compact** < 600 dp (phones), **medium** 600–839 (small tablets, iPad
+portrait), **expanded** ≥ 840 (big tablets, iPad landscape). Pages adapt through shared pieces, not per-page
+numbers: `Screen` / `AppScreen` centre their content in a readable column (form 640, page 1040 dp); `SheetModal` is
+a centred dialog on tablets and a bottom sheet on phones; `ResponsiveGrid` gives tiles as many columns as fit (two
+on a phone); the admin menu is a permanent sidebar when expanded and a drawer otherwise; the POS shows the menu and
+the order side by side from 700 dp (restaurant and retail) instead of a bar + sheet. The screen is read with
+`useWindowClass` (follows rotation and split view), never `Dimensions.get`. `tabletLayout.test.ts` keeps fixed
+two-column grids and portrait-only Modals out of the code.
+
+**D21 The kitchen display is a read-only LAN secondary with its own role.** (2026-12-02)
+The phone/tablet "Cocina" mode is the desktop's kitchen display: two columns (pending, in progress), oldest first,
+green / amber after 10 min / red after 20 min, live through the main's `/ws` (`x-display-type: kitchen`) plus a 5 s
+poll, screen kept awake. It needs a PIN made for the new **`kitchen`** role (Electron `ROLE_KITCHEN`, LAN API
+version 3): a kitchen device can read `/display/kitchen` and receive pushes and can call no `/rpc` channel at all,
+so a tablet on the kitchen wall holds no selling or manager access. The phone sends `wants: "kitchen" | "handheld"`
+when pairing and the main refuses a PIN made for another kind (`PIN_WRONG_KIND`, the PIN stays valid). Only a
+restaurant main has a kitchen (the desktop offers the PIN only there, the phone says so on a retail main). Marking an
+order ready is not built: like the desktop's display, it only shows.
+
+**D22 The secondary display shows the customer's screen or the POS summary, read-only, with its own role.** (2026-12-02)
+The phone/tablet "Pantalla secundaria" mode is chosen once after linking (stored on the device, changeable from ⋮):
+the **customer display** (the desktop's second-monitor screen: welcome, the sale as it is built, amount due / cash
+received / change while paying, thank-you with the change once paid; in the till's language and the main's currency)
+or the **POS summary** (the desktop's SecondaryPosDisplay: open shift, active orders, status pills, time open, total).
+It needs a PIN for the new **`display`** role (LAN API version 4): no `/rpc` channel at all, so a display on the
+counter holds no selling access. The customer screen is a local window of the main's cashier on the desktop, so the
+main now keeps the last snapshot (`customerSnapshot.js`), serves it at `/display/customer` and pushes a refetch on
+the `customer` live channel. It mirrors the main POS's own cashier window: a sale rung up on a handheld phone is not
+shown (the phone is not the main's cashier window).
+
+**D23 The kitchen has stations, and a cook takes an order with their own PIN.** (2026-12-02)
+New user roles **CHEF** and **KITCHEN_HELPER** (kitchen staff: they have a PIN, they do not sell; their PIN does not
+open the POS or the handheld). On a kitchen display a cook taps "Take order" and types their PIN; the main checks it,
+accepts only kitchen staff and records who is preparing that order **at that station**; a helper cannot take what
+someone has, a chef can take it over or release anyone's. The kitchen can be split into stations (Cocina 1, Cocina 2,
+Barra…) configured on the main (Settings → Kitchens): a category is prepared at one station, unclaimed categories go to
+the default one, and a display shows one station or the whole kitchen (chosen on the device, changeable from ⋮). The
+stations and who-has-what are **local to the main, not synced**: how a location's kitchen works is that main's own
+setting, and an assignment only matters while the order is in the kitchen. Only the new roles sync (backend enum
+`UserRole` gained `CHEF` and `KITCHEN_HELPER`: deploy the migration before the clients that assign them). LAN API 5.
+
+**D24 One "phone or tablet" PIN; the app's mode decides the role.** (2026-12-02)
+The main offers two things to link: a computer or a phone/tablet. A phone-or-tablet PIN (Electron `PAIRING_MOBILE`)
+gives the device the role it sends as `wants`: handheld, kitchen or display, replacing the admin picking one of them
+(the rule "the phone cannot pick the role" in D19, D21 and D22). Manager and terminal can never be obtained with it;
+the LAN manager PIN is no longer offered (D18). The handheld still needs a staff PIN for every session. No phone-side
+protocol change: the app already sends `wants`.
+
+**D25 A local native module gives the phone's own address on iOS.** (2026-12-02)
+`expo-network` on iOS returns the last `en*` interface's IPv4. With a USB cable to a computer that is the cable's
+self-assigned 169.254 address, so the app said there was no Wi-Fi and could not search for the main.
+`modules/lan-address` lists every `en*` address (en0 first) and `shared/lan/lanAddress.ts` takes the first private
+one, falling back to `expo-network`. Changing it needs a native build (`npm run phone`).
+
+**D26 An order is "in preparation" only once a cook starts it.** (2026-12-02)
+The POS creates every order `IN_PROGRESS` (the table is occupied), so the kitchen showed untouched orders as being
+prepared. The kitchen board now derives its stage from the assignment: pending until a cook takes it with their PIN,
+back to pending when they send it back. The order's own status is not changed. A screen nobody can take orders on
+(the desktop kitchen display) lists them as pending until a cook takes them on a phone or tablet.
+
+**D27 A linked phone changes mode without linking again; the PIN links by itself.** (2026-12-02)
+Re-linking for every change of mode was too much. The main now changes the role of a linked phone among handheld,
+kitchen and display when the app asks (`/role`), which relaxes D21/D22 ("a kitchen or display device holds no selling
+access"): whoever holds a linked phone can switch it. Selling still needs a staff PIN for every session and taking a
+kitchen order the cook's PIN, but the display's POS summary (shift sales) needs no PIN. Manager and terminal are never
+reachable this way. If that is too open, the next step is to ask for an admin PIN to switch. The link screen has no
+button: the sixth digit of the PIN links.
+
+**D28 A main's kind of business turns modes off, and the phone follows it.** (2026-12-02)
+A restaurant shows the customer an order only while charging it, so a phone kept as a second screen sat on the welcome
+screen; a store has no kitchen. For a restaurant main the phone disables "Pantalla secundaria" (customer screen and
+POS summary), for a retail main "Pantalla de cocina": left out of the mode list (when linked), and a mode already open
+says why and offers to change. While linked the phone re-reads the main's `/health` every 10 s and on returning to the
+front, so changing the type on the main reaches it (the handheld swaps between restaurant and retail POS too). The
+mode list and the ⋮ menu show which main it is linked to and its kind. The rule is the app's (`isModeOffFor`); the
+main and the desktop's own second monitor are unchanged.
+
+**D29 Quick inventory on the main is its own phone mode.** (2026-12-02)
+The web's phone page "inventario rápido" (scan or search, then add stock or set the count, optional cost and note),
+local only, for stores and restaurants. It is a LAN role of its own (`inventory`) rather than a screen inside the
+handheld: it needs no open shift, and the role can call three channels and nothing else. Every change needs the PIN of
+an admin or manager (the desktop's Inventory page is admin-only; managers are included because counting stock is their
+job). The count is applied by the main in one transaction against its current stock, so a sale rung up meanwhile is
+kept. A product with its inventory switch off can be counted, and the screen warns that sales will not subtract from
+it; the switch is not changed from the phone. The screen is the manager mode's quick inventory with another source
+(`useQuickInventory`). A save whose answer is lost is not retried: the phone re-reads the count and says so.
+
+**D30 The iPhone home screen widget fetches today's sales itself, with a key that can do nothing else.** (2026-12-02)
+A square (or wide) widget like the system ones: today's net sales, number of sales, the change against yesterday at the
+same hour, and a refresh button. `expo-widgets` was not enough (its widgets cannot fetch), so it is a small SwiftUI
+target in `targets/widget`, added to the generated project by `@bacons/apple-targets`. It has its own Spanish and
+English words and colours in Swift, because it cannot read the app's i18n or theme.
+It never gets the session's tokens. The server mints a separate widget key (`createWidgetToken`, 90 days, signed
+apart from access tokens) that only opens `GET /widget/today`, and rechecks on every call that the person is still an
+active member of the business. The app renews it whenever the manager screens open and stores it in a keychain group
+it shares with the widget (not an app group: building from the command line does not register one with Apple, and
+signing fails); signing out or a forced sign-out deletes it. The key is not revoked on the server, so a copy of it
+would read the day's total until it expires or the user is deactivated.
+It follows the manager mode's account, location and language. iOS decides when it refreshes (asked every 15 minutes,
+often later); the button and leaving the app refresh it at once. Offline it shows the last numbers of the same day,
+marked as such, never an older day's. Sales reach the cloud when the main POS syncs, so it is as fresh as that sync.
+Needs the backend with `createWidgetToken` deployed, iOS 17 or later, and a new native build (`npm run phone`).
+
+**D31 First store release: iPhone and iPad, Mexico and United States, free.** (2026-12-02)
+Released like FireSure: EAS builds, a push to `main` uploads to TestFlight, review and release stay manual.
+Version 1.0.0. The build points at the production API. Only the system's encryption is used, so
+`usesNonExemptEncryption` is false. The privacy manifest lists what the cloud mode collects; the widget has its own.
+The app gained links to Privacy, Terms and Support and a "Delete my account" for the signed-in person; the only
+administrator of a business is sent to support instead, so a business is never left without one. Store text, review
+notes and steps: `docs/app-store.md`, `docs/launch-runbook.md`, `store.config.json`. Accepted.
