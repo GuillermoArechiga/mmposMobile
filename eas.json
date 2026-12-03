@@ -20,6 +20,13 @@
     }
   },
   "submit": {
-    "production": {}
+    "production": {
+      "ios": {
+        "appName": "mmPOS",
+        "sku": "mmpos-ios",
+        "language": "es-MX",
+        "bundleIdentifier": "cc.mmpos.mobile"
+      }
+    }
   }
 }

@@ -15,20 +15,18 @@ The app needs them; without them the review will fail.
    on a spare computer before the shops get it.
 4. Check that `support@novacoders.cc` receives mail.
 
-## 2. Expo, once (Owner approves; the CLI is already signed in on this Mac)
+## 2. Expo (done 2026-12-02)
 
-```bash
-npx eas-cli whoami          # lists novacodersdevs
-npx eas-cli init            # creates the project novacodersdevs/mmpos-mobile and writes its id into app.json
-git diff                    # only extra.eas.projectId; commit it
-```
+The project is [novacodersdevs/mmpos-mobile](https://expo.dev/accounts/novacodersdevs/projects/mmpos-mobile); its id is
+in `app.json`. `eas init` could not write it there itself (`val.hasOwnProperty is not a function`, after the widget
+plugin's warning about a missing team id), so it was added by hand.
 
 ## 3. Apple, once (Owner)
 
-1. <https://appstoreconnect.apple.com>, **Apps, +, New App**: platform iOS, name **mmPOS**, primary language
-   Spanish (Mexico), bundle ID `cc.mmpos.mobile` (if it is not listed yet, do the first build, then come back),
-   SKU `mmpos-ios`.
-2. **App Information**: copy the numeric **Apple ID** into `eas.json` as `submit.production.ios.ascAppId`.
+The first upload (step 4) creates the app in App Store Connect from `submit.production.ios` in `eas.json` (name
+**mmPOS**, SKU `mmpos-ios`, Spanish (Mexico), bundle ID `cc.mmpos.mobile`). Afterwards, copy the numeric **Apple ID**
+from **App Information** into `eas.json` as `submit.production.ios.ascAppId`: the automatic releases and
+`metadata:push --non-interactive` need it.
 
 ## 4. First build and upload (Owner runs it; it asks for the Apple ID and the two-factor code)
 
