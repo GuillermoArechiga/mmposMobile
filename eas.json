@@ -22,6 +22,7 @@
   "submit": {
     "production": {
       "ios": {
+        "ascAppId": "6842301399",
         "appName": "mmPOS",
         "sku": "mmpos-ios",
         "language": "es-MX",

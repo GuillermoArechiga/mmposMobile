@@ -21,12 +21,14 @@ The project is [novacodersdevs/mmpos-mobile](https://expo.dev/accounts/novacoder
 in `app.json`. `eas init` could not write it there itself (`val.hasOwnProperty is not a function`, after the widget
 plugin's warning about a missing team id), so it was added by hand.
 
-## 3. Apple, once (Owner)
+## 3. Apple (done 2026-12-04, except what is listed)
 
-The first upload (step 4) creates the app in App Store Connect from `submit.production.ios` in `eas.json` (name
-**mmPOS**, SKU `mmpos-ios`, Spanish (Mexico), bundle ID `cc.mmpos.mobile`). Afterwards, copy the numeric **Apple ID**
-from **App Information** into `eas.json` as `submit.production.ios.ascAppId`: the automatic releases and
-`metadata:push --non-interactive` need it.
+The app exists in App Store Connect: bundle ID `cc.mmpos.mobile`, Apple ID in `eas.json` as
+`submit.production.ios.ascAppId`. Filled in: listing texts in English (primary) and Spanish, categories, age rating,
+content rights, price (free), countries (Mexico, United States), privacy policy links and App Privacy (published).
+
+Left: App Review information (together with the demo account, because Apple does not keep the contact and notes while
+"sign-in required" has no account), screenshots, and the build.
 
 ## 4. First build and upload (Owner runs it; it asks for the Apple ID and the two-factor code)
 
@@ -57,13 +59,14 @@ notifications. This repository is public: do not commit a team id or any key EAS
 This is a new app id: on your own iPhone it installs beside the old test app (`com.mmpos.mobile`). Delete the old
 one, then sign in and link again.
 
-## 6. App Store page (Owner, from `docs/app-store.md`)
+## 6. Finish the App Store page (Owner, from `docs/app-store.md`)
 
-1. Create the demo business and its two administrators in production.
-2. `npx eas-cli metadata:push --profile production` (name, texts, URLs, categories, manual release).
-3. By hand: Pricing and Availability (Free; Mexico and United States), App Privacy, Age Rating, screenshots for
-   iPhone 6.9-inch and iPad 13-inch, App Review information, and choose the TestFlight build.
-4. **Add for Review**, **Submit**. Release stays manual: press it after approval.
+1. Create the demo business, set to English, and its two administrators in production. Ring up a few paid sales from a
+   computer signed in to it: the website cannot create sales.
+2. Screenshots for iPhone 6.9-inch and iPad 13-inch, App Review information, and choose the TestFlight build.
+3. **Add for Review**, **Submit**. Release stays manual: press it after approval.
+
+To change the listing texts later, edit `store.config.json` and run `npx eas-cli metadata:push --profile production`.
 
 ## 7. Later releases
 
