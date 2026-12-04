@@ -1,17 +1,20 @@
 # App Store submission pack (draft)
 
-What App Store Connect asks for, written ahead of time, following FireSure's pack. The step by step is in
-`docs/launch-runbook.md`. Nothing here has been submitted. A lawyer has not read the Privacy and Terms.
+What App Store Connect asks for, following FireSure's pack. The step by step is in `docs/launch-runbook.md`. The app's
+page exists and its texts and answers are filled in (2026-12-04), except App Review information, screenshots and the
+build. Nothing has been submitted. A lawyer has not read the Privacy and Terms.
 
 ## Identity
 
 | | |
 |---|---|
-| Name | mmPOS (if App Store Connect says the name is taken: "mmPOS Mobile") |
+| Name | **mmPOS Mobile** in English (U.S.), the primary language ("mmPOS" was taken there); **mmPOS** in Spanish (Mexico) |
+| Apple ID | 6842301399 (SKU `mmpos-ios`) |
 | Bundle ID | `cc.mmpos.mobile`, widget `cc.mmpos.mobile.widget` |
 | Version | 1.0.0 (the build number is kept by EAS) |
 | Devices | iPhone and iPad |
 | Countries | Mexico and United States |
+| Content rights | No third-party content |
 | Primary / secondary category | Business / Food & Drink |
 | Age rating | 4+ (no objectionable content, no web browsing, no content shared between users) |
 | Price | Free, no purchases in the app |
@@ -62,7 +65,7 @@ En español e inglés. Sin anuncios ni rastreo.
 
 ### English (U.S.)
 
-**Name:** mmPOS
+**Name:** mmPOS Mobile
 
 **Subtitle:** Your point of sale, in hand
 
@@ -152,7 +155,8 @@ Sign-in required: yes. Give the demo account below. Paste these notes, filling t
 > **Account deletion:** sign in, open the menu, Settings, then "Delete my account" at the bottom. Please use the
 > second demo administrator for this: [email], password [password].
 
-The demo business, in production, needs: two administrators (so deleting one works), a location, a few products
+The demo business, in production, set to English (the business's language wins over the phone's, and the reviewer
+reads English), needs: two administrators (so deleting one works), a location, a few products
 with stock and some paid orders on recent days, and an active subscription. Never use a real customer's business.
 Keep the passwords out of this repository: it is public.
 
