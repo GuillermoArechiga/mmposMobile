@@ -15,7 +15,7 @@ struct SalesStrings {
   var title: String { pick("Ventas de hoy", "Today's sales") }
   var galleryText: String { pick("Lo vendido hoy en tu negocio.", "What your business sold today.") }
   var refresh: String { pick("Actualizar", "Refresh") }
-  var signedOut: String { pick("Abre MMPos e inicia sesión en “Administrar mi negocio”.", "Open MMPos and sign in to “Manage my business”.") }
+  var signedOut: String { pick("Abre mmPOS e inicia sesión en “Administrar mi negocio”.", "Open mmPOS and sign in to “Manage my business”.") }
   var unavailable: String { pick("Sin datos. Toca ↻ para intentar de nuevo.", "No data. Tap ↻ to try again.") }
   var versusYesterday: String { pick("vs ayer", "vs yesterday") }
 

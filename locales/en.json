@@ -1,6 +1,6 @@
 {
   "ios": {
-    "NSCameraUsageDescription": "MMPos uses the camera to scan product barcodes and the main POS's linking QR code.",
-    "NSLocalNetworkUsageDescription": "MMPos connects to your main POS on this Wi-Fi network to sell and take orders."
+    "NSCameraUsageDescription": "mmPOS uses the camera to scan product barcodes and the main POS's linking QR code.",
+    "NSLocalNetworkUsageDescription": "mmPOS connects to your main POS on this Wi-Fi network to sell and take orders."
   }
 }

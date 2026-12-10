@@ -86,8 +86,9 @@
       },
       "infoPlist": {
         "CFBundleAllowMixedLocalizations": true,
+        "CFBundleDisplayName": "mmPOS",
         "MMPosKeychainGroup": "$(AppIdentifierPrefix)cc.mmpos.mobile.shared",
-        "NSLocalNetworkUsageDescription": "MMPos connects to your main POS on this Wi-Fi network to sell and take orders.",
+        "NSLocalNetworkUsageDescription": "mmPOS connects to your main POS on this Wi-Fi network to sell and take orders.",
         "NSAppTransportSecurity": {
           "NSAllowsLocalNetworking": true
         }
@@ -127,7 +128,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "MMPos uses the camera to scan product barcodes and the main POS's linking QR code.",
+          "cameraPermission": "mmPOS uses the camera to scan product barcodes and the main POS's linking QR code.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }

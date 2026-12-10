@@ -1,13 +1,13 @@
 export default {
   title: '¿Cómo se usará este dispositivo?',
-  subtitle: 'Todos se conectan al dispositivo principal por la red local. Puedes cambiarlo después.',
+  subtitle: 'Administra tu negocio desde cualquier lugar con tu cuenta mmPOS, o trabaja junto a tu computadora principal en el mismo Wi-Fi. Puedes cambiarlo después.',
   language: 'Idioma',
   soonBadge: 'Próximamente',
   modes: {
     manager: {
       title: 'Administrar mi negocio',
       description:
-        'Ventas del día, órdenes, turnos, productos e inventario, en vivo desde el dispositivo principal.'
+        'Inicia sesión con tu cuenta mmPOS: ventas del día, reportes, órdenes, productos e inventario, desde cualquier lugar.'
     },
     handheld: {
       title: 'POS móvil',
