@@ -24,6 +24,7 @@ export default {
     hint_one: '{{count}} expense paid from the drawer during shifts',
     hint_other: '{{count}} expenses paid from the drawer during shifts',
     readOnly: 'Recorded on the POS during shifts',
+    notInGoal: 'For information only: not part of the monthly goal, because this cash mostly pays for products whose cost is already in your margin. Register other spending (gas, repairs) as a fixed expense.',
   },
   breakdown: {
     title: 'Where your money goes',
@@ -134,7 +135,6 @@ export default {
     beforeTax: 'before tax',
     needed: 'Needed to break even',
     neededHint: 'to cover {{expenses}} in expenses',
-    neededHintWithDrawer: 'to cover {{expenses}} in expenses (includes {{drawer}} from the drawer)',
     result: 'Result after expenses',
     resultHint: 'gross profit minus expenses',
     aheadOfPace: 'Ahead of pace',

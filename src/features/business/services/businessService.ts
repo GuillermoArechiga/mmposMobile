@@ -2,8 +2,8 @@ import { AppError } from '../../../shared/api/errors.ts'
 import { gql } from '../../../shared/api/gql.ts'
 import { businessResponseSchema, updateBusinessResponseSchema, type Business } from '../schemas.ts'
 
-const BUSINESS = `query Business($id: ID!) { business(id: $id) { id name address language currency isActive createdAt updatedAt } }`
-const UPDATE = `mutation UpdateBusiness($input: UpdateBusinessInput!) { updateBusiness(input: $input) { success message business { id name address language currency isActive } } }`
+const BUSINESS = `query Business($id: ID!) { business(id: $id) { id name address language currency deductTaxFromProfit isActive createdAt updatedAt } }`
+const UPDATE = `mutation UpdateBusiness($input: UpdateBusinessInput!) { updateBusiness(input: $input) { success message business { id name address language currency deductTaxFromProfit isActive } } }`
 
 export const businessService = {
   async get(id: string): Promise<Business | null> {

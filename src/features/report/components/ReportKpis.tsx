@@ -16,7 +16,6 @@ export function ReportKpis({ report }: { report: Report }) {
   const { t } = useTranslation('report')
   const format = useFormatters()
   const { totals, profit, comparison, inventory, catalog } = report
-  const withExpenses = profit.drawerExpenses > 0
   const trend = (value: number | undefined) =>
     comparison && value !== undefined ? (
       <View style={styles.trend}>
@@ -35,17 +34,17 @@ export function ReportKpis({ report }: { report: Report }) {
         <KpiTile icon={ShoppingBag} iconColor={theme.color.secondary} label={t('kpi.avgTicket')} value={format.money(totals.averageTicket)} hint={t('kpi.largest', { amount: format.money(totals.largestTicket) })} trend={trend(comparison?.averageTicketChange)} />
         <KpiTile
           icon={TrendingUp}
-          iconColor={profit.netProfit < 0 ? toneColors('error').fg : theme.color.accent}
-          label={withExpenses ? t('kpi.netProfit') : t('kpi.grossProfit')}
-          value={format.money(profit.netProfit)}
-          hint={withExpenses ? t('kpi.profitBreakdown', { gross: format.money(profit.grossProfit), pct: format.percent(profit.marginPct), expenses: format.money(profit.drawerExpenses) }) : t('kpi.margin', { pct: format.percent(profit.marginPct) })}
-          trend={trend(comparison?.netProfitChange ?? comparison?.grossProfitChange)}
+          iconColor={profit.grossProfit < 0 ? toneColors('error').fg : theme.color.accent}
+          label={t('kpi.grossProfit')}
+          value={format.money(profit.grossProfit)}
+          hint={profit.costedSalesPct < 100 ? t('kpi.costedShare', { pct: format.percent(profit.costedSalesPct) }) : t('kpi.margin', { pct: format.percent(profit.marginPct) })}
+          trend={trend(comparison?.grossProfitChange)}
         />
       </ResponsiveGrid>
       <Card>
         <View style={styles.strip}>
           <Segment icon={Tags} color={theme.color.warning} value={format.money(totals.tax)} label={t('kpi.taxDiscounts')} hint={t('kpi.discounts', { amount: format.money(totals.discounts) })} />
-          <Segment icon={Banknote} color={theme.color.error} value={withExpenses ? `−${format.money(profit.drawerExpenses)}` : format.money(0)} label={t('kpi.drawerExpenses')} hint={t('kpi.drawerExpenseCount', { count: format.number(profit.drawerExpenseCount) })} />
+          <Segment icon={Banknote} color={theme.color.textMuted} value={format.money(profit.drawerExpenses)} label={t('kpi.drawerExpenses')} hint={t('kpi.drawerExpenseCount', { count: format.number(profit.drawerExpenseCount) })} />
           <Segment icon={Receipt} color={theme.color.info} value={format.number(totals.pendingOrders)} label={t('kpi.pendingOrders')} hint={t('kpi.canceled', { count: format.number(totals.canceledOrders) })} />
           <Segment icon={Boxes} color={theme.color.accent} value={format.number(inventory.trackedItems)} label={t('kpi.inventory')} hint={t('kpi.lowStock', { count: format.number(inventory.lowStockCount) })} />
           <Segment icon={Tags} color={theme.color.primary} value={format.number(catalog.activeItems)} label={t('kpi.catalog')} hint={t('kpi.categories', { count: format.number(catalog.activeCategories) })} />

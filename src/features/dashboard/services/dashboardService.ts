@@ -7,7 +7,7 @@ export const REPORT_QUERY = `
     report(filters: $filters) {
       range { preset groupBy startDate endDate }
       totals { totalOrders paidOrders pendingOrders canceledOrders grossSales discounts tax netSales averageTicket largestTicket }
-      profit { itemRevenue totalCost grossProfit marginPct hasCost unitsWithoutCost drawerExpenses drawerExpenseCount netProfit }
+      profit { itemRevenue totalCost grossProfit marginPct hasCost unitsWithoutCost costedSalesPct drawerExpenses drawerExpenseCount netProfit }
       comparison { netSalesChange orderCountChange averageTicketChange grossProfitChange netProfitChange }
       drawerExpenses { total count items { id amount note createdAt shiftId userName locationName } }
       paymentMethods { method orderCount total }

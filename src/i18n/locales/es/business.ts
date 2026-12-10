@@ -11,6 +11,9 @@ export default {
     country: 'País',
     language: 'Idioma',
     currency: 'Moneda',
+    deductTax: 'Descontar impuestos de la utilidad',
+    deductOnDesc: 'La utilidad y la meta del mes no cuentan el impuesto cobrado (IVA), porque ese dinero es del SAT.',
+    deductOffDesc: 'La utilidad y la meta del mes usan el precio completo de venta, con impuesto incluido.',
     saving: 'Guardando...',
     saved: 'Guardado',
     failedSave: 'Error al guardar',
@@ -23,6 +26,8 @@ export default {
     infoHint: 'Cómo aparece tu negocio en tickets, facturas y reportes.',
     regional: 'Regional',
     regionalHint: 'El idioma y la moneda se aplican en toda la app.',
+    taxes: 'Impuestos en la utilidad',
+    taxesHint: 'Apágalo si no pagas impuestos por tus ventas.',
   },
   errors: {
     nameRequired: 'El nombre del negocio es requerido',

@@ -85,35 +85,37 @@ export function ExpensesPage() {
       <QueryBoundary state={state} skeleton={<DashboardSkeleton />} onRetry={() => void state.refetch()}>
         {(data) => {
           if (data.expenses.length === 0) return <EmptyExpenses onPick={(category) => setForm({ category })} />
-          // The month's cash paid out of the drawer is one more row of costs: it counts in every share and in the
-          // total, but is read-only here (recorded on the POS).
-          const drawer = data.breakEven ? { name: t('drawer.title'), category: 'DRAWER', isActive: true, amount: data.breakEven.drawerExpensesTotal } : null
-          const rows = drawer ? [...data.expenses, drawer] : data.expenses
-          const grandTotal = data.total + (drawer?.amount ?? 0)
+          // The month's cash paid out of the drawer, for information only: it mostly pays for products whose cost is
+          // already in the margin, so it stays out of the fixed total, the shares and the monthly goal.
+          const be = data.breakEven
+          const drawer = be && (be.drawerExpensesTotal > 0 || be.drawerExpenseCount > 0) ? { name: t('drawer.title'), category: 'DRAWER', isActive: true, amount: be.drawerExpensesTotal } : null
           return (
             <>
               <BreakEvenPanel data={data.breakEven} />
               <SectionCard>
-                <ExpenseBreakdown expenses={rows} total={grandTotal} />
+                <ExpenseBreakdown expenses={data.expenses} total={data.total} />
                 <View style={styles.listHead}>
                   <Text variant="caption" weight="semibold" tone="muted" style={styles.flex}>
                     {t('list.title')}
                   </Text>
                   <Text variant="caption" tone="muted">
-                    {t('list.count', { count: rows.length })}
+                    {t('list.count', { count: data.expenses.length })}
                   </Text>
                 </View>
                 {data.expenses.map((e) => (
                   <Pressable key={e.id} accessibilityRole="button" onPress={() => setMenu(e)}>
-                    <ExpenseRowContent expense={e} share={grandTotal > 0 ? e.amount / grandTotal : 0} />
+                    <ExpenseRowContent expense={e} share={data.total > 0 ? e.amount / data.total : 0} />
                   </Pressable>
                 ))}
-                {drawer ? (
-                  <View key={DRAWER_ROW_ID}>
-                    <ExpenseRowContent expense={drawer} share={grandTotal > 0 ? drawer.amount / grandTotal : 0} subtitle={`${t('drawer.hint', { count: data.breakEven?.drawerExpenseCount ?? 0 })} · ${t('drawer.readOnly')}`} />
-                  </View>
-                ) : null}
               </SectionCard>
+              {drawer ? (
+                <SectionCard key={DRAWER_ROW_ID}>
+                  <ExpenseRowContent expense={drawer} subtitle={`${t('drawer.hint', { count: be?.drawerExpenseCount ?? 0 })} · ${t('drawer.readOnly')}`} />
+                  <Text variant="caption" tone="muted">
+                    {t('drawer.notInGoal')}
+                  </Text>
+                </SectionCard>
+              ) : null}
               <ProductMixPanel data={data.breakEven} />
             </>
           )

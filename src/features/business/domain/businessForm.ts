@@ -8,13 +8,14 @@ export const CURRENCIES = [
 ] as const
 export const isCurrency = (code: string): boolean => CURRENCIES.some(([c]) => c === code)
 
-export type BusinessFormValues = { name: string; address: string; language: string; currency: string }
+export type BusinessFormValues = { name: string; address: string; language: string; currency: string; deductTaxFromProfit: boolean }
 
-export const formFromBusiness = (b: { name: string; address: string | null; language: string | null; currency: string | null }): BusinessFormValues => ({
+export const formFromBusiness = (b: { name: string; address: string | null; language: string | null; currency: string | null; deductTaxFromProfit?: boolean }): BusinessFormValues => ({
   name: b.name,
   address: b.address ?? '',
   language: normalizeLanguage(b.language) ?? 'en',
-  currency: b.currency || 'USD'
+  currency: b.currency || 'USD',
+  deductTaxFromProfit: b.deductTaxFromProfit ?? true
 })
 
 /** The web only requires a name; language and currency are choices from fixed lists. Errors are `business` i18n keys. */
@@ -27,5 +28,6 @@ export const toBusinessInput = (id: string, v: BusinessFormValues) => ({
   name: v.name.trim(),
   address: v.address.trim() || null,
   language: v.language,
-  currency: v.currency
+  currency: v.currency,
+  deductTaxFromProfit: v.deductTaxFromProfit
 })
