@@ -1,5 +1,5 @@
 import { FormSkeleton } from '@/shared/ui/Skeleton'
-import { Building2 as Building2Icon, Globe, MapPin } from 'lucide-react-native'
+import { Building2 as Building2Icon, Globe, MapPin, Percent } from 'lucide-react-native'
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -14,6 +14,7 @@ import { Card } from '@/shared/ui/Card'
 import { QueryBoundary } from '@/shared/ui/QueryBoundary'
 import { SectionCard } from '@/shared/ui/SectionCard'
 import { SelectField } from '@/shared/ui/SelectField'
+import { SwitchRow } from '@/shared/ui/SwitchRow'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
 import { useAuthStore } from '@/features/auth/store/useAuthStore'
@@ -89,6 +90,15 @@ function BusinessForm({ business }: { business: Business }) {
       <SectionCard title={t('sections.regional')} subtitle={t('sections.regionalHint')} icon={Globe}>
         <SelectField label={t('form.language')} value={values.language} options={LANGUAGES} onChange={(language) => set({ language })} />
         <SelectField label={t('form.currency')} value={values.currency} options={CURRENCIES.map(([code, label]) => ({ value: code as string, label: `${code} — ${label}` }))} onChange={(currency) => set({ currency })} />
+      </SectionCard>
+
+      <SectionCard title={t('sections.taxes')} subtitle={t('sections.taxesHint')} icon={Percent}>
+        <SwitchRow
+          label={t('form.deductTax')}
+          hint={t(values.deductTaxFromProfit ? 'form.deductOnDesc' : 'form.deductOffDesc')}
+          value={values.deductTaxFromProfit}
+          onChange={(deductTaxFromProfit) => set({ deductTaxFromProfit })}
+        />
       </SectionCard>
     </>
   )

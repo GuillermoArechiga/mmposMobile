@@ -50,7 +50,7 @@ test('locations', () => {
 const report = {
   range: { preset: 'today', groupBy: 'hour', startDate: '2026-11-16T06:00:00.000Z', endDate: '2026-11-17T06:00:00.000Z' },
   totals: { totalOrders: 5, paidOrders: 4, pendingOrders: 1, canceledOrders: 0, grossSales: 500, discounts: 20, tax: 0, netSales: 480, averageTicket: 120, largestTicket: 200 },
-  profit: { itemRevenue: 480, totalCost: 200, grossProfit: 280, marginPct: 58.3, hasCost: true, unitsWithoutCost: 2, drawerExpenses: 30, drawerExpenseCount: 1, netProfit: 250 },
+  profit: { itemRevenue: 480, totalCost: 200, grossProfit: 280, marginPct: 58.3, hasCost: true, unitsWithoutCost: 2, costedSalesPct: 92.5, drawerExpenses: 30, drawerExpenseCount: 1, netProfit: 250 },
   comparison: { netSalesChange: 10, orderCountChange: 0, averageTicketChange: 5, grossProfitChange: 1, netProfitChange: 2 },
   drawerExpenses: { total: 30, count: 1, items: [{ id: 'e', amount: 30, note: 'hielo', createdAt: '1731772800000', shiftId: 's', userName: 'Ana', locationName: 'Centro' }] },
   paymentMethods: [{ method: 'CASH', orderCount: 3, total: 300 }],

@@ -24,6 +24,7 @@ export default {
     hint_one: '{{count}} gasto pagado del cajón durante los turnos',
     hint_other: '{{count}} gastos pagados del cajón durante los turnos',
     readOnly: 'Se registran en el POS durante los turnos',
+    notInGoal: 'Solo informativo: no cuenta en la meta del mes, porque este dinero paga sobre todo productos cuyo costo ya está en tu margen. Registra otros gastos (gasolina, reparaciones) como gasto fijo.',
   },
   breakdown: {
     title: 'A dónde se va tu dinero',
@@ -134,7 +135,6 @@ export default {
     beforeTax: 'antes de impuestos',
     needed: 'Necesario para el equilibrio',
     neededHint: 'para cubrir {{expenses}} de gastos',
-    neededHintWithDrawer: 'para cubrir {{expenses}} de gastos (incluye {{drawer}} de caja)',
     result: 'Resultado después de gastos',
     resultHint: 'ganancia bruta menos gastos',
     aheadOfPace: 'Por delante del ritmo',

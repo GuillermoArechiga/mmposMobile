@@ -25,6 +25,7 @@ const emptyProfit = {
   marginPct: 0,
   hasCost: false,
   unitsWithoutCost: 0,
+  costedSalesPct: 100,
   drawerExpenses: 0,
   drawerExpenseCount: 0,
   netProfit: 0
@@ -46,6 +47,8 @@ export const reportSchema = z.object({
       marginPct: num,
       hasCost: flag,
       unitsWithoutCost: num,
+      // Share of item revenue that has a cost; older servers omit it (= everything costed).
+      costedSalesPct: z.union([z.number(), z.string()]).nullish().transform((v) => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? 100 : Number(v))),
       drawerExpenses: num,
       drawerExpenseCount: num,
       netProfit: num

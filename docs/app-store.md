@@ -8,7 +8,7 @@ build. Nothing has been submitted. A lawyer has not read the Privacy and Terms.
 
 | | |
 |---|---|
-| Name | **mmPOS Mobile** in English (U.S.), the primary language ("mmPOS" was taken there); **mmPOS** in Spanish (Mexico) |
+| Name | **mmPOS: Point of Sale** in English (U.S.), the primary language ("mmPOS" alone is taken there; renamed from "mmPOS Mobile" on 2026-12-10); **mmPOS** in Spanish (Mexico) |
 | Apple ID | 6842301399 (SKU `mmpos-ios`) |
 | Bundle ID | `cc.mmpos.mobile`, widget `cc.mmpos.mobile.widget` |
 | Version | 1.0.0 (the build number is kept by EAS) |
@@ -65,7 +65,7 @@ En español e inglés. Sin anuncios ni rastreo.
 
 ### English (U.S.)
 
-**Name:** mmPOS Mobile
+**Name:** mmPOS: Point of Sale
 
 **Subtitle:** Your point of sale, in hand
 

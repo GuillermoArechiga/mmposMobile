@@ -11,7 +11,8 @@ import { categoryMeta } from './categoryMeta'
 
 type Props = {
   expense: { name: string; category: string; amount: number; isActive: boolean; effectiveFrom?: string; notes?: string | null }
-  share: number
+  /** Its share of the month's fixed total; left out for a row that is information only (the drawer). */
+  share?: number
   subtitle?: string
 }
 
@@ -35,7 +36,7 @@ export function ExpenseRowContent({ expense, share, subtitle }: Props) {
         <Text variant="caption" tone="muted" numberOfLines={2}>
           {subtitle ?? `${t(`category.${expense.category}`, { defaultValue: expense.category })} · ${t('since', { month: monthLabel(expense.effectiveFrom ?? '', i18n.language) })}${expense.notes ? ` · ${expense.notes}` : ''}`}
         </Text>
-        {expense.isActive ? (
+        {expense.isActive && share !== undefined ? (
           <View style={styles.share}>
             <ProgressBar value={share * 100} height={4} />
             <Text variant="label">{format.percent(share * 100)}</Text>

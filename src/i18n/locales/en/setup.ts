@@ -1,12 +1,12 @@
 export default {
   title: 'How will this device be used?',
-  subtitle: 'Every mode connects to the main device over the local network. You can change it later.',
+  subtitle: 'Manage your business from anywhere with your mmPOS account, or work next to your main computer on the same Wi-Fi. You can change it later.',
   language: 'Language',
   soonBadge: 'Coming soon',
   modes: {
     manager: {
       title: 'Manage my business',
-      description: "Today's sales, orders, shifts, products and stock, live from the main device."
+      description: "Sign in with your mmPOS account: today's sales, reports, orders, products and stock, from anywhere."
     },
     handheld: {
       title: 'Mobile POS',

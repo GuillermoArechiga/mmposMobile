@@ -11,6 +11,9 @@ export default {
     country: 'Country',
     language: 'Language',
     currency: 'Currency',
+    deductTax: 'Deduct taxes from profit',
+    deductOnDesc: 'Profit and the monthly goal leave out the tax collected (VAT), because that money goes to the tax office.',
+    deductOffDesc: 'Profit and the monthly goal use the full sale price, tax included.',
     saving: 'Saving...',
     saved: 'Saved',
     failedSave: 'Failed to save',
@@ -23,6 +26,8 @@ export default {
     infoHint: 'How your business shows on tickets, invoices and reports.',
     regional: 'Regional',
     regionalHint: 'Language and currency apply across the app.',
+    taxes: 'Taxes in profit',
+    taxesHint: 'Turn it off if you do not pay taxes on your sales.',
   },
   errors: {
     nameRequired: 'Business name is required',

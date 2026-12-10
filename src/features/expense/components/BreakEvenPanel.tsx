@@ -41,10 +41,7 @@ export function BreakEvenPanel({ data }: { data: BreakEven | null }) {
   const { fg, bg } = toneColors(ui)
   const whole = format.moneyWhole
   const signed = (v: number) => `${v >= 0 ? '+' : '−'}${whole(Math.abs(v))}`
-  const neededHint =
-    data.drawerExpensesTotal > 0
-      ? t('breakEven.neededHintWithDrawer', { expenses: whole(data.expensesTotal), drawer: whole(data.drawerExpensesTotal) })
-      : t('breakEven.neededHint', { expenses: whole(data.expensesTotal) })
+  const neededHint = t('breakEven.neededHint', { expenses: whole(data.expensesTotal) })
 
   const tile = (tl: Tile) => {
     const good = (flag: boolean | undefined) => toneColors(flag ? 'success' : 'error').fg
