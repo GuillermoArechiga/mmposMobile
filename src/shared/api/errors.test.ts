@@ -23,7 +23,7 @@ test('every error code has a user-facing message in both languages', () => {
   for (const code of CODES) {
     const key = userMessageKey(new AppError(code)).replace('errors:', '')
     for (const lang of ['es', 'en'] as const) {
-      const text = (resources[lang].errors as Record<string, string>)[key]
+      const text = (resources[lang].errors as unknown as Record<string, string>)[key]
       assert.ok(text && text.length > 0, `${lang} ${code} -> ${key}`)
     }
   }

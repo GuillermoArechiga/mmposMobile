@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { Plus, Shirt, Trash2 } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
+import { serverText } from '@/i18n/serverText'
 import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
 import { useAutoSave } from '@/shared/hooks/useAutoSave'
 import { useFormatters } from '@/shared/hooks/useFormatters'
@@ -111,7 +112,7 @@ function VariationForm({ itemId, target, currentCost, onDone, onSaved, onCancel 
     <>
       {editing ? (
         <View style={styles.status}>
-          <AutoSaveStatus saving={saving} error={saveFailure ? (saveFailure.serverMessage ?? t(userMessageKey(saveFailure))) : null} />
+          <AutoSaveStatus saving={saving} error={saveFailure ? (serverText(saveFailure.serverMessage) ?? t(userMessageKey(saveFailure))) : null} />
         </View>
       ) : null}
       <TextField label={t('form.nameLabel')} value={values.name} onChangeText={(v) => set('name', v)} error={err('name')} />
@@ -121,7 +122,7 @@ function VariationForm({ itemId, target, currentCost, onDone, onSaved, onCancel 
       <TextField label={t('form.barcode')} value={values.barcode} onChangeText={(v) => set('barcode', v)} onScan={(code) => set('barcode', code)} keyboardType="number-pad" />
       {failure ? (
         <Text variant="caption" tone="error">
-          {failure.serverMessage ?? t(userMessageKey(failure))}
+          {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
         </Text>
       ) : null}
       {editing ? (

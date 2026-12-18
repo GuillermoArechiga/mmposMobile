@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { Plus, X } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
+import { serverText } from '@/i18n/serverText'
 import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
 import { theme } from '@/shared/theme/theme'
 import { Button } from '@/shared/ui/Button'
@@ -69,7 +70,7 @@ export function CategoryField({ value, categories, onChange, onCreated }: { valu
       ) : null}
       {failure ? (
         <Text variant="caption" tone="error">
-          {failure.serverMessage ?? t(userMessageKey(failure))}
+          {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
         </Text>
       ) : null}
     </View>

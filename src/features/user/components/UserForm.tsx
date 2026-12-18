@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { serverText } from '@/i18n/serverText'
 import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
 import { Button } from '@/shared/ui/Button'
 import { PhoneField } from '@/shared/ui/PhoneField'
@@ -52,7 +53,7 @@ export function UserForm({ initial, roles, submitLabel, onSubmit, onCancel, lock
       <UserFields values={values} onChange={set} errors={errors} roles={roles} lockPhone={lockPhone} />
       {failure ? (
         <Text variant="caption" tone="error">
-          {failure.serverMessage ?? t(userMessageKey(failure))}
+          {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
         </Text>
       ) : null}
       <Button label={submitLabel} onPress={() => void submit()} loading={busy} />

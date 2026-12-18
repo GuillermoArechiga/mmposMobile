@@ -1,3 +1,4 @@
+import { serverText } from '@/i18n/serverText'
 import { ListSkeleton } from '@/shared/ui/Skeleton'
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
@@ -86,7 +87,7 @@ function ConnectionList({ onAdd, onEdit, onChanged }: { onAdd: () => void; onEdi
               </Text>
               <Button label={t('rappi.addConnection')} onPress={onAdd} />
             </View>
-            {failure ? <Text variant="caption" tone="error">{failure.serverMessage ?? t(userMessageKey(failure))}</Text> : null}
+            {failure ? <Text variant="caption" tone="error">{serverText(failure.serverMessage) ?? t(userMessageKey(failure))}</Text> : null}
             {rappi.length === 0 ? (
               <EmptyNote>{t('rappi.noConnections')}</EmptyNote>
             ) : (
@@ -181,7 +182,7 @@ function ConnectionForm({ mode, connection, onCancel, onSecret }: { mode: 'creat
       ) : null}
       <TextField label={t('form.clientId')} placeholder={mode === 'edit' ? t('edit.leaveBlank') : undefined} value={values.clientId} onChangeText={(clientId) => set({ clientId })} autoCapitalize="none" autoCorrect={false} autoComplete="off" />
       <TextField label={t('form.clientSecret')} placeholder={mode === 'edit' ? t('edit.leaveBlank') : undefined} value={values.clientSecret} onChangeText={(clientSecret) => set({ clientSecret })} secret autoComplete="off" />
-      {failure ? <Text variant="caption" tone="error">{failure.serverMessage ?? t(userMessageKey(failure))}</Text> : null}
+      {failure ? <Text variant="caption" tone="error">{serverText(failure.serverMessage) ?? t(userMessageKey(failure))}</Text> : null}
       <Button label={mode === 'create' ? t('form.save') : t('form.saveChanges')} onPress={() => void save()} loading={busy} />
       <Button variant="ghost" label={t('form.cancel')} onPress={onCancel} disabled={busy} />
       {mode === 'edit' && connection ? <WebhookEvents connectionId={connection.id} /> : null}

@@ -1,3 +1,4 @@
+import { serverText } from '@/i18n/serverText'
 import { DashboardSkeleton } from '@/shared/ui/Skeleton'
 import { History as HistoryIcon, Plus as PlusIcon, RotateCcw as RotateCcwIcon, Wallet as WalletIcon, Wallet } from 'lucide-react-native'
 import { useState } from 'react'
@@ -79,7 +80,7 @@ export function ExpensesPage() {
       />
       {!isThisMonth ? <Button variant="ghost" size="sm" icon={RotateCcwIcon} label={t('thisMonth')} onPress={() => setMonth(currentMonth())} /> : null}
       {actionError ? (
-        <Text tone="error">{actionError.serverMessage ?? t(userMessageKey(actionError))}</Text>
+        <Text tone="error">{serverText(actionError.serverMessage) ?? t(userMessageKey(actionError))}</Text>
       ) : null}
 
       <QueryBoundary state={state} skeleton={<DashboardSkeleton />} onRetry={() => void state.refetch()}>

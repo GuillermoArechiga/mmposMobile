@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { ArrowRight, Check, ChevronDown, Plus, Search, Trash2, Truck } from 'lucide-react-native'
+import { serverText } from '@/i18n/serverText'
 import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue'
 import { useFormatters } from '@/shared/hooks/useFormatters'
@@ -252,11 +253,11 @@ export function RestockPage({ stock, onDone }: { stock: StockEntry[]; onDone: ()
         <>
           <TextField label={t('restockNotePlaceholder')} value={note} onChangeText={setNote} placeholder={t('quickAddNotePlaceholder')} />
           {error ? <Alert message={error} /> : null}
-          {failure ? <Alert message={failure.serverMessage ?? t(userMessageKey(failure))} /> : null}
+          {failure ? <Alert message={serverText(failure.serverMessage) ?? t(userMessageKey(failure))} /> : null}
           <Button icon={Check} label={busy ? t('restockProcessing') : t('restockConfirmCount', { count: pending })} onPress={() => void confirm()} loading={busy} disabled={!locationId} />
         </>
       ) : failure ? (
-        <Alert message={failure.serverMessage ?? t(userMessageKey(failure))} />
+        <Alert message={serverText(failure.serverMessage) ?? t(userMessageKey(failure))} />
       ) : null}
     </>
   )

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { PauseCircle, ScanLine, Search, ShoppingBag } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
+import { serverText } from '@/i18n/serverText'
 import { toAppError, userMessageKey } from '@/shared/api/errors'
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
@@ -134,7 +135,7 @@ export function RetailPos({ shiftId }: { shiftId: string }) {
 
   const errorLine = error ? (
     <Text variant="caption" tone="error">
-      {error.serverMessage ?? t(userMessageKey(error))}
+      {serverText(error.serverMessage) ?? t(userMessageKey(error))}
     </Text>
   ) : null
 

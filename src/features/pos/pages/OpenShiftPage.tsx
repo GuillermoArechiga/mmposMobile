@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { Wallet } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
+import { serverText } from '@/i18n/serverText'
 import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
 import { parseDecimal } from '@/shared/format/parseDecimal'
 import { useFormatters } from '@/shared/hooks/useFormatters'
@@ -58,7 +59,7 @@ export function OpenShiftPage({ locationId, onOpened }: { locationId: string; on
             </View>
             {failure ? (
               <Text variant="caption" tone="error">
-                {failure.serverMessage ?? t(userMessageKey(failure))}
+                {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
               </Text>
             ) : null}
             <Button label={t('shift.open')} onPress={() => void open()} loading={busy} />

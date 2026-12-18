@@ -1,3 +1,4 @@
+import { serverText } from '@/i18n/serverText'
 import { FormSkeleton } from '@/shared/ui/Skeleton'
 import { useEffect, useState } from 'react'
 import { Linking } from 'react-native'
@@ -117,7 +118,7 @@ function InvoiceBody({ orderId, onClose }: { orderId: string; onClose: () => voi
       )}
       {failure ? (
         <Text variant="caption" tone="error">
-          {failure.serverMessage ?? t(userMessageKey(failure))}
+          {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
         </Text>
       ) : null}
       <Button label={t('invoice.generate')} onPress={() => void generate()} loading={busy} />

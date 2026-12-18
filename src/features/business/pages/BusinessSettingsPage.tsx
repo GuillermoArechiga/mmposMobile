@@ -1,3 +1,5 @@
+import { serverText } from '@/i18n/serverText'
+import { currencyOptions } from '@/shared/format/currencies'
 import { FormSkeleton } from '@/shared/ui/Skeleton'
 import { Building2 as Building2Icon, Globe, MapPin, Percent } from 'lucide-react-native'
 import { useState } from 'react'
@@ -20,7 +22,7 @@ import { TextField } from '@/shared/ui/TextField'
 import { useAuthStore } from '@/features/auth/store/useAuthStore'
 import { initialsOf } from '@/features/settings/domain/profile'
 import { AppScreen } from '@/features/shell/components/AppScreen'
-import { CURRENCIES, formFromBusiness, toBusinessInput, validateBusinessForm, type BusinessFormValues } from '../domain/businessForm'
+import { formFromBusiness, toBusinessInput, validateBusinessForm, type BusinessFormValues } from '../domain/businessForm'
 import { businessService } from '../services/businessService'
 import type { Business } from '../schemas'
 
@@ -41,7 +43,7 @@ export function BusinessSettingsPage() {
 
 /** Autosaves like every edit page on the web: no save button, the status sits in the header card. */
 function BusinessForm({ business }: { business: Business }) {
-  const { t } = useTranslation('business')
+  const { t, i18n } = useTranslation('business')
   const patchBusiness = useAuthStore((s) => s.patchBusiness)
   const [values, setValues] = useState<BusinessFormValues>(() => formFromBusiness(business))
   const set = (patch: Partial<BusinessFormValues>) => setValues((v) => ({ ...v, ...patch }))
@@ -78,7 +80,7 @@ function BusinessForm({ business }: { business: Business }) {
           </View>
         </View>
         <View style={styles.statusBar}>
-          <AutoSaveStatus saving={saving} error={failure ? (failure.serverMessage ?? t(userMessageKey(failure))) : null} />
+          <AutoSaveStatus saving={saving} error={failure ? (serverText(failure.serverMessage) ?? t(userMessageKey(failure))) : null} />
         </View>
       </Card>
 
@@ -89,7 +91,7 @@ function BusinessForm({ business }: { business: Business }) {
 
       <SectionCard title={t('sections.regional')} subtitle={t('sections.regionalHint')} icon={Globe}>
         <SelectField label={t('form.language')} value={values.language} options={LANGUAGES} onChange={(language) => set({ language })} />
-        <SelectField label={t('form.currency')} value={values.currency} options={CURRENCIES.map(([code, label]) => ({ value: code as string, label: `${code} — ${label}` }))} onChange={(currency) => set({ currency })} />
+        <SelectField label={t('form.currency')} value={values.currency} options={currencyOptions(i18n.language === 'en' ? 'en' : 'es')} onChange={(currency) => set({ currency })} />
       </SectionCard>
 
       <SectionCard title={t('sections.taxes')} subtitle={t('sections.taxesHint')} icon={Percent}>

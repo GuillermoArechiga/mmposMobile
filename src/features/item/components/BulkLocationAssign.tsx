@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
+import { serverText } from '@/i18n/serverText'
 import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue'
 import { theme } from '@/shared/theme/theme'
@@ -121,7 +122,7 @@ export function BulkLocationAssign() {
           ))}
         </View>
         {error ? <Text variant="caption" tone="error">{error}</Text> : null}
-        {failure ? <Text variant="caption" tone="error">{failure.serverMessage ?? t(userMessageKey(failure))}</Text> : null}
+        {failure ? <Text variant="caption" tone="error">{serverText(failure.serverMessage) ?? t(userMessageKey(failure))}</Text> : null}
         {message ? <Text weight="semibold" style={{ color: toneColors('success').fg }}>{message}</Text> : null}
         <Button label={busy ? t('bulkLocationsProcessing') : t('bulkLocationsConfirm')} onPress={() => void confirm()} loading={busy} />
       </SectionCard>

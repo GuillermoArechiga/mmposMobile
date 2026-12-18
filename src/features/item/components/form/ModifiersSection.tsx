@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { Plus, Puzzle, Trash2 } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
+import { serverText } from '@/i18n/serverText'
 import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
 import { useAutoSave } from '@/shared/hooks/useAutoSave'
 import { useFormatters } from '@/shared/hooks/useFormatters'
@@ -74,7 +75,7 @@ export function ModifiersSection({ rows, onAddNew, onLink, onRemove, onEdit }: P
       )}
       {failure ? (
         <Text variant="caption" tone="error">
-          {failure.serverMessage ?? t(userMessageKey(failure))}
+          {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
         </Text>
       ) : null}
 
@@ -174,7 +175,7 @@ function AddModifier({ linkedIds, onAddNew, onLink }: { linkedIds: string[]; onA
       )}
       {failure ? (
         <Text variant="caption" tone="error">
-          {failure.serverMessage ?? t(userMessageKey(failure))}
+          {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
         </Text>
       ) : null}
     </>
@@ -194,7 +195,7 @@ function EditModifier({ row, onSave }: { row: ModifierRow; onSave: (name: string
   return (
     <>
       <View style={styles.status}>
-        <AutoSaveStatus saving={saving} error={failure ? (failure.serverMessage ?? t(userMessageKey(failure))) : null} />
+        <AutoSaveStatus saving={saving} error={failure ? (serverText(failure.serverMessage) ?? t(userMessageKey(failure))) : null} />
       </View>
       <TextField label={t('form.nameLabel')} value={values.name} onChangeText={(name) => setValues((v) => ({ ...v, name }))} error={!values.name.trim() ? t('modifiers.nameRequired') : null} />
       <TextField label={t('form.price')} value={values.price} onChangeText={(price) => setValues((v) => ({ ...v, price }))} keyboardType="decimal-pad" error={parseDecimal(values.price) === null ? t('form.invalidPrice') : null} />

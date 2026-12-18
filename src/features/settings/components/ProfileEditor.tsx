@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { Mail, User, type LucideIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
+import { serverText } from '@/i18n/serverText'
 import { toAppError, userMessageKey } from '@/shared/api/errors'
 import { useAutoSave } from '@/shared/hooks/useAutoSave'
 import { theme } from '@/shared/theme/theme'
@@ -40,7 +41,7 @@ export function ProfileEditor({ user }: { user: AuthUser }) {
   return (
     <>
       <View style={styles.status}>
-        <AutoSaveStatus saving={saving} error={failure ? (failure.serverMessage ?? tUser(userMessageKey(failure))) : null} />
+        <AutoSaveStatus saving={saving} error={failure ? (serverText(failure.serverMessage) ?? tUser(userMessageKey(failure))) : null} />
       </View>
 
       <Group icon={User} title={t('profile.personal')} hint={t('profile.personalHint')}>

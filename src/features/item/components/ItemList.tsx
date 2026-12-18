@@ -1,9 +1,11 @@
+import { serverText } from '@/i18n/serverText'
 import { ResponsiveGrid } from '@/shared/ui/ResponsiveGrid'
 import { CardGridSkeleton, ListSkeleton } from '@/shared/ui/Skeleton'
 import { CircleDot, LayoutGrid, List, Search, Tags } from 'lucide-react-native'
 import { useEffect, useMemo, useState, type RefObject } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
+import { toAppError, userMessageKey } from '@/shared/api/errors'
 import type { PageControls } from '@/shared/hooks/pageControls'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { useProgressiveList } from '@/shared/hooks/useProgressiveList'
@@ -21,10 +23,12 @@ import type { CategoryRow } from '@/features/category/schemas'
 import { ALL_CATEGORIES, categoryCounts, filterItems, NO_CATEGORY, statusCounts, type ItemStatus } from '../domain/itemFilters'
 import { itemService } from '../services/itemService'
 import type { Item } from '../schemas'
+import { activationConflicts } from '../domain/reactivation'
 import { DeleteItemSheet } from './DeleteItemSheet'
 import { ItemCard } from './ItemCard'
 import { ItemFormSheet } from './ItemFormSheet'
 import { ItemTable } from './ItemTable'
+import { ReactivateSheet, type Reactivation } from './ReactivateSheet'
 
 const SEARCH_DEBOUNCE_MS = 400
 type View_ = 'cards' | 'list'
@@ -44,6 +48,8 @@ export function ItemList({ controlsRef, onItemsChange }: { controlsRef: RefObjec
   const [view, setView] = useState<View_>('cards')
   const [target, setTarget] = useState<Item | 'new' | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Item | null>(null)
+  const [reactivation, setReactivation] = useState<Reactivation | null>(null)
+  const [turnOnError, setTurnOnError] = useState<string | null>(null)
 
   useEffect(() => {
     const timer = setTimeout(() => setDebounced(search.trim()), SEARCH_DEBOUNCE_MS)
@@ -95,9 +101,34 @@ export function ItemList({ controlsRef, onItemsChange }: { controlsRef: RefObjec
     void state.refetch()
   }
 
+  // A product whose name, SKU or barcode is now used by another one is not turned on straight away: the user decides
+  // what to do first. Compared against every product, not only the ones the search shows.
+  const turnOn = async (item: Item) => {
+    setTurnOnError(null)
+    try {
+      const all = await itemService.list()
+      if (activationConflicts(all, item).length) return setReactivation({ item, items: all })
+      await itemService.setActive(item.id, true)
+      await state.refetch()
+    } catch (err) {
+      const failure = toAppError(err)
+      setTurnOnError(serverText(failure.serverMessage) ?? tCommon(userMessageKey(failure)))
+    }
+  }
+
+  const reactivated = () => {
+    setReactivation(null)
+    void state.refetch()
+  }
+
   return (
     <>
       <View style={styles.toolbar}>
+        {turnOnError ? (
+          <Text variant="caption" tone="error" accessibilityLiveRegion="polite">
+            {turnOnError}
+          </Text>
+        ) : null}
         <View style={styles.row}>
           <View style={styles.flex}>
             <TextField
@@ -165,7 +196,7 @@ export function ItemList({ controlsRef, onItemsChange }: { controlsRef: RefObjec
                   categoryName={nameOf(item.categoryId)}
                   onEdit={() => setTarget(item)}
                   onDelete={() => setDeleteTarget(item)}
-                  onEnable={() => void itemService.setActive(item.id, true).then(() => state.refetch())}
+                  onEnable={() => void turnOn(item)}
                 />
               ))}
             </ResponsiveGrid>
@@ -175,6 +206,7 @@ export function ItemList({ controlsRef, onItemsChange }: { controlsRef: RefObjec
 
       <ItemFormSheet target={target} categories={allCategories} onClose={() => setTarget(null)} onSaved={changed} onChanged={() => void state.refetch()} onOpenExisting={setTarget} />
       <DeleteItemSheet item={deleteTarget} onClose={() => setDeleteTarget(null)} onDone={changed} />
+      <ReactivateSheet target={reactivation} onClose={() => setReactivation(null)} onActivated={reactivated} onRemoved={reactivated} />
     </>
   )
 }

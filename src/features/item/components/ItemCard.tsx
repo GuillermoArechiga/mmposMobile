@@ -46,7 +46,7 @@ export function ItemCard({ item, categoryName, onEdit, onDelete, onEnable }: Pro
         {priceLabel(item)}
       </Text>
       <View style={styles.footer}>
-        {variations > 0 ? <Badge label={`${variations} var`} tone="neutral" /> : <View />}
+        {variations > 0 ? <Badge label={t('variationCount', { count: variations })} tone="neutral" /> : <View />}
         <Pressable onPress={item.isActive ? onDelete : onEnable} hitSlop={10} accessibilityRole="button" accessibilityLabel={item.isActive ? t('turnOffProduct') : t('turnOnProduct')}>
           {item.isActive ? <PowerOff size={15} color={toneColors('error').fg} /> : <Power size={15} color={toneColors('success').fg} />}
         </Pressable>

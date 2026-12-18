@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { Ban, ChefHat, CreditCard, PauseCircle, Percent, Printer, Receipt } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
+import { serverText } from '@/i18n/serverText'
 import { userMessageKey, type AppError } from '@/shared/api/errors'
 import { theme } from '@/shared/theme/theme'
 import { Button } from '@/shared/ui/Button'
@@ -91,7 +92,7 @@ export function OrderPanel({ order, kind, role, busy, error, run, onDone, flash 
       {hasLines ? <TicketTotals order={order} /> : null}
       {error ? (
         <Text variant="caption" tone="error">
-          {error.serverMessage ?? t(userMessageKey(error))}
+          {serverText(error.serverMessage) ?? t(userMessageKey(error))}
         </Text>
       ) : null}
 

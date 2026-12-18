@@ -1,3 +1,4 @@
+import { serverText } from '@/i18n/serverText'
 import { ListSkeleton } from '@/shared/ui/Skeleton'
 import { Power, RotateCcw, Trash2, Plus as PlusIcon, Users as UsersIcon } from 'lucide-react-native'
 import { useState } from 'react'
@@ -61,7 +62,7 @@ export function UsersPage() {
       <Tabs tabs={[{ value: 'active', label: t('tabs.active') }, { value: 'deleted', label: t('tabs.deleted'), icon: Trash2, count: deletedCount > 0 ? deletedCount : undefined }]} value={view} onChange={setView} />
       {actionError ? (
         <Text variant="caption" tone="error">
-          {actionError.serverMessage ?? t(userMessageKey(actionError))}
+          {serverText(actionError.serverMessage) ?? t(userMessageKey(actionError))}
         </Text>
       ) : null}
       <QueryBoundary state={state} skeleton={<ListSkeleton rows={6} />} onRetry={() => void state.refetch()} isEmpty={() => users.length === 0} emptyMessage={view === 'deleted' ? t('list.noDeleted') : t('list.noUsers')}>

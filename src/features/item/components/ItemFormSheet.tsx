@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { Package } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
+import { serverText } from '@/i18n/serverText'
 import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
 import { useAutoSave } from '@/shared/hooks/useAutoSave'
 import { theme } from '@/shared/theme/theme'
@@ -18,6 +19,7 @@ import type { CategoryRow } from '@/features/category/schemas'
 import { inventoryService } from '@/features/inventory/services/inventoryService'
 import { useLocationStore } from '@/features/location/store/useLocationStore'
 import { findDuplicate, type DuplicateField } from '../domain/duplicates'
+import { activationConflicts } from '../domain/reactivation'
 import {
   emptyItemForm,
   emptyStock,
@@ -44,6 +46,7 @@ import { LocationsSection } from './form/LocationsSection'
 import { ModifiersSection, type ModifierRow } from './form/ModifiersSection'
 import { PendingVariationsSection, type PendingVariation } from './form/PendingVariationsSection'
 import { RecipesSection, type RecipeRow } from './form/RecipesSection'
+import { ReactivateForm, type Reactivation } from './ReactivateSheet'
 import { VariationsSection } from './VariationsSection'
 
 type Props = {
@@ -87,6 +90,7 @@ function ItemForm({ target, categories, onClose, onSaved, onChanged, onOpenExist
   const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [duplicate, setDuplicate] = useState<{ item: Item; field: DuplicateField } | null>(null)
+  const [reactivation, setReactivation] = useState<Reactivation | null>(null)
 
   // Adding only: everything below is saved together by "Save product".
   const [stock, setStock] = useState<StockValues>(emptyStock)
@@ -264,15 +268,24 @@ function ItemForm({ target, categories, onClose, onSaved, onChanged, onOpenExist
     setNotice(t('partialSaved', { steps: failed.join(', ') }))
   }
 
+  async function showExisting(id: string) {
+    const fresh = await itemService.get(id)
+    onChanged()
+    if (fresh) onOpenExisting(fresh)
+  }
+
   /** Turns the existing product back on if needed, then shows it for editing. */
   async function openDuplicate() {
     if (!duplicate) return
     const { item: found } = duplicate
     await act(async () => {
-      if (!found.isActive) await itemService.setActive(found.id, true)
-      const fresh = await itemService.get(found.id)
-      onChanged()
-      if (fresh) onOpenExisting(fresh)
+      if (!found.isActive) {
+        // Repeated data is sorted out first (the same step the list's turn-on button takes).
+        const all = await itemService.list()
+        if (activationConflicts(all, found).length) return setReactivation({ item: found, items: all })
+        await itemService.setActive(found.id, true)
+      }
+      await showExisting(found.id)
     })
   }
 
@@ -284,7 +297,23 @@ function ItemForm({ target, categories, onClose, onSaved, onChanged, onOpenExist
   const recipeRows: RecipeRow[] = item
     ? item.recipes.map((r) => ({ key: r.id, ingredientId: r.ingredientId, ingredientVariationId: r.ingredientVariationId, name: r.ingredientName ?? '—', variationName: r.ingredientVariationName, quantity: r.quantity }))
     : pendingRecipes
-  const failureText = saveFailure ? (saveFailure.serverMessage ?? t(userMessageKey(saveFailure))) : failure ? (failure.serverMessage ?? t(userMessageKey(failure))) : null
+  const failureText = saveFailure ? (serverText(saveFailure.serverMessage) ?? t(userMessageKey(saveFailure))) : failure ? (serverText(failure.serverMessage) ?? t(userMessageKey(failure))) : null
+
+  // Takes the form's place, so what was typed is still there on the way back.
+  if (reactivation) {
+    return (
+      <ReactivateForm
+        {...reactivation}
+        onClose={() => setReactivation(null)}
+        onActivated={(id) => void act(() => showExisting(id))}
+        onRemoved={() => {
+          setReactivation(null)
+          setDuplicate(null)
+          onChanged()
+        }}
+      />
+    )
+  }
 
   return (
     <>
@@ -408,7 +437,7 @@ function ItemForm({ target, categories, onClose, onSaved, onChanged, onOpenExist
         <View style={styles.footer}>
           {failure ? (
             <Text variant="caption" tone="error">
-              {failure.serverMessage ?? t(userMessageKey(failure))}
+              {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
             </Text>
           ) : null}
           {duplicate ? (

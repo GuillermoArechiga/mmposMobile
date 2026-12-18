@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { serverText } from '@/i18n/serverText'
 import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
 import { Button } from '@/shared/ui/Button'
 import { SelectField } from '@/shared/ui/SelectField'
@@ -98,7 +99,7 @@ export function AdjustForm({ entry, onClose, onDone }: { entry: StockEntry; onCl
       <TextField label={`${t('reasonLabel')} ${t('reasonRequired')}`} value={reason} onChangeText={setReason} placeholder={t('exactQtyPlaceholderReason')} error={error} />
       {failure ? (
         <Text variant="caption" tone="error">
-          {failure.serverMessage ?? t(userMessageKey(failure))}
+          {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
         </Text>
       ) : null}
       <Button label={t('save')} onPress={() => void save()} loading={busy} disabled={loading || delta === null || delta === 0} />
@@ -174,7 +175,7 @@ export function ThresholdsForm({ entry, onClose, onDone }: { entry: StockEntry; 
       <TextField label={t('maxStockLabel')} value={max} onChangeText={setMax} keyboardType="decimal-pad" placeholder={t('maxStockPlaceholder')} editable={!loading} />
       {failure ? (
         <Text variant="caption" tone="error">
-          {failure.serverMessage ?? t(userMessageKey(failure))}
+          {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
         </Text>
       ) : null}
       <Button label={t('save')} onPress={() => void save()} loading={busy} disabled={loading || !Number.isFinite(counted)} />
@@ -247,7 +248,7 @@ export function AddStockForm({ entry, onClose, onDone }: { entry: StockEntry; on
       <TextField label={t('quickAddNoteLabel')} value={note} onChangeText={setNote} placeholder={t('quickAddNotePlaceholder')} />
       {failure ? (
         <Text variant="caption" tone="error">
-          {failure.serverMessage ?? t(userMessageKey(failure))}
+          {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
         </Text>
       ) : null}
       <Button label={t('save')} onPress={() => void save()} loading={busy} disabled={loading} />

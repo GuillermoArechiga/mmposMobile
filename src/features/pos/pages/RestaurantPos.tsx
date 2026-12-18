@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 import { ArrowLeft, ChevronUp, ShoppingBag } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
+import { serverText } from '@/i18n/serverText'
 import { toAppError, userMessageKey } from '@/shared/api/errors'
 import { usePullRefresh } from '@/shared/hooks/usePullRefresh'
 import { useFormatters } from '@/shared/hooks/useFormatters'
@@ -245,7 +246,7 @@ function TableOrder({ table, initialOrderId, shiftId, onBack, flash }: { table: 
                   <ScanReady icon={ShoppingBag} label={t('ticket.emptyShort')} />
                   {error ? (
                     <Text variant="caption" tone="error" style={styles.errorLine}>
-                      {error.serverMessage ?? t(userMessageKey(error))}
+                      {serverText(error.serverMessage) ?? t(userMessageKey(error))}
                     </Text>
                   ) : null}
                 </View>
@@ -286,7 +287,7 @@ function TableOrder({ table, initialOrderId, shiftId, onBack, flash }: { table: 
 
       {error && !ticketOpen ? (
         <Text variant="caption" tone="error" style={styles.errorLine}>
-          {error.serverMessage ?? t(userMessageKey(error))}
+          {serverText(error.serverMessage) ?? t(userMessageKey(error))}
         </Text>
       ) : null}
 

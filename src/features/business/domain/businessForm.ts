@@ -1,13 +1,5 @@
 import { normalizeLanguage } from '../../../i18n/language.ts'
 
-/** The currencies the web offers (mmPosWeb business/components/BusinessEdit.jsx). */
-export const CURRENCIES = [
-  ['USD', 'US Dollar'], ['MXN', 'Mexican Peso'], ['EUR', 'Euro'], ['GBP', 'British Pound'], ['CAD', 'Canadian Dollar'], ['BRL', 'Brazilian Real'],
-  ['COP', 'Colombian Peso'], ['PEN', 'Peruvian Sol'], ['ARS', 'Argentine Peso'], ['CLP', 'Chilean Peso'], ['GTQ', 'Guatemalan Quetzal'],
-  ['HNL', 'Honduran Lempira'], ['NIO', 'Nicaraguan Córdoba'], ['CRC', 'Costa Rican Colón'], ['DOP', 'Dominican Peso'], ['BOB', 'Bolivian Boliviano'], ['UYU', 'Uruguayan Peso']
-] as const
-export const isCurrency = (code: string): boolean => CURRENCIES.some(([c]) => c === code)
-
 export type BusinessFormValues = { name: string; address: string; language: string; currency: string; deductTaxFromProfit: boolean }
 
 export const formFromBusiness = (b: { name: string; address: string | null; language: string | null; currency: string | null; deductTaxFromProfit?: boolean }): BusinessFormValues => ({

@@ -1,6 +1,7 @@
 import { Plus as PlusIcon , MapPin as MapPinIcon } from 'lucide-react-native'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { serverText } from '@/i18n/serverText'
 import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
 import { Button } from '@/shared/ui/Button'
 import { EmptyState, ErrorState } from '@/shared/ui/StateViews'
@@ -46,7 +47,7 @@ export function LocationsPage() {
       actions={[{ label: t('addLocation'), icon: PlusIcon, onPress: () => setTarget('new'), primary: true }]}
     >
       {actionError ? (
-        <Text tone="error">{actionError.serverMessage ?? t(userMessageKey(actionError))}</Text>
+        <Text tone="error">{serverText(actionError.serverMessage) ?? t(userMessageKey(actionError))}</Text>
       ) : null}
       {!loaded && error ? <ErrorState error={error} onRetry={() => void refresh()} /> : null}
       {!loaded && !error ? <CardGridSkeleton count={3} height={170} columns={1} /> : null}
@@ -110,7 +111,7 @@ function LocationForm({ target, onDone, onCancel }: { target: Location | 'new'; 
       <TextField label={t('form.code')} placeholder={t('form.placeholderCode')} value={values.code} onChangeText={(code) => setValues({ ...values, code })} autoCapitalize="characters" />
       {failure ? (
         <Text variant="caption" tone="error">
-          {failure.serverMessage ?? t(userMessageKey(failure))}
+          {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
         </Text>
       ) : null}
       <Button label={editing ? t('form.updateLocation') : t('form.saveLocation')} onPress={() => void save()} loading={busy} />

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { StyleSheet, Switch, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Monitor } from 'lucide-react-native'
+import { serverText } from '@/i18n/serverText'
 import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { queryKey } from '@/shared/query/queryState'
@@ -116,7 +117,7 @@ function DeviceAssignment({ integrationId }: { integrationId: string }) {
       )}
       {failure ? (
         <Text variant="caption" tone="error">
-          {failure.serverMessage ?? t(userMessageKey(failure))}
+          {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
         </Text>
       ) : null}
     </View>
@@ -175,7 +176,7 @@ function FacturamaForm({ mode, connection, onDone, onCancel }: { mode: 'create' 
       <TextField label={`${t('form.facturamaPassword')}${mode === 'create' ? ' *' : ''}`} value={values.password} onChangeText={(password) => set({ password })} secret autoComplete="off" error={err('credentials')} />
       {failure ? (
         <Text variant="caption" tone="error">
-          {failure.serverMessage ?? t(userMessageKey(failure))}
+          {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
         </Text>
       ) : null}
       <Button label={t('form.save')} onPress={() => void save()} loading={busy} />

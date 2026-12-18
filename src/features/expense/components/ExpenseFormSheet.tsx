@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { Lock } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
+import { serverText } from '@/i18n/serverText'
 import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
 import { useAutoSave } from '@/shared/hooks/useAutoSave'
 import { theme } from '@/shared/theme/theme'
@@ -97,7 +98,7 @@ function ExpenseForm({ target, month, onClose, onSaved, onChanged }: { target: F
     <>
       {editing ? (
         <View style={styles.status}>
-          <AutoSaveStatus saving={saving} error={saveFailure ? (saveFailure.serverMessage ?? t(userMessageKey(saveFailure))) : null} />
+          <AutoSaveStatus saving={saving} error={saveFailure ? (serverText(saveFailure.serverMessage) ?? t(userMessageKey(saveFailure))) : null} />
         </View>
       ) : null}
       <SelectField
@@ -129,7 +130,7 @@ function ExpenseForm({ target, month, onClose, onSaved, onChanged }: { target: F
         <>
           {failure ? (
             <Text variant="caption" tone="error">
-              {failure.serverMessage ?? t(userMessageKey(failure))}
+              {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
             </Text>
           ) : null}
           <Button label={t('common:save')} onPress={() => void create()} loading={busy} />

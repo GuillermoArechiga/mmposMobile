@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Package, PackagePlus, ScanBarcode, Search, SlidersHorizontal, X } from 'lucide-react-native'
+import { serverText } from '@/i18n/serverText'
 import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue'
 import { useFormatters } from '@/shared/hooks/useFormatters'
@@ -175,7 +176,7 @@ export function useQuickInventory(source: QuickInventorySource): { content: Reac
     }
   }
 
-  const failureText = failure ? (failure.serverMessage ?? tAll(userMessageKey(failure))) : null
+  const failureText = failure ? (serverText(failure.serverMessage) ?? tAll(userMessageKey(failure))) : null
 
   const content = (
     <>
@@ -253,7 +254,7 @@ export function useQuickInventory(source: QuickInventorySource): { content: Reac
               <Text variant="money">{weight ? `${formatKgAs(current, unit)} ${unit}` : format.number(current, 3)}</Text>
             )}
           </View>
-          {!known && stock.error ? <Alert message={stock.error.serverMessage ?? tAll(userMessageKey(stock.error))} /> : null}
+          {!known && stock.error ? <Alert message={serverText(stock.error.serverMessage) ?? tAll(userMessageKey(stock.error))} /> : null}
 
           <SegmentedControl
             options={[
