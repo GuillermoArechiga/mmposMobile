@@ -62,6 +62,10 @@ function DisplayHome() {
   if (!kind) {
     return (
       <Screen>
+        {/* The ⋮ menu: a device whose main is not there must be able to leave before choosing. */}
+        <View style={styles.pickerBar}>
+          <DeviceOptions />
+        </View>
         <DisplayKindPicker />
       </Screen>
     )
@@ -188,6 +192,7 @@ function LiveSummary() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: theme.color.page },
   fill: { flex: 1 },
+  pickerBar: { alignItems: 'flex-end' },
   bar: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md, paddingHorizontal: theme.gutter, paddingTop: theme.space.sm },
   // Level with the customer screen's business name (its header leaves room for it).
   options: { position: 'absolute', top: theme.space.xl, right: theme.space.lg, opacity: 0.7 },
