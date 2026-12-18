@@ -96,13 +96,13 @@ export default {
     tabActive: 'Active',
     tabOff: 'Off',
     noOffProducts: 'No off products',
-    deleteTitle: 'Delete this product?',
+    deleteTitle: 'Turn off this product?',
     deleteIntro: '“{{name}}” will be turned off. This is what happens:',
     deleteEffectHidden: 'It disappears from the POS menu, search and barcode lookup on every device.',
     deleteEffectRestore: 'It moves to the Off tab, where you can turn it back on at any time.',
     deleteEffectHistory: 'Past orders, sales reports, stock and cost history are kept unchanged.',
     deleteEffectSync: 'The change syncs to all your devices.',
-    deleteConfirm: 'Yes, delete',
+    deleteConfirm: 'Yes, turn off',
     deleteCancel: 'Cancel',
     offBadge: 'Off',
     status: 'Status',
@@ -202,5 +202,16 @@ export default {
   done: 'Done',
   removeVariation: 'Remove variation',
   removeVariationConfirm: 'Remove this variation?',
-  turnOnProduct: 'Turn on'
+  turnOnProduct: 'Turn on',
+  turnOffProduct: 'Turn off',
+  duplicate: {
+    name: '“{{name}}” already exists.',
+    nameOff: '“{{name}}” already exists, but it is turned off.',
+    sku: 'That SKU belongs to “{{name}}”.',
+    skuOff: 'That SKU belongs to “{{name}}”, which is turned off.',
+    barcode: 'That barcode belongs to “{{name}}”.',
+    barcodeOff: 'That barcode belongs to “{{name}}”, which is turned off.',
+    open: 'Open it',
+    turnOnAndEdit: 'Turn it on and edit'
+  }
 }

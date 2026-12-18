@@ -17,6 +17,7 @@ import { TextField } from '@/shared/ui/TextField'
 import type { CategoryRow } from '@/features/category/schemas'
 import { inventoryService } from '@/features/inventory/services/inventoryService'
 import { useLocationStore } from '@/features/location/store/useLocationStore'
+import { findDuplicate, type DuplicateField } from '../domain/duplicates'
 import {
   emptyItemForm,
   emptyStock,
@@ -53,6 +54,8 @@ type Props = {
   onSaved: () => void
   /** An edit was saved (the sheet stays open; the list behind it refreshes). */
   onChanged: () => void
+  /** Adding found the product already there: show that one instead. */
+  onOpenExisting: (item: Item) => void
 }
 
 /**
@@ -60,11 +63,11 @@ type Props = {
  * modifiers and recipe/combo. Adding saves everything with one button; editing autosaves the details and saves each
  * section's own actions (cost update, modifier, ingredient) as they happen.
  */
-export function ItemFormSheet({ target, categories, onClose, onSaved, onChanged }: Props) {
+export function ItemFormSheet({ target, categories, onClose, onSaved, onChanged, onOpenExisting }: Props) {
   const { t } = useTranslation('items')
   return (
     <SheetModal visible={target !== null} title={target === 'new' ? t('addProduct') : t('editProduct')} onClose={onClose}>
-      {target ? <ItemForm key={target === 'new' ? 'new' : target.id} target={target} categories={categories} onClose={onClose} onSaved={onSaved} onChanged={onChanged} /> : null}
+      {target ? <ItemForm key={target === 'new' ? 'new' : target.id} target={target} categories={categories} onClose={onClose} onSaved={onSaved} onChanged={onChanged} onOpenExisting={onOpenExisting} /> : null}
     </SheetModal>
   )
 }
@@ -72,7 +75,7 @@ export function ItemFormSheet({ target, categories, onClose, onSaved, onChanged 
 let rowKey = 0
 const nextKey = () => `p${++rowKey}`
 
-function ItemForm({ target, categories, onClose, onSaved, onChanged }: { target: Item | 'new'; categories: CategoryRow[]; onClose: () => void; onSaved: () => void; onChanged: () => void }) {
+function ItemForm({ target, categories, onClose, onSaved, onChanged, onOpenExisting }: Omit<Props, 'target'> & { target: Item | 'new' }) {
   const { t } = useTranslation('items')
   const router = useRouter()
   const [item, setItem] = useState<Item | null>(target === 'new' ? null : target)
@@ -83,6 +86,7 @@ function ItemForm({ target, categories, onClose, onSaved, onChanged }: { target:
   const [failure, setFailure] = useState<AppError | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [duplicate, setDuplicate] = useState<{ item: Item; field: DuplicateField } | null>(null)
 
   // Adding only: everything below is saved together by "Save product".
   const [stock, setStock] = useState<StockValues>(emptyStock)
@@ -188,9 +192,23 @@ function ItemForm({ target, categories, onClose, onSaved, onChanged }: { target:
 
     setBusy(true)
     setFailure(null)
+    setDuplicate(null)
+    const payload = toCreatePayload({ ...values, trackInventory: values.trackInventory && !isCombo }, createType)
+
+    // Looked up before saving: the variations are saved one by one after the product, so a taken code would leave the
+    // product without them. A failed lookup is not a reason to block — the server checks again.
+    // A variation product's own codes are not saved (see toCreatePayload), so only its variations' are looked up.
+    const codes = isVariation ? { variations: pendingVariations.map((p) => p.values) } : { sku: values.sku, barcode: values.barcode }
+    const existing = findDuplicate(await itemService.list().catch(() => []), { name: values.name, ...codes })
+    if (existing) {
+      setDuplicate(existing)
+      setBusy(false)
+      return
+    }
+
     let created: Item | null = null
     try {
-      created = await itemService.create(toCreatePayload({ ...values, trackInventory: values.trackInventory && !isCombo }, createType))
+      created = await itemService.create(payload)
     } catch (err) {
       setFailure(toAppError(err))
       setBusy(false)
@@ -244,6 +262,18 @@ function ItemForm({ target, categories, onClose, onSaved, onChanged }: { target:
       setValues(reloaded)
     }
     setNotice(t('partialSaved', { steps: failed.join(', ') }))
+  }
+
+  /** Turns the existing product back on if needed, then shows it for editing. */
+  async function openDuplicate() {
+    if (!duplicate) return
+    const { item: found } = duplicate
+    await act(async () => {
+      if (!found.isActive) await itemService.setActive(found.id, true)
+      const fresh = await itemService.get(found.id)
+      onChanged()
+      if (fresh) onOpenExisting(fresh)
+    })
   }
 
   // ── sections ──────────────────────────────────────────────────────────────
@@ -380,6 +410,14 @@ function ItemForm({ target, categories, onClose, onSaved, onChanged }: { target:
             <Text variant="caption" tone="error">
               {failure.serverMessage ?? t(userMessageKey(failure))}
             </Text>
+          ) : null}
+          {duplicate ? (
+            <>
+              <Text variant="caption" tone="error" accessibilityLiveRegion="polite">
+                {t(`duplicate.${duplicate.field}${duplicate.item.isActive ? '' : 'Off'}`, { name: duplicate.item.name })}
+              </Text>
+              <Button variant="ghost" label={duplicate.item.isActive ? t('duplicate.open') : t('duplicate.turnOnAndEdit')} onPress={() => void openDuplicate()} loading={busy} />
+            </>
           ) : null}
           <View style={styles.footerRow}>
             <View style={styles.flex}>

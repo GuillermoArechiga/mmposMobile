@@ -96,13 +96,13 @@ export default {
     tabActive: 'Activos',
     tabOff: 'Apagados',
     noOffProducts: 'Sin productos apagados',
-    deleteTitle: '¿Eliminar este producto?',
+    deleteTitle: '¿Apagar este producto?',
     deleteIntro: '“{{name}}” se apagará. Esto es lo que pasa:',
     deleteEffectHidden: 'Desaparece del menú del POS, la búsqueda y el escáner de códigos en todos los dispositivos.',
     deleteEffectRestore: 'Pasa a la pestaña de Apagados, donde puedes volver a encenderlo cuando quieras.',
     deleteEffectHistory: 'Las órdenes pasadas, los reportes de ventas, el inventario y el historial de costos se conservan sin cambios.',
     deleteEffectSync: 'El cambio se sincroniza con todos tus dispositivos.',
-    deleteConfirm: 'Sí, eliminar',
+    deleteConfirm: 'Sí, apagar',
     deleteCancel: 'Cancelar',
     offBadge: 'Apagado',
     status: 'Estado',
@@ -202,5 +202,16 @@ export default {
   done: 'Listo',
   removeVariation: 'Quitar variación',
   removeVariationConfirm: '¿Quitar esta variación?',
-  turnOnProduct: 'Activar'
+  turnOnProduct: 'Activar',
+  turnOffProduct: 'Apagar',
+  duplicate: {
+    name: '“{{name}}” ya existe.',
+    nameOff: '“{{name}}” ya existe, pero está apagado.',
+    sku: 'Ese SKU es de “{{name}}”.',
+    skuOff: 'Ese SKU es de “{{name}}”, que está apagado.',
+    barcode: 'Ese código de barras es de “{{name}}”.',
+    barcodeOff: 'Ese código de barras es de “{{name}}”, que está apagado.',
+    open: 'Abrirlo',
+    turnOnAndEdit: 'Encenderlo y editar'
+  }
 }

@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { Package, Power, Trash2 } from 'lucide-react-native'
+import { Package, Power, PowerOff } from 'lucide-react-native'
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { theme } from '@/shared/theme/theme'
 import { Badge } from '@/shared/ui/Badge'
@@ -23,7 +23,7 @@ export function usePriceLabel() {
 
 type Props = { item: Item; categoryName: string | null; onEdit: () => void; onDelete: () => void; onEnable: () => void }
 
-/** One product as a tile: icon, name, category, price, variation count, off badge and a delete / turn-on action. */
+/** One product as a tile: icon, name, category, price, variation count, off badge and a turn-off / turn-on action. */
 export function ItemCard({ item, categoryName, onEdit, onDelete, onEnable }: Props) {
   const { t } = useTranslation('items')
   const priceLabel = usePriceLabel()
@@ -47,8 +47,8 @@ export function ItemCard({ item, categoryName, onEdit, onDelete, onEnable }: Pro
       </Text>
       <View style={styles.footer}>
         {variations > 0 ? <Badge label={`${variations} var`} tone="neutral" /> : <View />}
-        <Pressable onPress={item.isActive ? onDelete : onEnable} hitSlop={10} accessibilityRole="button" accessibilityLabel={item.isActive ? t('list.deleteConfirm') : t('turnOnProduct')}>
-          {item.isActive ? <Trash2 size={15} color={toneColors('error').fg} /> : <Power size={15} color={toneColors('success').fg} />}
+        <Pressable onPress={item.isActive ? onDelete : onEnable} hitSlop={10} accessibilityRole="button" accessibilityLabel={item.isActive ? t('turnOffProduct') : t('turnOnProduct')}>
+          {item.isActive ? <PowerOff size={15} color={toneColors('error').fg} /> : <Power size={15} color={toneColors('success').fg} />}
         </Pressable>
       </View>
       {!item.isActive ? (

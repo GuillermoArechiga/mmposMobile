@@ -17,9 +17,9 @@ import {
   type Modifier
 } from '../schemas.ts'
 
-const VARIATION_FIELDS = 'id itemId name price cost isActive sku barcode createdAt updatedAt'
+const VARIATION_FIELDS = 'id itemId name price cost isActive sku barcode deletedAt createdAt updatedAt'
 const ITEM_FIELDS = `
-  id name price cost taxRate sku barcode isActive trackInventory inventoryMode productType variablePrice soldByWeight
+  id name price cost taxRate sku barcode isActive deletedAt trackInventory inventoryMode productType variablePrice soldByWeight
   locationIds categoryId
   variations { ${VARIATION_FIELDS} }
   modifiers { id itemId modifierId isActive min max modifier { id name price isActive } }
