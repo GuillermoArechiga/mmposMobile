@@ -575,6 +575,9 @@ export class OrderService {
     const modifiersTotal = await this.getOrderItemModifiersTotal(id)
     const taxRate = parseFloat(ConfigService.get('default_tax_rate') ?? 0) || 0
     const { subtotal, total } = this._calcItemAmounts(newPrice, newQty, modifiersTotal, taxRate)
+    if (total < Number(existing.total)) {
+      this._assertStillCoversPayments(existing.orderId, { lineId: id, lineTotal: total })
+    }
 
     await db.run(
       `UPDATE order_item SET quantity = ?, unitPrice = ?, subtotal = ?, total = ?, updatedAt = ?, version = ? WHERE id = ?`,
@@ -639,6 +642,7 @@ export class OrderService {
     if (!existing) throw new Error('Item not found')
     this._guardClosedOrder(existing.orderId)
     this._guardBillingOrder(existing.orderId, userRole)
+    this._assertStillCoversPayments(existing.orderId, { lineId: id })
     const orderBefore = await this.getById(existing.orderId)
 
     const ts = now()
@@ -755,6 +759,27 @@ export class OrderService {
     }
   }
 
+  // There is no refund in the app, so no change may leave an order asking for less than was already paid on it.
+  _assertStillCoversPayments(orderId, { lineId = null, lineTotal = 0, discount } = {}) {
+    const paid = db.get(
+      `SELECT SUM(amount) AS paid FROM order_payment WHERE orderId = ? AND deletedAt IS NULL`,
+      [orderId]
+    )?.paid
+    if (!paid) return
+
+    const rest = db.get(
+      `SELECT SUM(total) AS total FROM order_item
+       WHERE orderId = ? AND isActive = 1 AND deletedAt IS NULL AND id IS NOT ?`,
+      [orderId, lineId]
+    )?.total
+    const off =
+      discount ?? db.get(`SELECT discount FROM "order" WHERE id = ?`, [orderId])?.discount ?? 0
+    const total = Math.max(0, Number(rest ?? 0) + lineTotal - Number(off))
+    if (paid - Math.round(total * 100) / 100 > HALF_CENT) {
+      throw new Error('The total cannot be less than what was already paid')
+    }
+  }
+
   // What a paid or canceled order says it sold is history: a later tax or discount change does not rewrite it.
   async recalculate(orderId) {
     const status = db.get(`SELECT status FROM "order" WHERE id = ? LIMIT 1`, [orderId])?.status
@@ -789,14 +814,22 @@ export class OrderService {
       total += amounts.total
     }
 
-    const tax = total - subtotal
     const existing = db.get(`SELECT version, discount FROM "order" WHERE id = ? LIMIT 1`, [orderId])
     const discount = Math.max(0, Number(existing?.discount ?? 0))
-    const discountedTotal = Math.max(0, total - discount)
+    // The lines keep their fractions; what the order asks for is to the cent, so reports add up to what was paid.
+    const cents = (amount) => Math.round(amount * 100) / 100
+    const tax = cents(cents(total) - cents(subtotal))
 
     await db.run(
       `UPDATE "order" SET subtotal = ?, tax = ?, total = ?, updatedAt = ?, version = ? WHERE id = ?`,
-      [subtotal, tax, discountedTotal, now(), nextVersion(existing?.version ?? 0), orderId]
+      [
+        cents(subtotal),
+        tax,
+        cents(Math.max(0, total - discount)),
+        now(),
+        nextVersion(existing?.version ?? 0),
+        orderId
+      ]
     )
   }
 
@@ -813,6 +846,9 @@ export class OrderService {
     this._guardClosedOrder(orderId)
 
     const discountAmount = Math.max(0, Number(discount ?? 0))
+    if (discountAmount > Number(existing.discount ?? 0)) {
+      this._assertStillCoversPayments(orderId, { discount: discountAmount })
+    }
     const ts = now()
     await db.run(`UPDATE "order" SET discount = ?, updatedAt = ?, version = ? WHERE id = ?`, [
       discountAmount,
