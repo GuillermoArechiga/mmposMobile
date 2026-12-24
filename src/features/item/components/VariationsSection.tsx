@@ -93,7 +93,7 @@ function VariationForm({ itemId, catalog, target, currentCost, onDone, onSaved, 
   // Editing shows problems as you type; adding waits for the first Save.
   const errors = editing || submitted ? found : {}
 
-  const { saving, error } = useAutoSave({
+  const { saving, invalid, error } = useAutoSave({
     data: values,
     enabled: editing !== null,
     validate: (v) => Object.keys(validateVariationForm(v)).length === 0 && Object.keys(findCodeConflicts(catalog, v, { itemId, variationId: editing?.id })).length === 0,
@@ -121,7 +121,7 @@ function VariationForm({ itemId, catalog, target, currentCost, onDone, onSaved, 
     <>
       {editing ? (
         <View style={styles.status}>
-          <AutoSaveStatus saving={saving} error={saveFailure ? (serverText(saveFailure.serverMessage) ?? t(userMessageKey(saveFailure))) : null} />
+          <AutoSaveStatus saving={saving} invalid={invalid} error={saveFailure ? (serverText(saveFailure.serverMessage) ?? t(userMessageKey(saveFailure))) : null} />
         </View>
       ) : null}
       <TextField label={t('form.nameLabel')} value={values.name} onChangeText={(v) => set('name', v)} error={err('name')} />

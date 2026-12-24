@@ -57,7 +57,7 @@ function ExpenseForm({ target, month, onClose, onSaved, onChanged }: { target: F
 
   // Autosave watches the content only: picking the month is part of the change, not a change of its own.
   const content = useMemo<Content>(() => ({ category: values.category, name: values.name, amount: values.amount, notes: values.notes }), [values.category, values.name, values.amount, values.notes])
-  const { saving, error } = useAutoSave<Content>({
+  const { saving, invalid, error } = useAutoSave<Content>({
     data: content,
     enabled: editing !== null,
     delayMs: 1200,
@@ -98,7 +98,7 @@ function ExpenseForm({ target, month, onClose, onSaved, onChanged }: { target: F
     <>
       {editing ? (
         <View style={styles.status}>
-          <AutoSaveStatus saving={saving} error={saveFailure ? (serverText(saveFailure.serverMessage) ?? t(userMessageKey(saveFailure))) : null} />
+          <AutoSaveStatus saving={saving} invalid={invalid} error={saveFailure ? (serverText(saveFailure.serverMessage) ?? t(userMessageKey(saveFailure))) : null} />
         </View>
       ) : null}
       <SelectField

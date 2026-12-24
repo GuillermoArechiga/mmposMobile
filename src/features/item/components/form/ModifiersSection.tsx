@@ -186,7 +186,7 @@ function AddModifier({ linkedIds, onAddNew, onLink }: { linkedIds: string[]; onA
 function EditModifier({ row, onSave }: { row: ModifierRow; onSave: (name: string, price: number) => Promise<void> }) {
   const { t } = useTranslation('items')
   const [values, setValues] = useState({ name: row.name, price: String(row.price) })
-  const { saving, error } = useAutoSave({
+  const { saving, invalid, error } = useAutoSave({
     data: values,
     validate: (v) => validModifier(v.name, v.price),
     onSave: async (v) => onSave(v.name.trim(), parseDecimal(v.price) ?? 0)
@@ -195,7 +195,7 @@ function EditModifier({ row, onSave }: { row: ModifierRow; onSave: (name: string
   return (
     <>
       <View style={styles.status}>
-        <AutoSaveStatus saving={saving} error={failure ? (serverText(failure.serverMessage) ?? t(userMessageKey(failure))) : null} />
+        <AutoSaveStatus saving={saving} invalid={invalid} error={failure ? (serverText(failure.serverMessage) ?? t(userMessageKey(failure))) : null} />
       </View>
       <TextField label={t('form.nameLabel')} value={values.name} onChangeText={(name) => setValues((v) => ({ ...v, name }))} error={!values.name.trim() ? t('modifiers.nameRequired') : null} />
       <TextField label={t('form.price')} value={values.price} onChangeText={(price) => setValues((v) => ({ ...v, price }))} keyboardType="decimal-pad" error={parseDecimal(values.price) === null ? t('form.invalidPrice') : null} />

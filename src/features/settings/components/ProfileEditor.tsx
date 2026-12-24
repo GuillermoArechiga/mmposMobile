@@ -27,7 +27,7 @@ export function ProfileEditor({ user }: { user: AuthUser }) {
   const [values, setValues] = useState<UserFormValues>(() => formFromUser(user, true))
   const set = (patch: Partial<UserFormValues>) => setValues((v) => ({ ...v, ...patch }))
   const errors = validateUserForm(values)
-  const { saving, error } = useAutoSave({
+  const { saving, invalid, error } = useAutoSave({
     data: values,
     validate: (v) => Object.keys(validateUserForm(v)).length === 0,
     onSave: async (v) => {
@@ -41,7 +41,7 @@ export function ProfileEditor({ user }: { user: AuthUser }) {
   return (
     <>
       <View style={styles.status}>
-        <AutoSaveStatus saving={saving} error={failure ? (serverText(failure.serverMessage) ?? tUser(userMessageKey(failure))) : null} />
+        <AutoSaveStatus saving={saving} invalid={invalid} error={failure ? (serverText(failure.serverMessage) ?? tUser(userMessageKey(failure))) : null} />
       </View>
 
       <Group icon={User} title={t('profile.personal')} hint={t('profile.personalHint')}>

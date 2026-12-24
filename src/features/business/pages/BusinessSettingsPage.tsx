@@ -48,7 +48,7 @@ function BusinessForm({ business }: { business: Business }) {
   const [values, setValues] = useState<BusinessFormValues>(() => formFromBusiness(business))
   const set = (patch: Partial<BusinessFormValues>) => setValues((v) => ({ ...v, ...patch }))
   const errors = validateBusinessForm(values)
-  const { saving, error } = useAutoSave({
+  const { saving, invalid, error } = useAutoSave({
     data: values,
     validate: (v) => Object.keys(validateBusinessForm(v)).length === 0,
     onSave: async (v) => {
@@ -80,7 +80,7 @@ function BusinessForm({ business }: { business: Business }) {
           </View>
         </View>
         <View style={styles.statusBar}>
-          <AutoSaveStatus saving={saving} error={failure ? (serverText(failure.serverMessage) ?? t(userMessageKey(failure))) : null} />
+          <AutoSaveStatus saving={saving} invalid={invalid} error={failure ? (serverText(failure.serverMessage) ?? t(userMessageKey(failure))) : null} />
         </View>
       </Card>
 

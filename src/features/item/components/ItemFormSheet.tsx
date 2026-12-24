@@ -129,7 +129,7 @@ function ItemForm({ target, categories, onClose, onSaved, onChanged, onOpenExist
   const hasTaken = Object.keys(taken).length > 0
   const fieldError = (key: keyof ItemFormErrors) => (errors[key] ? t(errors[key] as string) : null)
 
-  const { saving, error, markSaved } = useAutoSave({
+  const { saving, invalid, error, markSaved } = useAutoSave({
     data: values,
     enabled: item !== null,
     validate: (v) => Object.keys(validateItemForm(v, { priceRequired })).length === 0 && (isVariation || Object.keys(findCodeConflicts(catalog, v, { itemId: item?.id })).length === 0),
@@ -329,7 +329,7 @@ function ItemForm({ target, categories, onClose, onSaved, onChanged, onOpenExist
     <>
       {item ? (
         <View style={styles.status}>
-          <AutoSaveStatus saving={saving || busy} error={failureText} />
+          <AutoSaveStatus saving={saving || busy} invalid={invalid} error={failureText} />
         </View>
       ) : null}
       {notice ? (

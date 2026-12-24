@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createAutoSaver } from './autoSaver'
 
 type Options<T> = {
   data: T
@@ -16,11 +17,22 @@ type Options<T> = {
  */
 export function useAutoSave<T>({ data, onSave, validate, delayMs = 800, enabled = true }: Options<T>) {
   const [saving, setSaving] = useState(false)
+  const [invalid, setInvalid] = useState(false)
   const [error, setError] = useState<unknown>(null)
-  const lastSavedRef = useRef(JSON.stringify(data))
-  const pendingRef = useRef<T | null>(null)
   const onSaveRef = useRef(onSave)
   const validateRef = useRef(validate)
+
+  const [saver] = useState(() => {
+    const created = createAutoSaver({
+      onState: (state) => {
+        setSaving(state.saving)
+        setInvalid(state.invalid)
+      },
+      onError: setError,
+    })
+    created.markSaved(JSON.stringify(data))
+    return created
+  })
 
   useEffect(() => {
     onSaveRef.current = onSave
@@ -28,41 +40,21 @@ export function useAutoSave<T>({ data, onSave, validate, delayMs = 800, enabled 
   })
 
   useEffect(() => {
-    const snapshot = JSON.stringify(data)
-    if (!enabled || snapshot === lastSavedRef.current || (validateRef.current && !validateRef.current(data))) {
-      pendingRef.current = null
+    if (!enabled) {
+      saver.cancel()
       return
     }
-    pendingRef.current = data
-    const timer = setTimeout(async () => {
-      pendingRef.current = null
-      // Re-checked at fire time: a save that just finished may already have sent this exact value.
-      if (snapshot === lastSavedRef.current) return
-      setSaving(true)
-      setError(null)
-      try {
-        await onSaveRef.current(data)
-        lastSavedRef.current = snapshot
-      } catch (err) {
-        setError(err)
-      } finally {
-        setSaving(false)
-      }
-    }, delayMs)
-    return () => clearTimeout(timer)
-  }, [data, delayMs, enabled])
+    saver.change(JSON.stringify(data), {
+      valid: !validateRef.current || validateRef.current(data),
+      save: () => onSaveRef.current(data),
+      delay: delayMs,
+    })
+  }, [saver, data, delayMs, enabled])
 
-  useEffect(
-    () => () => {
-      if (pendingRef.current !== null) void onSaveRef.current(pendingRef.current).catch(() => undefined)
-    },
-    []
-  )
+  useEffect(() => () => void saver.flush(), [saver])
 
   /** The form was reloaded from the server: that is the saved state now, not an edit to send back. */
-  const markSaved = (next: T) => {
-    lastSavedRef.current = JSON.stringify(next)
-  }
+  const markSaved = (next: T) => saver.markSaved(JSON.stringify(next))
 
-  return { saving, error, markSaved }
+  return { saving, invalid, error, markSaved }
 }

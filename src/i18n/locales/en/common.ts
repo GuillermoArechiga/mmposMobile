@@ -7,6 +7,7 @@ export default {
   autoSave: {
     saving: 'Saving changes…',
     saved: 'All changes saved',
+    notSaved: 'Not saved: check the fields',
   },
   close: 'Close',
   back: 'Back',

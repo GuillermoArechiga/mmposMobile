@@ -7,6 +7,7 @@ export default {
   autoSave: {
     saving: 'Guardando cambios…',
     saved: 'Todos los cambios guardados',
+    notSaved: 'Sin guardar: revisa los campos',
   },
   close: 'Cerrar',
   back: 'Atrás',
