@@ -49,6 +49,12 @@ export class AppError extends Error {
   }
 }
 
+// The server's own words for "this session is over".
+const SESSION_OVER = new Set(['Unauthorized', 'UNAUTHORIZED', 'INVALID_REFRESH_TOKEN', 'USER_DISABLED'])
+
+/** Only these sign anyone out: a server that is down or in trouble says nothing about the session. */
+export const endsSession = (error: AppError): boolean => error.code === 'SESSION_EXPIRED' || (error.serverMessage !== null && SESSION_OVER.has(error.serverMessage))
+
 export const isAppError = (value: unknown): value is AppError => value instanceof AppError
 
 export function toAppError(value: unknown): AppError {

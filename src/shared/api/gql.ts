@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { GRAPHQL_URL } from '../config/env.ts'
 import { sessionEvents } from '../session/sessionEvents.ts'
 import { tokenStore } from '../session/tokenStore.ts'
+import { AppError, endsSession } from './errors.ts'
 import { createGqlClient } from './gqlClient.ts'
 
 const REFRESH_MUTATION = `
@@ -12,6 +13,7 @@ const REFRESH_MUTATION = `
 const refreshSchema = z.object({
   refreshSession: z.object({
     success: z.boolean(),
+    message: z.string().nullish(),
     data: z.object({ accessToken: z.string(), refreshToken: z.string().nullish() }).nullish()
   })
 })
@@ -32,8 +34,13 @@ export function refreshAccessToken(): Promise<string | null> {
     const refreshToken = await tokenStore.getRefresh()
     if (!refreshToken) return null
     const result = await publicGql.request(REFRESH_MUTATION, { input: { refreshToken } }, { schema: refreshSchema, auth: false })
-    const { success, data } = result.refreshSession
-    if (!success || !data) return null
+    const { success, message, data } = result.refreshSession
+    if (!success || !data) {
+      const error = new AppError('SERVER', message ?? 'refresh failed', message ?? null)
+      if (endsSession(error)) return null
+      // The server could not answer: keep the session and try again later.
+      throw error
+    }
     await tokenStore.set(data)
     return data.accessToken
   })().finally(() => {

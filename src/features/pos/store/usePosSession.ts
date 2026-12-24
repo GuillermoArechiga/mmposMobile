@@ -38,7 +38,9 @@ export const usePosSession = create<PosSessionState>((set) => ({
   setLiveDown: (liveDown) => set({ liveDown })
 }))
 
-registerResettableStore(() =>
+registerResettableStore(({ sessionEnded }) => {
+  // A main POS keeps selling when its cloud session ends: it is still the main, with the same sale in progress.
+  if (sessionEnded && usePosSession.getState().isMain) return
   usePosSession.setState({
     kind: 'retail',
     locationId: null,
@@ -49,4 +51,4 @@ registerResettableStore(() =>
     isMain: false,
     saleId: null
   })
-)
+})
