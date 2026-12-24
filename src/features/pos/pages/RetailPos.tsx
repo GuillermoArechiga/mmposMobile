@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
-import { PauseCircle, ScanLine, Search, ShoppingBag } from 'lucide-react-native'
+import { PauseCircle, Search, ShoppingCart } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { serverText } from '@/i18n/serverText'
 import { toAppError, userMessageKey } from '@/shared/api/errors'
@@ -12,16 +12,16 @@ import { useWindowClass } from '@/shared/layout/useWindowClass'
 import { TICKET_WIDTH } from '@/shared/layout/windowClass'
 import { theme } from '@/shared/theme/theme'
 import { BarcodeScanner } from '@/shared/ui/BarcodeScanner'
-import { Button } from '@/shared/ui/Button'
 import { EmptyNote } from '@/shared/ui/EmptyNote'
-import { IconButton } from '@/shared/ui/IconButton'
 import { SheetModal } from '@/shared/ui/SheetModal'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
 import { useAddItem, type NewLine } from '../components/AddItemSheets'
 import { OrderPanel, useFlash } from '../components/OrderPanel'
+import { ActivityBar, ToolButton } from '../components/PosToolbar'
 import { PriceCheckButton } from '../components/PriceCheck'
 import { ScanReady } from '../components/ScanReady'
+import { retailActivity } from '../domain/activity'
 import { filterMenu } from '../domain/menu'
 import { heldSales } from '../domain/orderRules'
 import type { MenuItem, PosState } from '../schemas'
@@ -49,6 +49,11 @@ export function RetailPos({ shiftId }: { shiftId: string }) {
   const [search, setSearch] = useState('')
   const [scanning, setScanning] = useState(false)
   const [heldOpen, setHeldOpen] = useState(false)
+  const [checkingPrice, setCheckingPrice] = useState(false)
+  // Which sale is being charged: if it closes from another device, the next one does not start as "charging".
+  const [payingId, setPayingId] = useState<string | null>(null)
+  // The last code scanned matched nothing: shown until the next scan or search.
+  const [notFound, setNotFound] = useState(false)
   const menu = useLiveQuery<MenuItem[]>({
     cacheKey: queryKey('lan', 'menu'),
     fetcher: () => posService.menu()
@@ -92,23 +97,49 @@ export function RetailPos({ shiftId }: { shiftId: string }) {
     try {
       const found = await posService.findByCode(code, locationId)
       if (found?.item) start(found.item, found.variation ?? null)
-      else flash(t('retail.notFound'))
+      else setNotFound(true)
     } catch (err) {
       setError(toAppError(err))
     }
   }
 
+  const openScanner = () => {
+    setNotFound(false)
+    setScanning(true)
+  }
+  const changeSearch = (text: string) => {
+    setNotFound(false)
+    setSearch(text)
+  }
+  const activity = retailActivity({
+    paying: current !== null && payingId === current.id,
+    checkingPrice,
+    choosingHeld: heldOpen,
+    searching: search.trim() !== '',
+    notFound,
+    hasItems: Boolean(current?.items.some((l) => l.isActive))
+  })
+
   const searchRow = (
     <View style={styles.top}>
-      <View style={styles.row}>
+      <ActivityBar activity={activity} onScan={openScanner} />
+      <TextField icon={Search} placeholder={t('retail.search')} value={search} onChangeText={changeSearch} onClear={() => changeSearch('')} autoCorrect={false} />
+      {/* Always the same two tools, even with nothing on hold: the bar never changes shape while selling. */}
+      <View style={styles.tools}>
         <View style={styles.fill}>
-          <TextField icon={Search} placeholder={t('retail.scanOrSearch')} value={search} onChangeText={setSearch} onClear={() => setSearch('')} autoCorrect={false} />
+          <PriceCheckButton onOpenChange={setCheckingPrice} />
         </View>
-        <IconButton icon={ScanLine} tone="primary" label={t('menu.scan')} onPress={() => setScanning(true)} />
-      </View>
-      <View style={styles.actions}>
-        <PriceCheckButton />
-        {held.length > 0 ? <Button variant="outline" size="sm" block={false} icon={PauseCircle} label={t('retail.held', { count: held.length })} onPress={() => setHeldOpen(true)} /> : null}
+        <View style={styles.fill}>
+          <ToolButton
+            icon={PauseCircle}
+            label={t('retail.heldTitle')}
+            count={held.length}
+            tone={held.length > 0 ? 'warning' : 'neutral'}
+            active={heldOpen}
+            disabled={held.length === 0}
+            onPress={() => setHeldOpen(true)}
+          />
+        </View>
       </View>
     </View>
   )
@@ -143,7 +174,7 @@ export function RetailPos({ shiftId }: { shiftId: string }) {
     </Text>
   ) : null
 
-  const salePanel = current ? <OrderPanel order={current} kind="retail" role={role} busy={busy} error={error} run={run} flash={flash} onDone={() => setSaleId(null)} /> : null
+  const salePanel = current ? <OrderPanel order={current} kind="retail" role={role} busy={busy} error={error} run={run} flash={flash} onPaying={(open) => setPayingId(open ? current.id : null)} onDone={() => setSaleId(null)} /> : null
 
   const sheetsAndModals = (
     <>
@@ -192,7 +223,7 @@ export function RetailPos({ shiftId }: { shiftId: string }) {
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
             >
-              {search.trim() ? resultsList : <ScanReady label={t('retail.readyToScan')} />}
+              {search.trim() ? resultsList : <EmptyNote>{t('retail.searchHint')}</EmptyNote>}
             </ScrollView>
           </View>
           <View style={[styles.splitTicket, { width: ticketWidth }]}>
@@ -204,7 +235,7 @@ export function RetailPos({ shiftId }: { shiftId: string }) {
             >
               {salePanel ?? (
                 <>
-                  <ScanReady icon={ShoppingBag} label={t('ticket.emptyShort')} />
+                  <ScanReady icon={ShoppingCart} label={t('retail.empty')} />
                   {errorLine}
                 </>
               )}
@@ -233,7 +264,7 @@ export function RetailPos({ shiftId }: { shiftId: string }) {
           salePanel
         ) : (
           <>
-            <ScanReady label={t('retail.readyToScan')} />
+            <ScanReady icon={ShoppingCart} label={t('retail.empty')} />
             {errorLine}
           </>
         )}
@@ -251,8 +282,7 @@ const styles = StyleSheet.create({
     paddingTop: theme.space.sm,
     gap: theme.space.sm
   },
-  row: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm },
+  tools: { flexDirection: 'row', gap: theme.space.sm },
   // The empty sale: the icon sits in the middle of the free space.
   bodyCentered: { flexGrow: 1, justifyContent: 'center' },
   // Tablet: search | sale.

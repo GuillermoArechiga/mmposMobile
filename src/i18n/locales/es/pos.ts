@@ -162,14 +162,23 @@ export default {
     taxIncluded: 'Los precios mostrados incluyen impuesto.',
     notFound: 'Ningún producto coincide.'
   },
+  activity: {
+    ready: 'Listo — toca para escanear',
+    selling: 'Venta en curso — toca para escanear',
+    paying: 'Cobrando la venta',
+    price: 'Consultando un precio',
+    search: 'Buscando un producto',
+    held: 'Eligiendo una venta en espera',
+    notFound: 'Producto no encontrado — toca para reintentar'
+  },
   retail: {
     title: 'Venta',
     scanOrSearch: 'Escanea o busca un producto',
-    held_one: '{{count}} en espera',
-    held_other: '{{count}} en espera',
-    heldTitle: 'Ventas en espera',
+    heldTitle: 'En espera',
     heldEmpty: 'No hay ventas en espera.',
     notFound: 'No hay un producto con ese código.',
-    readyToScan: 'Listo para escanear'
+    search: 'Busca un producto',
+    empty: 'No hay productos agregados. Escanea o busca uno para iniciar la venta.',
+    searchHint: 'Aquí aparecen los productos que busques.'
   }
 }

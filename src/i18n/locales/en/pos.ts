@@ -162,14 +162,23 @@ export default {
     taxIncluded: 'Prices shown include tax.',
     notFound: 'No product matches.'
   },
+  activity: {
+    ready: 'Ready — tap to scan',
+    selling: 'Sale in progress — tap to scan',
+    paying: 'Charging the sale',
+    price: 'Checking a price',
+    search: 'Searching a product',
+    held: 'Choosing a held sale',
+    notFound: 'Product not found — tap to scan again'
+  },
   retail: {
     title: 'Sale',
     scanOrSearch: 'Scan or search a product',
-    held_one: '{{count}} on hold',
-    held_other: '{{count}} on hold',
-    heldTitle: 'Sales on hold',
+    heldTitle: 'Held sales',
     heldEmpty: 'No sales on hold.',
     notFound: 'There is no product with that code.',
-    readyToScan: 'Ready to scan'
+    search: 'Search a product',
+    empty: 'No products added. Scan or search one to start the sale.',
+    searchHint: 'Products you search appear here.'
   }
 }

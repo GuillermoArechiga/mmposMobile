@@ -16,17 +16,22 @@ import { TextField } from '@/shared/ui/TextField'
 import type { PriceCheckAnswer, PriceCheckResult } from '../schemas'
 import { posService } from '../services/posService'
 import { usePosSession } from '../store/usePosSession'
+import { ToolButton } from './PosToolbar'
 
 /**
  * "Check price", like the desktop checkout's: scan or type, see the price. It never opens an order, so nothing is left
  * pending for the shift close. Renders its own button; the sheet and the camera come with it.
  */
-export function PriceCheckButton() {
+export function PriceCheckButton({ onOpenChange }: { onOpenChange?: (open: boolean) => void }) {
   const { t } = useTranslation('pos')
-  const [open, setOpen] = useState(false)
+  const [open, setOpenState] = useState(false)
+  const setOpen = (next: boolean) => {
+    setOpenState(next)
+    onOpenChange?.(next)
+  }
   return (
     <>
-      <Button variant="outline" size="sm" block={false} icon={Tag} label={t('priceCheck.title')} onPress={() => setOpen(true)} />
+      <ToolButton icon={Tag} label={t('priceCheck.title')} active={open} onPress={() => setOpen(true)} />
       <SheetModal visible={open} title={t('priceCheck.title')} onClose={() => setOpen(false)}>
         {open ? <PriceCheckBody /> : null}
       </SheetModal>

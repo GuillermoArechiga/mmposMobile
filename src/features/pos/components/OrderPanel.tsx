@@ -25,6 +25,8 @@ type Props = {
   /** The order left this screen: paid, held or canceled (the page goes back to tables / a new sale). */
   onDone: (why: 'paid' | 'held' | 'canceled') => void
   flash: (message: string) => void
+  /** The payment sheet opened or closed. */
+  onPaying?: (open: boolean) => void
 }
 
 /**
@@ -32,9 +34,13 @@ type Props = {
  * hold, request / reprint the bill (restaurant), discount and cancel (managers), and charge. Receipts and pre-tickets
  * print on the main's printers (D19).
  */
-export function OrderPanel({ order, kind, role, busy, error, run, onDone, flash }: Props) {
+export function OrderPanel({ order, kind, role, busy, error, run, onDone, flash, onPaying }: Props) {
   const { t } = useTranslation('pos')
   const [sheet, setSheet] = useState<'pay' | 'discount' | 'cancel' | null>(null)
+  const openSheet = (next: typeof sheet) => {
+    setSheet(next)
+    onPaying?.(next === 'pay')
+  }
   const locked = areItemsLocked(order.status, role)
   const hasLines = order.items.some((l) => l.isActive)
   const restaurant = kind === 'restaurant'
@@ -62,18 +68,18 @@ export function OrderPanel({ order, kind, role, busy, error, run, onDone, flash 
     const next = await run(() => posService.addPayment(order.id, method, amount))
     if (!next) return
     if (next.status === 'PAID' || remainingDue(next) <= 0) {
-      setSheet(null)
+      openSheet(null)
       void posService.printReceipt(order.id).catch(() => {})
       flash(t('toast.paid'))
       onDone('paid')
     }
   }
   async function discount(amount: number) {
-    if (await run(() => posService.applyDiscount(order.id, amount))) setSheet(null)
+    if (await run(() => posService.applyDiscount(order.id, amount))) openSheet(null)
   }
   async function cancel(reason: string) {
     if (await run(() => posService.setStatus(order.id, 'CANCELED', reason))) {
-      setSheet(null)
+      openSheet(null)
       flash(t('toast.canceled'))
       onDone('canceled')
     }
@@ -98,7 +104,7 @@ export function OrderPanel({ order, kind, role, busy, error, run, onDone, flash 
 
       {hasLines ? (
         <View style={styles.actions}>
-          <Button icon={CreditCard} label={t('actions.charge')} onPress={() => setSheet('pay')} disabled={busy} />
+          <Button icon={CreditCard} label={t('actions.charge')} onPress={() => openSheet('pay')} disabled={busy} />
           <View style={styles.row}>
             {restaurant && !billing ? (
               <View style={styles.cell}>
@@ -124,12 +130,12 @@ export function OrderPanel({ order, kind, role, busy, error, run, onDone, flash 
             <View style={styles.row}>
               {restaurant && canDiscount(role) ? (
                 <View style={styles.cell}>
-                  <Button variant="ghost" size="sm" icon={Percent} label={t('actions.discount')} onPress={() => setSheet('discount')} disabled={busy} />
+                  <Button variant="ghost" size="sm" icon={Percent} label={t('actions.discount')} onPress={() => openSheet('discount')} disabled={busy} />
                 </View>
               ) : null}
               {canCancelOrder(role) ? (
                 <View style={styles.cell}>
-                  <Button variant="ghost" size="sm" icon={Ban} label={t('actions.cancel')} onPress={() => setSheet('cancel')} disabled={busy} />
+                  <Button variant="ghost" size="sm" icon={Ban} label={t('actions.cancel')} onPress={() => openSheet('cancel')} disabled={busy} />
                 </View>
               ) : null}
             </View>
@@ -137,9 +143,9 @@ export function OrderPanel({ order, kind, role, busy, error, run, onDone, flash 
         </View>
       ) : null}
 
-      <PaymentSheet order={order} visible={sheet === 'pay'} onClose={() => setSheet(null)} onPay={(m, a) => void pay(m, a)} busy={busy} />
-      <DiscountSheet order={order} visible={sheet === 'discount'} onClose={() => setSheet(null)} onApply={(a) => void discount(a)} busy={busy} />
-      <CancelSheet visible={sheet === 'cancel'} onClose={() => setSheet(null)} onConfirm={(r) => void cancel(r)} busy={busy} />
+      <PaymentSheet order={order} visible={sheet === 'pay'} onClose={() => openSheet(null)} onPay={(m, a) => void pay(m, a)} busy={busy} />
+      <DiscountSheet order={order} visible={sheet === 'discount'} onClose={() => openSheet(null)} onApply={(a) => void discount(a)} busy={busy} />
+      <CancelSheet visible={sheet === 'cancel'} onClose={() => openSheet(null)} onConfirm={(r) => void cancel(r)} busy={busy} />
     </View>
   )
 }
