@@ -122,6 +122,7 @@ export default {
   restockConfirm: 'Confirm Restock',
   restockProcessing: 'Processing…',
   restockEnterQty: 'Enter at least one quantity to continue.',
+  restockStockSaved: 'The stock is saved. Only the costs are left: try again.',
   restockSuccess: 'Restocked {{count}} item(s) successfully.',
 
   // Mobile quick-inventory page (scan → current stock → add/adjust → save)

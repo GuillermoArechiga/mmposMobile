@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
+import * as Crypto from 'expo-crypto'
 import { useTranslation } from 'react-i18next'
 import { ArrowRight, Check, ChevronDown, Plus, Search, Trash2, Truck } from 'lucide-react-native'
 import { serverText } from '@/i18n/serverText'
@@ -52,6 +53,19 @@ export function RestockPage({ stock, onDone }: { stock: StockEntry[]; onDone: ()
   const [notice, setNotice] = useState<string | null>(null)
   const [failure, setFailure] = useState<AppError | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // Kept until the confirmation is finished, so pressing again never adds the stock twice.
+  const requestIdRef = useRef<string | null>(null)
+  // Set once the stock is in: from then on only the costs are left to send.
+  const [savedCount, setSavedCount] = useState<number | null>(null)
+  const locked = savedCount !== null
+
+  function finishConfirmation() {
+    requestIdRef.current = null
+    setSavedCount(null)
+    setLines([])
+    setError(null)
+    setFailure(null)
+  }
 
   const search = useLiveQuery<Item[]>({
     cacheKey: queryKey('all', 'restockSearch', { q: debounced }),
@@ -64,6 +78,7 @@ export function RestockPage({ stock, onDone }: { stock: StockEntry[]; onDone: ()
   const pending = validLines(lines).length
 
   function add(entry: RestockEntry) {
+    if (locked) return
     setMessage(null)
     setNotice(null)
     if (isAdded(entry)) return
@@ -107,14 +122,19 @@ export function RestockPage({ stock, onDone }: { stock: StockEntry[]; onDone: ()
     setBusy(true)
     setFailure(null)
     try {
-      const count = await inventoryService.batchRestock({ locationId, items: toBatchItems(lines), reason: note.trim() || null })
+      let count = savedCount
+      if (count === null) {
+        requestIdRef.current ??= Crypto.randomUUID()
+        count = await inventoryService.batchRestock({ locationId, items: toBatchItems(lines), reason: note.trim() || null, requestId: requestIdRef.current })
+        setSavedCount(count)
+      }
       // New costs apply after the restock succeeds (item-level and variation-level each have their own update).
       for (const l of costLines(lines)) {
         if (l.variationId) await itemService.updateVariation({ id: l.variationId, cost: Number(l.cost) })
         else await itemService.update({ id: l.itemId, cost: Number(l.cost) })
       }
       setMessage(t('restockSuccess', { count }))
-      setLines([])
+      finishConfirmation()
       setExtras(new Set())
       setNote('')
       setQuery('')
@@ -195,59 +215,62 @@ export function RestockPage({ stock, onDone }: { stock: StockEntry[]; onDone: ()
           {t('restockPendingTitle')}
           {lines.length > 0 ? <Text tone="muted">{`  ${lines.length}`}</Text> : null}
         </Text>
-        {lines.length > 0 ? <TextLink label={t('restockClearAll')} onPress={() => setLines([])} /> : null}
+        {lines.length > 0 ? <TextLink label={t('restockClearAll')} onPress={finishConfirmation} /> : null}
       </View>
 
-      {lines.length === 0 ? (
-        <EmptyNote>{t('restockEmptyHint')}</EmptyNote>
-      ) : (
-        lines.map((line) => {
-          const after = resultingQty(line)
-          const open = extras.has(line.lineId)
-          return (
-            <Card key={line.lineId} style={styles.line}>
-              <View style={styles.lineHead}>
-                <View style={styles.flex}>
-                  <Text weight="semibold" numberOfLines={2}>
-                    {entryTitle(line)}
-                  </Text>
-                  <View style={styles.flow}>
-                    <Text variant="caption" tone="muted">
-                      {line.currentQty === null ? t('restockNotTracked') : stockText(format.number, line.currentQty, line.soldByWeight)}
-                    </Text>
-                    {after !== null ? (
-                      <>
-                        <ArrowRight size={12} color={toneColors('success').fg} />
-                        <Text variant="caption" weight="semibold" style={{ color: toneColors('success').fg }}>
-                          {stockText(format.number, after, line.soldByWeight)}
-                        </Text>
-                      </>
-                    ) : null}
-                  </View>
-                </View>
-                <Pressable onPress={() => remove(line.lineId)} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('restockRemove')} style={styles.remove}>
-                  <Trash2 size={16} color={theme.color.error} />
-                </Pressable>
-              </View>
-              <QuantityField label={t('quickAmountToAdd')} value={line.qty} onChange={(qty) => patch(line.lineId, { qty })} weight={line.soldByWeight} unit={line.qtyUnit} onUnitChange={(u) => changeUnit(line, u)} placeholder="0" />
-              <Pressable onPress={() => toggleExtras(line.lineId)} accessibilityRole="button" accessibilityState={{ expanded: open }} hitSlop={6} style={styles.more}>
-                <Text variant="caption" weight="semibold" tone="primary">
-                  {t('restockMoreOptions')}
-                </Text>
-                <ChevronDown size={14} color={theme.color.primary} style={open ? styles.flip : undefined} />
-              </Pressable>
-              {open ? (
-                <View style={styles.extras}>
+      <View style={locked ? styles.locked : styles.lines} pointerEvents={locked ? 'none' : 'auto'}>
+        {lines.length === 0 ? (
+          <EmptyNote>{t('restockEmptyHint')}</EmptyNote>
+        ) : (
+          lines.map((line) => {
+            const after = resultingQty(line)
+            const open = extras.has(line.lineId)
+            return (
+              <Card key={line.lineId} style={styles.line}>
+                <View style={styles.lineHead}>
                   <View style={styles.flex}>
-                    <TextField label={t('restockColumnCost')} value={line.cost} onChangeText={(cost) => patch(line.lineId, { cost })} keyboardType="decimal-pad" placeholder="—" />
+                    <Text weight="semibold" numberOfLines={2}>
+                      {entryTitle(line)}
+                    </Text>
+                    <View style={styles.flow}>
+                      <Text variant="caption" tone="muted">
+                        {line.currentQty === null ? t('restockNotTracked') : stockText(format.number, line.currentQty, line.soldByWeight)}
+                      </Text>
+                      {after !== null ? (
+                        <>
+                          <ArrowRight size={12} color={toneColors('success').fg} />
+                          <Text variant="caption" weight="semibold" style={{ color: toneColors('success').fg }}>
+                            {stockText(format.number, after, line.soldByWeight)}
+                          </Text>
+                        </>
+                      ) : null}
+                    </View>
                   </View>
-                  <DateField label={t('restockColumnDate')} value={line.date} maxDay={today()} closeLabel={t('save')} onChange={(date) => patch(line.lineId, { date })} />
+                  <Pressable onPress={() => remove(line.lineId)} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('restockRemove')} style={styles.remove}>
+                    <Trash2 size={16} color={theme.color.error} />
+                  </Pressable>
                 </View>
-              ) : null}
-            </Card>
-          )
-        })
-      )}
+                <QuantityField label={t('quickAmountToAdd')} value={line.qty} onChange={(qty) => patch(line.lineId, { qty })} weight={line.soldByWeight} unit={line.qtyUnit} onUnitChange={(u) => changeUnit(line, u)} placeholder="0" />
+                <Pressable onPress={() => toggleExtras(line.lineId)} accessibilityRole="button" accessibilityState={{ expanded: open }} hitSlop={6} style={styles.more}>
+                  <Text variant="caption" weight="semibold" tone="primary">
+                    {t('restockMoreOptions')}
+                  </Text>
+                  <ChevronDown size={14} color={theme.color.primary} style={open ? styles.flip : undefined} />
+                </Pressable>
+                {open ? (
+                  <View style={styles.extras}>
+                    <View style={styles.flex}>
+                      <TextField label={t('restockColumnCost')} value={line.cost} onChangeText={(cost) => patch(line.lineId, { cost })} keyboardType="decimal-pad" placeholder="—" />
+                    </View>
+                    <DateField label={t('restockColumnDate')} value={line.date} maxDay={today()} closeLabel={t('save')} onChange={(date) => patch(line.lineId, { date })} />
+                  </View>
+                ) : null}
+              </Card>
+            )
+          })
+        )}
+      </View>
+      {locked ? <Alert kind="warning" message={t('restockStockSaved')} /> : null}
 
       {lines.length > 0 ? (
         <>
@@ -272,6 +295,8 @@ const styles = StyleSheet.create({
   plus: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.color.primaryTint },
   added: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   sectionHead: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, paddingTop: theme.space.sm },
+  lines: { gap: theme.space.md },
+  locked: { gap: theme.space.md, opacity: 0.5 },
   line: { gap: theme.space.md },
   lineHead: { flexDirection: 'row', alignItems: 'flex-start', gap: theme.space.md },
   flow: { flexDirection: 'row', alignItems: 'center', gap: theme.space.xs, marginTop: 2 },

@@ -40,6 +40,7 @@ export default {
     cancelPaid: 'A paid order cannot be canceled.',
     cannotAssignRole: 'You cannot assign this role.',
     categoryNameRequired: 'Enter the category name.',
+    requestAlreadyUsed: 'The first attempt was already saved. Check the stock before doing it again.',
     categoryExists: 'A category with this name already exists.',
     categoryNotFound: 'Category not found.',
     chooseVariation: 'This product is sold by variation. Choose one.',

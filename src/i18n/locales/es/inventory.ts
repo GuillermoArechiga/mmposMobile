@@ -122,6 +122,7 @@ export default {
   restockConfirm: 'Confirmar Reabasto',
   restockProcessing: 'Procesando…',
   restockEnterQty: 'Ingresa al menos una cantidad para continuar.',
+  restockStockSaved: 'El inventario ya se guardó. Solo faltan los costos: vuelve a intentarlo.',
   restockSuccess: '{{count}} artículo(s) reabastecido(s) exitosamente.',
 
   // Página móvil de inventario rápido (escanear → stock actual → agregar/ajustar → guardar)

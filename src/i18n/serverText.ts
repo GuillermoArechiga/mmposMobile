@@ -35,6 +35,7 @@ export const SERVER_MESSAGE_KEYS: Readonly<Record<string, string>> = {
   'Cannot cancel an order with a stamped invoice': 'cancelInvoiced',
   'Category name is required': 'categoryNameRequired',
   'Category already exists': 'categoryExists',
+  'This request was already used for a different change': 'requestAlreadyUsed',
   'Category not found': 'categoryNotFound',
   CHANNEL_NOT_ALLOWED: 'stationBlocked',
   'Connection not found': 'connectionNotFound',

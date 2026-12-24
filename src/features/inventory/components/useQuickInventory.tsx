@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import * as Crypto from 'expo-crypto'
 import { StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Package, PackagePlus, ScanBarcode, Search, SlidersHorizontal, X } from 'lucide-react-native'
@@ -20,7 +21,7 @@ import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { Bone, ListSkeleton, SkeletonGroup } from '@/shared/ui/Skeleton'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
-import { parseCost, planQuickSave, previewDelta, quickAmount, resolveScannedEntry, startingAmount, type QuickMode, type QuickSaveInput } from '../domain/quickInventory'
+import { parseCost, planQuickSave, previewDelta, quickAmount, resolveScannedEntry, startingAmount, type Confirmation, type QuickMode, type QuickSaveInput } from '../domain/quickInventory'
 import { entryTitle, type RestockEntry } from '../domain/restock'
 import { defaultWeightUnit, formatKgAs, toKg, type WeightUnit } from '../domain/weightUnits'
 import { QuantityField } from './QuantityField'
@@ -67,6 +68,9 @@ export function useQuickInventory(source: QuickInventorySource): { content: Reac
   const [invalid, setInvalid] = useState(false)
   const [message, setMessage] = useState<{ kind: 'success' | 'info'; text: string } | null>(null)
 
+  const confirmationRef = useRef<Confirmation | null>(null)
+  const [stockSaved, setStockSaved] = useState(false)
+
   const stock = useLiveQuery<{ round: number; quantity: number | null }>({
     cacheKey: queryKey(scope, 'quickStock', { locationId, round: picked?.round ?? 0 }),
     fetcher: async () => {
@@ -106,10 +110,14 @@ export function useQuickInventory(source: QuickInventorySource): { content: Reac
   const reset = () => {
     setPicked(null)
     setQuery('')
+    confirmationRef.current = null
+    setStockSaved(false)
     clearForm()
   }
   const select = (entry: RestockEntry) => {
     setPicked({ entry, round: Date.now() })
+    confirmationRef.current = null
+    setStockSaved(false)
     setMode('add')
     setAmount('')
     setUnit(null)
@@ -160,15 +168,17 @@ export function useQuickInventory(source: QuickInventorySource): { content: Reac
     setInvalid(false)
     setFailure(null)
     setBusy(true)
+    const confirmation = (confirmationRef.current ??= { requestId: Crypto.randomUUID(), stockSaved: false })
     try {
       const reason = note.trim() || (mode === 'adjust' ? t('quickCountReason') : null)
-      const { changed } = await source.save({ entry: selected, mode, amount: amountNumber, current, cost: parseCost(cost), reason })
+      const { changed } = await source.save({ entry: selected, mode, amount: amountNumber, current, cost: parseCost(cost), reason, confirmation })
       const name = entryTitle(selected)
       flash(changed ? { kind: 'success', text: t(mode === 'add' ? 'quickAddSuccess' : 'quickAdjustSuccess', { name }) } : { kind: 'info', text: t('quickNoChange') })
       reset()
     } catch (err) {
       const error = toAppError(err)
       setFailure(error)
+      setStockSaved(confirmation.stockSaved)
       // The answer was lost, not necessarily the save: show the count as it is before anyone tries again.
       if (error.isConnectivity) void stock.refetch()
     } finally {
@@ -256,26 +266,30 @@ export function useQuickInventory(source: QuickInventorySource): { content: Reac
           </View>
           {!known && stock.error ? <Alert message={serverText(stock.error.serverMessage) ?? tAll(userMessageKey(stock.error))} /> : null}
 
-          <SegmentedControl
-            options={[
-              { value: 'add', label: t('quickModeAdd'), icon: PackagePlus },
-              { value: 'adjust', label: t('quickModeAdjust'), icon: SlidersHorizontal }
-            ]}
-            value={mode}
-            onChange={changeMode}
-          />
-          <QuantityField
-            label={mode === 'add' ? t('quickAmountToAdd') : t('quickNewTotal')}
-            value={amount}
-            onChange={typeAmount}
-            weight={weight}
-            unit={unit}
-            onUnitChange={changeUnit}
-            placeholder="0"
-            error={invalid ? t('restockEnterQty') : null}
-            delta={delta}
-            loading={stockLoading}
-          />
+          {/* Once the stock is in, only the cost can still be changed and sent. */}
+          <View style={stockSaved ? styles.locked : styles.group} pointerEvents={stockSaved ? 'none' : 'auto'}>
+            <SegmentedControl
+              options={[
+                { value: 'add', label: t('quickModeAdd'), icon: PackagePlus },
+                { value: 'adjust', label: t('quickModeAdjust'), icon: SlidersHorizontal }
+              ]}
+              value={mode}
+              onChange={changeMode}
+            />
+            <QuantityField
+              label={mode === 'add' ? t('quickAmountToAdd') : t('quickNewTotal')}
+              value={amount}
+              onChange={typeAmount}
+              weight={weight}
+              unit={unit}
+              onUnitChange={changeUnit}
+              placeholder="0"
+              error={invalid ? t('restockEnterQty') : null}
+              delta={delta}
+              loading={stockLoading}
+            />
+          </View>
+          {stockSaved ? <Alert kind="warning" message={t('restockStockSaved')} /> : null}
           <TextField label={t('restockColumnCost')} value={cost} onChangeText={setCost} placeholder={t('quickAddCostPlaceholder')} keyboardType="decimal-pad" />
           <TextField label={t('quickAddNoteLabel')} value={note} onChangeText={setNote} placeholder={t('quickAddNotePlaceholder')} />
           {failureText ? <Alert message={failureText} /> : null}
@@ -295,6 +309,8 @@ const styles = StyleSheet.create({
   divider: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md },
   rule: { flex: 1, height: theme.borderWidth, backgroundColor: theme.color.border },
   panel: { gap: theme.space.lg, padding: theme.space.lg },
+  group: { gap: theme.space.lg },
+  locked: { gap: theme.space.lg, opacity: 0.5 },
   head: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md },
   iconTile: { width: 40, height: 40, borderRadius: theme.radius.box, alignItems: 'center', justifyContent: 'center', backgroundColor: withOpacity(theme.color.hue.teal, 0.12) },
   stock: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48, paddingHorizontal: theme.space.md, borderRadius: theme.radius.box, backgroundColor: theme.color.page }
