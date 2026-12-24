@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { ArrowLeft, LogIn, RefreshCw } from 'lucide-react-native'
+import { ArrowLeft, LogIn, Printer, RefreshCw } from 'lucide-react-native'
+import { useStaffSession } from '@/shared/lan/staffSession'
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { theme } from '@/shared/theme/theme'
 import { Alert } from '@/shared/ui/Alert'
@@ -15,10 +16,13 @@ import { AuthShell } from '@/features/auth/components/AuthShell'
 import { LoginPage } from '@/features/auth/pages/LoginPage'
 import { useAuthStore } from '@/features/auth/store/useAuthStore'
 import { useChangeMode } from '@/features/setup/hooks/useChangeMode'
+import { posKind } from '@/features/pos/domain/menu'
 import { LeaveProblem } from '../components/LeaveProblem'
+import { PrintersSheet } from '../components/PrintersSheet'
 import type { ClaimedMain } from '../domain/mainClaim'
 import { useMainDataStore } from '../store/useMainDataStore'
 import { useMainPosStore } from '../store/useMainPosStore'
+import { PRINTER_ROLES } from '../../../engine/pos.js'
 
 /** What this device holds and whether the server has it. `onSell` goes back to selling, once it can. */
 export function MainHomePage({ claimed, onSell }: { claimed: ClaimedMain; onSell?: () => void }) {
@@ -29,6 +33,9 @@ export function MainHomePage({ claimed, onSell }: { claimed: ClaimedMain; onSell
   const { leave, busy } = useMainPosStore()
   const changeMode = useChangeMode()
   const [signingIn, setSigningIn] = useState(false)
+  const [printersOpen, setPrintersOpen] = useState(false)
+  const staffRole = useStaffSession((s) => s.user?.role)
+  const canSetPrinters = PRINTER_ROLES.includes(staffRole ?? '')
 
   if (signingIn && signedOut) return <LoginPage onBack={() => setSigningIn(false)} />
 
@@ -77,6 +84,17 @@ export function MainHomePage({ claimed, onSell }: { claimed: ClaimedMain; onSell
       ) : (
         <Button variant={secondary} icon={RefreshCw} label={t('syncNow')} loading={syncing} disabled={phase === 'closed' || phase === 'failed'} onPress={() => void sync()} />
       )}
+      {phase === 'ready' ? (
+        <>
+          <Button variant="outline" icon={Printer} label={t('printers.title')} disabled={!canSetPrinters} onPress={() => setPrintersOpen(true)} />
+          {canSetPrinters ? null : (
+            <Text variant="caption" tone="muted">
+              {t('printers.managersOnly')}
+            </Text>
+          )}
+          <PrintersSheet visible={printersOpen && canSetPrinters} restaurant={posKind(claimed.posType) === 'restaurant'} onClose={() => setPrintersOpen(false)} />
+        </>
+      ) : null}
       <LeaveProblem onDiscard={() => void goAway({ discard: true })} />
       <Button
         variant="dangerSoft"

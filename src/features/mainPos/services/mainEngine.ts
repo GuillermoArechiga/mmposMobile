@@ -1,17 +1,20 @@
 import * as Crypto from 'expo-crypto'
 import * as SecureStore from 'expo-secure-store'
 import * as SQLite from 'expo-sqlite'
+import { z } from 'zod'
 import { toAppError } from '../../../shared/api/errors.ts'
+import { gql } from '../../../shared/api/gql.ts'
 import { rest } from '../../../shared/api/rest.ts'
 import { answerHere } from '../../../shared/lan/rpc.ts'
 import { useStaffSession } from '../../../shared/lan/staffSession.ts'
 import { memoryCache } from '../../../shared/query/memoryCache.ts'
 import { bindDevice, closeEngine, engineStatus, openEngine, syncAll, uploadPending, type EngineRequest, type EngineSqlite } from '../../../engine/engine.js'
-import { callPos, hasOpenShift, onPosChange, posState, STAFF_SESSION_IDLE_MS } from '../../../engine/pos.js'
+import { callPos, forgetPrintProblems, hasOpenShift, onPosChange, onPrintProblems, posState, printProblems, retryPrints, STAFF_SESSION_IDLE_MS } from '../../../engine/pos.js'
 import { SyncServerUnavailableError } from '../../../engine/platform/restClient.js'
 import type { ClaimedMain } from '../domain/mainClaim.ts'
 import { createLocalClient } from './localClient.ts'
 import { deviceIdentifier } from './mainService.ts'
+import { sendToPrinter } from './printerSocket.ts'
 
 const KEY = 'mmpos.main.dbkey'
 const KEYCHAIN = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY }
@@ -99,7 +102,9 @@ export const mainEngine = {
         randomUUID: () => Crypto.randomUUID(),
         randomBytes: (length) => Crypto.getRandomBytes(length),
         sha256: (text) => Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, text),
-        restRequest
+        restRequest,
+        graphql: ({ query, variables }) => gql.request(query, variables, { schema: z.unknown() }),
+        sendToPrinter
       })
       sellHere(true)
     } catch (err) {
@@ -109,6 +114,8 @@ export const mainEngine = {
   },
   status: engineStatus,
   onChange: onPosChange,
+  /** What did not print: which printers, and printing it again or forgetting it. */
+  printing: { problems: printProblems, onChange: onPrintProblems, retry: retryPrints, forget: forgetPrintProblems },
   staffIdleMs: STAFF_SESSION_IDLE_MS,
   syncAll,
   uploadPending,

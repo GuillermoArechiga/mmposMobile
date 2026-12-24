@@ -5,6 +5,7 @@
  */
 import { invoke } from './platform/electron.js'
 import { db } from './platform/database.js'
+import { printTest } from './platform/print.js'
 import { registerAreaIPC } from './desktop/main/db/ipc/area.ipc.js'
 import { registerCategoryIPC } from './desktop/main/db/ipc/category.ipc.js'
 import { registerItemIPC } from './desktop/main/db/ipc/item.ipc.js'
@@ -14,6 +15,7 @@ import { registerRestaurantTableIPC } from './desktop/main/db/ipc/restaurantTabl
 import { registerShiftIPC } from './desktop/main/db/ipc/shift.ipc.js'
 import { registerShiftExpenseIPC } from './desktop/main/db/ipc/shiftExpense.ipc.js'
 import { DeviceService } from './desktop/main/db/services/device.service.js'
+import { PrinterService } from './desktop/main/db/services/printer.service.js'
 import { ShiftService } from './desktop/main/db/services/shift.service.js'
 import { UserService } from './desktop/main/db/services/user.service.js'
 import { onDisplayChange } from './desktop/main/lib/displayChangeEmitter.js'
@@ -37,6 +39,7 @@ const ACTIVE_STATUSES = `('PENDING', 'IN_PROGRESS', 'SERVED', 'BILLING')`
 const devices = new DeviceService()
 const shifts = new ShiftService()
 const users = new UserService()
+const printers = new PrinterService()
 
 let staff = null
 let lastActiveAt = 0
@@ -78,9 +81,44 @@ async function shiftSummary(locationId) {
   }
 }
 
+/** Who may choose the printers. */
+export const PRINTER_ROLES = ['MANAGER', 'ADMIN', 'SUPER_ADMIN']
+
+function onlyManagers() {
+  if (!PRINTER_ROLES.includes(staff.role)) throw new Error('FORBIDDEN')
+}
+
+/** The printer in use for 'receipt' or 'kitchen': products are not assigned to printers here, so there is one of each. */
+const printerFor = (type) =>
+  db.get(`SELECT * FROM printer WHERE type = ? AND isActive = 1 AND deletedAt IS NULL ORDER BY isDefault DESC, createdAt DESC LIMIT 1`, [type]) ?? null
+
+const PRINTER_TYPES = ['receipt', 'kitchen']
+
+function savePrinter({ type, address, port, paperWidth }) {
+  if (!PRINTER_TYPES.includes(type)) throw new Error('INVALID_REQUEST')
+  const existing = printerFor(type)
+  const printer = { type, name: address, address, port, paperWidth, connection: 'network', isDefault: type === 'receipt' }
+  return existing ? printers.updateLocal({ ...printer, id: existing.id }) : printers.createLocal(printer)
+}
+
 /** What only the main itself may do. */
 const MAIN_CALLS = {
   'shift:summary': (_, locationId) => shiftSummary(locationId),
+  'shift:printClose': ({ shiftId }) => invoke('shift:printClose', [shiftId]),
+  'printer:list': () => PRINTER_TYPES.map(printerFor).filter(Boolean),
+  'printer:save': (input) => {
+    onlyManagers()
+    return savePrinter(input)
+  },
+  'printer:remove': ({ type }) => {
+    onlyManagers()
+    const printer = printerFor(type)
+    return printer && printers.deleteLocal(printer.id)
+  },
+  'printer:test': (input) => {
+    onlyManagers()
+    return printTest(input)
+  },
   'shift:close': ({ shiftId, closingCash }) => invoke('shift:close', [{ shiftId, closingCash, userId: staff.id }]),
   'shiftExpense:add': ({ shiftId, amount, note }) => invoke('shiftExpense:add', [{ shiftId, amount, note, userId: staff.id }]),
   'shiftExpense:remove': ({ id }) => invoke('shiftExpense:remove', [{ id, userId: staff.id, userRole: staff.role }])
@@ -116,6 +154,8 @@ export function posState() {
 export function hasOpenShift(locationId) {
   return Boolean(db.get(`SELECT id FROM shift WHERE locationId = ? AND status = 'OPEN' AND deletedAt IS NULL LIMIT 1`, [locationId]))
 }
+
+export { onPrintProblems, printProblems, retryPrints, forgetPrintProblems } from './platform/print.js'
 
 /** Runs `listener` after an order or the shift changes. Returns how to stop. */
 export const onPosChange = (listener) => onDisplayChange(listener)

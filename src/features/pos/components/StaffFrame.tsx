@@ -18,11 +18,13 @@ type Props = {
   /** What goes after the lock button; the linked device's ⋮ menu otherwise. */
   actions?: ReactNode
   idleMs?: number
+  /** Something to attend to, under the top bar. */
+  notice?: ReactNode
   children: ReactNode
 }
 
 /** Around an unlocked staff screen: who is unlocked, lock and options on top, and the idle auto-lock. */
-export function StaffFrame({ offline = false, actions, idleMs = IDLE_LOCK_MS, children }: Props) {
+export function StaffFrame({ offline = false, actions, idleMs = IDLE_LOCK_MS, notice, children }: Props) {
   // Idle auto-lock: any touch restarts the countdown.
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const touch = useCallback(() => {
@@ -46,6 +48,7 @@ export function StaffFrame({ offline = false, actions, idleMs = IDLE_LOCK_MS, ch
         }}
       >
         <TopBar offline={offline} actions={actions ?? <StaffOptions />} />
+        {notice}
         {children}
       </View>
     </SafeAreaView>

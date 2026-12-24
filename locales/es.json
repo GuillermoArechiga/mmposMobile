@@ -1,6 +1,6 @@
 {
   "ios": {
     "NSCameraUsageDescription": "mmPOS usa la cámara para escanear códigos de barras de productos y el código QR para enlazar con la caja principal.",
-    "NSLocalNetworkUsageDescription": "mmPOS se conecta a tu caja principal en esta red Wi-Fi para vender y tomar órdenes."
+    "NSLocalNetworkUsageDescription": "mmPOS se conecta a tu caja principal en esta red Wi-Fi para vender y tomar órdenes, y a tus impresoras de tickets."
   }
 }

@@ -88,7 +88,7 @@
         "CFBundleAllowMixedLocalizations": true,
         "CFBundleDisplayName": "mmPOS",
         "MMPosKeychainGroup": "$(AppIdentifierPrefix)cc.mmpos.mobile.shared",
-        "NSLocalNetworkUsageDescription": "mmPOS connects to your main POS on this Wi-Fi network to sell and take orders.",
+        "NSLocalNetworkUsageDescription": "mmPOS connects to your main POS on this Wi-Fi network to sell and take orders, and to your ticket printers.",
         "NSAppTransportSecurity": {
           "NSAllowsLocalNetworking": true
         }

@@ -98,6 +98,8 @@ export default {
     noLocationAssigned: 'Este dispositivo no tiene sucursal. Pide a un administrador que le asigne una.',
     noPricing: 'No hay precio configurado para esa moneda.',
     noPrinter: 'No hay ninguna impresora configurada.',
+    printerUnreachable: 'La impresora no respondió. Revisa que esté encendida, con papel y en la misma red Wi-Fi.',
+    printerUnsupported: 'Esta versión de la app no puede imprimir. Actualiza la app.',
     notAuthorizedToDelete: 'Solo los administradores pueden eliminar usuarios.',
     notSynced: 'Ese registro todavía no se sincroniza. Intenta de nuevo en un momento.',
     noVariationToSell: 'Este producto no tiene variación para vender.',

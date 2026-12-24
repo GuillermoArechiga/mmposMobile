@@ -95,6 +95,8 @@ export default {
     noLocationAssigned: 'This device has no location. Ask an administrator to assign one.',
     noPricing: 'There is no price set up for that currency.',
     noPrinter: 'No printer is set up.',
+    printerUnreachable: 'The printer did not answer. Check that it is on, has paper and is on the same Wi-Fi.',
+    printerUnsupported: 'This version of the app cannot print. Update the app.',
     notAuthorizedToDelete: 'Only admins can delete users.',
     notSynced: 'That record has not synced yet. Try again shortly.',
     noVariationToSell: 'This product has no variation to sell.',

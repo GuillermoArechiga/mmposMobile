@@ -53,7 +53,11 @@ beforeEach(() => {
     sha256: async (text) => createHash('sha256').update(text).digest('hex'),
     restRequest: async () => {
       throw new Error('offline')
-    }
+    },
+    graphql: async () => {
+      throw new Error('offline')
+    },
+    sendToPrinter: async () => {}
   })
   insert('business', { id: 'b1', name: 'Tienda', currency: 'MXN', language: 'es', isActive: 1 })
   insert('location', { id: 'loc', name: 'Centro', code: 'C1', isActive: 1 })

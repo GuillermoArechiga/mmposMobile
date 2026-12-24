@@ -265,4 +265,15 @@ of the engine copy, so who is acting and where is decided there, never by the sc
 - A sale the app was closed in the middle of appears under "On hold": every table-less sale in progress is listed there.
 - It cannot stop being the main with a shift open, unless another device already replaced it.
 - The top bar never changes shape: the cloud button's colour says whether the server is up to date.
-- Nothing prints yet (`platform/print.js`), and it cannot be a main for other devices yet.
+- It cannot be a main for other devices yet.
+
+**D35 A main POS prints on network printers with the desktop's own tickets.** (2026-12-24)
+`print.service.js` is part of the engine copy, so receipts, bills, kitchen tickets and the shift report are the desktop's.
+`platform/print.js` changes only how they get to the printer: `modules/printer-socket` (TCP, port 9100, iOS only).
+- Text is converted to code page 850 on the way out (`platform/printerText.js`): sent as UTF-8, accents print wrong.
+- Two printers at most: receipts, and kitchen in a restaurant. The desktop's product → printer assignment is not synced,
+  so it does not exist here. A manager or administrator sets them up, under "This device".
+- A ticket that fails never stops a sale. The desktop only logs it; here a notice under the top bar offers to print it
+  again. It is never repeated by itself: a printer that lost the connection may have printed it already.
+- Not here: the logo picture (the business name prints instead) and the ticket design editor.
+- Bluetooth: an iPhone only reaches printers with Bluetooth LE or Apple's MFi certification. Not built yet.

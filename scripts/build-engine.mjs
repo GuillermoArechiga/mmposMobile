@@ -27,6 +27,8 @@ const ENTRY_POINTS = [
 /** The calls the sales screens make (their checks included), and who may make them from a phone. */
 const CALLS = ['area', 'category', 'item', 'order', 'paymentMethod', 'restaurantTable', 'shift', 'shiftExpense'].map((name) => `main/db/ipc/${name}.ipc.js`)
 ENTRY_POINTS.push(...CALLS, 'main/lib/stationChannels.js')
+// Every ticket is written by the desktop's own formatter; platform/print.js only changes how it reaches the printer.
+ENTRY_POINTS.push('main/db/services/print.service.js', 'main/db/services/printer.service.js')
 
 /** What the phone answers for itself, by package name or by desktop file. */
 const REPLACED = {
@@ -35,6 +37,10 @@ const REPLACED = {
   events: 'events.js',
   bcryptjs: 'bcrypt.js',
   electron: 'electron.js',
+  net: 'desktopOnly.js',
+  exceljs: 'desktopOnly.js',
+  qrcode: 'desktopOnly.js',
+  'main/lib/graphqlClient.js': 'graphqlClient.js',
   'main/db/services/print.service.js': 'print.js',
   'main/db/database.js': 'database.js',
   'main/lib/restClient.js': 'restClient.js'
@@ -60,7 +66,9 @@ export function buildEngine(source = SOURCE) {
       next.push(target)
       return whole
     })
-    files[path] = `// COPY of mmPosApp/src/${path} (npm run engine). Do not edit here.\n${text}`
+    // Node has Buffer everywhere; a phone does not.
+    const buffer = /\bBuffer\./.test(text) ? `import { Buffer } from '${posix(relative(from, join(PLATFORM, 'buffer.js')))}'\n` : ''
+    files[path] = `// COPY of mmPosApp/src/${path} (npm run engine). Do not edit here.\n${buffer}${text}`
     next.forEach(visit)
   }
   ENTRY_POINTS.forEach(visit)

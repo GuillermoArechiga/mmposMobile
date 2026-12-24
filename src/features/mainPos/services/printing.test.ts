@@ -1,0 +1,187 @@
+/// <reference types="node" />
+/** Tickets of the real engine, sent over a real socket to a pretend printer. */
+import { after, before, beforeEach, test } from 'node:test'
+import assert from 'node:assert/strict'
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
+import net from 'node:net'
+import { DatabaseSync } from 'node:sqlite'
+import bcrypt from 'bcryptjs'
+import { closeEngine, openEngine } from '../../../engine/engine.js'
+import { callPos, forgetPrintProblems, onPrintProblems, printProblems, retryPrints } from '../../../engine/pos.js'
+import { toPrinterText } from '../../../engine/platform/printerText.js'
+
+const at = '2026-12-01T10:00:00.000Z'
+let native: DatabaseSync
+let tickets: Buffer[] = []
+let port = 0
+const printer = net.createServer((socket) => {
+  const parts: Buffer[] = []
+  socket.on('data', (data) => parts.push(Buffer.from(data)))
+  socket.on('end', () => {
+    tickets.push(Buffer.concat(parts))
+    socket.end()
+  })
+})
+
+/** What the native module does on the phone. */
+const sendToPrinter = (to: { address: string; port: number; bytes: Uint8Array }) =>
+  new Promise<void>((resolve, reject) => {
+    const socket = net.connect(to.port, to.address, () => socket.end(to.bytes))
+    socket.on('error', () => reject(new Error('PRINTER_UNREACHABLE')))
+    socket.on('close', (failed) => (failed ? undefined : resolve()))
+    socket.resume()
+  })
+
+function insert(table: string, row: Record<string, string | number | null>) {
+  const known = new Set(native.prepare(`PRAGMA table_info("${table}")`).all().map((c) => (c as { name: string }).name))
+  const full = Object.fromEntries(Object.entries({ createdAt: at, updatedAt: at, version: 1, ...row }).filter(([k]) => known.has(k)))
+  const names = Object.keys(full)
+  native.prepare(`INSERT INTO "${table}" (${names.map((n) => `"${n}"`).join(', ')}) VALUES (${names.map(() => '?').join(', ')})`).run(...Object.values(full))
+}
+
+const console_ = { log: console.log, warn: console.warn, error: console.error }
+before(async () => {
+  console.log = console.warn = console.error = () => {}
+  await new Promise<void>((resolve) => printer.listen(0, '127.0.0.1', resolve))
+  port = (printer.address() as net.AddressInfo).port
+})
+beforeEach(() => {
+  closeEngine()
+  native?.close()
+  tickets = []
+  native = new DatabaseSync(':memory:')
+  type Bind = Parameters<ReturnType<DatabaseSync['prepare']>['run']>
+  const bind = (params: unknown) => params as unknown as Bind
+  openEngine({
+    deviceIdentifier: 'dev-1',
+    sqlite: {
+      exec: (sql) => native.exec(sql),
+      run: (sql, params) => ({ changes: Number(native.prepare(sql).run(...bind(params)).changes) }),
+      get: (sql, params) => native.prepare(sql).get(...bind(params)),
+      all: (sql, params) => native.prepare(sql).all(...bind(params))
+    },
+    randomUUID,
+    randomBytes: (n) => randomBytes(n),
+    sha256: async (text) => createHash('sha256').update(text).digest('hex'),
+    restRequest: async () => {
+      throw new Error('offline')
+    },
+    graphql: async () => {
+      throw new Error('offline')
+    },
+    sendToPrinter
+  })
+  insert('business', { id: 'b1', name: 'Peña Café', currency: 'MXN', language: 'es', isActive: 1 })
+  insert('location', { id: 'loc', name: 'Centro', code: 'C1', isActive: 1 })
+  native.exec(`UPDATE device SET businessId = 'b1', locationId = 'loc', posType = 'RESTAURANT'`)
+  const person = (id: string, name: string, role: string, pin: string) => insert('user', { id, name, role, pinHash: bcrypt.hashSync(pin, 4), businessId: 'b1', locationId: 'loc', isActive: 1 })
+  person('ana', 'Ana', 'CASHIER', '1111')
+  person('luis', 'Luis', 'MANAGER', '2222')
+  insert('category', { id: 'c1', name: 'Bebidas', isActive: 1 })
+  insert('item', { id: 'i1', name: 'Piña colada', price: 20, categoryId: 'c1', trackInventory: 0, productType: 'SINGLE', inventoryMode: 'ITEM', isActive: 1 })
+  insert('restaurant_table', { id: 't1', name: 'Mesa 1', locationId: 'loc', isActive: 1 })
+})
+after(() => {
+  Object.assign(console, console_)
+  closeEngine()
+  native.close()
+  printer.close()
+})
+
+const unlock = (pin: string) => callPos('staff:unlock', [{ pin }])
+const save = (type: string, to = port) => callPos('printer:save', [{ type, address: '127.0.0.1', port: to, paperWidth: 80 }])
+const cp850 = (text: string) => Buffer.from(toPrinterText(new TextEncoder().encode(text)))
+const has = (ticket: Buffer | undefined, text: string) => assert.ok(ticket?.includes(cp850(text)), `the ticket has no "${text}": ${ticket?.toString('latin1')}`)
+async function openSale() {
+  const shift = (await callPos('shift:open', [{ locationId: 'loc', openingCash: 100 }])) as { id: string }
+  const { id } = (await callPos('order:create', [{ locationId: 'loc', shiftId: shift.id, tableId: 't1' }])) as { id: string }
+  await callPos('order:addItem', [{ orderId: id, itemId: 'i1', variationId: null, unitPrice: 20, quantity: 2, modifiers: [] }])
+  return { shiftId: shift.id, orderId: id }
+}
+
+test('kitchen, receipt and shift report reach the printer, with accents it can read', async () => {
+  await unlock('2222')
+  await save('receipt')
+  await save('kitchen')
+  const { shiftId, orderId } = await openSale()
+
+  await callPos('order:printKitchen', [orderId])
+  assert.equal(tickets.length, 1)
+  has(tickets[0], 'Piña colada')
+  await callPos('order:printKitchen', [orderId])
+  assert.equal(tickets.length, 1, 'what is already in the kitchen is not sent twice')
+
+  await callPos('order:addPayment', [{ orderId, method: 'CASH', amount: 40 }])
+  await callPos('order:printReceipt', [{ orderId }])
+  assert.equal(tickets.length, 2)
+  has(tickets[1], 'PEÑA CAFÉ')
+  has(tickets[1], '40.00')
+  assert.ok(tickets[1].subarray(0, 7).equals(Buffer.from([0x1b, 0x40, 0x1c, 0x2e, 0x1b, 0x74, 0x02])), 'the code page is chosen right after the reset')
+  assert.ok(tickets[1].includes(Buffer.from([0x1d, 0x56, 0x42, 0x03])), 'it cuts')
+
+  await callPos('shift:close', [{ shiftId, closingCash: 140 }])
+  await callPos('shift:printClose', [{ shiftId }])
+  assert.equal(tickets.length, 3)
+  assert.deepEqual(printProblems(), [])
+})
+
+test('what did not print is remembered until it is printed again', async () => {
+  await unlock('2222')
+  await save('receipt', 1)
+  await save('kitchen', 1)
+  let told = 0
+  const stop = onPrintProblems(() => told++)
+  const { shiftId, orderId } = await openSale()
+  await callPos('order:printKitchen', [orderId])
+  await callPos('order:addItem', [{ orderId, itemId: 'i1', variationId: null, unitPrice: 20, quantity: 1, modifiers: [] }])
+  assert.deepEqual(printProblems(), ['kitchen'])
+  await callPos('order:printReceipt', [{ orderId }])
+  assert.deepEqual(printProblems(), ['kitchen', 'receipt'])
+  await assert.rejects(callPos('shift:printClose', [{ shiftId }]), /PRINTER_UNREACHABLE/)
+  await retryPrints()
+  assert.deepEqual(printProblems(), ['kitchen', 'receipt'])
+
+  await save('receipt')
+  await save('kitchen')
+  assert.equal(((await callPos('printer:list')) as unknown[]).length, 2, 'saving again changes the printer, it does not add one')
+  await retryPrints()
+  assert.deepEqual(printProblems(), [])
+  assert.equal(tickets.length, 2)
+  assert.ok(told >= 3)
+
+  await save('receipt', 1)
+  await callPos('order:printReceipt', [{ orderId }])
+  assert.deepEqual(printProblems(), ['receipt'])
+  forgetPrintProblems()
+  assert.deepEqual(printProblems(), [])
+  stop()
+})
+
+test('without a printer nothing fails; only a manager sets one up', async () => {
+  await unlock('1111')
+  const { shiftId, orderId } = await openSale()
+  await callPos('order:printReceipt', [{ orderId }])
+  assert.deepEqual(printProblems(), [])
+  await assert.rejects(callPos('shift:printClose', [{ shiftId }]), /No printer configured/)
+  await assert.rejects(save('receipt'), /FORBIDDEN/)
+  await assert.rejects(callPos('printer:test', [{ address: '127.0.0.1', port, lines: ['x'] }]), /FORBIDDEN/)
+
+  await callPos('staff:lock')
+  await unlock('2222')
+  await callPos('printer:test', [{ address: '127.0.0.1', port, lines: ['Prueba', 'ñ'] }])
+  has(tickets[0], 'Prueba\nñ')
+  await save('receipt')
+  await callPos('printer:remove', [{ type: 'receipt' }])
+  assert.deepEqual(await callPos('printer:list'), [])
+})
+
+test('text becomes one byte per letter; commands, pictures and QR data are left alone', () => {
+  const bytes = (...parts: (string | number[])[]) => Buffer.concat(parts.map((p) => (typeof p === 'string' ? Buffer.from(p) : Buffer.from(p))))
+  const convert = (...parts: (string | number[])[]) => [...toPrinterText(bytes(...parts))]
+  assert.deepEqual(convert('áéíóúñÑü¿¡'), [0xa0, 0x82, 0xa1, 0xa2, 0xa3, 0xa4, 0xa5, 0x81, 0xa8, 0xad])
+  assert.equal(Buffer.from(convert('5 €\u00a0“a”—ő 漢')).toString('latin1'), '5 EUR "a"-o ?')
+  // 0xc3 0xb1 is "ñ" in UTF-8, but not inside a picture or a QR code.
+  const picture = [0x1d, 0x76, 0x30, 0, 2, 0, 1, 0, 0xc3, 0xb1]
+  const qr = [0x1d, 0x28, 0x6b, 5, 0, 0x31, 0x50, 0x30, 0xc3, 0xb1]
+  assert.deepEqual(convert(picture, 'ñ', qr, 'ñ'), [...picture, 0xa4, ...qr, 0xa4])
+})

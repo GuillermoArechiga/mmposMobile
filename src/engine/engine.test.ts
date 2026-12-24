@@ -65,7 +65,7 @@ function open() {
     get: (sql, params) => sqlite.prepare(sql).get(...list(params)),
     all: (sql, params) => sqlite.prepare(sql).all(...list(params))
   }
-  openEngine({ deviceIdentifier: 'dev-1', sqlite: connection, randomUUID, randomBytes: (n) => randomBytes(n), sha256: async (text) => createHash('sha256').update(text).digest('hex'), restRequest: (input) => server.restRequest(input) })
+  openEngine({ graphql: async () => null, sendToPrinter: async () => {}, deviceIdentifier: 'dev-1', sqlite: connection, randomUUID, randomBytes: (n) => randomBytes(n), sha256: async (text) => createHash('sha256').update(text).digest('hex'), restRequest: (input) => server.restRequest(input) })
 }
 const one = (sql: string) => ({ ...native!.prepare(sql).get() }) as Record<string, unknown>
 

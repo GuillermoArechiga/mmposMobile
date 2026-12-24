@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
-import { Trash2 } from 'lucide-react-native'
+import { Printer, Trash2 } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { serverText } from '@/i18n/serverText'
 import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
@@ -257,6 +257,19 @@ function ClosedView({ closed, onDone }: { closed: ClosedShift; onDone: () => voi
   const { money } = useFormatters()
   const expected = closed.cashSession.expectedCash ?? 0
   const counted = closed.cashSession.closingCash ?? 0
+  const [printing, setPrinting] = useState(false)
+  const [failure, setFailure] = useState<AppError | null>(null)
+  const print = async () => {
+    setPrinting(true)
+    setFailure(null)
+    try {
+      await mainShiftService.print(closed.id)
+    } catch (err) {
+      setFailure(toAppError(err))
+    } finally {
+      setPrinting(false)
+    }
+  }
   return (
     <>
       <Alert kind="success" message={t('shift.closed')} />
@@ -265,6 +278,8 @@ function ClosedView({ closed, onDone }: { closed: ClosedShift; onDone: () => voi
         <KeyValue label={t('shift.counted')} value={money(counted)} />
         <DifferenceLine difference={cashDifference(counted, expected)} />
       </View>
+      {failure ? <Alert message={serverText(failure.serverMessage) ?? t(userMessageKey(failure))} /> : null}
+      <Button variant="outline" icon={Printer} label={t('shift.print')} loading={printing} onPress={() => void print()} />
       <Button label={t('shift.done')} onPress={onDone} />
     </>
   )

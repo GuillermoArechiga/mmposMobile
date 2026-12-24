@@ -6,6 +6,7 @@ import { platform, setPlatform } from './platform/platform.js'
 import { db } from './platform/database.js'
 import { restRequest } from './platform/restClient.js'
 import { endStaffSession } from './pos.js'
+import { forgetPrintProblems } from './platform/print.js'
 import schemaSql from './desktop/schema.js'
 import { SYNC_TABLES } from './desktop/shared/syncTables.js'
 import { ConfigService } from './desktop/main/db/services/config.service.js'
@@ -46,6 +47,8 @@ export function openEngine({ deviceIdentifier, ...platformParts }) {
   DatabaseMaintenanceService.runMigrations()
   DatabaseMaintenanceService.cleanupLegacySchemaArtifacts()
   deviceService.ensureSelf(deviceIdentifier)
+  // The app's connection renews its own session: the engine only checks that there is one.
+  ConfigService.setAccessToken('app-session')
   if (!isDownloaded()) {
     // The server sends everything changed after a table's cursor: start the history ones recently.
     const since = new Date(Date.now() - HISTORY_DAYS * DAY_MS).toISOString()
@@ -57,6 +60,7 @@ export function openEngine({ deviceIdentifier, ...platformParts }) {
 
 export function closeEngine() {
   endStaffSession()
+  forgetPrintProblems()
   setPlatform(null)
 }
 

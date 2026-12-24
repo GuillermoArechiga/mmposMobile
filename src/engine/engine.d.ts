@@ -13,6 +13,9 @@ export type EnginePlatform = {
   sha256: (text: string) => Promise<string>
   /** Throws SyncServerUnavailableError without a connection, or an Error with the server's code as its message. */
   restRequest: (input: EngineRequest) => Promise<unknown>
+  graphql: (input: { query: string; variables: Record<string, unknown> }) => Promise<unknown>
+  /** Resolves once the printer took every byte. */
+  sendToPrinter: (input: { address: string; port: number; bytes: Uint8Array }) => Promise<void>
 }
 export type EngineStatus = {
   /** Everything needed to sell has been downloaded at least once. */

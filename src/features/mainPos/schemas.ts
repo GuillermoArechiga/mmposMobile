@@ -22,5 +22,9 @@ export const shiftSummarySchema = z.object({
 })
 export type ShiftSummary = z.infer<typeof shiftSummarySchema>
 
+export const printerSchema = z.object({ type: z.enum(['receipt', 'kitchen']), address: str, port: num, paperWidth: num })
+export type Printer = z.infer<typeof printerSchema>
+export type PrinterType = Printer['type']
+
 export const closedShiftSchema = z.object({ id: z.string(), cashSession: z.object({ closingCash: nullableNum, expectedCash: nullableNum }) })
 export type ClosedShift = z.infer<typeof closedShiftSchema>
