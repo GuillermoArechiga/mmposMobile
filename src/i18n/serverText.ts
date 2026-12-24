@@ -157,6 +157,7 @@ export const SERVER_MESSAGE_KEYS: Readonly<Record<string, string>> = {
   'Order item not found': 'orderNotFound',
   'Order location must match the active shift location.': 'orderLocationMismatch',
   'Order not found': 'orderNotFound',
+  'Order was canceled and can no longer be charged or modified.': 'orderCanceled',
   'Order table must belong to the same location as the active shift.': 'orderLocationMismatch',
   'orderId required': 'invalidRequest',
   'Orders must be created from POS device': 'posDeviceOnly',

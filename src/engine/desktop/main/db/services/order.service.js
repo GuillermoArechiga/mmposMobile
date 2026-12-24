@@ -295,7 +295,7 @@ export class OrderService {
     userRole
   }) {
     assertLineValues({ quantity, unitPrice })
-    this._guardPaidOrder(orderId)
+    this._guardClosedOrder(orderId)
     this._guardBillingOrder(orderId, userRole)
     this._assertSaleMatchesProductType(itemId, variationId)
     const orderBefore = await this.getById(orderId)
@@ -548,7 +548,7 @@ export class OrderService {
     assertLineValues({ quantity, unitPrice })
     const existing = await db.get(`SELECT * FROM order_item WHERE id = ?`, [id])
     if (!existing) throw new Error('Item not found')
-    this._guardPaidOrder(existing.orderId)
+    this._guardClosedOrder(existing.orderId)
     this._guardBillingOrder(existing.orderId, userRole)
     const orderBefore =
       orderBeforeSnapshot ?? this._snapshotOrder(await this.getById(existing.orderId))
@@ -622,7 +622,7 @@ export class OrderService {
   async _removeItemImpl(id, { userId, userRole } = {}) {
     const existing = await db.get(`SELECT * FROM order_item WHERE id = ?`, [id])
     if (!existing) throw new Error('Item not found')
-    this._guardPaidOrder(existing.orderId)
+    this._guardClosedOrder(existing.orderId)
     this._guardBillingOrder(existing.orderId, userRole)
     const orderBefore = await this.getById(existing.orderId)
 
@@ -671,9 +671,15 @@ export class OrderService {
     return updatedOrder
   }
 
-  async addPayment({ orderId, method, amount, userId, userRole }) {
+  // Locked so a cancel and a charge sent at once from two devices cannot both go through.
+  async addPayment(data) {
+    return withOrderLock(data.orderId, () => this._addPaymentImpl(data))
+  }
+
+  async _addPaymentImpl({ orderId, method, amount, userId, userRole }) {
     const order = await this.getById(orderId)
     if (!order) throw new Error('Order not found')
+    this._guardClosedOrder(orderId)
 
     // Cap at the remaining unpaid balance so cash received from the customer
     // is never stored as the charge amount.
@@ -1073,10 +1079,15 @@ export class OrderService {
   // Items can't change once an order is settled: payments are capped at the
   // total at pay time, so a late edit (e.g. a double-tap right after charging)
   // leaves total > payments and the reports disagree on how much was sold.
-  _guardPaidOrder(orderId) {
+  // A canceled order already gave its stock back, so another device that still
+  // shows it must not charge it, add to it or bring it back.
+  _guardClosedOrder(orderId) {
     const status = db.get(`SELECT status FROM "order" WHERE id = ? LIMIT 1`, [orderId])?.status
     if (status === 'PAID' || status === 'COMPLETED') {
       throw new Error('Order is already paid and can no longer be modified.')
+    }
+    if (status === 'CANCELED') {
+      throw new Error('Order was canceled and can no longer be charged or modified.')
     }
   }
 
@@ -1164,6 +1175,8 @@ export class OrderService {
       if (existing.status === 'PAID') {
         throw new Error('Cannot cancel a paid order')
       }
+    } else if (status !== 'COMPLETED' || existing.status === 'CANCELED') {
+      this._guardClosedOrder(orderId)
     }
 
     const ts = now()

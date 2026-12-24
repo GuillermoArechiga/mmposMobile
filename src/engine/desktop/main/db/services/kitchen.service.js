@@ -166,7 +166,7 @@ export function getKitchenBoard({ locationId = null, stationId = null } = {}) {
   const board = []
   for (const order of orders) {
     const lines = db.all(
-      `SELECT oi.id, oi.quantity, i.name, i.categoryId, iv.name AS variationName
+      `SELECT oi.id, oi.quantity, oi.notes, i.name, i.categoryId, iv.name AS variationName
        FROM order_item oi
        LEFT JOIN item i ON i.id = oi.itemId
        LEFT JOIN item_variation iv ON iv.id = oi.variationId
@@ -184,6 +184,7 @@ export function getKitchenBoard({ locationId = null, stationId = null } = {}) {
       quantity: item.quantity,
       name: item.name,
       variationName: item.variationName,
+      notes: item.notes,
       modifiers: db.all(
         `SELECT oim.action, m.name
          FROM order_item_modifier oim

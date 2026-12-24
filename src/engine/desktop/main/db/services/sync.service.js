@@ -250,7 +250,9 @@ export function applyRemoteCancellations(rows) {
     }
     db.run(`UPDATE "order" SET ${sets.join(', ')} WHERE id = ?`, [...params, row.id])
 
-    if (!['PAID', 'COMPLETED'].includes(local.status)) {
+    // A delivery order's stock is taken out and given back by the backend, whose
+    // movements come down on their own: giving it back here too would double it.
+    if (!row.deliveryPlatform && !['PAID', 'COMPLETED'].includes(local.status)) {
       const items = db.all(
         `SELECT itemId, variationId, quantity FROM order_item
          WHERE orderId = ? AND deletedAt IS NULL AND isActive = 1`,

@@ -55,6 +55,12 @@ export const STATION_REMOTE_CHANNELS = new Set([
   'order:getActiveDeliveryOrders',
   'order:printKitchen',
 
+  // Answering delivery orders (Rappi)
+  'deliveryPlatform:acceptOrder',
+  'deliveryPlatform:rejectOrder',
+  'deliveryPlatform:listUnlinkedItems',
+  'deliveryPlatform:linkItem',
+
   // Catalog (read-only)
   'item:getAll',
   'item:getById',
