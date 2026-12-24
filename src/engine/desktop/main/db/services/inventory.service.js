@@ -406,6 +406,35 @@ export class InventoryService {
     return this._restoreOne({ orderId, itemId, variationId, quantity, reason, userId })
   }
 
+  /**
+   * Gives back everything the order still has out of stock, read from its own movements, so a recipe or an inventory
+   * mode changed since the sale cannot alter the amount. The server's restoreOrderStock does the same. Safe to repeat.
+   */
+  restoreOrder(orderId, { reason = 'Order canceled', userId = null } = {}) {
+    const taken = db.all(
+      `SELECT itemId, variationId, locationId, SUM(quantity) AS net
+       FROM inventory_movement
+       WHERE referenceId = ? AND deletedAt IS NULL
+       GROUP BY itemId, variationId, locationId`,
+      [orderId]
+    )
+
+    return taken
+      .filter((row) => Number(row.net) < 0)
+      .map((row) =>
+        this._recordMovement({
+          itemId: row.itemId,
+          locationId: row.locationId,
+          variationId: row.variationId ?? null,
+          type: 'ADJUSTMENT',
+          quantity: -Number(row.net),
+          reason,
+          referenceId: orderId,
+          userId
+        })
+      )
+  }
+
   _restoreOne({
     orderId,
     itemId,

@@ -4,7 +4,6 @@ import { isPlaceholderName, isPlaceholderType } from '../../../shared/devicePlac
 import bcrypt from '../../../../platform/bcrypt.js'
 import { DEFAULT_PIN } from './user.service.js'
 import { FLUSH_TABLES } from '../../../shared/syncTables.js'
-import { InventoryService } from './inventory.service.js'
 import { USER_ROLES } from './databaseMaintenance.service.js'
 import {
   markOutboxInFlight,
@@ -219,17 +218,9 @@ function hasPendingOutboxForRow(row, { outboxTables = [], payloadIdColumn = 'id'
  * protect: apply it, and drop the order's pending outbox row, which can only
  * be describing an open order.
  *
- * It also gives the stock back, exactly as canceling on this device does
- * (OrderService._updateStatusImpl). The sale movements are already in the
- * ledger, and nothing else would restore them: the backend's cancelOrder only
- * flips the status. The restore is capped at what the order actually consumed
- * (see InventoryService._restoreOne), so a second terminal applying the same
- * cancel after the first one's restock has synced restores nothing. A PAID
- * order voided by an admin is NOT restocked — that stock was handed over, and
- * this device never restocks a paid order on its own either.
+ * Stock is left alone: the server gives it back itself when it cancels an open order, and the movements come down
+ * on their own. Giving it back here too would count it once per till.
  */
-const inventoryService = new InventoryService()
-
 export function applyRemoteCancellations(rows) {
   const canceled = rows.filter((row) => row?.id && row.status === 'CANCELED')
   if (!canceled.length) return
@@ -250,25 +241,6 @@ export function applyRemoteCancellations(rows) {
       params.push(toSQLiteValue(row[col]))
     }
     db.run(`UPDATE "order" SET ${sets.join(', ')} WHERE id = ?`, [...params, row.id])
-
-    // A delivery order's stock is taken out and given back by the backend, whose
-    // movements come down on their own: giving it back here too would double it.
-    if (!row.deliveryPlatform && !['PAID', 'COMPLETED'].includes(local.status)) {
-      const items = db.all(
-        `SELECT itemId, variationId, quantity FROM order_item
-         WHERE orderId = ? AND deletedAt IS NULL AND isActive = 1`,
-        [row.id]
-      )
-      for (const item of items) {
-        inventoryService.reverseOrderSale({
-          orderId: row.id,
-          itemId: item.itemId,
-          variationId: item.variationId ?? null,
-          quantity: item.quantity,
-          reason: 'Order canceled'
-        })
-      }
-    }
 
     db.run(
       `DELETE FROM outbox

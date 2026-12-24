@@ -635,14 +635,23 @@ export class OrderService {
       [ts, ts, nextVersion(existing.version), id]
     )
 
-    inventoryService.reverseOrderSale({
-      orderId: existing.orderId,
-      itemId: existing.itemId,
-      variationId: existing.variationId ?? null,
-      quantity: existing.quantity,
-      reason: 'Order item removed',
-      userId
-    })
+    // With no line left, everything the order took goes back, whatever today's recipe says.
+    const linesLeft = db.get(
+      `SELECT 1 FROM order_item WHERE orderId = ? AND deletedAt IS NULL AND isActive = 1 LIMIT 1`,
+      [existing.orderId]
+    )
+    if (linesLeft) {
+      inventoryService.reverseOrderSale({
+        orderId: existing.orderId,
+        itemId: existing.itemId,
+        variationId: existing.variationId ?? null,
+        quantity: existing.quantity,
+        reason: 'Order item removed',
+        userId
+      })
+    } else {
+      inventoryService.restoreOrder(existing.orderId, { reason: 'Order item removed', userId })
+    }
 
     await this.recalculate(existing.orderId)
     const updatedOrder = await this.getById(existing.orderId)
@@ -1211,16 +1220,7 @@ export class OrderService {
     await db.run(sql, params)
 
     if (status === 'CANCELED') {
-      for (const item of existing.items ?? []) {
-        inventoryService.reverseOrderSale({
-          orderId,
-          itemId: item.itemId,
-          variationId: item.variationId ?? null,
-          quantity: item.quantity,
-          reason: 'Order canceled',
-          userId: userId ?? canceledById ?? null
-        })
-      }
+      inventoryService.restoreOrder(orderId, { userId: userId ?? canceledById ?? null })
     }
 
     const statusOrder = await this.getById(orderId)
