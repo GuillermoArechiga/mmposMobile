@@ -10,7 +10,7 @@ import { mainStockSchema, movementsResponseSchema, quickSaveSchema, stockRespons
 import { usersResponseSchema } from './user/schemas.ts'
 import { businessResponseSchema } from './business/schemas.ts'
 import { itemsResponseSchema } from './item/schemas.ts'
-import { facturamaConnectionsResponseSchema } from './integration/schemas.ts'
+import { facturamaAccountResponseSchema, facturamaConnectionsResponseSchema, facturamaLinksSchema, integrationCountriesSchema } from './integration/schemas.ts'
 import { widgetTokenSchema } from './widget/schemas.ts'
 import { accountDeletionSchema } from './settings/schemas.ts'
 
@@ -165,6 +165,17 @@ test('catalog items with variations, report orders with audit logs and sold prod
 test('facturama connections', () => {
   const { facturamaConnections } = facturamaConnectionsResponseSchema.parse({ facturamaConnections: [{ id: 'c', locationId: 'l', environment: 'SANDBOX', expeditionPlace: '64000', isActive: true }] })
   assert.equal(facturamaConnections[0].environment, 'SANDBOX')
+  assert.equal(facturamaConnections[0].storeUrl, null)
+})
+
+test('integration countries, the Facturama account and its links', () => {
+  assert.deepEqual(integrationCountriesSchema.parse({ integrationCountries: ['mexico'] }).integrationCountries, ['mexico'])
+  const ok = facturamaAccountResponseSchema.parse({ facturamaAccount: { success: true, message: 'Account loaded', account: { rfc: 'EKU9003173C9', taxName: 'ESCUELA KEMPER URGATE', plan: 'API', remainingFolios: 99, expiresAt: '2027-01-01T00:00:00' } } })
+  assert.equal(ok.facturamaAccount.account?.remainingFolios, 99)
+  const unknown = facturamaAccountResponseSchema.parse({ facturamaAccount: { success: true, message: '', account: { rfc: null, taxName: null, plan: null, remainingFolios: null, expiresAt: null } } })
+  assert.equal(unknown.facturamaAccount.account?.remainingFolios, null)
+  assert.equal(facturamaAccountResponseSchema.parse({ facturamaAccount: { success: false, message: 'FACTURAMA_LOGIN_REJECTED', account: null } }).facturamaAccount.account, null)
+  assert.equal(facturamaLinksSchema.parse({ facturamaLinks: { registerUrl: 'https://a.test', pricesUrl: 'https://b.test' } }).facturamaLinks.pricesUrl, 'https://b.test')
 })
 
 test('the main’s quick inventory answers: a missing stock row means not tracked yet', () => {

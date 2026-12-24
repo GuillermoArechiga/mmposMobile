@@ -6,6 +6,8 @@ export default {
     code: 'Code',
     placeholderName: 'Main Branch',
     placeholderCode: 'MAIN',
+    country: 'Country',
+    noCountry: 'Not set',
     saveLocation: 'Save Location',
     updateLocation: 'Update Location',
     cancel: 'Cancel',

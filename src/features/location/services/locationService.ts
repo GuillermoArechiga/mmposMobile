@@ -1,5 +1,6 @@
 import { AppError } from '../../../shared/api/errors.ts'
 import { gql } from '../../../shared/api/gql.ts'
+import type { LocationInput } from '../domain/locationForm.ts'
 import {
   createLocationResponseSchema,
   disableLocationResponseSchema,
@@ -9,7 +10,7 @@ import {
   type Location
 } from '../schemas.ts'
 
-const FIELDS = 'id businessId name code isActive address city state phone createdAt updatedAt'
+const FIELDS = 'id businessId name code isActive address city state country phone createdAt updatedAt'
 
 const LOCATIONS = `query Locations { locations { ${FIELDS} } }`
 const CREATE = `mutation CreateLocation($input: CreateLocationInput!) { createLocation(input: $input) { success message location { id name code isActive } } }`
@@ -25,10 +26,10 @@ export const locationService = {
   async list(): Promise<Location[]> {
     return (await gql.request(LOCATIONS, {}, { schema: locationsResponseSchema })).locations
   },
-  async create(input: { name: string; code: string | null }): Promise<void> {
+  async create(input: LocationInput): Promise<void> {
     ensure((await gql.request(CREATE, { input }, { schema: createLocationResponseSchema })).createLocation)
   },
-  async update(input: { id: string; name: string; code: string | null }): Promise<void> {
+  async update(input: { id: string } & LocationInput): Promise<void> {
     ensure((await gql.request(UPDATE, { input }, { schema: updateLocationResponseSchema })).updateLocation)
   },
   async setActive(id: string, active: boolean): Promise<void> {

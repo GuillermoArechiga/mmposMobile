@@ -6,6 +6,8 @@ export default {
     code: 'Código',
     placeholderName: 'Sucursal principal',
     placeholderCode: 'MAIN',
+    country: 'País',
+    noCountry: 'Sin definir',
     saveLocation: 'Guardar sucursal',
     updateLocation: 'Actualizar sucursal',
     cancel: 'Cancelar',

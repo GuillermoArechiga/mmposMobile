@@ -6,11 +6,13 @@ import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
 import { Button } from '@/shared/ui/Button'
 import { EmptyState, ErrorState } from '@/shared/ui/StateViews'
 import { CardGridSkeleton } from '@/shared/ui/Skeleton'
+import { SelectField } from '@/shared/ui/SelectField'
 import { SheetModal } from '@/shared/ui/SheetModal'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
 import { AppScreen } from '@/features/shell/components/AppScreen'
 import { emptyLocationForm, formFromLocation, toLocationInput, validateLocationForm, type LocationFormValues } from '../domain/locationForm'
+import { countryCode, countryOptions } from '../domain/countryOptions'
 import { locationService } from '../services/locationService'
 import { useLocationStore } from '../store/useLocationStore'
 import { LocationCard } from '../components/LocationCard'
@@ -74,7 +76,7 @@ export function LocationsPage() {
 }
 
 function LocationForm({ target, onDone, onCancel }: { target: Location | 'new'; onDone: () => void; onCancel: () => void }) {
-  const { t } = useTranslation('location')
+  const { t, i18n } = useTranslation('location')
   const editing = target === 'new' ? null : target
   const [values, setValues] = useState<LocationFormValues>(() => (editing ? formFromLocation(editing) : emptyLocationForm()))
   const [errors, setErrors] = useState<Partial<Record<'name', string>>>({})
@@ -109,6 +111,7 @@ function LocationForm({ target, onDone, onCancel }: { target: Location | 'new'; 
         error={errors.name ? t(errors.name) : null}
       />
       <TextField label={t('form.code')} placeholder={t('form.placeholderCode')} value={values.code} onChangeText={(code) => setValues({ ...values, code })} autoCapitalize="characters" />
+      <SelectField label={t('form.country')} placeholder={t('form.noCountry')} value={countryCode(values.country) || null} options={countryOptions(i18n.language, values.country)} onChange={(country) => setValues({ ...values, country })} />
       {failure ? (
         <Text variant="caption" tone="error">
           {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}

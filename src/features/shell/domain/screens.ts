@@ -13,7 +13,6 @@ export const MANAGER_SCREENS = [
   'quick-inventory',
   'locations',
   'integrations',
-  'integrations/mexico',
   'settings',
   'users',
   'business'

@@ -5,15 +5,15 @@ import { emptyLocationForm, formFromLocation, toLocationInput, validateLocationF
 
 test('a location needs a name; the code is optional', () => {
   assert.deepEqual(validateLocationForm(emptyLocationForm()), { name: 'errors.nameRequired' })
-  assert.deepEqual(validateLocationForm({ name: '   ', code: 'X' }), { name: 'errors.nameRequired' })
-  assert.deepEqual(validateLocationForm({ name: 'Centro', code: '' }), {})
+  assert.deepEqual(validateLocationForm({ name: '   ', code: 'X', country: '' }), { name: 'errors.nameRequired' })
+  assert.deepEqual(validateLocationForm({ name: 'Centro', code: '', country: '' }), {})
 })
 
 test('input is trimmed and an empty code becomes null', () => {
-  assert.deepEqual(toLocationInput({ name: '  Main   Branch ', code: ' ' }), { name: 'Main Branch', code: null })
-  assert.deepEqual(toLocationInput({ name: 'Main', code: ' MAIN ' }), { name: 'Main', code: 'MAIN' })
+  assert.deepEqual(toLocationInput({ name: '  Main   Branch ', code: ' ', country: '' }), { name: 'Main Branch', code: null, country: null })
+  assert.deepEqual(toLocationInput({ name: 'Main', code: ' MAIN ', country: 'MX' }), { name: 'Main', code: 'MAIN', country: 'MX' })
 })
 
 test('editing starts from the stored values', () => {
-  assert.deepEqual(formFromLocation({ name: 'Centro', code: null }), { name: 'Centro', code: '' })
+  assert.deepEqual(formFromLocation({ name: 'Centro', code: null, country: 'Mexico' }), { name: 'Centro', code: '', country: 'Mexico' })
 })

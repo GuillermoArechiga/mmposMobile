@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { StyleSheet, Switch, View } from 'react-native'
+import { Linking, StyleSheet, Switch, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { Monitor } from 'lucide-react-native'
+import { Monitor, Plus } from 'lucide-react-native'
 import { serverText } from '@/i18n/serverText'
 import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
@@ -12,47 +12,68 @@ import { EmptyNote } from '@/shared/ui/EmptyNote'
 import { SelectField } from '@/shared/ui/SelectField'
 import { SheetModal } from '@/shared/ui/SheetModal'
 import { Text } from '@/shared/ui/Text'
+import { TextLink } from '@/shared/ui/TextLink'
 import { TextField } from '@/shared/ui/TextField'
 import { useAuthStore } from '@/features/auth/store/useAuthStore'
 import type { Device } from '@/features/device/schemas'
+import type { Location } from '@/features/location/schemas'
 import { useLocationStore } from '@/features/location/store/useLocationStore'
 import { canChooseEnvironment, emptyFacturamaForm, toCreateInput, toUpdateInput, validateFacturamaForm, type FacturamaFormValues } from '../domain/facturamaForm'
 import { integrationService } from '../services/integrationService'
-import type { FacturamaConnection } from '../schemas'
+import type { FacturamaConnection, FacturamaLinks } from '../schemas'
+import { FacturamaFolios } from './FacturamaFolios'
 
-type Props = { open: boolean; connection: FacturamaConnection | null; onClose: () => void; onChanged: () => void }
+type Shared = { connections: FacturamaConnection[]; links: FacturamaLinks | null; onClose: () => void; onChanged: () => void }
 
-/** No connection yet → the setup form; otherwise → the account info (location, status, environment, devices) with an Edit button. */
-export function FacturamaSheet({ open, connection, onClose, onChanged }: Props) {
+/** No connection yet → the setup form; otherwise → the account of one location, with ways to edit it or connect another. */
+export function FacturamaSheet({ open, ...rest }: Shared & { open: boolean }) {
   const { t } = useTranslation('integrations')
   return (
-    <SheetModal visible={open} title={connection ? t('facturama.name') : t('facturama.setupTitle')} onClose={onClose}>
-      {open ? <FacturamaBody key={connection?.id ?? 'new'} connection={connection} onClose={onClose} onChanged={onChanged} /> : null}
+    <SheetModal visible={open} title={rest.connections.length > 0 ? t('facturama.name') : t('facturama.setupTitle')} onClose={rest.onClose}>
+      {open ? <FacturamaBody {...rest} /> : null}
     </SheetModal>
   )
 }
 
-function FacturamaBody({ connection, onClose, onChanged }: { connection: FacturamaConnection | null; onClose: () => void; onChanged: () => void }) {
-  const [editing, setEditing] = useState(false)
+function FacturamaBody({ connections, links, onClose, onChanged }: Shared) {
+  const { t } = useTranslation('facturama')
+  const locations = useLocationStore((s) => s.locations)
   // Decided once at open time: re-deriving it from the live prop would swap the form for the info mid-typing.
-  const [hadConnection] = useState(Boolean(connection))
-  if (!hadConnection || !connection) return <FacturamaForm mode="create" connection={null} onDone={() => { onChanged(); onClose() }} onCancel={onClose} />
-  if (editing) return <FacturamaForm mode="edit" connection={connection} onDone={() => { onChanged(); onClose() }} onCancel={() => setEditing(false)} />
-  return <AccountInfo connection={connection} onEdit={() => setEditing(true)} />
+  const [view, setView] = useState<'info' | 'edit' | 'add'>(connections.length > 0 ? 'info' : 'add')
+  const [selectedId, setSelectedId] = useState(connections[0]?.id ?? null)
+  const connection = connections.find((c) => c.id === selectedId) ?? connections[0] ?? null
+  const freeLocations = locations.filter((l) => !connections.some((c) => c.locationId === l.id))
+  const done = () => {
+    onChanged()
+    onClose()
+  }
+
+  if (view === 'add' || !connection) return <FacturamaForm mode="create" connection={null} locations={freeLocations} links={links} onDone={done} onCancel={connection ? () => setView('info') : onClose} />
+  if (view === 'edit') return <FacturamaForm mode="edit" connection={connection} locations={locations} links={links} onDone={done} onCancel={() => setView('info')} />
+  return (
+    <>
+      {connections.length > 1 ? (
+        <SelectField label={t('form.location')} value={connection.id} options={connections.map((c) => ({ value: c.id, label: locations.find((l) => l.id === c.locationId)?.name ?? c.expeditionPlace }))} onChange={setSelectedId} />
+      ) : null}
+      <AccountInfo key={connection.id} connection={connection} links={links} onEdit={() => setView('edit')} />
+      {freeLocations.length > 0 ? <Button variant="ghost" icon={Plus} label={t('setup.addLocation')} onPress={() => setView('add')} /> : null}
+    </>
+  )
 }
 
-function AccountInfo({ connection, onEdit }: { connection: FacturamaConnection; onEdit: () => void }) {
+function AccountInfo({ connection, links, onEdit }: { connection: FacturamaConnection; links: FacturamaLinks | null; onEdit: () => void }) {
   const { t } = useTranslation('integrations')
   const locations = useLocationStore((s) => s.locations)
   const locationName = locations.find((l) => l.id === connection.locationId)?.name ?? '—'
   return (
     <>
+      <FacturamaFolios connection={connection} links={links} />
       <Info label={t('facturama.accountInfo.location')} value={locationName} />
       <Info label={t('facturama.accountInfo.status')} value={connection.isActive ? t('status.active') : t('status.inactive')} />
       <Info label={t('facturama.accountInfo.environment')} value={connection.environment === 'PRODUCTION' ? t('facturama.accountInfo.production') : t('facturama.accountInfo.sandbox')} />
       <Info label={t('facturama.accountInfo.expeditionPlace')} value={connection.expeditionPlace} />
       <DeviceAssignment integrationId={connection.id} />
-      <Button label={t('facturama.accountInfo.edit')} onPress={onEdit} />
+      <Button variant="outline" label={t('facturama.accountInfo.edit')} onPress={onEdit} />
     </>
   )
 }
@@ -124,10 +145,9 @@ function DeviceAssignment({ integrationId }: { integrationId: string }) {
   )
 }
 
-function FacturamaForm({ mode, connection, onDone, onCancel }: { mode: 'create' | 'edit'; connection: FacturamaConnection | null; onDone: () => void; onCancel: () => void }) {
+function FacturamaForm({ mode, connection, locations, links, onDone, onCancel }: { mode: 'create' | 'edit'; connection: FacturamaConnection | null; locations: Location[]; links: FacturamaLinks | null; onDone: () => void; onCancel: () => void }) {
   const { t } = useTranslation('facturama')
   const user = useAuthStore((s) => s.user)
-  const locations = useLocationStore((s) => s.locations)
   const allowEnv = canChooseEnvironment(user?.role)
   const [values, setValues] = useState<FacturamaFormValues>(() => ({ ...emptyFacturamaForm(), ...(connection ? { locationId: connection.locationId ?? '', environment: connection.environment === 'PRODUCTION' ? 'PRODUCTION' : 'SANDBOX', expeditionPlace: connection.expeditionPlace } : {}) }))
   const [errors, setErrors] = useState<Partial<Record<'locationId' | 'expeditionPlace' | 'credentials', string>>>({})
@@ -143,7 +163,7 @@ function FacturamaForm({ mode, connection, onDone, onCancel }: { mode: 'create' 
     setBusy(true)
     setFailure(null)
     try {
-      if (mode === 'create') await integrationService.createFacturama(toCreateInput(values, user?.business?.id ?? user?.businessId ?? null))
+      if (mode === 'create') await integrationService.createFacturama(toCreateInput(values, user?.business?.id ?? user?.businessId ?? null, allowEnv))
       else if (connection) await integrationService.updateFacturama(toUpdateInput(connection.id, values, allowEnv))
       onDone()
     } catch (e) {
@@ -157,6 +177,16 @@ function FacturamaForm({ mode, connection, onDone, onCancel }: { mode: 'create' 
     <>
       {mode === 'create' ? (
         <>
+          <Text>{t('setup.intro')}</Text>
+          <Text variant="caption" tone="muted">
+            {t('setup.requirements')}
+          </Text>
+          {links ? (
+            <>
+              <TextLink label={t('setup.register')} onPress={() => void Linking.openURL(links.registerUrl)} />
+              <TextLink label={t('account.prices')} onPress={() => void Linking.openURL(links.pricesUrl)} />
+            </>
+          ) : null}
           <SelectField label={`${t('form.location')} *`} placeholder={t('form.selectLocation')} value={values.locationId} options={locations.map((l) => ({ value: l.id, label: l.name }))} onChange={(locationId) => set({ locationId })} error={err('locationId')} />
           <Text variant="caption" tone="muted">
             {t('form.locationHint')}

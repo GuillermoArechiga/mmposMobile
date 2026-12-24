@@ -1,11 +1,13 @@
-/** The web's location form: a name and an optional code. */
-export type LocationFormValues = { name: string; code: string }
+/** The web's location form: a name, an optional code and the country (which decides the integrations offered). */
+export type LocationFormValues = { name: string; code: string; country: string }
+export type LocationInput = { name: string; code: string | null; country: string | null }
 
-export const emptyLocationForm = (): LocationFormValues => ({ name: '', code: '' })
+export const emptyLocationForm = (): LocationFormValues => ({ name: '', code: '', country: '' })
 
-export const formFromLocation = (location: { name: string; code: string | null }): LocationFormValues => ({
+export const formFromLocation = (location: { name: string; code: string | null; country: string | null }): LocationFormValues => ({
   name: location.name,
-  code: location.code ?? ''
+  code: location.code ?? '',
+  country: location.country ?? ''
 })
 
 const squash = (text: string): string => text.trim().replace(/\s+/g, ' ')
@@ -15,7 +17,8 @@ export function validateLocationForm(values: LocationFormValues): Partial<Record
   return squash(values.name) ? {} : { name: 'errors.nameRequired' }
 }
 
-export const toLocationInput = (values: LocationFormValues): { name: string; code: string | null } => ({
+export const toLocationInput = (values: LocationFormValues): LocationInput => ({
   name: squash(values.name),
-  code: squash(values.code) || null
+  code: squash(values.code) || null,
+  country: squash(values.country) || null
 })

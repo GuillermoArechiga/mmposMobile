@@ -23,9 +23,9 @@ test('home matches only itself; others match their sub-pages; settings also cove
   for (const path of ['/manager/settings', '/manager/users', '/manager/business']) assert.equal(isMenuItemActive(settings, path), true, path)
 })
 
-test('integrations stay in the menu but are off for now; an entry with no switch is always on', () => {
+test('integrations are on, and follow their switch; an entry with no switch is always on', () => {
   const integrations = MENU.flatMap((s) => s.items).find((i) => i.id === 'integrations')!
-  assert.equal(isMenuItemEnabled(integrations), false)
-  assert.equal(isMenuItemEnabled(integrations, { integrations: true, mainPos: false }), true)
+  assert.equal(isMenuItemEnabled(integrations), true)
+  assert.equal(isMenuItemEnabled(integrations, { integrations: false, mainPos: false }), false)
   assert.equal(isMenuItemEnabled(MENU[0].items[0]), true)
 })

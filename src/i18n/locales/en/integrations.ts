@@ -1,7 +1,11 @@
 export default {
   title: 'Integrations',
-  subtitle: 'Connect third-party services, grouped by country',
-  back: 'Back',
+  subtitle: 'Connect third-party services to your business',
+  empty: {
+    title: 'There are no integrations for your country yet',
+    body: 'Integrations are only available for Mexico right now. If your business is in Mexico, choose that country on your location.',
+    action: 'Go to Locations',
+  },
   countries: {
     mexico: 'Mexico',
   },
@@ -17,6 +21,8 @@ export default {
     name: 'Facturama',
     description: 'CFDI e-invoicing for Mexico',
     setupTitle: 'Set up Facturama',
+    connectionsCount_one: '{{count}} location connected',
+    connectionsCount_other: '{{count}} locations connected',
     editTitle: 'Edit Facturama connection',
     accountInfo: {
       location: 'Location',

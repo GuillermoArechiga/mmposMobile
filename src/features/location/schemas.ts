@@ -11,6 +11,7 @@ export const locationSchema = z.object({
   address: optStr,
   city: optStr,
   state: optStr,
+  country: optStr,
   phone: optStr,
   createdAt: optStr,
   updatedAt: optStr
