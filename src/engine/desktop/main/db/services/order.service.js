@@ -194,6 +194,18 @@ export class OrderService {
 
     const resolvedShiftId = this.resolveOpenShiftId({ locationId, shiftId })
 
+    // One open order per table: a second device that still shows it free gets the one already there. Nothing is
+    // awaited between looking and inserting, so two of them cannot both find it free.
+    if (tableId) {
+      const open = db.get(
+        `SELECT id FROM "order"
+         WHERE tableId = ? AND status IN ('PENDING', 'IN_PROGRESS', 'SERVED', 'BILLING') AND deletedAt IS NULL
+         ORDER BY createdAt DESC LIMIT 1`,
+        [tableId]
+      )
+      if (open) return this.getById(open.id)
+    }
+
     const id = newId()
     const ts = now()
 
@@ -743,7 +755,11 @@ export class OrderService {
     }
   }
 
+  // What a paid or canceled order says it sold is history: a later tax or discount change does not rewrite it.
   async recalculate(orderId) {
+    const status = db.get(`SELECT status FROM "order" WHERE id = ? LIMIT 1`, [orderId])?.status
+    if (['PAID', 'COMPLETED', 'CANCELED'].includes(status)) return
+
     const taxRate = parseFloat(ConfigService.get('default_tax_rate') ?? 0) || 0
     const ts = now()
 
@@ -784,12 +800,17 @@ export class OrderService {
     )
   }
 
-  async applyDiscount({ orderId, discount, userRole, userId }) {
+  async applyDiscount(data) {
+    return withOrderLock(data.orderId, () => this._applyDiscountImpl(data))
+  }
+
+  async _applyDiscountImpl({ orderId, discount, userRole, userId }) {
     const DISCOUNT_ROLES = new Set(['ADMIN', 'SUPER_ADMIN', 'MANAGER'])
     if (!DISCOUNT_ROLES.has(userRole)) throw new Error('insufficientPermissions')
 
     const existing = await this.getById(orderId)
     if (!existing) throw new Error('Order not found')
+    this._guardClosedOrder(orderId)
 
     const discountAmount = Math.max(0, Number(discount ?? 0))
     const ts = now()
@@ -1185,11 +1206,15 @@ export class OrderService {
       if (!automatic && !CANCEL_ROLES.includes(cancellerRole)) {
         throw new Error('Insufficient permissions to cancel orders')
       }
-      if (existing.status === 'PAID') {
+      if (existing.status === 'PAID' || existing.status === 'COMPLETED') {
         throw new Error('Cannot cancel a paid order')
       }
-    } else if (status !== 'COMPLETED' || existing.status === 'CANCELED') {
+    } else {
       this._guardClosedOrder(orderId)
+      // Only a payment closes an order: no screen or phone asks for these.
+      if (status === 'PAID' || status === 'COMPLETED') {
+        throw new Error('Only a payment can close an order')
+      }
     }
 
     const ts = now()

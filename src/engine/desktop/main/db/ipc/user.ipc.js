@@ -60,6 +60,8 @@ export function registerUserIPC() {
     }
   })
 
+  ipcMain.handle('user:turnOffSignIn', async (_, userId) => service.turnOffSignIn(userId))
+
   ipcMain.handle('user:clearPin', async (_, userId) => {
     try {
       return await service.clearPin({ userId })

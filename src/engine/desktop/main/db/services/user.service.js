@@ -216,6 +216,13 @@ export class UserService {
     return updated
   }
 
+  // The server no longer accepts this person: their PIN and card stop opening this till. Nothing is queued — the
+  // server already knows, and what it has for them comes back with the next download.
+  turnOffSignIn(userId) {
+    if (!userId) return
+    db.run(`UPDATE "user" SET pinHash = NULL, rfidCode = NULL, isActive = 0 WHERE id = ?`, [userId])
+  }
+
   async clearPin({ userId }) {
     if (!userId) throw new Error('User ID required')
     const existing = await this.getById(userId)

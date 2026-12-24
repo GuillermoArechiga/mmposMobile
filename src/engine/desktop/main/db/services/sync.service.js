@@ -581,7 +581,18 @@ function mergeAliasedRows(aliases = []) {
   }
 }
 
-function reconcileDownloadedUsers(rows = []) {
+// A PIN or card set here that the server has not received yet.
+function hasUnsentCredential(userId, column) {
+  return Boolean(
+    db.get(
+      `SELECT 1 FROM outbox WHERE id = ? AND processedAt IS NULL AND json_type(payload, ?) IS NOT NULL`,
+      [`user-credential:${userId}`, `$.${column}`]
+    )
+  )
+}
+
+function reconcileDownloadedUsers(rows = [], credentialTimes = []) {
+  const timesById = new Map(credentialTimes.map((times) => [times.id, times]))
   const userColumns = new Set(db.all(`PRAGMA table_info("user")`).map((col) => col.name))
   const credentialColumns = ['pinHash', 'rfidCode'].filter((column) => userColumns.has(column))
   const selectColumns = ['id', ...credentialColumns].map(quoteIdent).join(', ')
@@ -607,7 +618,14 @@ function reconcileDownloadedUsers(rows = []) {
     const localCredentialSource = localById ?? localByEmail
     const isAdmin = ADMIN_ROLES.has(row.role)
     const localPinHash = localCredentialSource?.pinHash
-    // The PIN they chose on another till replaces the default one here. Anything else set here stays.
+    const times = timesById.get(row.id)
+    // The newest one counts: the one waiting to be sent from here, then the one the server has a time for.
+    const newest = (column, stamp, otherwise) => {
+      const localId = localCredentialSource?.id
+      if (localId && hasUnsentCredential(localId, column)) return localCredentialSource[column]
+      return times?.[stamp] ? (row[column] ?? null) : otherwise
+    }
+    // Without a time the PIN they chose on another till replaces the default one here. Anything else set here stays.
     const choseElsewhere =
       isAdmin &&
       localPinHash &&
@@ -615,15 +633,23 @@ function reconcileDownloadedUsers(rows = []) {
       localPinHash !== row.pinHash &&
       bcrypt.compareSync(DEFAULT_PIN, localPinHash)
     const pinHash =
-      (choseElsewhere ? row.pinHash : localPinHash) ??
-      row.pinHash ??
-      (isAdmin ? bcrypt.hashSync(DEFAULT_PIN, 10) : null)
+      newest(
+        'pinHash',
+        'pinUpdatedAt',
+        (choseElsewhere ? row.pinHash : localPinHash) ?? row.pinHash ?? null
+      ) ?? (isAdmin ? bcrypt.hashSync(DEFAULT_PIN, 10) : null)
+    const rfidCode = newest(
+      'rfidCode',
+      'rfidUpdatedAt',
+      localCredentialSource?.rfidCode ?? row.rfidCode ?? null
+    )
 
-    const reconciled = {
-      ...row,
-      pinHash,
-      rfidCode: localCredentialSource?.rfidCode ?? row.rfidCode ?? null
+    // A card that moved to another person cannot be on two rows.
+    if (rfidCode && credentialColumns.includes('rfidCode')) {
+      db.run(`UPDATE "user" SET rfidCode = NULL WHERE rfidCode = ? AND id != ?`, [rfidCode, row.id])
     }
+
+    const reconciled = { ...row, pinHash, rfidCode }
 
     if (localByEmail?.id && localByEmail.id !== row.id) {
       db.run(`DELETE FROM "user" WHERE id = ?`, [localByEmail.id])
@@ -1234,7 +1260,8 @@ export const SyncService = {
     // sync.table() calls may run before all referenced tables are present locally.
     db.exec('PRAGMA foreign_keys = OFF')
     try {
-      const writableRows = config.local === 'user' ? reconcileDownloadedUsers(rows) : rows
+      const writableRows =
+        config.local === 'user' ? reconcileDownloadedUsers(rows, res?.credentialTimes) : rows
 
       if (config.local === 'user' && !since) {
         pruneUsersMissingFromFullDownload(writableRows)
