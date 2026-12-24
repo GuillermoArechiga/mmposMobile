@@ -403,6 +403,37 @@ function writeRowsToSQLite(table, rows, conflictOptions = {}) {
 }
 
 /**
+ * A till and the web can each start the stock row of the same product, under two ids. The server's id wins: the
+ * local row takes it, with whatever it still has to send. Nothing else points at a stock row's id, and the quantity
+ * stays the sum of the movements. Returns the rows that were renamed.
+ */
+function adoptServerStockIds(rows = []) {
+  const tables = getOutboxTableNames(['inventory_item'])
+  const marks = tables.map(() => '?').join(',')
+
+  return rows.filter((row) => {
+    if (!row?.id || row.deletedAt) return false
+    const local = db.get(
+      `SELECT id FROM inventory_item
+       WHERE locationId = ? AND itemId = ? AND variationId IS ? AND deletedAt IS NULL AND id <> ?`,
+      [row.locationId, row.itemId, row.variationId ?? null, row.id]
+    )
+    if (!local) return false
+
+    // The server's id may be on a row this till had retired.
+    db.run(`DELETE FROM inventory_item WHERE id = ?`, [row.id])
+    db.run(`UPDATE inventory_item SET id = ? WHERE id = ?`, [row.id, local.id])
+    db.run(
+      `UPDATE outbox SET payload = json_set(payload, '$.id', ?)
+       WHERE tableName IN (${marks}) AND processedAt IS NULL
+         AND json_valid(payload) AND json_extract(payload, '$.id') = ?`,
+      [row.id, ...tables, local.id]
+    )
+    return true
+  })
+}
+
+/**
  * Re-derives inventory_item.quantity from the movement ledger, for every stock
  * row a just-downloaded batch of inventory_movement rows touches.
  *
@@ -1129,6 +1160,7 @@ export const SyncService = {
       // transactions inside writeRowsToSQLite still behave correctly.
       const writeBatch = db.transaction(() => {
         if (config.local === 'order') applyRemoteCancellations(writableRows)
+        const adopted = config.local === 'inventory_item' ? adoptServerStockIds(writableRows) : []
 
         writeRowsToSQLite(config.local, writableRows, {
           outboxTables: [config.local],
@@ -1139,6 +1171,7 @@ export const SyncService = {
         // the ones that just landed is what keeps this device's quantities in
         // step with every other terminal.
         if (config.local === 'inventory_movement') recomputeQuantitiesFromLedger(writableRows)
+        if (adopted.length) recomputeQuantitiesFromLedger(adopted)
 
         if (config.local === 'item') {
           this._writeNestedItemData(rowsRaw)

@@ -14,7 +14,7 @@ import { theme } from '@/shared/theme/theme'
 import { Alert } from '@/shared/ui/Alert'
 import { Button } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
-import { DateField } from '@/shared/ui/DateField'
+import { DateField, todayDay } from '@/shared/ui/DateField'
 import { EmptyNote } from '@/shared/ui/EmptyNote'
 import { QueryBoundary } from '@/shared/ui/QueryBoundary'
 import { ListSkeleton } from '@/shared/ui/Skeleton'
@@ -33,7 +33,6 @@ import type { StockEntry } from '../schemas'
 import { QuantityField } from './QuantityField'
 import { stockText } from './stockText'
 
-const today = (): string => new Date().toISOString().split('T')[0]
 
 /**
  * "Restock": find products (typing or scanning — a scan adds the product straight away), give each an amount, and
@@ -82,7 +81,7 @@ export function RestockPage({ stock, onDone }: { stock: StockEntry[]; onDone: ()
     setMessage(null)
     setNotice(null)
     if (isAdded(entry)) return
-    setLines((prev) => [...prev, { ...entry, lineId: `${entry.key}-${Date.now()}`, currentQty: currentOf(entry), qty: '', qtyUnit: 'kg', cost: '', date: today() }])
+    setLines((prev) => [...prev, { ...entry, lineId: `${entry.key}-${Date.now()}`, currentQty: currentOf(entry), qty: '', qtyUnit: 'kg', cost: '', date: todayDay() }])
   }
   const remove = (lineId: string) => setLines((prev) => prev.filter((l) => l.lineId !== lineId))
   const patch = (lineId: string, change: Partial<RestockLine>) => setLines((prev) => prev.map((l) => (l.lineId === lineId ? { ...l, ...change } : l)))
@@ -262,7 +261,7 @@ export function RestockPage({ stock, onDone }: { stock: StockEntry[]; onDone: ()
                     <View style={styles.flex}>
                       <TextField label={t('restockColumnCost')} value={line.cost} onChangeText={(cost) => patch(line.lineId, { cost })} keyboardType="decimal-pad" placeholder="—" />
                     </View>
-                    <DateField label={t('restockColumnDate')} value={line.date} maxDay={today()} closeLabel={t('save')} onChange={(date) => patch(line.lineId, { date })} />
+                    <DateField label={t('restockColumnDate')} value={line.date} maxDay={todayDay()} closeLabel={t('save')} onChange={(date) => patch(line.lineId, { date })} />
                   </View>
                 ) : null}
               </Card>

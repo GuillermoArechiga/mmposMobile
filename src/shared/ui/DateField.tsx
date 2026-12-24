@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Platform, Pressable, StyleSheet, View } from 'react-native'
 import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker'
 import { CalendarDays } from 'lucide-react-native'
+import { localDay } from '../format/day'
 import { useFormatters } from '../hooks/useFormatters'
 import { theme } from '../theme/theme'
 import { SheetModal } from './SheetModal'
@@ -12,13 +13,8 @@ const toDate = (value: string): Date => {
   const [y, m, d] = value.split('-').map(Number)
   return y ? new Date(y, (m ?? 1) - 1, d ?? 1, 12) : new Date()
 }
-const toDay = (date: Date): string => {
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
-}
-
 /** Today in the local calendar, YYYY-MM-DD. */
-export const todayDay = (): string => toDay(new Date())
+export const todayDay = (): string => localDay()
 
 /** A day picker (native dialog on Android, inline calendar in a sheet on iOS). Values are YYYY-MM-DD. */
 export function DateField({ label, value, onChange, maxDay, closeLabel }: { label: string; value: string; onChange: (day: string) => void; maxDay?: string; closeLabel: string }) {
@@ -27,7 +23,7 @@ export function DateField({ label, value, onChange, maxDay, closeLabel }: { labe
 
   const handle = (event: DateTimePickerEvent, date?: Date) => {
     if (Platform.OS === 'android') setOpen(false)
-    if (event.type === 'set' && date) onChange(toDay(date))
+    if (event.type === 'set' && date) onChange(localDay(date))
   }
   const picker = (
     <DateTimePicker value={toDate(value)} mode="date" display={Platform.OS === 'ios' ? 'inline' : 'default'} accentColor={theme.color.primary} maximumDate={maxDay ? toDate(maxDay) : undefined} onChange={handle} themeVariant="dark" />

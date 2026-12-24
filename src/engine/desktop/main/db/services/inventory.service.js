@@ -1,6 +1,7 @@
 // COPY of mmPosApp/src/main/db/services/inventory.service.js (npm run engine). Do not edit here.
 import { db } from '../../../../platform/database.js'
 import { now, newId, addToOutbox } from './serviceUtils.js'
+import { dayToIso } from '../../lib/localDay.js'
 
 export class InventoryService {
   // ── Queries ──────────────────────────────────────────────────────────────────
@@ -243,7 +244,7 @@ export class InventoryService {
     if (!existing) return null
 
     const ts = now()
-    const movCreatedAt = movementDate ? new Date(movementDate).toISOString() : ts
+    const movCreatedAt = movementDate ? dayToIso(movementDate) : ts
     const movId = newId()
 
     const stockRecord = db.transaction(() => {

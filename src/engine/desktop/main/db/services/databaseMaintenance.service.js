@@ -1125,6 +1125,7 @@ export const DatabaseMaintenanceService = {
     this._migratePrinterTable()
     this._reconcileInventoryLedgerToStoredQuantity()
     this._reuploadClosedCashSessions()
+    this._downloadCatalogAgain()
   },
 
   // Until 2026-11-11 every shift upload silently lost its nested cash session
@@ -1202,6 +1203,25 @@ export const DatabaseMaintenanceService = {
       [FLAG, now()]
     )
     if (rows.length) console.log(`✅ Migration: queued ${rows.length} area(s) for upload`)
+  },
+
+  // Changes another till uploaded late used to be skipped by the download, and nothing asked for them again. The
+  // server now sends by the time it saved each row; once per install, pull the catalog in full to get what was
+  // missed. Local rows are kept and the version rules decide. Orders are not included.
+  _downloadCatalogAgain() {
+    const FLAG = 'catalog_redownload_v1'
+    const done = db.get(`SELECT value FROM app_config WHERE key = ? LIMIT 1`, [FLAG])
+    if (done?.value === '1') return
+
+    db.run(
+      `DELETE FROM sync_metadata
+       WHERE tableName IN ('location', 'area', 'restaurant_table', 'restaurantTable', 'category', 'item', 'user')`
+    )
+    db.run(
+      `INSERT INTO app_config (key, value, updatedAt) VALUES (?, '1', ?)
+       ON CONFLICT(key) DO UPDATE SET value = '1', updatedAt = excluded.updatedAt`,
+      [FLAG, now()]
+    )
   },
 
   // A table the backend stored without its area (see _uploadLocalOnlyAreas) still carries the area's name in
