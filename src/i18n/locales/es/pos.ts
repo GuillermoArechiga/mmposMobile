@@ -180,5 +180,13 @@ export default {
     search: 'Busca un producto',
     empty: 'No hay productos agregados. Escanea o busca uno para iniciar la venta.',
     searchHint: 'Aquí aparecen los productos que busques.'
+  },
+  newPin: {
+    choose: 'Elige un PIN de 4 dígitos',
+    repeat: 'Escríbelo otra vez',
+    mismatch: 'Los PIN no coinciden. Empieza de nuevo.',
+    ownTitle: 'Crea tu propio PIN',
+    ownBody: '0000 es el PIN inicial de todos los administradores. Elige el tuyo para que nadie más lo use y tus ventas lleven tu nombre.',
+    whoAreYou: '¿Quién eres?'
   }
 }

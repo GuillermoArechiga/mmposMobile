@@ -3,7 +3,6 @@
  * phone (its localNetworkServer.js): a staff PIN opens a session, and who is acting and where is decided here, never
  * by the screen.
  */
-import bcrypt from './platform/bcrypt.js'
 import { invoke } from './platform/electron.js'
 import { db } from './platform/database.js'
 import { printTest } from './platform/print.js'
@@ -58,8 +57,6 @@ export function endStaffSession() {
   staff = null
 }
 
-/** The PIN every administrator starts with (sync.service.js): known to anyone, and the same for all of them. */
-export const DEFAULT_PIN = '0000'
 const ADMIN_ROLES = ['ADMIN', 'SUPER_ADMIN']
 
 /** The people who work at this location, administrators included. */
@@ -70,21 +67,17 @@ const team = () =>
   )
 const personView = ({ id, name, lastName, role }) => ({ id, name: [name, lastName].filter(Boolean).join(' '), role })
 
-/** Who can sell here and never changed the default PIN. It does not say which of them is typing it. */
-async function peopleWithDefaultPin() {
-  const found = []
-  for (const user of team()) {
-    if (user.pinHash && HANDHELD_STAFF_ROLES.includes(user.role) && (await bcrypt.compare(DEFAULT_PIN, user.pinHash))) found.push(personView(user))
-  }
-  return found
-}
+/** Who can sell here and still has the PIN every administrator starts with. */
+const peopleWithDefaultPin = async () => (await users.peopleWithDefaultPin()).filter(({ role }) => HANDHELD_STAFF_ROLES.includes(role))
 
 /** Whose PIN this is. Throws PIN_LOCKED or INVALID_PIN, or PIN_IS_DEFAULT when it must be replaced first. */
 async function whoHas(pin) {
   if (Date.now() < lockedUntil) throw new Error('PIN_LOCKED')
-  if (pin === DEFAULT_PIN && (await peopleWithDefaultPin()).length > 0) throw new Error('PIN_IS_DEFAULT')
-  const user = /^\d{4,8}$/.test(String(pin ?? '')) ? await users.getByPin(String(pin)) : null
-  if (!user) {
+  let user
+  try {
+    user = await users.validatePin(String(pin ?? ''))
+  } catch (err) {
+    if (!['INVALID_PIN', 'PIN_REQUIRED'].includes(err.message)) throw err
     if (++failures < PIN_MAX_FAILURES) throw new Error('INVALID_PIN')
     failures = 0
     lockedUntil = Date.now() + PIN_LOCKOUT_MS
@@ -94,17 +87,11 @@ async function whoHas(pin) {
   return user
 }
 
-/** Throws PIN_NOT_ALLOWED for the default one, or pinAlreadyAssigned. */
-async function saveNewPin(userId, pin) {
-  if (pin === DEFAULT_PIN) throw new Error('PIN_NOT_ALLOWED')
-  await users.setPin({ userId, pin })
-}
-
 /** The first time someone unlocks with the default PIN: who they are, and the PIN that will be theirs from now on. */
 async function replaceDefaultPin({ userId, pin }) {
   if (Date.now() < lockedUntil) throw new Error('PIN_LOCKED')
   if (!(await peopleWithDefaultPin()).some((person) => person.id === userId)) throw new Error('INVALID_PIN')
-  await saveNewPin(userId, pin)
+  await users.setPin({ userId, pin })
   return unlock(pin)
 }
 
@@ -118,7 +105,7 @@ async function checkAdminPin(pin) {
 /** An administrator who forgot their PIN. Only after the server accepted their account's password. */
 export async function resetForgottenPin(userId, pin) {
   if (!team().some((user) => user.id === userId && ADMIN_ROLES.includes(user.role))) throw new Error('User not found')
-  await saveNewPin(userId, pin)
+  await users.setPin({ userId, pin })
   failures = 0
   lockedUntil = 0
 }
@@ -213,7 +200,7 @@ const MAIN_CALLS = {
     return generatePairingPin(PAIRING_MOBILE)
   },
   'staffPin:list': () => staffPins(),
-  'staffPin:set': ({ userId, pin }) => saveNewPin(teamMember(userId).id, pin),
+  'staffPin:set': ({ userId, pin }) => users.setPin({ userId: teamMember(userId).id, pin }),
   'staffPin:remove': async ({ userId }) => {
     teamMember(userId)
     if (!staffPins().find(({ id }) => id === userId).canRemove) throw new Error('FORBIDDEN')

@@ -15,7 +15,7 @@ import { SheetModal } from '@/shared/ui/SheetModal'
 import { LoadingState } from '@/shared/ui/StateViews'
 import { Text } from '@/shared/ui/Text'
 import { staffPinService, type StaffPin } from '../services/staffPinService'
-import { NewPin } from './NewPin'
+import { NewPin } from '@/features/pos/components/NewPin'
 
 /** The PIN each person unlocks this main and its linked devices with. */
 export function StaffPinsSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {

@@ -2,6 +2,7 @@
 import { db } from '../../../../platform/database.js'
 import { isPlaceholderName, isPlaceholderType } from '../../../shared/devicePlaceholders.js'
 import bcrypt from '../../../../platform/bcrypt.js'
+import { DEFAULT_PIN } from './user.service.js'
 import { FLUSH_TABLES } from '../../../shared/syncTables.js'
 import { InventoryService } from './inventory.service.js'
 import {
@@ -21,7 +22,6 @@ const BOOLEAN_FIELDS = new Set([
   'inventoryProcessed',
   'deductTaxFromProfit'
 ])
-const DEFAULT_ADMIN_PIN = '0000'
 const ADMIN_ROLES = new Set(['ADMIN', 'SUPER_ADMIN'])
 
 // Upload attempts before a row is treated as permanently failing: it stops
@@ -518,10 +518,18 @@ function reconcileDownloadedUsers(rows = []) {
 
     const localCredentialSource = localById ?? localByEmail
     const isAdmin = ADMIN_ROLES.has(row.role)
+    const localPinHash = localCredentialSource?.pinHash
+    // The PIN they chose on another till replaces the default one here. Anything else set here stays.
+    const choseElsewhere =
+      isAdmin &&
+      localPinHash &&
+      row.pinHash &&
+      localPinHash !== row.pinHash &&
+      bcrypt.compareSync(DEFAULT_PIN, localPinHash)
     const pinHash =
-      localCredentialSource?.pinHash ??
+      (choseElsewhere ? row.pinHash : localPinHash) ??
       row.pinHash ??
-      (isAdmin ? bcrypt.hashSync(DEFAULT_ADMIN_PIN, 10) : null)
+      (isAdmin ? bcrypt.hashSync(DEFAULT_PIN, 10) : null)
 
     const reconciled = {
       ...row,

@@ -8,7 +8,7 @@
 import crypto from '../../../platform/crypto.js'
 
 /** UDP port the main announces itself on. */
-export const DISCOVERY_PORT = 45679
+export const DISCOVERY_PORT = Number(process.env.MMPOS_LAN_DISCOVERY_PORT) || 45679
 
 const sha256 = (text) => crypto.createHash('sha256').update(text).digest('hex')
 

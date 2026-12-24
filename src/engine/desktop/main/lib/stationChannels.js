@@ -94,7 +94,7 @@ export const STATION_REMOTE_CHANNELS = new Set([
   'shiftExpense:list',
   'shiftExpense:remove',
 
-  // Lock screen / staff (read + PIN/RFID checks only)
+  // Lock screen / staff (read + PIN/RFID checks, and replacing the default PIN with one's own)
   'user:getActive',
   'user:getAll',
   'user:getById',
@@ -103,6 +103,8 @@ export const STATION_REMOTE_CHANNELS = new Set([
   'user:hasPins',
   'user:hasRfids',
   'user:validatePin',
+  'user:defaultPinPeople',
+  'user:replaceDefaultPin',
   'user:validateRfid',
 
   // Business context

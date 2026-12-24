@@ -180,5 +180,13 @@ export default {
     search: 'Search a product',
     empty: 'No products added. Scan or search one to start the sale.',
     searchHint: 'Products you search appear here.'
+  },
+  newPin: {
+    choose: 'Choose a 4-digit PIN',
+    repeat: 'Type it again',
+    mismatch: 'The PINs do not match. Start again.',
+    ownTitle: 'Create your own PIN',
+    ownBody: '0000 is the PIN every administrator starts with. Choose your own so nobody else can use it and your sales carry your name.',
+    whoAreYou: 'Who are you?'
   }
 }

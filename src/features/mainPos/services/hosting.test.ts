@@ -6,6 +6,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import net from 'node:net'
 import { DatabaseSync } from 'node:sqlite'
 import bcrypt from 'bcryptjs'
+import { z } from 'zod'
 import { closeEngine, openEngine } from '../../../engine/engine.js'
 import { isPairingPinWaiting, linkedDevices, MAX_WRONG_PAIRINGS, showToCustomer, startHosting, stopHosting } from '../../../engine/hosting.js'
 import { callPos } from '../../../engine/pos.js'
@@ -15,7 +16,7 @@ import { fetchMainHealth, pairWithMain, requestRole, type PairingKind } from '..
 import { relocateMain } from '../../../shared/lan/relocate.ts'
 import { createRpcClient } from '../../../shared/lan/rpcClient.ts'
 import { customerAnswerSchema } from '../../display/schemas.ts'
-import { contextSchema, orderSchema, posStateSchema, shiftSchema, unlockSchema } from '../../pos/schemas.ts'
+import { contextSchema, orderSchema, personSchema, posStateSchema, shiftSchema, unlockSchema } from '../../pos/schemas.ts'
 import { createListen, type LanServerNative } from './lanServer.ts'
 
 const at = '2026-12-01T10:00:00.000Z'
@@ -193,6 +194,28 @@ test('guessing the linking PIN withdraws it; only a manager makes one', async ()
   await assert.rejects(callPos('linked:newPin'), /STAFF_LOCKED/)
   await callPos('staff:unlock', [{ pin: '1111' }])
   await assert.rejects(callPos('linked:newPin'), /FORBIDDEN/)
+})
+
+test('on a linked phone too, whoever has the PIN every administrator starts with chooses their own', async () => {
+  insert('user', { id: 'alex', name: 'Alex', role: 'ADMIN', pinHash: bcrypt.hashSync('0000', 4), businessId: 'b1', locationId: null, isActive: 1 })
+  const people = { schema: z.array(personSchema) }
+  const refused = (message: string) => (err: unknown) => {
+    assert.equal(toAppError(err).serverMessage, message)
+    return true
+  }
+  const phone = await link('handheld')
+  await assert.rejects(phone.unlock('0000'), refused('PIN_IS_DEFAULT'))
+  assert.deepEqual((await phone.rpc.call('staff:defaultPinPeople', [], people)).map((p) => p.name), ['Alex'])
+  const replace = (userId: string, pin: string) => phone.rpc.call('staff:replaceDefaultPin', [{ userId, pin }], { schema: unlockSchema })
+  await assert.rejects(replace('alex', '0000'), refused('PIN_NOT_ALLOWED'))
+  await assert.rejects(replace('alex', '2222'), refused('pinAlreadyAssigned'))
+  await assert.rejects(replace('ana', '4321'), refused('INVALID_PIN'))
+  assert.equal((await replace('alex', '4321')).user.name, 'Alex')
+
+  // The same person, with the same PIN, on every device of this main.
+  const stock = await link('inventory')
+  assert.equal((await stock.unlock('4321')).name, 'Alex')
+  await assert.rejects(stock.unlock('0000'), refused('INVALID_PIN'))
 })
 
 test('a linked phone sells on this main: its own PIN session, the same shift, stock and printers', async () => {

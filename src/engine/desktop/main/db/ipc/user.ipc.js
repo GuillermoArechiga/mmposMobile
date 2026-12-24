@@ -87,10 +87,16 @@ export function registerUserIPC() {
     } catch (err) {
       // Wrong PIN is normal — no stack trace needed
       if (err.message === 'INVALID_PIN' || err.message === 'PIN_REQUIRED') return null
+      // The lock screen has them choose their own.
+      if (err.message === 'PIN_IS_DEFAULT') throw err
       console.warn('user:validatePin unexpected error:', err.message)
       return null
     }
   })
+
+  ipcMain.handle('user:defaultPinPeople', () => service.peopleWithDefaultPin())
+
+  ipcMain.handle('user:replaceDefaultPin', (_, payload) => service.replaceDefaultPin(payload ?? {}))
 
   ipcMain.handle('user:createLocal', async (_, payload) => {
     try {

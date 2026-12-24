@@ -7,7 +7,7 @@ import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
 import { mainEngine } from '../services/mainEngine'
 import { useMainPosStore } from '../store/useMainPosStore'
-import { NewPin } from './NewPin'
+import { NewPin } from '@/features/pos/components/NewPin'
 
 /** The signed-in administrator forgot their PIN: their account's password, checked by the server, gives them a new one. */
 export function ForgotPinSheet({ visible, account, onClose }: { visible: boolean; account: { id: string; name: string }; onClose: () => void }) {

@@ -291,15 +291,18 @@ HTTP and WebSocket over them.
 - A second display shows the sale on this main's own screen (`useCustomerScreen`).
 - Kitchen stations (D23) are set up on a desktop main; here there is one kitchen.
 
-**D37 On a main POS, every PIN is somebody's own.** (2026-12-24)
+**D37 Every PIN is somebody's own.** (2026-12-24)
 Every administrator starts with 0000 (the desktop's `sync.service.js`), so it cannot tell them apart: sales were recorded
-under whichever was found first. The rules are in `src/engine/pos.js`, not in the screens.
-- 0000 no longer unlocks a phone main: whoever types it says who they are and chooses their PIN (`DefaultPinPage`). 0000
-  cannot be chosen again.
+under whichever was found first. The rules are in the desktop's `user.service.js`, which a phone main runs too, not in the
+screens.
+- 0000 no longer unlocks a main (desktop or phone), a linked till or a linked phone: whoever types it says who they are and
+  chooses their PIN (`DefaultPinPage` here, `DefaultPinSetup` on the desktop). 0000 cannot be chosen again.
+- A PIN chosen on one main replaces 0000 on the business's other mains when they sync. Any other PIN set there stays.
 - Managers and administrators set the team's PINs under "This device" (`StaffPinsSheet`). Only an administrator touches
   an administrator's, whose PIN can be changed but not removed: without one, the next sync would give them 0000 again.
 - Stopping being the main asks for an administrator's PIN, also to discard unsent sales. Not when this device's data never
   arrived or cannot be opened (there is no PIN to check), nor when another device already replaced it.
 - An administrator who forgot theirs chooses another with their account's password. The server only checks a password in
   `/devices/main/transfer`, so that is what is called, after asking that this device is still the main.
-- The desktop, and phones linked to a main, still accept 0000.
+- A cook's 0000 still works: only a kitchen display asks for it, and it has nowhere to choose another.
+- Phones with an older version of this app only say "Wrong PIN" to 0000 until the PIN is replaced somewhere else.

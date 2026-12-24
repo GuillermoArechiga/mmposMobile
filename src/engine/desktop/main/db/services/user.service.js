@@ -24,6 +24,11 @@ function normalizeEmail(email) {
   return email?.toLowerCase().trim() ?? null
 }
 
+/** The PIN every administrator starts with (sync.service.js): known to anyone, and the same for all of them. */
+export const DEFAULT_PIN = '0000'
+// Cooks never unlock a till, and a kitchen display has nowhere to choose a new PIN.
+const KITCHEN_ONLY_ROLES = ['CHEF', 'KITCHEN_HELPER']
+
 const DELETE_ROLES = ['SUPER_ADMIN', 'ADMIN']
 
 // Mirrors the backend's ROLE_HIERARCHY/canModifyTarget (user.service.js) so a
@@ -123,25 +128,26 @@ export class UserService {
     }
   }
 
-  async findUserByPin(pin, { excludeUserId = null, locationId = undefined } = {}) {
-    if (!pin) return null
-
+  usersWithPin(locationId) {
     // When locationId is provided, match users in that location OR users with no location (admins).
     // When undefined (not scoped), check all users globally.
-    const users =
-      locationId !== undefined
-        ? db.all(
-            `SELECT * FROM "user"
+    return locationId !== undefined
+      ? db.all(
+          `SELECT * FROM "user"
            WHERE isActive = 1 AND deletedAt IS NULL AND pinHash IS NOT NULL
              AND (locationId = ? OR locationId IS NULL)
            ORDER BY updatedAt DESC`,
-            [locationId]
-          )
-        : db.all(
-            `SELECT * FROM "user" WHERE isActive = 1 AND deletedAt IS NULL AND pinHash IS NOT NULL ORDER BY updatedAt DESC`
-          )
+          [locationId]
+        )
+      : db.all(
+          `SELECT * FROM "user" WHERE isActive = 1 AND deletedAt IS NULL AND pinHash IS NOT NULL ORDER BY updatedAt DESC`
+        )
+  }
 
-    for (const user of users) {
+  async findUserByPin(pin, { excludeUserId = null, locationId = undefined } = {}) {
+    if (!pin) return null
+
+    for (const user of this.usersWithPin(locationId)) {
       if (excludeUserId && user.id === excludeUserId) continue
       const valid = await bcrypt.compare(pin, user.pinHash)
       if (valid) return user
@@ -152,9 +158,32 @@ export class UserService {
 
   async validatePin(pin) {
     if (!pin) throw new Error('PIN_REQUIRED')
+    if (pin === DEFAULT_PIN && (await this.peopleWithDefaultPin()).length > 0) {
+      throw new Error('PIN_IS_DEFAULT')
+    }
     const user = await this.getByPin(pin)
     if (!user) throw new Error('INVALID_PIN')
     return user
+  }
+
+  /** Who works here and never changed the default PIN. It does not say which of them is typing it. */
+  async peopleWithDefaultPin() {
+    const found = []
+    for (const user of this.usersWithPin(this.getDeviceLocationId() ?? undefined)) {
+      if (KITCHEN_ONLY_ROLES.includes(user.role)) continue
+      if (!(await bcrypt.compare(DEFAULT_PIN, user.pinHash))) continue
+      const name = [user.name, user.lastName].filter(Boolean).join(' ')
+      found.push({ id: user.id, name, role: user.role })
+    }
+    return found.sort((a, b) => a.name.localeCompare(b.name))
+  }
+
+  /** Someone who still has the default PIN says who they are and gets their own. Refused for anyone else. */
+  async replaceDefaultPin({ userId, pin }) {
+    const people = await this.peopleWithDefaultPin()
+    if (!people.some((person) => person.id === userId)) throw new Error('INVALID_PIN')
+    await this.setPin({ userId, pin })
+    return true
   }
 
   hasPins() {
@@ -167,6 +196,7 @@ export class UserService {
   async setPin({ userId, pin }) {
     if (!userId) throw new Error('User ID required')
     if (!pin || !/^\d{4}$/.test(pin)) throw new Error('PIN must be exactly 4 digits')
+    if (pin === DEFAULT_PIN) throw new Error('PIN_NOT_ALLOWED')
 
     const existing = await this.getById(userId)
     if (!existing) throw new Error('User not found')

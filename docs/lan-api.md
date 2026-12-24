@@ -43,7 +43,10 @@ handler error → `VALIDATION` (carries the main's message), answer failing its 
 
 ## Handheld staff sessions (D19)
 - `staff:unlock [{pin}]` → `{ok:true, result:{session, user:{id,name,lastName,role,locationId}, idleMs}}` or
-  `{ok:false, error: INVALID_PIN | PIN_LOCKED | ROLE_NOT_ALLOWED}`.
+  `{ok:false, error: INVALID_PIN | PIN_LOCKED | ROLE_NOT_ALLOWED | PIN_IS_DEFAULT}`.
+- After `PIN_IS_DEFAULT` (D37), without a session: `staff:defaultPinPeople` → `[{id, name, role}]`, and
+  `staff:replaceDefaultPin [{userId, pin}]` → what `staff:unlock` answers, or `PIN_NOT_ALLOWED`, `pinAlreadyAssigned`,
+  `INVALID_PIN` (that person does not have the default one), `PIN_LOCKED`.
 - `staff:lock` ends the session. Idle sessions expire on the main after `idleMs`.
 - Without a session only `station:getContext` and `device:getSelf` work. The main overwrites who is acting and the
   location on every write, and never returns credentials.

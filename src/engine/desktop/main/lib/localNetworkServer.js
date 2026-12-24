@@ -39,7 +39,8 @@ import {
 } from './stationChannels.js'
 import { decodeArgs } from './stationRpc.js'
 
-export const LOCAL_HTTP_PORT = 45678
+// The ports can be moved so the app tests (e2e/) never meet a real till on the same computer or network.
+export const LOCAL_HTTP_PORT = Number(process.env.MMPOS_LAN_PORT) || 45678
 /** Bumped when the LAN contract gains something a client may depend on (2: handheld role + staff sessions). */
 // 2: staff sessions for the handheld. 3: the kitchen role (read-only kitchen display on a phone or tablet).
 // 4: the display role and /display/customer (a phone or tablet as the customer screen or POS summary).
@@ -161,24 +162,41 @@ function endStaffSessionsFor(token) {
   pinFailures.delete(token)
 }
 
+function isPinLocked(token) {
+  const lockedUntil = pinFailures.get(token)?.lockedUntil
+  return Boolean(lockedUntil) && Date.now() < lockedUntil
+}
+
+/** Who may do what this device is asking and still has the PIN every administrator starts with. */
+async function defaultPinPeople({ role, allowedRoles }) {
+  const event = { stationRequest: true, role }
+  const people = await invokeLocalHandler('user:defaultPinPeople', [], event)
+  return people.filter((person) => allowedRoles.includes(person.role))
+}
+
 /**
  * Checks a staff PIN typed on a linked device: lockout after repeated failures, the PIN of someone active at this main's
  * location (the lock screen's check), and that their role may do what the device is asking. Returns `{ ok: true, user }`
- * or `{ ok: false, error }` (PIN_LOCKED, INVALID_PIN, ROLE_NOT_ALLOWED).
+ * or `{ ok: false, error }` (PIN_LOCKED, INVALID_PIN, ROLE_NOT_ALLOWED, or PIN_IS_DEFAULT when they must choose their
+ * own first: see replaceDefaultPin).
  */
 async function checkStaffPin(token, pin, { role, allowedRoles }) {
-  const failures = pinFailures.get(token)
-  if (failures?.lockedUntil && Date.now() < failures.lockedUntil) {
-    return { ok: false, error: 'PIN_LOCKED' }
-  }
+  if (isPinLocked(token)) return { ok: false, error: 'PIN_LOCKED' }
   if (typeof pin !== 'string' || !/^\d{4,8}$/.test(pin)) return { ok: false, error: 'INVALID_PIN' }
 
-  const user = await invokeLocalHandler('user:validatePin', [{ pinHash: pin }], {
-    stationRequest: true,
-    role
-  })
+  let user
+  try {
+    user = await invokeLocalHandler('user:validatePin', [{ pinHash: pin }], {
+      stationRequest: true,
+      role
+    })
+  } catch (err) {
+    if (err?.message !== 'PIN_IS_DEFAULT') throw err
+    const people = await defaultPinPeople({ role, allowedRoles })
+    return { ok: false, error: people.length > 0 ? 'PIN_IS_DEFAULT' : 'ROLE_NOT_ALLOWED' }
+  }
   if (!user) {
-    const count = (failures?.count ?? 0) + 1
+    const count = (pinFailures.get(token)?.count ?? 0) + 1
     pinFailures.set(
       token,
       count >= PIN_MAX_FAILURES
@@ -206,7 +224,7 @@ const STAFF_PIN_MODES = {
   }
 }
 
-/** PIN unlock on a phone. Returns `{ ok, result | error }` (errors: PIN_LOCKED, INVALID_PIN, ROLE_NOT_ALLOWED). */
+/** PIN unlock on a phone. Returns `{ ok, result | error }` (errors: checkStaffPin's). */
 async function unlockStaff(token, pin, role) {
   const checked = await checkStaffPin(token, pin, {
     role,
@@ -218,6 +236,18 @@ async function unlockStaff(token, pin, role) {
   const view = handheldStaffView(checked.user)
   staffSessions.set(session, { token, user: view, lastActiveAt: Date.now() })
   return { ok: true, result: { session, user: view, idleMs: STAFF_SESSION_IDLE_MS } }
+}
+
+/** Someone with the default PIN says who they are and chooses their own, which unlocks the phone. Throws setPin's errors. */
+async function replaceDefaultPin(token, { userId, pin }, role) {
+  if (isPinLocked(token)) return { ok: false, error: 'PIN_LOCKED' }
+  const people = await defaultPinPeople({ role, allowedRoles: STAFF_PIN_MODES[role].staffRoles })
+  if (!people.some((person) => person.id === userId)) return { ok: false, error: 'INVALID_PIN' }
+  await invokeLocalHandler('user:replaceDefaultPin', [{ userId, pin }], {
+    stationRequest: true,
+    role
+  })
+  return unlockStaff(token, pin, role)
 }
 
 export function __resetStaffSessionsForTest() {
@@ -605,6 +635,21 @@ export async function handleRequest(req, res) {
     if (staffMode && body?.channel === 'staff:unlock') {
       const first = Array.isArray(body.args) ? body.args[0] : null
       send(res, 200, await unlockStaff(token, first?.pin, role))
+      return
+    }
+    // Without a session: whoever asks is at a locked phone.
+    if (staffMode && body?.channel === 'staff:defaultPinPeople') {
+      const people = await defaultPinPeople({ role, allowedRoles: staffMode.staffRoles })
+      send(res, 200, { ok: true, result: people })
+      return
+    }
+    if (staffMode && body?.channel === 'staff:replaceDefaultPin') {
+      const first = Array.isArray(body.args) ? body.args[0] : null
+      const answer = await replaceDefaultPin(token, first ?? {}, role).catch((err) => ({
+        ok: false,
+        error: err?.message || 'Request failed'
+      }))
+      send(res, 200, answer)
       return
     }
     if (staffMode && body?.channel === 'staff:lock') {

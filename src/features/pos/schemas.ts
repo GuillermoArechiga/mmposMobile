@@ -182,3 +182,7 @@ export const priceCheckResultSchema = z.object({
 export type PriceCheckResult = z.infer<typeof priceCheckResultSchema>
 export const priceCheckSchema = z.object({ exact: flag, taxAdded: flag, results: list(priceCheckResultSchema) })
 export type PriceCheckAnswer = z.infer<typeof priceCheckSchema>
+
+/** Someone of the team, as a locked device may show them. */
+export const personSchema = z.object({ id: z.string(), name: z.string(), role: z.string() })
+export type Person = z.infer<typeof personSchema>

@@ -42,4 +42,4 @@ async function compare(pin, hash) {
   return valid
 }
 
-export default { hash: bcrypt.hash, hashSync: bcrypt.hashSync, compare }
+export default { hash: bcrypt.hash, hashSync: bcrypt.hashSync, compareSync: bcrypt.compareSync, compare }
