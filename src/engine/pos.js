@@ -3,6 +3,7 @@
  * phone (its localNetworkServer.js): a staff PIN opens a session, and who is acting and where is decided here, never
  * by the screen.
  */
+import bcrypt from './platform/bcrypt.js'
 import { invoke } from './platform/electron.js'
 import { db } from './platform/database.js'
 import { printTest } from './platform/print.js'
@@ -57,9 +58,31 @@ export function endStaffSession() {
   staff = null
 }
 
-/** Opens a session for whoever this PIN belongs to. Throws PIN_LOCKED, INVALID_PIN or ROLE_NOT_ALLOWED. */
-async function unlock(pin) {
+/** The PIN every administrator starts with (sync.service.js): known to anyone, and the same for all of them. */
+export const DEFAULT_PIN = '0000'
+const ADMIN_ROLES = ['ADMIN', 'SUPER_ADMIN']
+
+/** The people who work at this location, administrators included. */
+const team = () =>
+  db.all(
+    `SELECT * FROM "user" WHERE isActive = 1 AND deletedAt IS NULL AND (locationId = ? OR locationId IS NULL) ORDER BY name ASC`,
+    [devices.getSelf()?.locationId ?? null]
+  )
+const personView = ({ id, name, lastName, role }) => ({ id, name: [name, lastName].filter(Boolean).join(' '), role })
+
+/** Who can sell here and never changed the default PIN. It does not say which of them is typing it. */
+async function peopleWithDefaultPin() {
+  const found = []
+  for (const user of team()) {
+    if (user.pinHash && HANDHELD_STAFF_ROLES.includes(user.role) && (await bcrypt.compare(DEFAULT_PIN, user.pinHash))) found.push(personView(user))
+  }
+  return found
+}
+
+/** Whose PIN this is. Throws PIN_LOCKED or INVALID_PIN, or PIN_IS_DEFAULT when it must be replaced first. */
+async function whoHas(pin) {
   if (Date.now() < lockedUntil) throw new Error('PIN_LOCKED')
+  if (pin === DEFAULT_PIN && (await peopleWithDefaultPin()).length > 0) throw new Error('PIN_IS_DEFAULT')
   const user = /^\d{4,8}$/.test(String(pin ?? '')) ? await users.getByPin(String(pin)) : null
   if (!user) {
     if (++failures < PIN_MAX_FAILURES) throw new Error('INVALID_PIN')
@@ -68,6 +91,41 @@ async function unlock(pin) {
     throw new Error('PIN_LOCKED')
   }
   failures = 0
+  return user
+}
+
+/** Throws PIN_NOT_ALLOWED for the default one, or pinAlreadyAssigned. */
+async function saveNewPin(userId, pin) {
+  if (pin === DEFAULT_PIN) throw new Error('PIN_NOT_ALLOWED')
+  await users.setPin({ userId, pin })
+}
+
+/** The first time someone unlocks with the default PIN: who they are, and the PIN that will be theirs from now on. */
+async function replaceDefaultPin({ userId, pin }) {
+  if (Date.now() < lockedUntil) throw new Error('PIN_LOCKED')
+  if (!(await peopleWithDefaultPin()).some((person) => person.id === userId)) throw new Error('INVALID_PIN')
+  await saveNewPin(userId, pin)
+  return unlock(pin)
+}
+
+/** For what a locked till must not let anyone do, such as leaving the location without its main. */
+async function checkAdminPin(pin) {
+  const user = await whoHas(pin)
+  if (!ADMIN_ROLES.includes(user.role)) throw new Error('ADMIN_PIN_REQUIRED')
+  return true
+}
+
+/** An administrator who forgot their PIN. Only after the server accepted their account's password. */
+export async function resetForgottenPin(userId, pin) {
+  if (!team().some((user) => user.id === userId && ADMIN_ROLES.includes(user.role))) throw new Error('User not found')
+  await saveNewPin(userId, pin)
+  failures = 0
+  lockedUntil = 0
+}
+
+/** Opens a session for whoever this PIN belongs to. Throws ROLE_NOT_ALLOWED, or what whoHas throws. */
+async function unlock(pin) {
+  const user = await whoHas(pin)
   if (!HANDHELD_STAFF_ROLES.includes(user.role)) throw new Error('ROLE_NOT_ALLOWED')
   staff = handheldStaffView(user)
   lastActiveAt = Date.now()
@@ -93,6 +151,29 @@ export const SETUP_ROLES = ['MANAGER', 'ADMIN', 'SUPER_ADMIN']
 
 function onlyManagers() {
   if (!SETUP_ROLES.includes(staff.role)) throw new Error('FORBIDDEN')
+}
+
+/** Someone of this location's team. Only an administrator touches another administrator's PIN. */
+function teamMember(userId) {
+  onlyManagers()
+  const user = team().find(({ id }) => id === userId)
+  if (!user) throw new Error('User not found')
+  if (ADMIN_ROLES.includes(user.role) && !ADMIN_ROLES.includes(staff.role)) throw new Error('FORBIDDEN')
+  return user
+}
+
+function staffPins() {
+  onlyManagers()
+  return team().map((user) => {
+    const isAdmin = ADMIN_ROLES.includes(user.role)
+    // Without a PIN an administrator would get the default one again, and nobody removes the one they are using.
+    return {
+      ...personView(user),
+      hasPin: Boolean(user.pinHash),
+      canSet: !isAdmin || ADMIN_ROLES.includes(staff.role),
+      canRemove: Boolean(user.pinHash) && !isAdmin && user.id !== staff.id
+    }
+  })
 }
 
 /** The printer in use for 'receipt' or 'kitchen': products are not assigned to printers here, so there is one of each. */
@@ -131,6 +212,13 @@ const MAIN_CALLS = {
     onlyManagers()
     return generatePairingPin(PAIRING_MOBILE)
   },
+  'staffPin:list': () => staffPins(),
+  'staffPin:set': ({ userId, pin }) => saveNewPin(teamMember(userId).id, pin),
+  'staffPin:remove': async ({ userId }) => {
+    teamMember(userId)
+    if (!staffPins().find(({ id }) => id === userId).canRemove) throw new Error('FORBIDDEN')
+    await users.clearPin({ userId })
+  },
   'linked:cancelPin': () => cancelPairingPin(),
   'linked:remove': ({ deviceId }) => {
     onlyManagers()
@@ -145,6 +233,10 @@ const MAIN_CALLS = {
 export async function callPos(channel, args = []) {
   if (channel === 'staff:unlock') return unlock(args[0]?.pin)
   if (channel === 'staff:lock') return endStaffSession()
+  // Without a session: whoever asks is at a locked till.
+  if (channel === 'staff:defaultPinPeople') return peopleWithDefaultPin()
+  if (channel === 'staff:replaceDefaultPin') return replaceDefaultPin(args[0] ?? {})
+  if (channel === 'staff:checkAdminPin') return checkAdminPin(args[0]?.pin)
 
   if (staff && Date.now() - lastActiveAt > STAFF_SESSION_IDLE_MS) endStaffSession()
   if (!staff) throw new Error('STAFF_LOCKED')

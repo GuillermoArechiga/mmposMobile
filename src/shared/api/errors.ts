@@ -17,6 +17,7 @@ export type ErrorCode =
   | 'STAFF_LOCKED' // handheld: nobody is unlocked (or the staff session expired) — show the PIN pad
   | 'STAFF_PIN_WRONG' // handheld: that staff PIN is not valid at this location
   | 'STAFF_PIN_LOCKED' // handheld: too many wrong staff PINs, wait a minute
+  | 'STAFF_PIN_DEFAULT' // main POS: the PIN every administrator starts with, to be replaced before selling
   | 'STAFF_ROLE' // handheld: that person's role cannot sell
   | 'MAIN_TOO_OLD' // the main's app is older than this feature needs
   | 'SERVER' // unexpected answer from the main
@@ -69,6 +70,7 @@ const MESSAGE_KEYS: Record<ErrorCode, string> = {
   STAFF_LOCKED: 'errors:staffLocked',
   STAFF_PIN_WRONG: 'errors:staffPinWrong',
   STAFF_PIN_LOCKED: 'errors:staffPinLocked',
+  STAFF_PIN_DEFAULT: 'errors:fromServer.pinIsDefault',
   STAFF_ROLE: 'errors:staffRole',
   MAIN_TOO_OLD: 'errors:mainTooOld',
   SERVER: 'errors:server',

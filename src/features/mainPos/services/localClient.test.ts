@@ -6,7 +6,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 import bcrypt from 'bcryptjs'
 import { closeEngine, openEngine, type EngineSqlite } from '../../../engine/engine.js'
-import { callPos, endStaffSession, hasOpenShift, onPosChange, PIN_LOCKOUT_MS, posState, STAFF_SESSION_IDLE_MS } from '../../../engine/pos.js'
+import { callPos, endStaffSession, hasOpenShift, onPosChange, PIN_LOCKOUT_MS, posState, STAFF_SESSION_IDLE_MS, resetForgottenPin } from '../../../engine/pos.js'
 import { toAppError } from '../../../shared/api/errors.ts'
 import { list } from '../../../shared/api/schema.ts'
 import { heldSales } from '../../pos/domain/orderRules.ts'
@@ -223,4 +223,76 @@ test('checking a price opens no order', async () => {
   const found = await rpc.call('item:checkPrice', [{ query: '750', locationId: 'loc' }], { schema: priceCheckSchema })
   assert.deepEqual(found.results.map((r) => [r.name, r.price]), [['Coca Cola', 20]])
   assert.equal((native.prepare('SELECT COUNT(*) AS n FROM "order"').get() as { n: number }).n, 0)
+})
+
+const admin = (id: string, name: string, pin: string | null) =>
+  insert('user', { id, name, role: 'ADMIN', email: `${id}@x.mx`, pinHash: pin && hash(pin), businessId: 'b1', locationId: null, isActive: 1 })
+const people = () => rpc.call('staff:defaultPinPeople') as Promise<{ id: string }[]>
+const pins = () => rpc.call('staffPin:list') as Promise<{ id: string; hasPin: boolean; canSet: boolean; canRemove: boolean }[]>
+
+test('nobody sells with the PIN every administrator starts with: each one says who they are and chooses their own', async () => {
+  admin('alex', 'Alex', '0000')
+  admin('sam', 'Sam', '0000')
+  await assert.rejects(unlock('0000'), refused('VALIDATION', 'PIN_IS_DEFAULT'))
+  await assert.rejects(rpc.call('item:getAll', [{}]), refused('STAFF_LOCKED'))
+  assert.deepEqual((await people()).map((p) => p.id), ['alex', 'sam'])
+
+  const replace = (userId: string, pin: string) => rpc.call('staff:replaceDefaultPin', [{ userId, pin }], { schema: unlockSchema })
+  await assert.rejects(replace('alex', '0000'), refused('VALIDATION', 'PIN_NOT_ALLOWED'))
+  await assert.rejects(replace('alex', '2222'), refused('VALIDATION', 'pinAlreadyAssigned'))
+  await assert.rejects(replace('luis', '7777'), refused('VALIDATION', 'INVALID_PIN'), 'only for who still has the default one')
+  assert.equal((await replace('alex', '4321')).user.name, 'Alex')
+
+  await rpc.call('staff:lock')
+  assert.equal((await unlock('4321')).user.id, 'alex')
+  assert.deepEqual((await people()).map((p) => p.id), ['sam'])
+  // The new PIN reaches the server like one set on the desktop.
+  const sent = (native.prepare('SELECT * FROM outbox').all() as object[]).map((row) => JSON.stringify(row))
+  assert.ok(sent.some((row) => row.includes('alex') && row.includes('pinHash')))
+})
+
+test('managers give the team their PINs; an administrator’s only another administrator', async () => {
+  admin('alex', 'Alex', '4321')
+  insert('user', { id: 'nora', name: 'Nora', role: 'CASHIER', pinHash: null, businessId: 'b1', locationId: 'loc', isActive: 1 })
+  const set = (userId: string, pin: string) => rpc.call('staffPin:set', [{ userId, pin }])
+  const remove = (userId: string) => rpc.call('staffPin:remove', [{ userId }])
+
+  await assert.rejects(set('nora', '5555'), refused('STAFF_LOCKED'))
+  await unlock('1111')
+  await assert.rejects(pins(), refused('VALIDATION', 'FORBIDDEN'))
+  await assert.rejects(set('nora', '5555'), refused('VALIDATION', 'FORBIDDEN'))
+
+  await unlock('2222')
+  const seen = Object.fromEntries((await pins()).map((p) => [p.id, [p.hasPin, p.canSet, p.canRemove]]))
+  assert.deepEqual(seen, { alex: [true, false, false], ana: [true, true, true], conta: [true, true, true], luis: [true, true, false], nora: [false, true, false] })
+  await assert.rejects(set('alex', '5555'), refused('VALIDATION', 'FORBIDDEN'))
+  await assert.rejects(remove('alex'), refused('VALIDATION', 'FORBIDDEN'))
+  await assert.rejects(remove('luis'), refused('VALIDATION', 'FORBIDDEN'))
+  await set('nora', '5555')
+  assert.equal((await unlock('5555')).user.id, 'nora')
+  await unlock('2222')
+  await remove('nora')
+  await assert.rejects(unlock('5555'), refused('VALIDATION', 'INVALID_PIN'))
+  assert.ok(!JSON.stringify(await pins()).includes('$2'), 'a stored PIN never leaves the engine')
+})
+
+test('a locked till asks for an administrator, and guessing locks it', async () => {
+  admin('alex', 'Alex', '4321')
+  const check = (pin: string) => rpc.call('staff:checkAdminPin', [{ pin }])
+  await assert.rejects(check('2222'), refused('VALIDATION', 'ADMIN_PIN_REQUIRED'))
+  assert.equal(await check('4321'), true)
+  await assert.rejects(rpc.call('item:getAll', [{}]), refused('STAFF_LOCKED'), 'it opens no session')
+  for (let i = 0; i < 4; i++) await assert.rejects(check('9999'), refused('VALIDATION', 'INVALID_PIN'))
+  await assert.rejects(check('9999'), refused('VALIDATION', 'PIN_LOCKED'))
+  await assert.rejects(check('4321'), refused('VALIDATION', 'PIN_LOCKED'))
+
+  // Forgotten: with the account's password (checked by the server) that administrator gets a new one, and no one else.
+  await assert.rejects(resetForgottenPin('luis', '8888'), /User not found/)
+  await resetForgottenPin('alex', '8888')
+  assert.equal(await check('8888'), true)
+})
+
+test('the default PIN does not let anyone leave either', async () => {
+  admin('alex', 'Alex', '0000')
+  await assert.rejects(rpc.call('staff:checkAdminPin', [{ pin: '0000' }]), refused('VALIDATION', 'PIN_IS_DEFAULT'))
 })

@@ -3,7 +3,7 @@ import * as Crypto from 'expo-crypto'
 import * as SecureStore from 'expo-secure-store'
 import * as SQLite from 'expo-sqlite'
 import { z } from 'zod'
-import { toAppError } from '../../../shared/api/errors.ts'
+import { AppError, toAppError } from '../../../shared/api/errors.ts'
 import { gql } from '../../../shared/api/gql.ts'
 import { rest } from '../../../shared/api/rest.ts'
 import { answerHere } from '../../../shared/lan/rpc.ts'
@@ -11,7 +11,7 @@ import { useStaffSession } from '../../../shared/lan/staffSession.ts'
 import { memoryCache } from '../../../shared/query/memoryCache.ts'
 import { bindDevice, closeEngine, engineStatus, openEngine, syncAll, uploadPending, type EngineRequest, type EngineSqlite } from '../../../engine/engine.js'
 import { isPairingPinWaiting, linkedDevices, PAIRING_PIN_MS, showToCustomer, startHosting, stopHosting } from '../../../engine/hosting.js'
-import { callPos, forgetPrintProblems, hasOpenShift, onPosChange, onPrintProblems, posState, printProblems, retryPrints, STAFF_SESSION_IDLE_MS } from '../../../engine/pos.js'
+import { callPos, forgetPrintProblems, hasOpenShift, onPosChange, onPrintProblems, posState, printProblems, resetForgottenPin, retryPrints, STAFF_SESSION_IDLE_MS } from '../../../engine/pos.js'
 import { SyncServerUnavailableError } from '../../../engine/platform/restClient.js'
 import type { ClaimedMain } from '../domain/mainClaim.ts'
 import { createListen, type LanServerNative } from './lanServer.ts'
@@ -163,6 +163,14 @@ export const mainEngine = {
   hosting,
   /** What did not print: which printers, and printing it again or forgetting it. */
   printing: { problems: printProblems, onChange: onPrintProblems, retry: retryPrints, forget: forgetPrintProblems },
+  /** Only after the server accepted that administrator's password (useMainPosStore.confirmPassword). */
+  async resetForgottenPin(userId: string, pin: string): Promise<void> {
+    try {
+      await resetForgottenPin(userId, pin)
+    } catch (err) {
+      throw new AppError('VALIDATION', 'resetForgottenPin', err instanceof Error ? err.message : String(err))
+    }
+  },
   staffIdleMs: STAFF_SESSION_IDLE_MS,
   syncAll,
   uploadPending,

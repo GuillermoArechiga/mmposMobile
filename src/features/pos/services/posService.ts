@@ -39,6 +39,7 @@ export const posService = {
       const e = toAppError(err)
       if (e.code === 'VALIDATION') {
         if (e.serverMessage === 'PIN_LOCKED') throw new AppError('STAFF_PIN_LOCKED')
+        if (e.serverMessage === 'PIN_IS_DEFAULT') throw new AppError('STAFF_PIN_DEFAULT')
         if (e.serverMessage === 'ROLE_NOT_ALLOWED') throw new AppError('STAFF_ROLE')
         throw new AppError('STAFF_PIN_WRONG')
       }

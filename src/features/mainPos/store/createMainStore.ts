@@ -42,6 +42,8 @@ export type MainState = {
    * them, and while its shift is open (error 'openShift'), unless another device already took over. True once the location is free, or already belongs to another device.
    */
   leave: (options?: { discard?: boolean }) => Promise<boolean>
+  /** Is this the signed-in administrator's password? Null when it is, or why not. Needs internet. */
+  confirmPassword: (password: string) => Promise<MainErrorKey | null>
   dismissConflict: () => void
   clearError: () => void
 }
@@ -131,6 +133,27 @@ export function createMainStore({ service, meta, data }: MainStoreDeps) {
           } catch (err) {
             set({ error: mainErrorKey(toAppError(err)) })
             return false
+          } finally {
+            set({ busy: false })
+          }
+        }),
+      confirmPassword: (password) =>
+        inTurn(async () => {
+          const { claimed } = get()
+          if (!claimed) return 'failed'
+          set({ busy: true })
+          try {
+            // The server only checks a password when making a device the main. This one already is, so nothing changes;
+            // asked first because, if it had been replaced, that would take the location back.
+            const status = await service.status(claimed)
+            if (!status.isMain) {
+              if (status.main) set({ conflict: { main: status.main, target: claimed, source: 'startup' } })
+              return 'failed'
+            }
+            await service.transfer(claimed, password)
+            return null
+          } catch (err) {
+            return mainErrorKey(toAppError(err))
           } finally {
             set({ busy: false })
           }

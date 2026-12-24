@@ -192,3 +192,19 @@ test('an account of another business does not open this main', () => {
   assert.equal(isOtherBusiness(claimed, { role: 'ADMIN', businessId: null, business: { id: 'b1' } }), false)
   assert.equal(isOtherBusiness(claimed, null), false)
 })
+
+test('the account password is only checked while this is the main, and never takes the location back', async () => {
+  const { server, store } = setup()
+  await store.getState().claim(target)
+  assert.equal(await store.getState().confirmPassword('bad'), 'wrongPassword')
+  assert.equal(await store.getState().confirmPassword('good'), null)
+  server.online = false
+  assert.equal(await store.getState().confirmPassword('good'), 'offline')
+  assert.equal(store.getState().busy, false)
+
+  server.online = true
+  server.main = 'Caja'
+  assert.equal(await store.getState().confirmPassword('good'), 'failed')
+  assert.equal(server.main, 'Caja')
+  assert.equal(store.getState().conflict?.source, 'startup')
+})

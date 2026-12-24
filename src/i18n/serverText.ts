@@ -5,6 +5,7 @@ import i18n from './index'
 export const SERVER_MESSAGE_KEYS: Readonly<Record<string, string>> = {
   'A recipe ingredient cannot itself be a combo item': 'comboIngredient',
   ACCESS_DENIED: 'unauthorized',
+  ADMIN_PIN_REQUIRED: 'adminPinRequired',
   ADMIN_REQUIRED: 'adminRequired',
   'Amount is too large': 'amountTooBig',
   'Amount is too large — check it was not a scanned barcode': 'amountTooLarge',
@@ -171,7 +172,10 @@ export const SERVER_MESSAGE_KEYS: Readonly<Record<string, string>> = {
   'Phone number already exists': 'phoneExists',
   PIN_FOR_COMPUTER: 'pinForComputer',
   PIN_FOR_PHONE: 'pinForPhone',
+  pinAlreadyAssigned: 'pinAlreadyAssigned',
+  PIN_IS_DEFAULT: 'pinIsDefault',
   PIN_LOCKED: 'pinLocked',
+  PIN_NOT_ALLOWED: 'pinNotAllowed',
   PIN_REQUIRED: 'pinRequired',
   PIN_WRONG_KIND: 'pinWrongKind',
   'plan is required': 'invalidRequest',

@@ -18,6 +18,7 @@ import type { ClaimedMain } from '../domain/mainClaim'
 import { useCustomerScreen } from '../hooks/useCustomerScreen'
 import { mainEngine } from '../services/mainEngine'
 import { useMainDataStore } from '../store/useMainDataStore'
+import { DefaultPinPage } from './DefaultPinPage'
 
 /** One sale changes several things in a row: the screens read them once. */
 const SETTLE_MS = 100
@@ -34,6 +35,7 @@ export function MainPos({ claimed, onDevice }: { claimed: ClaimedMain; onDevice:
   const setContext = usePosSession((s) => s.setContext)
   const { data, problem, lastSyncAt } = useMainDataStore()
   const [shiftOpen, setShiftOpen] = useState(false)
+  const [replacingPin, setReplacingPin] = useState(false)
   const businessName = data?.businessName ?? claimed.locationName
   const currency = data?.currency
   useKeepAwake()
@@ -56,11 +58,13 @@ export function MainPos({ claimed, onDevice }: { claimed: ClaimedMain; onDevice:
     }
   }, [bump])
 
+  if (!staff && replacingPin) return <DefaultPinPage onBack={() => setReplacingPin(false)} />
   if (!staff) {
     return (
       <LockScreen
         title={businessName}
         subtitle={claimed.locationName}
+        onDefaultPin={() => setReplacingPin(true)}
         footer={<Button variant="ghost" block={false} icon={Cloud} label={t('thisDevice')} onPress={onDevice} />}
       />
     )
