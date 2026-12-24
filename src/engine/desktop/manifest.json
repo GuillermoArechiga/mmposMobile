@@ -22,7 +22,7 @@
   "main/db/services/kitchen.service.js": "e4116220f9ffe9df64a1e7be1fd62c833a5ae1f066bcc7a1d7d37d4382654d1b",
   "main/db/services/location.service.js": "1953974de1c0a32b49c639273f13541caae2268c9e397017007f3b5692b7e270",
   "main/db/services/mainDevice.service.js": "0e8a9dea5e93db9ecde69eb5c2818ea5c6e9b4cbdc7a6efe94503fd34d17076c",
-  "main/db/services/order.service.js": "552ca867a8f82c3601bb3545de19b7dcc8ea4cadae3bbcdd9aa79ba1dc91767d",
+  "main/db/services/order.service.js": "39631eea8e15ba2e6b511f11ecaf080890fdc755012c9f819163248f1aebc3fc",
   "main/db/services/orderAuditLogQuery.js": "2b9f8b5b21506fd997ab268e1ac7b696cbe9aed17208aff1c32f715cb42b7ce6",
   "main/db/services/orderLock.js": "28822375b1e3bad30f7e6fc4fa2ae8f1606abbce308a1c69feba2cd0e7d7e55d",
   "main/db/services/outbox.service.js": "59c6101bd2b4363831e547d85d5b61500670ba88f016c1534406096a1d095579",

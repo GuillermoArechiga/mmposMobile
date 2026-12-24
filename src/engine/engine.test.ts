@@ -139,6 +139,17 @@ test('a sale without internet is charged, takes its stock and survives closing t
   assert.equal(await uploadPending(), engineStatus().pending)
 })
 
+test('a total with fractions of a cent closes once what can be paid is paid, and not a cent before', async () => {
+  await firstDownload()
+  const shift = await shifts.openShift({ locationId: 'loc', userId: 'u1', openingCash: 100 })
+  const order = await orders.createOrder({ locationId: 'loc', shiftId: shift.id, userId: 'u1', tableId: null })
+  // 19.90 + 16% of tax
+  await orders.addItem({ orderId: order.id, itemId: 'i1', variationId: null, unitPrice: 23.084, quantity: 1, modifiers: [], userId: 'u1' })
+  const pay = async (amount: number) => (await orders.addPayment({ orderId: order.id, method: 'CASH', amount, userId: 'u1' })).status
+  assert.notEqual(await pay(23.07), 'PAID')
+  assert.equal(await pay(0.01), 'PAID')
+})
+
 test('back online everything is sent once, the shift before its orders, and stock does not move again', async () => {
   await firstDownload()
   server.online = false

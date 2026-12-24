@@ -130,6 +130,9 @@ function buildAuditDiff(before = {}, after = {}) {
   return Object.keys(diff).length ? diff : null
 }
 
+/** Less than this still owed cannot be charged. The extra millionth absorbs floating-point noise. */
+const HALF_CENT = 0.005 + 1e-6
+
 export class OrderService {
   getExistingUser(id) {
     return db.get(`SELECT id FROM "user" WHERE id = ? AND deletedAt IS NULL LIMIT 1`, [id])
@@ -721,7 +724,8 @@ export class OrderService {
     const order = await this.getById(orderId)
     const paid = order.payments.reduce((sum, p) => sum + p.amount, 0)
 
-    if (paid >= Number(order.total)) {
+    // A total can carry fractions of a cent (19.90 + 16% = 23.084) that nobody can pay.
+    if (Number(order.total) - paid <= HALF_CENT) {
       const ts = now()
       await db.run(
         `UPDATE "order" SET status = 'PAID', paidAt = ?, updatedAt = ?, version = ? WHERE id = ?`,
@@ -1274,18 +1278,26 @@ export class OrderService {
     const order = await this.getById(orderId)
     if (!order) throw new Error('Order not found')
 
-    return groups.map((g) => {
-      const gItems = order.items.filter((i) => g.itemIds.includes(i.id))
-      const itemsSubtotal = gItems.reduce((s, i) => {
-        const base = (i.unitPrice ?? 0) * (i.quantity ?? 1)
-        const mods =
-          (i.modifiers ?? []).reduce((ms, m) => ms + (m.price ?? 0), 0) * (i.quantity ?? 1)
-        return s + base + mods
+    const priceOf = (items) =>
+      items.reduce((sum, i) => {
+        const extras = (i.modifiers ?? []).reduce((ms, m) => ms + (m.price ?? 0), 0)
+        return sum + ((i.unitPrice ?? 0) + extras) * (i.quantity ?? 1)
       }, 0)
-      const taxRatio = (order.subtotal ?? 0) > 0 ? itemsSubtotal / order.subtotal : 0
-      const tax = Math.round((order.tax ?? 0) * taxRatio * 100) / 100
-      const total = Math.round((itemsSubtotal + tax) * 100) / 100
-      return { id: g.id, name: g.name, total, itemsSubtotal, tax }
+    const menuTotal = priceOf(order.items)
+    const round = (amount) => Math.round(amount * 100) / 100
+
+    // Each group owes the same part of the order's total as of its menu prices: tax (inside the prices or on top)
+    // and the discount are already in that total.
+    return groups.map((g) => {
+      const itemsSubtotal = priceOf(order.items.filter((i) => g.itemIds.includes(i.id)))
+      const part = menuTotal > 0 ? itemsSubtotal / menuTotal : 0
+      return {
+        id: g.id,
+        name: g.name,
+        total: round(Number(order.total ?? 0) * part),
+        itemsSubtotal,
+        tax: round(Number(order.tax ?? 0) * part)
+      }
     })
   }
 }
