@@ -220,3 +220,17 @@ Version 1.0.0. The build points at the production API. Only the system's encrypt
 The app gained links to Privacy, Terms and Support and a "Delete my account" for the signed-in person; the only
 administrator of a business is sent to support instead, so a business is never left without one. Store text, review
 notes and steps: `docs/app-store.md`, `docs/launch-runbook.md`, `store.config.json`. Accepted.
+
+**D32 The app can be a location's main POS, built in steps behind a switch.** (2026-12-23)
+Carries out D16. After choosing "Main POS", an admin signs in and picks the location; the server's `/devices/main`
+decides (D15), so a location never has two mains across desktop and mobile. The other device's name is shown, and the
+choices are the desktop's: connect as a secondary, another location, or take over with the admin password.
+- Becoming the main needs internet. After that the app opens and stays the main without it; it re-checks on opening,
+  on returning to the front and every 10 minutes, and only a clear answer that another device is the main stops it.
+- The claim outlives signing out. Only "stop being the main" frees the location, and it needs internet: otherwise the
+  location would stay taken by a device nobody uses.
+- The main's logic (orders, shifts, stock, sync) is the desktop's, not a rewrite, over the phone's SQLite, behind the
+  same service the handheld screens already use.
+- The server holds the app to its own minimum version (`X-App-Platform: mobile`, `MIN_SUPPORTED_MOBILE_VERSION`).
+- Hidden until it can sell: `EXPO_PUBLIC_MAIN_POS=1 npm run phone` shows it. Built so far: the mode, the claim and the
+  conflict screen. Next: the local database and sync, selling, printing, and hosting secondaries.

@@ -9,6 +9,10 @@ export default {
       description:
         'Inicia sesión con tu cuenta mmPOS: ventas del día, reportes, órdenes, productos e inventario, desde cualquier lugar.'
     },
+    main: {
+      title: 'POS principal',
+      description: 'La caja principal de la sucursal: guarda las ventas en este dispositivo y funciona sin internet. Solo puede haber uno por sucursal.'
+    },
     handheld: {
       title: 'POS móvil',
       description: 'Vende desde el celular con los datos del POS principal: mesas y comandas en restaurante, o caja en tienda.'

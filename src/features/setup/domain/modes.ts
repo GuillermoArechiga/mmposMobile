@@ -1,10 +1,12 @@
+import { FEATURES, type Feature } from '../../../shared/config/features.ts'
+
 /**
- * The ways one mmPos Mobile install can be used as a SECONDARY device
- * (docs/mobile-plan.md, D17). Every one connects to a main device over the LAN;
- * only the future "main" mode is offline-first and keeps its own database.
+ * The ways one mmPos Mobile install can be used: the admin (cloud), the location's
+ * main POS (D32: offline-first, its own database, one per location), or a
+ * secondary device that connects to a main over the LAN (D17).
  * Pure data + rules: the UI decides icons, i18n decides words.
  */
-export const DEVICE_MODES = ['manager', 'handheld', 'inventory', 'kitchen', 'display'] as const
+export const DEVICE_MODES = ['manager', 'main', 'handheld', 'inventory', 'kitchen', 'display'] as const
 export type DeviceMode = (typeof DEVICE_MODES)[number]
 
 export type ModeDefinition = {
@@ -14,10 +16,13 @@ export type ModeDefinition = {
   route: ModeRoute
   /** Built yet? An unbuilt mode shows as not selectable in the picker. */
   available: boolean
+  /** Left out completely while this switch is off (shared/config/features.ts). */
+  feature?: Feature
 }
 
 export const MODE_ROUTES = {
   manager: '/manager',
+  main: '/main',
   handheld: '/handheld',
   inventory: '/stock',
   kitchen: '/kitchen',
@@ -28,6 +33,7 @@ export const SETUP_ROUTE = '/setup' as const
 
 export const MODE_DEFINITIONS: readonly ModeDefinition[] = [
   { id: 'manager', module: 'reports', route: MODE_ROUTES.manager, available: true },
+  { id: 'main', module: 'pos', route: MODE_ROUTES.main, available: true, feature: 'mainPos' },
   { id: 'handheld', module: 'pos', route: MODE_ROUTES.handheld, available: true },
   { id: 'inventory', module: 'inventory', route: MODE_ROUTES.inventory, available: true },
   { id: 'kitchen', module: 'inventory', route: MODE_ROUTES.kitchen, available: true },
@@ -53,7 +59,11 @@ export function isModeOffFor(mode: DeviceMode, posType: string | null): boolean 
   return (mode === 'display' && kind === 'restaurant') || (mode === 'kitchen' && kind === 'retail')
 }
 
+/** The modes this build offers. */
+export const offeredModes = (features: Record<Feature, boolean> = FEATURES): readonly ModeDefinition[] =>
+  MODE_DEFINITIONS.filter((mode) => !mode.feature || features[mode.feature])
+
 /** Where the app opens: the chosen mode's home, or the mode picker. */
-export function startRouteFor(mode: unknown): ModeRoute | typeof SETUP_ROUTE {
-  return isDeviceMode(mode) ? MODE_ROUTES[mode] : SETUP_ROUTE
+export function startRouteFor(mode: unknown, features: Record<Feature, boolean> = FEATURES): ModeRoute | typeof SETUP_ROUTE {
+  return isDeviceMode(mode) && offeredModes(features).some((m) => m.id === mode) ? MODE_ROUTES[mode] : SETUP_ROUTE
 }

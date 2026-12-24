@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { DEVICE_MODES, MODE_DEFINITIONS, MODE_ROUTES, SETUP_ROUTE, isDeviceMode, isModeOffFor, startRouteFor } from './modes.ts'
+import { DEVICE_MODES, MODE_DEFINITIONS, MODE_ROUTES, SETUP_ROUTE, isDeviceMode, isModeOffFor, offeredModes, startRouteFor } from './modes.ts'
 import { resources } from '../../../i18n/resources.ts'
 
 test('every mode is defined once, with its own route', () => {
@@ -12,14 +12,19 @@ test('every mode is defined once, with its own route', () => {
   assert.equal(new Set(MODE_DEFINITIONS.map((m) => m.route)).size, DEVICE_MODES.length)
 })
 
-test('every mode is built: manager, the handheld POS, quick inventory, the kitchen display and the secondary display', () => {
+test('every mode is built: manager, the main POS (behind its switch), the handheld POS, quick inventory, the kitchen display and the secondary display', () => {
   const available = MODE_DEFINITIONS.filter((m) => m.available).map((m) => m.id)
-  assert.deepEqual(available, ['manager', 'handheld', 'inventory', 'kitchen', 'display'])
+  assert.deepEqual(available, ['manager', 'main', 'handheld', 'inventory', 'kitchen', 'display'])
 })
 
-test('there is no "main" or cloud-login mode: these are all LAN secondaries (D17)', () => {
-  assert.equal((DEVICE_MODES as readonly string[]).includes('main'), false)
-  assert.equal((DEVICE_MODES as readonly string[]).includes('admin'), false)
+test('the main POS is only offered, and only reopened, while its switch is on (D32)', () => {
+  const off = { integrations: false, mainPos: false }
+  const on = { integrations: false, mainPos: true }
+  assert.equal(offeredModes(off).some((m) => m.id === 'main'), false)
+  assert.equal(offeredModes(on).some((m) => m.id === 'main'), true)
+  assert.equal(startRouteFor('main', off), SETUP_ROUTE)
+  assert.equal(startRouteFor('main', on), MODE_ROUTES.main)
+  assert.equal(offeredModes(off).length, DEVICE_MODES.length - 1)
 })
 
 test('the app opens on the chosen mode, or the picker when there is none / it is invalid', () => {

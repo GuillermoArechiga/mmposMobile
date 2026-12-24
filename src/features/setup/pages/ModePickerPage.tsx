@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
-import { BarChart3, ChefHat, ChevronRight, MonitorSmartphone, PackagePlus, ShoppingCart, type LucideIcon } from 'lucide-react-native'
+import { BarChart3, ChefHat, ChevronRight, MonitorSmartphone, PackagePlus, ShoppingCart, Store, type LucideIcon } from 'lucide-react-native'
 import { useLinkStore } from '@/shared/lan/linkStore'
 import { useFollowMain } from '@/shared/lan/useFollowMain'
 import { withOpacity } from '@/shared/theme/color'
@@ -15,11 +15,11 @@ import { Screen } from '@/shared/ui/Screen'
 import { Text } from '@/shared/ui/Text'
 import { LinkedMain } from '@/features/link/components/LinkedMain'
 import { AppLanguageSwitcher } from '@/features/shell/components/AppLanguageSwitcher'
-import { isModeOffFor, MODE_DEFINITIONS, type DeviceMode } from '../domain/modes'
+import { isModeOffFor, offeredModes, type DeviceMode } from '../domain/modes'
 import { useDeviceModeStore } from '../store/useDeviceModeStore'
 
-const ICONS: Record<DeviceMode, LucideIcon> = { manager: BarChart3, handheld: ShoppingCart, inventory: PackagePlus, kitchen: ChefHat, display: MonitorSmartphone }
-const HUES: Record<DeviceMode, keyof typeof theme.color.hue> = { manager: 'emerald', handheld: 'sky', inventory: 'teal', kitchen: 'amber', display: 'violet' }
+const ICONS: Record<DeviceMode, LucideIcon> = { manager: BarChart3, main: Store, handheld: ShoppingCart, inventory: PackagePlus, kitchen: ChefHat, display: MonitorSmartphone }
+const HUES: Record<DeviceMode, keyof typeof theme.color.hue> = { manager: 'emerald', main: 'indigo', handheld: 'sky', inventory: 'teal', kitchen: 'amber', display: 'violet' }
 
 /** First screen: brand + language, then what this device will be. Built modes come first and read as tappable. */
 export function ModePickerPage() {
@@ -35,7 +35,7 @@ export function ModePickerPage() {
   }, [status, hydrate])
   useFollowMain(status === 'linked')
   // Modes the linked main has no use for are left out.
-  const modes = status === 'loading' ? [] : MODE_DEFINITIONS.filter((mode) => !(status === 'linked' && isModeOffFor(mode.id, posType)))
+  const modes = status === 'loading' ? [] : offeredModes().filter((mode) => !(status === 'linked' && isModeOffFor(mode.id, posType)))
 
   // Logo and language stay put; only what is under them scrolls.
   return (

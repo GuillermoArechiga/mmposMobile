@@ -30,13 +30,16 @@ export class AppError extends Error {
   detail: string | null
   /** The server's own message / error code for VALIDATION errors (e.g. INVALID_CREDENTIALS). */
   serverMessage: string | null
+  /** The rest of a refusal's body, when it says more than a message (e.g. which device is the main). Not validated. */
+  data: unknown
 
-  constructor(code: ErrorCode, detail: string | null = null, serverMessage: string | null = null) {
+  constructor(code: ErrorCode, detail: string | null = null, serverMessage: string | null = null, data: unknown = null) {
     super(`${code}${detail ? `: ${detail}` : ''}`)
     this.name = 'AppError'
     this.code = code
     this.detail = detail
     this.serverMessage = serverMessage
+    this.data = data
   }
 
   /** Worth showing what we last had and retrying later. */

@@ -69,6 +69,7 @@ DEV_ENV_FILE=".env.development.local"
 write_dev_env() {
   if [ -n "$DRY" ]; then say "  would write $DEV_ENV_FILE with EXPO_PUBLIC_API_URL=$API_URL"; return; fi
   printf 'EXPO_PUBLIC_API_URL=%s\n' "$API_URL" > "$DEV_ENV_FILE"
+  if [ -n "${EXPO_PUBLIC_MAIN_POS:-}" ]; then printf 'EXPO_PUBLIC_MAIN_POS=%s\n' "$EXPO_PUBLIC_MAIN_POS" >> "$DEV_ENV_FILE"; fi
 }
 remove_dev_env() { rm -f "$DEV_ENV_FILE"; }
 

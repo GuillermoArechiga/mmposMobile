@@ -1,9 +1,9 @@
 # mmPos Mobile: working rules
 
-Expo app for mmPos with five modes on one install: **manager** ("manage my business" = the web admin on a
+Expo app for mmPos with these modes on one install: **manager** ("manage my business" = the web admin on a
 phone, cloud login and data, D18), and the LAN secondaries **handheld order taker / mobile till**, **quick inventory** (D29), **kitchen
-display** and **second display** paired with the location's main POS (D17); only a future "main" mode is
-offline-first. The plan is `docs/mobile-plan.md` and decisions are in `docs/decisions.md`.
+display** and **second display** paired with the location's main POS (D17); the **main POS** mode
+(D32, hidden while it is being built) is the only offline-first one. The plan is `docs/mobile-plan.md` and decisions are in `docs/decisions.md`.
 
 The general standards are in `../../FireInspection/CLAUDE.md` (frontend pack). Native apps
 are outside that pack's profile, so apply its **principles and hard stops** and record any
@@ -65,7 +65,7 @@ targets/widget/         iPhone home screen widget (SwiftUI, D30); what it shares
   `RankedList`, `DataList`, `Pager`, `shared/charts/*`...) instead of writing new markup. Pure rules go in
   `domain/` with tests.
 - Words come from `src/i18n/locales/{es,en}` (same keys, `locales.test.ts`); never hard-code text.
-- Offline writes (future main mode only): save the row and its outbox entry in one transaction.
+- Offline writes (main mode only): save the row and its outbox entry in one transaction.
   Inventory changes are movements only, never a quantity, and stock is never clamped. Never
   auto-retry a payment.
 - One API client per surface. No raw `fetch` in components.

@@ -27,7 +27,7 @@ export const publicGql = createGqlClient({
 let inFlight: Promise<string | null> | null = null
 
 /** One refresh at a time, however many requests hit an expired token together. */
-function refreshAccessToken(): Promise<string | null> {
+export function refreshAccessToken(): Promise<string | null> {
   inFlight ??= (async () => {
     const refreshToken = await tokenStore.getRefresh()
     if (!refreshToken) return null

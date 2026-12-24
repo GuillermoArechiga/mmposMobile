@@ -26,6 +26,6 @@ test('home matches only itself; others match their sub-pages; settings also cove
 test('integrations stay in the menu but are off for now; an entry with no switch is always on', () => {
   const integrations = MENU.flatMap((s) => s.items).find((i) => i.id === 'integrations')!
   assert.equal(isMenuItemEnabled(integrations), false)
-  assert.equal(isMenuItemEnabled(integrations, { integrations: true }), true)
+  assert.equal(isMenuItemEnabled(integrations, { integrations: true, mainPos: false }), true)
   assert.equal(isMenuItemEnabled(MENU[0].items[0]), true)
 })
