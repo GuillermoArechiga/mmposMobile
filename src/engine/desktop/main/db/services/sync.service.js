@@ -504,6 +504,83 @@ function resolveLocalIngredientVariationId(rawId, variationIdRemap) {
   return exists ? mapped : UNRESOLVED_VARIATION
 }
 
+// The server joined a row made here with one of the same name made elsewhere: every mention of our id becomes
+// theirs. A row with a change still to be sent is left until the server has it.
+const ALIASED = {
+  category: { table: 'category', references: [['item', 'categoryId']] },
+  area: { table: 'area', references: [['restaurant_table', 'areaId']] },
+  table: {
+    table: 'restaurant_table',
+    references: [
+      ['order', 'tableId'],
+      ['order_audit_log', 'tableId']
+    ]
+  },
+  variation: {
+    table: 'item_variation',
+    references: [
+      ['order_item', 'variationId'],
+      ['inventory_item', 'variationId'],
+      ['inventory_movement', 'variationId'],
+      ['item_cost_history', 'variationId'],
+      ['item_recipe', 'ingredientVariationId']
+    ]
+  }
+}
+
+function mergeLocalRow({ entity, aliasId, canonicalId }) {
+  const config = ALIASED[entity]
+  if (!config) return
+  const table = quoteIdent(config.table)
+  if (!db.get(`SELECT id FROM ${table} WHERE id = ?`, [aliasId])) return
+  if (db.get(`SELECT id FROM outbox WHERE id = ? AND processedAt IS NULL`, [aliasId])) return
+
+  if (entity === 'variation') {
+    // Both have stock in the same place: one row stays, and its count comes from the movements of both.
+    db.run(
+      `DELETE FROM inventory_item
+       WHERE variationId = ? AND EXISTS (
+         SELECT 1 FROM inventory_item kept
+         WHERE kept.variationId = ? AND kept.locationId = inventory_item.locationId
+           AND kept.itemId = inventory_item.itemId AND kept.deletedAt IS NULL)`,
+      [aliasId, canonicalId]
+    )
+  }
+  for (const [referencing, column] of config.references) {
+    db.run(`UPDATE ${quoteIdent(referencing)} SET ${column} = ? WHERE ${column} = ?`, [
+      canonicalId,
+      aliasId
+    ])
+  }
+  if (db.get(`SELECT id FROM ${table} WHERE id = ?`, [canonicalId])) {
+    db.run(`DELETE FROM ${table} WHERE id = ?`, [aliasId])
+  } else {
+    db.run(`UPDATE ${table} SET id = ? WHERE id = ?`, [canonicalId, aliasId])
+  }
+  // Ids are UUIDs, so replacing the text inside what is waiting to be sent is safe.
+  db.run(`UPDATE outbox SET payload = replace(payload, ?, ?) WHERE processedAt IS NULL`, [
+    aliasId,
+    canonicalId
+  ])
+  if (entity === 'variation') {
+    recomputeQuantitiesFromLedger(
+      db.all(`SELECT locationId, itemId, variationId FROM inventory_item WHERE variationId = ?`, [
+        canonicalId
+      ])
+    )
+  }
+}
+
+function mergeAliasedRows(aliases = []) {
+  if (!aliases.length) return
+  db.exec('PRAGMA foreign_keys = OFF')
+  try {
+    db.transaction(() => aliases.forEach(mergeLocalRow))()
+  } finally {
+    db.exec('PRAGMA foreign_keys = ON')
+  }
+}
+
 function reconcileDownloadedUsers(rows = []) {
   const userColumns = new Set(db.all(`PRAGMA table_info("user")`).map((col) => col.name))
   const credentialColumns = ['pinHash', 'rfidCode'].filter((column) => userColumns.has(column))
@@ -757,7 +834,14 @@ function isSyncServerUnavailable(err) {
   )
 }
 
+// What the server saved differently from what this till sent, until a screen has shown it.
+let warnings = []
+
 export const SyncService = {
+  takeWarnings() {
+    return warnings.splice(0)
+  },
+
   flushBusinessData() {
     db.exec('PRAGMA foreign_keys = OFF')
     try {
@@ -952,6 +1036,8 @@ export const SyncService = {
           }
         }
 
+        if (res?.warnings?.length) warnings.push(...res.warnings)
+
         if (res?.errors?.length) {
           console.error(
             `❌ Upload [${config.key}]: ${res.errors.length} rejected:`,
@@ -1033,6 +1119,9 @@ export const SyncService = {
       }
       throw new Error(msg || `Download failed for ${config.key}`)
     }
+
+    // Before the rows: the server's row may have the same name as ours, under its own id.
+    mergeAliasedRows(res?.aliases)
 
     let rowsRaw = res?.data?.[config.remote] ?? res?.data?.[config.local] ?? []
 
