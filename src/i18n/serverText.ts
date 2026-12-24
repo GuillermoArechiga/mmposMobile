@@ -32,6 +32,7 @@ export const SERVER_MESSAGE_KEYS: Readonly<Record<string, string>> = {
   'Cannot cancel a paid or completed order': 'cancelPaid',
   'Cannot cancel a paid order': 'cancelPaid',
   'Only a payment can close an order': 'closeByPayment',
+  'The total cannot be less than what was already paid': 'belowPaid',
   'Cannot cancel an order from a closed shift': 'cancelClosedShift',
   'Cannot cancel an order with a stamped invoice': 'cancelInvoiced',
   'Category name is required': 'categoryNameRequired',

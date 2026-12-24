@@ -105,6 +105,7 @@ export default {
     remove: 'Remove'
   },
   actions: {
+    closeOrder: 'Close order',
     kitchen: 'Kitchen',
     hold: 'Hold',
     bill: 'Request bill',

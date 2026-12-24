@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
-import { Ban, ChefHat, CreditCard, PauseCircle, Percent, Printer, Receipt } from 'lucide-react-native'
+import { Ban, CheckCircle2, ChefHat, CreditCard, PauseCircle, Percent, Printer, Receipt } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { serverText } from '@/i18n/serverText'
 import { userMessageKey, type AppError } from '@/shared/api/errors'
@@ -113,7 +113,12 @@ export function OrderPanel({ order, kind, role, busy, error, run, onDone, flash,
 
       {hasLines ? (
         <View style={styles.actions}>
-          <Button icon={CreditCard} label={t('actions.charge')} onPress={() => openSheet('pay')} disabled={busy} />
+          {/* Nothing is owed (a full discount): a payment of nothing closes it, as on the computer. */}
+          {remainingDue(order) > 0 ? (
+            <Button icon={CreditCard} label={t('actions.charge')} onPress={() => openSheet('pay')} disabled={busy} />
+          ) : (
+            <Button icon={CheckCircle2} label={t('actions.closeOrder')} onPress={() => void pay('CASH', 0)} disabled={busy} />
+          )}
           <View style={styles.row}>
             {restaurant && !billing ? (
               <View style={styles.cell}>
