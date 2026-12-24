@@ -43,6 +43,7 @@ export default {
     cancelPaid: 'No se puede cancelar una orden pagada.',
     cannotAssignRole: 'No puedes asignar este rol.',
     categoryNameRequired: 'Escribe el nombre de la categoría.',
+    categoryExists: 'Ya existe una categoría con este nombre.',
     categoryNotFound: 'No se encontró la categoría.',
     chooseVariation: 'Este producto se vende por variación. Elige una.',
     comboIngredient: 'Un combo no se puede usar como ingrediente.',

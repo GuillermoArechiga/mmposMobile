@@ -40,6 +40,7 @@ export default {
     cancelPaid: 'A paid order cannot be canceled.',
     cannotAssignRole: 'You cannot assign this role.',
     categoryNameRequired: 'Enter the category name.',
+    categoryExists: 'A category with this name already exists.',
     categoryNotFound: 'Category not found.',
     chooseVariation: 'This product is sold by variation. Choose one.',
     comboIngredient: 'A combo cannot be used as an ingredient.',
