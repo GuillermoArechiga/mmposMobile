@@ -13,6 +13,7 @@ const info = (name: string): MainInfo => ({ name, lastSeenAt: null, appVersion: 
 /** The server's rule: a location has one main. `me` is this device. */
 function setup(initialMain: string | null = null) {
   const server = { main: initialMain, online: true, releases: 0 }
+  const local = { unsent: 0 as number | null, wiped: 0 }
   const saved = new Map<string, string>()
   const online = () => {
     if (!server.online) throw new AppError('NETWORK')
@@ -47,9 +48,10 @@ function setup(initialMain: string | null = null) {
         get: async (key) => saved.get(key) ?? null,
         set: async (key, value) => void saved.set(key, value),
         delete: async (key) => void saved.delete(key)
-      })
+      }),
+      data: { unsent: async () => local.unsent, wipe: async () => void local.wiped++ }
     })
-  return { server, saved, open, store: open() }
+  return { server, local, saved, open, store: open() }
 }
 
 test('a free location becomes ours, and is still ours after closing the app without internet', async () => {
@@ -123,6 +125,32 @@ test('leaving frees the location, but not while offline: it would stay taken by 
   assert.equal(store.getState().claimed, null)
 })
 
+test('leaving is refused while there are unsent sales, unless the person chooses to lose them', async () => {
+  const { server, local, store } = setup()
+  await store.getState().claim(target)
+  local.unsent = 3
+  assert.equal(await store.getState().leave(), false)
+  assert.equal(store.getState().error, 'unsent')
+  assert.equal(store.getState().unsent, 3)
+  local.unsent = null
+  assert.equal(await store.getState().leave(), false)
+  assert.equal(store.getState().error, 'unreadable')
+  assert.equal(server.main, 'me')
+  assert.equal(local.wiped, 0)
+
+  assert.equal(await store.getState().leave({ discard: true }), true)
+  assert.equal(server.main, null)
+  assert.equal(local.wiped, 1)
+})
+
+test('a device that could not free its location keeps its data', async () => {
+  const { server, local, store } = setup()
+  await store.getState().claim(target)
+  server.online = false
+  assert.equal(await store.getState().leave({ discard: true }), false)
+  assert.equal(local.wiped, 0)
+})
+
 test('leaving while a check is still asking does not take the location back', async () => {
   const { server, store } = setup()
   await store.getState().claim(target)
@@ -145,6 +173,7 @@ test('an account of another business does not open this main', () => {
   const claimed = { ...target, deviceId: 'd1' }
   assert.equal(isOtherBusiness(claimed, { role: 'ADMIN', businessId: 'b1' }), false)
   assert.equal(isOtherBusiness(claimed, { role: 'ADMIN', businessId: 'b2' }), true)
-  assert.equal(isOtherBusiness(claimed, { role: 'SUPER_ADMIN', businessId: null }), false)
+  assert.equal(isOtherBusiness(claimed, { role: 'SUPER_ADMIN', businessId: 'b1' }), true)
+  assert.equal(isOtherBusiness(claimed, { role: 'ADMIN', businessId: null, business: { id: 'b1' } }), false)
   assert.equal(isOtherBusiness(claimed, null), false)
 })

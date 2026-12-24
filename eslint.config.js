@@ -23,7 +23,7 @@ const i18nOnly = {
 module.exports = defineConfig([
   expoConfig,
   {
-    ignores: ['dist/*', 'design/*', '.expo/*']
+    ignores: ['dist/*', 'design/*', '.expo/*', 'src/engine/desktop/*']
   },
   {
     files: ['src/**/*.tsx'],

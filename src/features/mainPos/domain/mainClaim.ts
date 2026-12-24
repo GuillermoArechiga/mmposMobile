@@ -38,7 +38,7 @@ const ERROR_KEYS = {
   APP_UPDATE_REQUIRED: 'updateRequired',
   LOCATION_NOT_FOUND: 'locationNotFound'
 } as const
-export type MainErrorKey = 'offline' | 'failed' | (typeof ERROR_KEYS)[keyof typeof ERROR_KEYS]
+export type MainErrorKey = 'offline' | 'failed' | 'unsent' | 'unreadable' | (typeof ERROR_KEYS)[keyof typeof ERROR_KEYS]
 
 /** What to tell the person (mainPos:errors.*). */
 export function mainErrorKey(error: AppError): MainErrorKey {
@@ -46,6 +46,13 @@ export function mainErrorKey(error: AppError): MainErrorKey {
   return ERROR_KEYS[error.serverMessage as keyof typeof ERROR_KEYS] ?? 'failed'
 }
 
-/** Signed in with an account of a business this device does not keep sales for. */
-export const isOtherBusiness = (claimed: ClaimedMain, user: { role: string; businessId: string | null } | null): boolean =>
-  Boolean(user && user.role !== 'SUPER_ADMIN' && user.businessId && claimed.businessId && user.businessId !== claimed.businessId)
+type Account = { role: string; businessId: string | null; business?: { id: string } | null }
+
+export const businessOf = (user: Account | null): string | null => user?.businessId ?? user?.business?.id ?? null
+
+/** The server sends a platform account every business's data: it must never fill a store's device. */
+export const isPlatformAccount = (user: Pick<Account, 'role'> | null): boolean => user?.role === 'SUPER_ADMIN'
+
+/** Signed in with an account this device must not sync with: another business's, or the platform's. */
+export const isOtherBusiness = (claimed: ClaimedMain, user: Account | null): boolean =>
+  Boolean(user && (isPlatformAccount(user) || (claimed.businessId !== null && businessOf(user) !== claimed.businessId)))

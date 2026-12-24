@@ -8,11 +8,13 @@ const CLAIM_KEY = 'main.claim'
 
 export type MainStoreDeps = {
   service: {
-    status: (locationId: string) => Promise<{ isMain: boolean; main?: MainInfo | null }>
+    status: (target: MainTarget) => Promise<{ isMain: boolean; main?: MainInfo | null }>
     claim: (target: MainTarget) => Promise<{ deviceId: string }>
     transfer: (target: MainTarget, password: string) => Promise<{ deviceId: string }>
-    release: () => Promise<unknown>
+    release: (target: MainTarget) => Promise<unknown>
   }
+  /** The location's data on this device (createMainDataStore). */
+  data: { unsent: (claimed: ClaimedMain) => Promise<number | null>; wipe: (claimed: ClaimedMain) => Promise<void> }
   meta: () => Promise<{ get: (key: string) => Promise<string | null>; set: (key: string, value: string) => Promise<void>; delete: (key: string) => Promise<void> }>
 }
 
@@ -25,6 +27,8 @@ export type MainState = {
   conflict: MainConflict | null
   busy: boolean
   error: MainErrorKey | null
+  /** How many changes leaving would lose, when that is what stopped it (error 'unsent'). */
+  unsent: number
   hydrate: () => Promise<void>
   /** Becomes the location's main, or fills `conflict` / `error`. Needs internet: never starts unverified. */
   claim: (target: MainTarget) => Promise<void>
@@ -32,13 +36,17 @@ export type MainState = {
   transfer: (password: string) => Promise<void>
   /** Is this device still the main? Being offline is never a reason to stop selling. */
   check: () => Promise<void>
-  /** Stops being the main. True once the server freed the location (or it already belongs to another device). */
-  leave: () => Promise<boolean>
+  /**
+   * Stops being the main and removes the location's data from this device. Refused while there are sales the server
+   * does not have (error 'unsent', or 'unreadable' when that cannot be known) unless the person chose to `discard`
+   * them. True once the location is free, or already belongs to another device.
+   */
+  leave: (options?: { discard?: boolean }) => Promise<boolean>
   dismissConflict: () => void
   clearError: () => void
 }
 
-export function createMainStore({ service, meta }: MainStoreDeps) {
+export function createMainStore({ service, meta, data }: MainStoreDeps) {
   // One at a time: a check that is still asking must not claim the location back after the person left it.
   let queue: Promise<unknown> = Promise.resolve()
   const inTurn = <T>(fn: () => Promise<T>): Promise<T> => {
@@ -73,6 +81,7 @@ export function createMainStore({ service, meta }: MainStoreDeps) {
       conflict: null,
       busy: false,
       error: null,
+      unsent: 0,
 
       async hydrate() {
         set({ claimed: parseClaimed(await (await meta()).get(CLAIM_KEY)), hydrated: true })
@@ -87,7 +96,7 @@ export function createMainStore({ service, meta }: MainStoreDeps) {
           const { claimed } = get()
           if (!claimed) return
           try {
-            const status = await service.status(claimed.locationId)
+            const status = await service.status(claimed)
             if (status.isMain) return set({ conflict: null })
             if (status.main) return set({ conflict: { main: status.main, target: claimed, source: 'startup' } })
             // Nobody is the main (it was released on the server): take it back.
@@ -97,13 +106,21 @@ export function createMainStore({ service, meta }: MainStoreDeps) {
             if (main) set({ conflict: { main, target: claimed, source: 'startup' } })
           }
         }),
-      leave: () =>
+      leave: ({ discard = false } = {}) =>
         inTurn(async () => {
           const { claimed, conflict } = get()
           set({ busy: true, error: null })
           try {
+            if (claimed && !discard) {
+              const unsent = await data.unsent(claimed)
+              if (unsent !== 0) {
+                set(unsent === null ? { error: 'unreadable' } : { error: 'unsent', unsent })
+                return false
+              }
+            }
             // Replaced by another device: the location is already not ours, so there is nothing to free.
-            if (claimed && conflict?.source !== 'startup') await service.release()
+            if (claimed && conflict?.source !== 'startup') await service.release(claimed)
+            if (claimed) await data.wipe(claimed)
             await (await meta()).delete(CLAIM_KEY)
             set({ claimed: null, conflict: null })
             return true

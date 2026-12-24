@@ -8,7 +8,7 @@ export type RestDeps = Omit<GqlDeps, 'url'> & {
   appVersion: string
 }
 
-type RestRequest<T> = { path: string; method?: 'GET' | 'POST'; body?: Record<string, unknown>; schema: Validator<T> }
+type RestRequest<T> = { path: string; method?: 'GET' | 'POST'; body?: Record<string, unknown>; schema: Validator<T>; timeoutMs?: number }
 
 const DEFAULT_TIMEOUT_MS = 30_000
 
@@ -22,7 +22,7 @@ export function createRestClient(deps: RestDeps) {
 
   async function send(input: RestRequest<unknown>, token: string | null): Promise<{ status: number; ok: boolean; data: unknown }> {
     const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), deps.timeoutMs ?? DEFAULT_TIMEOUT_MS)
+    const timer = setTimeout(() => controller.abort(), input.timeoutMs ?? deps.timeoutMs ?? DEFAULT_TIMEOUT_MS)
     try {
       const res = await fetchImpl(`${deps.baseUrl}${input.path}`, {
         method: input.method ?? 'GET',

@@ -1,0 +1,124 @@
+/// <reference types="node" />
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import type { ClaimedMain } from '../domain/mainClaim.ts'
+import { createMainDataStore } from './createMainDataStore.ts'
+
+const claimed: ClaimedMain = { businessId: 'b1', locationId: 'loc', locationName: 'Centro', posType: 'RETAIL', deviceId: 'd1' }
+
+function setup() {
+  const log: string[] = []
+  const engine = {
+    downloaded: false,
+    pending: 0,
+    fail: null as string | null,
+    readable: true,
+    failedTables: [] as string[],
+    slow: null as Promise<void> | null
+  }
+  const store = createMainDataStore({
+    async open() {
+      if (!engine.readable) throw new Error('file is not a database')
+      log.push('open')
+    },
+    status: () => ({ downloaded: engine.downloaded, pending: engine.pending, blocked: 0, items: 1, staff: 1 }),
+    async syncAll({ onTable }) {
+      log.push('sync')
+      onTable(3, 16)
+      await engine.slow
+      if (engine.fail) throw new Error(engine.fail)
+      if (engine.failedTables.length === 0) engine.downloaded = true
+      log.push('synced')
+      return engine.failedTables
+    },
+    async uploadPending() {
+      log.push('upload')
+      return engine.pending
+    },
+    async bind() {
+      log.push('bind')
+    },
+    async wipe() {
+      log.push('wipe')
+    }
+  })
+  return { engine, log, store, state: () => store.getState() }
+}
+
+const quietly = async (fn: () => Promise<unknown>) => {
+  const { warn } = console
+  console.warn = () => {}
+  try {
+    await fn()
+  } finally {
+    console.warn = warn
+  }
+}
+
+test('it can sell only after the first download is complete', async () => {
+  const { engine, state, log } = setup()
+  await state().open(claimed)
+  assert.equal(state().phase, 'downloading')
+
+  engine.failedTables = ['item']
+  await state().sync()
+  assert.equal(state().phase, 'downloading')
+  assert.equal(state().problem, 'partial')
+  assert.equal(log.includes('bind'), false)
+
+  engine.failedTables = []
+  await state().sync()
+  assert.equal(state().phase, 'ready')
+  assert.equal(state().problem, null)
+  assert.ok(state().lastSyncAt)
+  assert.ok(log.includes('bind'))
+})
+
+test('no internet or an expired session leaves it ready to sell and says what is wrong', async () => {
+  const { engine, state } = setup()
+  engine.downloaded = true
+  await state().open(claimed)
+  for (const [reason, problem] of [['SYNC_SERVER_UNAVAILABLE', 'offline'], ['SESSION_EXPIRED', 'signIn'], ['SUBSCRIPTION_REQUIRED', 'subscription'], ['APP_UPDATE_REQUIRED', 'update'], ['boom', 'partial']]) {
+    engine.fail = reason
+    await state().sync()
+    assert.equal(state().problem, problem)
+    assert.equal(state().phase, 'ready')
+    assert.equal(state().syncing, false)
+  }
+})
+
+test('two syncs never overlap, and a wipe waits for the one that is writing', async () => {
+  const { engine, state, log } = setup()
+  await state().open(claimed)
+  let finish = () => {}
+  engine.slow = new Promise((resolve) => (finish = resolve))
+  const first = state().sync()
+  const second = state().sync()
+  const wiped = state().wipe(claimed)
+  finish()
+  await Promise.all([first, second, wiped])
+  assert.deepEqual(log, ['open', 'sync', 'synced', 'bind', 'wipe'])
+  assert.equal(state().phase, 'closed')
+  assert.equal(state().data, null)
+
+  await state().sync()
+  assert.equal(log.at(-1), 'wipe')
+})
+
+test('data that cannot be read is reported, never replaced by an empty database', async () => {
+  const { engine, state, log } = setup()
+  engine.readable = false
+  await quietly(async () => {
+    await state().open(claimed)
+    assert.equal(state().phase, 'failed')
+    assert.equal(await state().unsent(claimed), null)
+  })
+  assert.deepEqual(log, [])
+})
+
+test('asking what is unsent tries to send it first', async () => {
+  const { engine, state, log } = setup()
+  engine.pending = 4
+  assert.equal(await state().unsent(claimed), 4)
+  assert.deepEqual(log, ['open', 'upload'])
+})

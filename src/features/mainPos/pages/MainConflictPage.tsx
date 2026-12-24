@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { KeyRound, MapPin, MonitorSmartphone } from 'lucide-react-native'
 import { useFormatters } from '@/shared/hooks/useFormatters'
-import { Alert } from '@/shared/ui/Alert'
 import { Button } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
 import { SheetModal } from '@/shared/ui/SheetModal'
@@ -12,6 +11,7 @@ import { AuthShell } from '@/features/auth/components/AuthShell'
 import { useAuthStore } from '@/features/auth/store/useAuthStore'
 import { useChangeMode } from '@/features/setup/hooks/useChangeMode'
 import type { MainConflict } from '../store/createMainStore'
+import { LeaveProblem } from '../components/LeaveProblem'
 import { useMainPosStore } from '../store/useMainPosStore'
 
 /**
@@ -29,8 +29,8 @@ export function MainConflictPage({ conflict }: { conflict: MainConflict }) {
   const { main, source } = conflict
   const isSetup = source === 'setup'
 
-  async function connectAsSecondary() {
-    if (!(await leave())) return
+  async function connectAsSecondary(options?: { discard: boolean }) {
+    if (!(await leave(options))) return
     await logout()
     await changeMode()
   }
@@ -52,7 +52,7 @@ export function MainConflictPage({ conflict }: { conflict: MainConflict }) {
         </Text>
       </Card>
 
-      {error && !taking ? <Alert message={t(`errors.${error}`)} /> : null}
+      {taking ? null : <LeaveProblem onDiscard={() => void connectAsSecondary({ discard: true })} />}
       <Button icon={MonitorSmartphone} label={t('connectAsSecondary')} disabled={busy} onPress={() => void connectAsSecondary()} />
       <Text variant="caption" tone="muted">
         {t('connectAsSecondaryHint')}

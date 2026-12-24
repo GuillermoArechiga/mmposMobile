@@ -7,6 +7,7 @@
     "@expo-google-fonts/inter": "^0.4.2",
     "@expo-google-fonts/plus-jakarta-sans": "^0.4.2",
     "@react-native-community/datetimepicker": "9.2.1",
+    "bcryptjs": "^3.0.3",
     "expo": "~58.1.1",
     "expo-camera": "~58.0.14",
     "expo-clipboard": "~58.0.4",
@@ -52,12 +53,14 @@
     "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"src/**/*.test.ts\" \"scripts/**/*.test.mjs\"",
     "tokens": "node scripts/build-native-tokens.mjs",
     "tokens:check": "node scripts/build-native-tokens.mjs --check",
-    "check": "npm run tokens:check && npm run typecheck && npm run lint && npm test",
+    "check": "npm run tokens:check && npm run engine:check && npm run typecheck && npm run lint && npm test",
     "doctor": "npx expo-doctor",
     "prepare": "git config core.hooksPath .githooks",
     "phone:check": "sh scripts/phone.sh check",
     "phone": "sh scripts/phone.sh run",
-    "phone:release": "sh scripts/phone.sh release"
+    "phone:release": "sh scripts/phone.sh release",
+    "engine": "node scripts/build-engine.mjs",
+    "engine:check": "node scripts/build-engine.mjs --check"
   },
   "private": true
 }

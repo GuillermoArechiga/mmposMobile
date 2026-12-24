@@ -32,6 +32,7 @@ src/features/<feature>/ same feature names as mmPosWeb/src/app/<feature>
   services/             one object per feature that calls the API (cloud GraphQL via shared/api/gql, or the main via shared/lan/rpc)
   schemas.ts            zod schema of each answer (tolerant: nulls, 0/1 flags, extra fields)
   domain/               pure rules + *.test.ts (no React, no Expo)
+src/engine/             the main POS's engine (D33): desktop/ is a COPY of mmPosApp (npm run engine), never edited; platform/ is ours
 src/shared/             theme, ui, db (local settings), lan, query, hooks, format, api; never imports features
 src/i18n/               i18next, es + en with the same keys (locales.test.ts)
 design/                 copy of mmPosWeb/design; don't edit (see design/SOURCE.md)

@@ -1,0 +1,46 @@
+/** Types for engine.js. The copied desktop engine is plain JavaScript; the app only sees what is declared here. */
+export type EngineSqlite = {
+  exec: (sql: string) => void
+  run: (sql: string, params: unknown) => { changes: number }
+  get: (sql: string, params: unknown) => unknown
+  all: (sql: string, params: unknown) => unknown[]
+}
+export type EngineRequest = { path: string; method?: 'GET' | 'POST'; body?: Record<string, unknown> }
+export type EnginePlatform = {
+  sqlite: EngineSqlite
+  randomUUID: () => string
+  randomBytes: (length: number) => Uint8Array
+  /** Throws SyncServerUnavailableError without a connection, or an Error with the server's code as its message. */
+  restRequest: (input: EngineRequest) => Promise<unknown>
+}
+export type EngineStatus = {
+  /** Everything needed to sell has been downloaded at least once. */
+  downloaded: boolean
+  /** Changes only this device has. */
+  pending: number
+  /** Of those, the ones the server keeps rejecting. */
+  blocked: number
+  items: number
+  staff: number
+}
+
+export const HISTORY_DAYS: number
+export function openEngine(input: EnginePlatform & { deviceIdentifier: string }): void
+export function closeEngine(): void
+export function syncAll(options?: { onTable?: (index: number, total: number) => void }): Promise<string[]>
+export function uploadPending(): Promise<number>
+export function bindDevice(input: { businessId: string | null; locationId: string; posType: 'RETAIL' | 'RESTAURANT' }): Promise<void>
+export function engineStatus(): EngineStatus
+
+type Row = Record<string, unknown> & { id: string }
+export const orders: {
+  createOrder: (input: { locationId: string; shiftId: string; userId: string; tableId: string | null }) => Promise<Row>
+  addItem: (input: { orderId: string; itemId: string; variationId: string | null; unitPrice: number; quantity: number; modifiers: unknown[]; userId: string }) => Promise<Row>
+  removeItem: (id: string, actor: { userId: string }) => Promise<Row>
+  addPayment: (input: { orderId: string; method: string; amount: number; userId: string }) => Promise<Row>
+  getById: (id: string) => Promise<Row>
+}
+export const shifts: {
+  openShift: (input: { locationId: string; userId: string; openingCash: number }) => Promise<Row>
+  closeShift: (input: { shiftId: string; userId: string; closingCash: number }) => Promise<Row>
+}

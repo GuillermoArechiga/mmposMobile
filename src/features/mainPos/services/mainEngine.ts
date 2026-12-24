@@ -1,0 +1,110 @@
+import * as Crypto from 'expo-crypto'
+import * as SecureStore from 'expo-secure-store'
+import * as SQLite from 'expo-sqlite'
+import { toAppError } from '../../../shared/api/errors.ts'
+import { rest } from '../../../shared/api/rest.ts'
+import { bindDevice, closeEngine, engineStatus, openEngine, syncAll, uploadPending, type EngineRequest, type EngineSqlite } from '../../../engine/engine.js'
+import { SyncServerUnavailableError } from '../../../engine/platform/restClient.js'
+import type { ClaimedMain } from '../domain/mainClaim.ts'
+import { deviceIdentifier } from './mainService.ts'
+
+const KEY = 'mmpos.main.dbkey'
+const KEYCHAIN = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY }
+/** A first download carries the whole catalog and every stock movement. */
+const SYNC_TIMEOUT_MS = 120_000
+
+let native: SQLite.SQLiteDatabase | null = null
+
+/** Is SQLCipher built in? (app.config.js adds it to builds that offer the main POS.) */
+function canEncrypt(): boolean {
+  const probe = SQLite.openDatabaseSync(':memory:', { useNewConnection: true })
+  try {
+    return Boolean(probe.getFirstSync('PRAGMA cipher_version'))
+  } finally {
+    probe.closeSync()
+  }
+}
+
+// One file per location, so another location's data can never be opened by mistake.
+const fileName = (claimed: ClaimedMain, encrypted: boolean) => `mmpos-main-${claimed.locationId}${encrypted ? '' : '-plain'}.db`
+
+async function databaseKey(): Promise<string> {
+  const stored = await SecureStore.getItemAsync(KEY, KEYCHAIN)
+  if (stored) return stored
+  const created = Array.from(Crypto.getRandomBytes(32), (byte) => byte.toString(16).padStart(2, '0')).join('')
+  await SecureStore.setItemAsync(KEY, created, KEYCHAIN)
+  return created
+}
+
+function connection(db: SQLite.SQLiteDatabase): EngineSqlite {
+  type Params = SQLite.SQLiteBindParams
+  return {
+    exec: (sql) => db.execSync(sql),
+    run: (sql, params) => ({ changes: db.runSync(sql, params as Params).changes }),
+    get: (sql, params) => db.getFirstSync(sql, params as Params),
+    all: (sql, params) => db.getAllSync(sql, params as Params)
+  }
+}
+
+/** The engine reads failures the way the desktop's restClient reports them: the server's code as the message. */
+async function restRequest({ path, method, body }: EngineRequest): Promise<unknown> {
+  try {
+    return await rest.request({ path, method, body, timeoutMs: SYNC_TIMEOUT_MS, schema: { safeParse: (data) => ({ success: true, data }) } })
+  } catch (err) {
+    const error = toAppError(err)
+    if (error.isConnectivity) throw new SyncServerUnavailableError(error.detail ?? undefined)
+    throw new Error(error.serverMessage ?? error.code)
+  }
+}
+
+function close() {
+  closeEngine()
+  native?.closeSync()
+  native = null
+}
+
+/** This device's own database for the location it is the main of, on the desktop's engine. */
+export const mainEngine = {
+  async open(claimed: ClaimedMain): Promise<void> {
+    if (native) return
+    const encrypted = canEncrypt()
+    // Sales, prices and staff PIN hashes: never written in the clear outside a development build.
+    if (!encrypted && !__DEV__) throw new Error('This build cannot encrypt the database')
+    const key = await databaseKey()
+    const identifier = await deviceIdentifier(claimed.businessId)
+    const db = SQLite.openDatabaseSync(fileName(claimed, encrypted), { useNewConnection: true })
+    native = db
+    try {
+      if (encrypted) db.execSync(`PRAGMA key = "x'${key}'"`)
+      // FULL: a charged sale is on disk before the screen says so, even if the battery dies right after.
+      db.execSync('PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA busy_timeout = 5000')
+      openEngine({
+        deviceIdentifier: identifier,
+        sqlite: connection(db),
+        randomUUID: () => Crypto.randomUUID(),
+        randomBytes: (length) => Crypto.getRandomBytes(length),
+        restRequest
+      })
+    } catch (err) {
+      close()
+      throw err
+    }
+  },
+  status: engineStatus,
+  syncAll,
+  uploadPending,
+  bind: ({ businessId, locationId, posType }: ClaimedMain) => bindDevice({ businessId, locationId, posType }),
+
+  /** Removes the location's data and its key from this device. */
+  async wipe(claimed: ClaimedMain): Promise<void> {
+    if (native) close()
+    for (const encrypted of [true, false]) {
+      try {
+        SQLite.deleteDatabaseSync(fileName(claimed, encrypted))
+      } catch {
+        // it was never created
+      }
+    }
+    await SecureStore.deleteItemAsync(KEY, KEYCHAIN)
+  }
+}

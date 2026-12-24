@@ -234,3 +234,20 @@ choices are the desktop's: connect as a secondary, another location, or take ove
 - The server holds the app to its own minimum version (`X-App-Platform: mobile`, `MIN_SUPPORTED_MOBILE_VERSION`).
 - Hidden until it can sell: `EXPO_PUBLIC_MAIN_POS=1 npm run phone` shows it. Built so far: the mode, the claim and the
   conflict screen. Next: the local database and sync, selling, printing, and hosting secondaries.
+
+**D33 A main POS runs the desktop's own engine, copied, over an encrypted database.** (2026-12-23)
+`npm run engine` copies the desktop's order, shift, stock, catalog and sync code, and its database schema, from
+`../mmPosApp` into `src/engine/desktop`, unchanged except for its imports. Four things are the phone's
+(`src/engine/platform`): the SQLite connection, ids and random bytes, events, and the server connection. Why: two
+versions of the money and stock rules would drift apart. `npm run engine:check` (part of `npm run check`) fails if the
+copy was edited and warns when the desktop has changed since.
+- One database file per location, encrypted with SQLCipher; its key is in SecureStore. Release builds refuse to open an
+  unencrypted one; development builds without SQLCipher use a separate `-plain` file.
+- SQLCipher is only built in with `EXPO_PUBLIC_MAIN_POS=1` (`app.config.js`). **Before the store build offers the main
+  POS, `usesNonExemptEncryption` and the App Store export answers must be reviewed** (D31 relied on system encryption).
+- The first download takes the last 90 days of orders (reports are the cloud's), but every stock movement: a stock count
+  is the sum of them. It cannot sell until that download has completed once.
+- It syncs every 25 seconds, as the desktop does. No internet, an expired session, a lapsed subscription or an old app
+  stop the sending, never the selling. It never syncs with another business's account or a platform account.
+- It stops being the main only once everything was sent, or after the person confirms losing what was not.
+- Not copied yet: the desktop's daily sync check-up (syncDoctor) and its health report to support.

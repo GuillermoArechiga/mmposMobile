@@ -9,10 +9,11 @@ import { EmptyState, LoadingState } from '@/shared/ui/StateViews'
 import { Text } from '@/shared/ui/Text'
 import { TextLink } from '@/shared/ui/TextLink'
 import { AuthShell } from '@/features/auth/components/AuthShell'
+import { useAuthStore } from '@/features/auth/store/useAuthStore'
 import { effectiveLocationId, pickableLocations } from '@/features/location/domain/pickerFilter'
 import { useLocationStore } from '@/features/location/store/useLocationStore'
 import { useChangeMode } from '@/features/setup/hooks/useChangeMode'
-import type { PosType } from '../domain/mainClaim'
+import { businessOf, type PosType } from '../domain/mainClaim'
 import { useMainPosStore } from '../store/useMainPosStore'
 
 /** Which location this device will be the main POS of, and which kind of POS it shows. */
@@ -20,6 +21,7 @@ export function ChooseLocationPage() {
   const { t } = useTranslation('mainPos')
   const { locations, loaded, error: loadError, fetchLocations } = useLocationStore()
   const { claim, busy, error, clearError } = useMainPosStore()
+  const businessId = useAuthStore((s) => businessOf(s.user))
   const changeMode = useChangeMode()
   const [chosenId, setChosenId] = useState<string | null>(null)
   const [posType, setPosType] = useState<PosType>('RETAIL')
@@ -69,7 +71,7 @@ export function ChooseLocationPage() {
           disabled={!location}
           loading={busy}
           onPress={() => {
-            if (location) void claim({ businessId: location.businessId, locationId: location.id, locationName: location.name, posType })
+            if (location) void claim({ businessId: location.businessId ?? businessId, locationId: location.id, locationName: location.name, posType })
           }}
         />
       </>
