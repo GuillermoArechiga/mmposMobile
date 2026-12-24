@@ -37,7 +37,7 @@
   "main/db/services/shift.service.js": "d47ba03fef4c0b5036728ccee35370dbe3897bf89c6cb3d5135ab59bc9389702",
   "main/db/services/shiftCloseReport.js": "3cd836c27f6235369c3c27dc23e033f0bc8eabd15784440f8a58e71143c15a5b",
   "main/db/services/shiftExpense.service.js": "acaa237c90b4beed3e0039887a879f4cc2ebbebe8394d9b6bf2955c8c1b80915",
-  "main/db/services/sync.service.js": "0395a1422696c642f6575e4dcc027c24ccadef323fe05dda780acfcc1414789e",
+  "main/db/services/sync.service.js": "5088a7c0bb6a57380adfccd372ff17ad9b565964ef12ad327f3ead9b69344db0",
   "main/db/services/ticketDefaults.js": "023193b711e83c1ca88805772bfdfbc7d193ed95a31a248be07aa2d35dc4d36a",
   "main/db/services/ticketLogo.js": "7631c5068d5ea1a091adcb8f32e6e0010bb9f3588997a11baf184c813ec9af77",
   "main/db/services/ticketStyle.js": "b5ccede1db64c296fd0523ad9c5f2d970edeee34eb892ddc12d7ee46afb8b60e",

@@ -5,6 +5,7 @@ import bcrypt from '../../../../platform/bcrypt.js'
 import { DEFAULT_PIN } from './user.service.js'
 import { FLUSH_TABLES } from '../../../shared/syncTables.js'
 import { InventoryService } from './inventory.service.js'
+import { USER_ROLES } from './databaseMaintenance.service.js'
 import {
   markOutboxInFlight,
   clearOutboxInFlight,
@@ -507,7 +508,14 @@ function reconcileDownloadedUsers(rows = []) {
   const selectLocalUser = (where, params) =>
     db.get(`SELECT ${selectColumns} FROM "user" WHERE ${where} LIMIT 1`, params)
 
-  return rows.map((row) => {
+  // The user table refuses a role this version does not know, which would roll back the whole staff download.
+  const known = rows.filter((row) => {
+    if (!row.role || USER_ROLES.includes(row.role)) return true
+    console.warn(`Skipped a user with an unknown role: ${row.role}`)
+    return false
+  })
+
+  return known.map((row) => {
     const email = String(row.email || '')
       .trim()
       .toLowerCase()
@@ -976,7 +984,13 @@ export const SyncService = {
         }
       } catch (err) {
         const msg = err?.message ?? ''
-        if (msg === 'SUBSCRIPTION_REQUIRED') throw new Error('SUBSCRIPTION_REQUIRED')
+        if (msg === 'SUBSCRIPTION_REQUIRED') {
+          // The sync stops here, so fetch why now: it is what closes the till.
+          await this.download({ table: 'subscription', token, restRequest }).catch((e) =>
+            console.warn('Could not download the subscription:', e?.message)
+          )
+          throw new Error('SUBSCRIPTION_REQUIRED')
+        }
         if (msg === 'APP_UPDATE_REQUIRED') throw new Error('APP_UPDATE_REQUIRED')
         if (msg.includes('Unauthorized') || msg.includes('jwt') || msg.includes('401')) {
           throw new Error('SESSION_EXPIRED')
