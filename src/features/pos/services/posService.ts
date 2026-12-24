@@ -12,6 +12,7 @@ import {
   orderSchema,
   paymentMethodSchema,
   posStateSchema,
+  priceCheckSchema,
   shiftSchema,
   tableSchema,
   unlockSchema,
@@ -71,6 +72,8 @@ export const posService = {
     rpc.call('item:findByCode', [{ code, locationId, activeOnly: true }], {
       schema: findByCodeSchema
     }),
+  /** Prices for a scanned code or typed text. Only reads: no order is opened. */
+  checkPrice: (query: string, locationId: string | null) => rpc.call('item:checkPrice', [{ query, locationId }], { schema: priceCheckSchema }),
 
   // ── shift + live state ──────────────────────────────────────────────────
   activeShift: (locationId: string) =>

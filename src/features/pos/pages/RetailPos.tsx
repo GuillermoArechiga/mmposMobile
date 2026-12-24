@@ -20,6 +20,7 @@ import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
 import { useAddItem, type NewLine } from '../components/AddItemSheets'
 import { OrderPanel, useFlash } from '../components/OrderPanel'
+import { PriceCheckButton } from '../components/PriceCheck'
 import { ScanReady } from '../components/ScanReady'
 import { filterMenu } from '../domain/menu'
 import { heldSales } from '../domain/orderRules'
@@ -105,7 +106,10 @@ export function RetailPos({ shiftId }: { shiftId: string }) {
         </View>
         <IconButton icon={ScanLine} tone="primary" label={t('menu.scan')} onPress={() => setScanning(true)} />
       </View>
-      {held.length > 0 ? <Button variant="outline" size="sm" block={false} icon={PauseCircle} label={t('retail.held', { count: held.length })} onPress={() => setHeldOpen(true)} /> : null}
+      <View style={styles.actions}>
+        <PriceCheckButton />
+        {held.length > 0 ? <Button variant="outline" size="sm" block={false} icon={PauseCircle} label={t('retail.held', { count: held.length })} onPress={() => setHeldOpen(true)} /> : null}
+      </View>
     </View>
   )
 
@@ -248,6 +252,7 @@ const styles = StyleSheet.create({
     gap: theme.space.sm
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm },
   // The empty sale: the icon sits in the middle of the free space.
   bodyCentered: { flexGrow: 1, justifyContent: 'center' },
   // Tablet: search | sale.

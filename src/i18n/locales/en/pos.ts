@@ -155,6 +155,13 @@ export default {
     confirm: 'Cancel order',
     keep: 'Back'
   },
+  priceCheck: {
+    title: 'Check price',
+    hint: 'Only shows the price. Nothing is added to a sale.',
+    variablePrice: 'Price set at the sale',
+    taxIncluded: 'Prices shown include tax.',
+    notFound: 'No product matches.'
+  },
   retail: {
     title: 'Sale',
     scanOrSearch: 'Scan or search a product',

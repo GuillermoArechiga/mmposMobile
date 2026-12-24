@@ -24,6 +24,7 @@ import { CardGridSkeleton } from '@/shared/ui/Skeleton'
 import { Text } from '@/shared/ui/Text'
 import { useAddItem, type NewLine } from '../components/AddItemSheets'
 import { MenuBrowser } from '../components/MenuBrowser'
+import { PriceCheckButton } from '../components/PriceCheck'
 import { ScanReady } from '../components/ScanReady'
 import { OrderPanel, useFlash } from '../components/OrderPanel'
 import { AreaChips, StatusLine, StatusTiles, TableCard } from '../components/TableCards'
@@ -110,6 +111,9 @@ function TablesView({ onOpen }: { onOpen: (table: Table, orderId: string | null)
           <Text variant="caption" tone="muted">
             {t('tables.summary', { free: counts.FREE, total: inArea.length })}
           </Text>
+        </View>
+        <View style={styles.priceCheck}>
+          <PriceCheckButton />
         </View>
         <StatusTiles counts={counts} selected={status} onSelect={setStatus} />
         <AreaChips areas={areas} selected={area} onSelect={setChosenArea} noAreaLabel={t('tables.noArea')} />
@@ -224,6 +228,7 @@ function TableOrder({ table, initialOrderId, shiftId, onBack, flash }: { table: 
             </Text>
             <StatusLine status={tableStatus(order)} elapsed={elapsedLabel(order?.createdAt, now)} />
           </View>
+          <PriceCheckButton />
         </View>
         <View style={styles.splitRow}>
           <View style={styles.splitMenu}>
@@ -271,6 +276,7 @@ function TableOrder({ table, initialOrderId, shiftId, onBack, flash }: { table: 
           <StatusLine status={tableStatus(order)} elapsed={elapsedLabel(order?.createdAt, now)} />
         </View>
         {hasLines && order ? <Text variant="money">{format.money(order.total)}</Text> : null}
+        <PriceCheckButton />
       </View>
 
       <View style={styles.body}>
@@ -345,6 +351,7 @@ const styles = StyleSheet.create({
     gap: theme.space.md
   },
   column: { gap: theme.space.lg },
+  priceCheck: { flexDirection: 'row' },
   none: { gap: theme.space.md, alignItems: 'center' },
   pressed: { opacity: 0.85 },
   header: {

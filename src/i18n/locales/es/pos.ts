@@ -155,6 +155,13 @@ export default {
     confirm: 'Cancelar orden',
     keep: 'Volver'
   },
+  priceCheck: {
+    title: 'Ver precio',
+    hint: 'Solo muestra el precio. No se agrega nada a una venta.',
+    variablePrice: 'El precio se define al vender',
+    taxIncluded: 'Los precios mostrados incluyen impuesto.',
+    notFound: 'Ningún producto coincide.'
+  },
   retail: {
     title: 'Venta',
     scanOrSearch: 'Escanea o busca un producto',

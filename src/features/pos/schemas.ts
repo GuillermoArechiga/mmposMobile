@@ -169,3 +169,16 @@ export const findByCodeSchema = z
     variation: variationSchema.nullish()
   })
   .nullish()
+
+/** `item:checkPrice`: what the customer pays (tax included) for a scanned code or a typed search. */
+export const priceCheckResultSchema = z.object({
+  id: z.string(),
+  name: str,
+  price: num,
+  soldByWeight: flag,
+  variablePrice: flag,
+  options: list(z.object({ id: z.string(), name: str, price: num }))
+})
+export type PriceCheckResult = z.infer<typeof priceCheckResultSchema>
+export const priceCheckSchema = z.object({ exact: flag, taxAdded: flag, results: list(priceCheckResultSchema) })
+export type PriceCheckAnswer = z.infer<typeof priceCheckSchema>
