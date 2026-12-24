@@ -42,10 +42,9 @@ const CUSTOMER_BY_RFC = `query FacturamaCustomer($rfc: String!) { facturamaCusto
 const DELIVERY_FIELDS = 'id businessId locationId platform externalStoreId isActive createdAt updatedAt'
 const DELIVERY = `query DeliveryPlatformConnections($businessId: ID) { deliveryPlatformConnections(businessId: $businessId) { ${DELIVERY_FIELDS} } }`
 const DELIVERY_EVENTS = `query DeliveryWebhookEvents($connectionId: ID!) { deliveryWebhookEvents(connectionId: $connectionId) { id platform externalOrderId signatureValid orderId error createdAt } }`
-const DELIVERY_CREATE = `mutation CreateDeliveryPlatformConnection($input: CreateDeliveryPlatformConnectionInput!) { createDeliveryPlatformConnection(input: $input) { success message webhookSecret connection { ${DELIVERY_FIELDS} } } }`
+const DELIVERY_CREATE = `mutation CreateDeliveryPlatformConnection($input: CreateDeliveryPlatformConnectionInput!) { createDeliveryPlatformConnection(input: $input) { success message connection { ${DELIVERY_FIELDS} } } }`
 const DELIVERY_UPDATE = `mutation UpdateDeliveryPlatformConnection($input: UpdateDeliveryPlatformConnectionInput!) { updateDeliveryPlatformConnection(input: $input) { success message connection { ${DELIVERY_FIELDS} } } }`
 const DELIVERY_DEACTIVATE = `mutation DeactivateDeliveryPlatformConnection($id: ID!) { deactivateDeliveryPlatformConnection(id: $id) { success message connection { id isActive } } }`
-const DELIVERY_REGENERATE = `mutation RegenerateDeliveryPlatformWebhookSecret($id: ID!) { regenerateDeliveryPlatformWebhookSecret(id: $id) { success message webhookSecret connection { ${DELIVERY_FIELDS} } } }`
 
 function ensure(r: { success: boolean; message: string | null }): void {
   if (!r.success) throw new AppError('VALIDATION', r.message ?? 'failed', r.message ?? 'failed')
@@ -110,11 +109,11 @@ export const integrationService = {
   async rappiConnectionCount(): Promise<number> {
     return (await integrationService.deliveryConnections()).filter((c) => c.platform === 'RAPPI').length
   },
-  /** Returns the webhook secret: the backend shows it only in this response. */
-  async createDelivery(input: Record<string, unknown>): Promise<{ platform: string; webhookSecret: string }> {
+  /** Returns the platform it was created for. */
+  async createDelivery(input: Record<string, unknown>): Promise<string> {
     const r = (await gql.request(DELIVERY_CREATE, { input }, { schema: deliveryMutationSchema('createDeliveryPlatformConnection') })).createDeliveryPlatformConnection
     ensure(r)
-    return { platform: r.connection?.platform ?? String(input.platform ?? ''), webhookSecret: r.webhookSecret ?? '' }
+    return r.connection?.platform ?? String(input.platform ?? '')
   },
   async updateDelivery(input: Record<string, unknown>): Promise<void> {
     ensure((await gql.request(DELIVERY_UPDATE, { input }, { schema: deliveryMutationSchema('updateDeliveryPlatformConnection') })).updateDeliveryPlatformConnection)
@@ -122,11 +121,6 @@ export const integrationService = {
   async setDeliveryActive(id: string, active: boolean): Promise<void> {
     if (active) return integrationService.updateDelivery({ id, isActive: true })
     ensure((await gql.request(DELIVERY_DEACTIVATE, { id }, { schema: deliveryMutationSchema('deactivateDeliveryPlatformConnection') })).deactivateDeliveryPlatformConnection)
-  },
-  async regenerateSecret(id: string): Promise<string> {
-    const r = (await gql.request(DELIVERY_REGENERATE, { id }, { schema: deliveryMutationSchema('regenerateDeliveryPlatformWebhookSecret') })).regenerateDeliveryPlatformWebhookSecret
-    ensure(r)
-    return r.webhookSecret ?? ''
   },
   async webhookEvents(connectionId: string): Promise<WebhookEvent[]> {
     return (await gql.request(DELIVERY_EVENTS, { connectionId }, { schema: webhookEventsSchema })).deliveryWebhookEvents

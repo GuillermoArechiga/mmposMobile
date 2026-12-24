@@ -17,8 +17,8 @@ const WEBHOOK_PATHS: Record<string, string> = {
 /** Webhooks live on the API host as plain REST routes, not under /graphql. */
 export const webhookUrl = (apiUrl: string, platform: string): string => `${apiUrl.replace(/\/+$/, '')}${WEBHOOK_PATHS[platform] ?? ''}`
 
-export type DeliveryFormValues = { locationId: string; externalStoreId: string; clientId: string; clientSecret: string }
-export const emptyDeliveryForm = (): DeliveryFormValues => ({ locationId: '', externalStoreId: '', clientId: '', clientSecret: '' })
+export type DeliveryFormValues = { locationId: string; externalStoreId: string; clientId: string; clientSecret: string; webhookSecret: string }
+export const emptyDeliveryForm = (): DeliveryFormValues => ({ locationId: '', externalStoreId: '', clientId: '', clientSecret: '', webhookSecret: '' })
 
 /** Errors are `deliveryPlatform` i18n keys. On create a location and the platform's store id are required. */
 export function validateDeliveryForm(v: DeliveryFormValues, mode: 'create' | 'edit'): Partial<Record<'locationId' | 'externalStoreId', string>> {
@@ -28,8 +28,11 @@ export function validateDeliveryForm(v: DeliveryFormValues, mode: 'create' | 'ed
   return errors
 }
 
+/** Rappi issues it, so it is only sent when the admin typed one. */
+const webhookSecretOf = (v: DeliveryFormValues) => (v.webhookSecret.trim() ? { webhookSecret: v.webhookSecret.trim() } : {})
+
 export function toCreateInput(v: DeliveryFormValues, platform: string, businessId: string | null) {
-  return { businessId, locationId: v.locationId, platform, externalStoreId: v.externalStoreId.trim(), credentials: { clientId: v.clientId || null, clientSecret: v.clientSecret || null } }
+  return { businessId, locationId: v.locationId, platform, externalStoreId: v.externalStoreId.trim(), credentials: { clientId: v.clientId || null, clientSecret: v.clientSecret || null }, ...webhookSecretOf(v) }
 }
 
 /**
@@ -40,5 +43,5 @@ export function toUpdateInput(id: string, v: DeliveryFormValues) {
   const patch: Record<string, string> = {}
   if (v.clientId) patch.clientId = v.clientId
   if (v.clientSecret) patch.clientSecret = v.clientSecret
-  return { id, externalStoreId: v.externalStoreId.trim(), ...(Object.keys(patch).length > 0 ? { credentials: patch } : {}) }
+  return { id, externalStoreId: v.externalStoreId.trim(), ...(Object.keys(patch).length > 0 ? { credentials: patch } : {}), ...webhookSecretOf(v) }
 }

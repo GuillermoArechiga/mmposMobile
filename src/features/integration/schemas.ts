@@ -35,7 +35,7 @@ export type DeliveryConnection = z.infer<typeof deliveryConnectionSchema>
 export const deliveryConnectionsSchema = z.object({ deliveryPlatformConnections: list(deliveryConnectionSchema) })
 
 export const deliveryMutationSchema = (key: string) =>
-  z.object({ [key]: z.object({ ...base, webhookSecret: optStr, connection: deliveryConnectionSchema.partial().nullish() }) })
+  z.object({ [key]: z.object({ ...base, connection: deliveryConnectionSchema.partial().nullish() }) })
 
 export const webhookEventsSchema = z.object({
   deliveryWebhookEvents: list(z.object({ id: z.string(), platform: str, externalOrderId: optStr, signatureValid: flag, orderId: optStr, error: optStr, createdAt: optStr }))
