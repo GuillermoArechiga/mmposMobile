@@ -14,6 +14,8 @@ import { Row } from '@/shared/ui/Row'
 import { SheetModal } from '@/shared/ui/SheetModal'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
+import { findCodeConflicts } from '../domain/duplicates'
+import { useCatalog } from '../hooks/useCatalog'
 import { emptyVariationForm, toVariationPayload, validateVariationForm, type VariationFormValues } from '../domain/itemForm'
 import { itemService } from '../services/itemService'
 import type { Item, Variation } from '../schemas'
@@ -26,6 +28,9 @@ export function VariationsSection({ item, onChanged }: { item: Item; onChanged: 
   const format = useFormatters()
   const [target, setTarget] = useState<Variation | 'new' | null>(null)
   const active = item.variations.filter((v) => v.isActive)
+  // The sheet's own product is replaced by its live copy, so variations added a moment ago count too.
+  const loaded = useCatalog()
+  const catalog = loaded.map((i) => (i.id === item.id ? item : i))
 
   return (
     <FormSection icon={Shirt} title={t('variations.title')} right={<Button size="sm" icon={Plus} label={t('form.add')} onPress={() => setTarget('new')} block={false} />}>
@@ -39,6 +44,7 @@ export function VariationsSection({ item, onChanged }: { item: Item; onChanged: 
           <VariationForm
             key={target === 'new' ? 'new' : target.id}
             itemId={item.id}
+            catalog={catalog}
             target={target}
             // The live cost (the sheet's target is a snapshot from when it opened).
             currentCost={target === 'new' ? null : (item.variations.find((v) => v.id === target.id)?.cost ?? target.cost)}
@@ -56,7 +62,7 @@ export function VariationsSection({ item, onChanged }: { item: Item; onChanged: 
 }
 
 /** Adding saves with a button; editing autosaves (no button, a status line instead). Removing stays a confirmed action. */
-function VariationForm({ itemId, target, currentCost, onDone, onSaved, onCancel }: { itemId: string; target: Variation | 'new'; currentCost: number | null; onDone: () => Promise<void>; onSaved: () => Promise<void>; onCancel: () => void }) {
+function VariationForm({ itemId, catalog, target, currentCost, onDone, onSaved, onCancel }: { itemId: string; catalog: Item[]; target: Variation | 'new'; currentCost: number | null; onDone: () => Promise<void>; onSaved: () => Promise<void>; onCancel: () => void }) {
   const { t } = useTranslation('items')
   const editing = target === 'new' ? null : target
   const [values, setValues] = useState<VariationFormValues>(() =>
@@ -81,13 +87,16 @@ function VariationForm({ itemId, target, currentCost, onDone, onSaved, onCancel 
   }
 
   const found = validateVariationForm(values)
+  const taken = findCodeConflicts(catalog, values, { itemId, variationId: editing?.id })
+  const codeError = (key: 'sku' | 'barcode') => (taken[key] !== undefined ? t(`codeTaken.${key}`, { name: taken[key] }) : null)
+  const hasTaken = Object.keys(taken).length > 0
   // Editing shows problems as you type; adding waits for the first Save.
   const errors = editing || submitted ? found : {}
 
   const { saving, error } = useAutoSave({
     data: values,
     enabled: editing !== null,
-    validate: (v) => Object.keys(validateVariationForm(v)).length === 0,
+    validate: (v) => Object.keys(validateVariationForm(v)).length === 0 && Object.keys(findCodeConflicts(catalog, v, { itemId, variationId: editing?.id })).length === 0,
     onSave: async (v) => {
       if (!editing) return
       // Cost has its own history on the web; editing a variation here never touches it.
@@ -100,7 +109,7 @@ function VariationForm({ itemId, target, currentCost, onDone, onSaved, onCancel 
 
   function create() {
     setSubmitted(true)
-    if (Object.keys(found).length > 0) return
+    if (Object.keys(found).length > 0 || hasTaken) return
     void run(async () => {
       await itemService.createVariation(toVariationPayload(values, itemId))
     })
@@ -118,8 +127,8 @@ function VariationForm({ itemId, target, currentCost, onDone, onSaved, onCancel 
       <TextField label={t('form.nameLabel')} value={values.name} onChangeText={(v) => set('name', v)} error={err('name')} />
       <TextField label={t('form.price')} value={values.price} onChangeText={(v) => set('price', v)} keyboardType="decimal-pad" error={err('price')} />
       {!editing ? <TextField label={t('form.cost')} value={values.cost} onChangeText={(v) => set('cost', v)} keyboardType="decimal-pad" error={err('cost')} /> : null}
-      <TextField label={t('form.sku')} value={values.sku} onChangeText={(v) => set('sku', v)} onScan={(code) => set('sku', code)} autoCapitalize="characters" />
-      <TextField label={t('form.barcode')} value={values.barcode} onChangeText={(v) => set('barcode', v)} onScan={(code) => set('barcode', code)} keyboardType="number-pad" />
+      <TextField label={t('form.sku')} value={values.sku} onChangeText={(v) => set('sku', v)} onScan={(code) => set('sku', code)} autoCapitalize="characters" error={codeError('sku')} />
+      <TextField label={t('form.barcode')} value={values.barcode} onChangeText={(v) => set('barcode', v)} onScan={(code) => set('barcode', code)} keyboardType="number-pad" error={codeError('barcode')} />
       {failure ? (
         <Text variant="caption" tone="error">
           {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
@@ -138,7 +147,7 @@ function VariationForm({ itemId, target, currentCost, onDone, onSaved, onCancel 
           />
         </View>
       ) : null}
-      {editing ? null : <Button label={t('form.save')} onPress={create} loading={busy} />}
+      {editing ? null : <Button label={t('form.save')} onPress={create} loading={busy} disabled={hasTaken} />}
       {editing ? (
         <Button
           variant="dangerSoft"

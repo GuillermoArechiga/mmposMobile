@@ -230,5 +230,11 @@ export default {
     barcodeOff: 'That barcode belongs to “{{name}}”, which is turned off.',
     open: 'Open it',
     turnOnAndEdit: 'Turn it on and edit'
-  }
+  },
+  codeTaken: {
+    sku: 'This SKU is already used by “{{name}}”. Change it to continue.',
+    barcode: 'This barcode is already used by “{{name}}”. Change it or scan another one to continue.'
+  },
+  editPendingVariation: 'Edit variation',
+  fixCodesFirst: 'Change the repeated SKU or barcode to continue.'
 }

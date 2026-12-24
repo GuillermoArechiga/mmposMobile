@@ -18,7 +18,8 @@ import { TextField } from '@/shared/ui/TextField'
 import type { CategoryRow } from '@/features/category/schemas'
 import { inventoryService } from '@/features/inventory/services/inventoryService'
 import { useLocationStore } from '@/features/location/store/useLocationStore'
-import { findDuplicate, type DuplicateField } from '../domain/duplicates'
+import { findCodeConflicts, findDuplicate, type DuplicateField } from '../domain/duplicates'
+import { useCatalog } from '../hooks/useCatalog'
 import { activationConflicts } from '../domain/reactivation'
 import {
   emptyItemForm,
@@ -91,6 +92,7 @@ function ItemForm({ target, categories, onClose, onSaved, onChanged, onOpenExist
   const [busy, setBusy] = useState(false)
   const [duplicate, setDuplicate] = useState<{ item: Item; field: DuplicateField } | null>(null)
   const [reactivation, setReactivation] = useState<Reactivation | null>(null)
+  const catalog = useCatalog()
 
   // Adding only: everything below is saved together by "Save product".
   const [stock, setStock] = useState<StockValues>(emptyStock)
@@ -111,18 +113,26 @@ function ItemForm({ target, categories, onClose, onSaved, onChanged, onOpenExist
   const isVariation = item ? isVariationProduct(item) : createType === 'VARIATION'
   const priceRequired = !isVariation && !values.variablePrice
   const isCombo = item ? item.recipes.length > 0 : pendingRecipes.length > 0
-  const set = <K extends keyof ItemFormValues>(key: K, value: ItemFormValues[K]) => setValues((v) => ({ ...v, [key]: value }))
+  // What was typed changes, so the "already exists" banner no longer describes it.
+  const set = <K extends keyof ItemFormValues>(key: K, value: ItemFormValues[K]) => {
+    if (key === 'name' || key === 'sku' || key === 'barcode') setDuplicate(null)
+    setValues((v) => ({ ...v, [key]: value }))
+  }
   const allCategories = [...categories, ...newCategories.filter((c) => !categories.some((x) => x.id === c.id))]
 
   const found = validateItemForm(values, { priceRequired })
   // Editing shows problems as you type; adding waits for the first Save.
   const errors: ItemFormErrors = item || submitted ? found : {}
+  // A single product's own SKU / barcode (a variation product does not keep its own: its variations hold the codes).
+  const taken = isVariation ? {} : findCodeConflicts(catalog, values, { itemId: item?.id })
+  const codeError = (key: 'sku' | 'barcode') => (taken[key] !== undefined ? t(`codeTaken.${key}`, { name: taken[key] }) : null)
+  const hasTaken = Object.keys(taken).length > 0
   const fieldError = (key: keyof ItemFormErrors) => (errors[key] ? t(errors[key] as string) : null)
 
   const { saving, error, markSaved } = useAutoSave({
     data: values,
     enabled: item !== null,
-    validate: (v) => Object.keys(validateItemForm(v, { priceRequired })).length === 0,
+    validate: (v) => Object.keys(validateItemForm(v, { priceRequired })).length === 0 && (isVariation || Object.keys(findCodeConflicts(catalog, v, { itemId: item?.id })).length === 0),
     onSave: async (v) => {
       if (!item) return
       await itemService.update(toUpdatePayload(item.id, v, { variation: isVariation }))
@@ -190,7 +200,7 @@ function ItemForm({ target, categories, onClose, onSaved, onChanged, onOpenExist
 
   async function create() {
     setSubmitted(true)
-    if (Object.keys(found).length > 0) return
+    if (Object.keys(found).length > 0 || hasTaken) return
     if (isVariation && (pendingVariations.length === 0 || (values.trackInventory && !variationStocksValid))) return
     if (needsStockLocation || (!isVariation && values.trackInventory && !isCombo && !stockParsed)) return
 
@@ -350,8 +360,8 @@ function ItemForm({ target, categories, onClose, onSaved, onChanged, onOpenExist
             {!values.variablePrice ? <TextField label={values.soldByWeight ? t('form.pricePerKg') : t('form.price')} value={values.price} onChangeText={(v) => set('price', v)} keyboardType="decimal-pad" error={fieldError('price')} /> : null}
             <SwitchRow label={t('form.variablePrice')} value={values.variablePrice} onChange={(on) => setValues((v) => withFlag(v, 'variablePrice', on))} />
             <SwitchRow label={t('form.soldByWeight')} value={values.soldByWeight} onChange={(on) => setValues((v) => withFlag(v, 'soldByWeight', on))} />
-            <TextField label={t('form.sku')} value={values.sku} onChangeText={(v) => set('sku', v)} onScan={(code) => set('sku', code)} autoCapitalize="characters" />
-            <TextField label={t('form.barcode')} value={values.barcode} onChangeText={(v) => set('barcode', v)} onScan={(code) => set('barcode', code)} keyboardType="number-pad" hint={t('itemCodeHint')} />
+            <TextField label={t('form.sku')} value={values.sku} onChangeText={(v) => set('sku', v)} onScan={(code) => set('sku', code)} autoCapitalize="characters" error={codeError('sku')} />
+            <TextField label={t('form.barcode')} value={values.barcode} onChangeText={(v) => set('barcode', v)} onScan={(code) => set('barcode', code)} keyboardType="number-pad" hint={t('itemCodeHint')} error={codeError('barcode')} />
           </>
         )}
         <CategoryField value={values.categoryId} categories={allCategories} onChange={(id) => set('categoryId', id)} onCreated={(c) => setNewCategories((list) => [...list, c])} />
@@ -361,7 +371,7 @@ function ItemForm({ target, categories, onClose, onSaved, onChanged, onOpenExist
         item ? (
           <VariationsSection item={item} onChanged={refreshItem} />
         ) : (
-          <PendingVariationsSection rows={pendingVariations} onChange={setPendingVariations} tracking={values.trackInventory} error={variationsError} />
+          <PendingVariationsSection rows={pendingVariations} onChange={setPendingVariations} tracking={values.trackInventory} error={variationsError} catalog={catalog} />
         )
       ) : item ? (
         <CostSection itemId={item.id} currentCost={item.cost} perKg={values.soldByWeight} onSave={(cost) => itemService.update({ id: item.id, cost })} onSaved={() => void refreshItem()} />
@@ -453,7 +463,7 @@ function ItemForm({ target, categories, onClose, onSaved, onChanged, onOpenExist
               <Button variant="ghost" label={t('form.cancel')} onPress={onClose} disabled={busy} />
             </View>
             <View style={styles.flex2}>
-              <Button label={t('form.saveProduct')} onPress={() => void create()} loading={busy} />
+              <Button label={t('form.saveProduct')} onPress={() => void create()} loading={busy} disabled={hasTaken} />
             </View>
           </View>
         </View>

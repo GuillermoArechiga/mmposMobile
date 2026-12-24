@@ -230,5 +230,11 @@ export default {
     barcodeOff: 'Ese código de barras es de “{{name}}”, que está apagado.',
     open: 'Abrirlo',
     turnOnAndEdit: 'Encenderlo y editar'
-  }
+  },
+  codeTaken: {
+    sku: 'Este SKU ya lo usa “{{name}}”. Cámbialo para continuar.',
+    barcode: 'Este código de barras ya lo usa “{{name}}”. Cámbialo o escanea otro para continuar.'
+  },
+  editPendingVariation: 'Editar variación',
+  fixCodesFirst: 'Cambia el SKU o código de barras repetido para continuar.'
 }
