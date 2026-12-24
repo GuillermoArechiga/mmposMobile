@@ -38,6 +38,7 @@ export default {
     cancelForbidden: 'You do not have permission to cancel orders.',
     cancelInvoiced: 'An order with a stamped invoice cannot be canceled.',
     cancelPaid: 'A paid order cannot be canceled.',
+    closeByPayment: 'An order is only closed by a payment.',
     cannotAssignRole: 'You cannot assign this role.',
     categoryNameRequired: 'Enter the category name.',
     requestAlreadyUsed: 'The first attempt was already saved. Check the stock before doing it again.',

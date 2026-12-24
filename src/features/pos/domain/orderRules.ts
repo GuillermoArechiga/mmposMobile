@@ -22,6 +22,10 @@ type ActiveOrderLike = {
 }
 
 /** A table's newest active order (the one the table screen opens). */
+export function isOpenOrder(order: { status: string }): boolean {
+  return (ACTIVE_STATUSES as readonly string[]).includes(order.status)
+}
+
 export function orderForTable<T extends ActiveOrderLike>(orders: readonly T[], tableId: string): T | null {
   const mine = orders.filter((o) => o.tableId === tableId && (ACTIVE_STATUSES as readonly string[]).includes(o.status))
   return mine.sort((a, b) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? '')))[0] ?? null

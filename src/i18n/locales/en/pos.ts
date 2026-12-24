@@ -89,6 +89,7 @@ export default {
   ticket: {
     empty: 'Add products from the menu.',
     emptyShort: 'No products yet',
+    noLongerOpen: 'This order is no longer open.',
     items_one: '{{count}} item',
     items_other: '{{count}} items',
     subtotal: 'Subtotal',

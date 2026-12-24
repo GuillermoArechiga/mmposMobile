@@ -41,6 +41,7 @@ export default {
     cancelForbidden: 'No tienes permiso para cancelar órdenes.',
     cancelInvoiced: 'No se puede cancelar una orden con factura timbrada.',
     cancelPaid: 'No se puede cancelar una orden pagada.',
+    closeByPayment: 'Una orden solo se cierra con un pago.',
     cannotAssignRole: 'No puedes asignar este rol.',
     categoryNameRequired: 'Escribe el nombre de la categoría.',
     requestAlreadyUsed: 'El primer intento ya se guardó. Revisa el inventario antes de repetirlo.',

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 import { ArrowLeft, ChevronUp, ShoppingBag } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
@@ -154,7 +154,7 @@ function TableOrder({ table, initialOrderId, shiftId, onBack, flash }: { table: 
   const liveTick = usePosSession((s) => s.liveTick)
   const role = useStaffSession((s) => s.user?.role ?? null)
   const [orderId, setOrderId] = useState<string | null>(initialOrderId)
-  const { order, busy, error, setError, run } = useOrder(orderId, liveTick)
+  const { order, busy, error, setError, run, closedElsewhere } = useOrder(orderId, liveTick)
   const [ticketOpen, setTicketOpen] = useState(false)
   const [scanning, setScanning] = useState(false)
   const menu = useLiveQuery<MenuItem[]>({
@@ -165,6 +165,13 @@ function TableOrder({ table, initialOrderId, shiftId, onBack, flash }: { table: 
     cacheKey: queryKey('lan', 'categories'),
     fetcher: () => posService.categories()
   })
+
+  // Paid or canceled on another device: there is nothing left to do with it here.
+  useEffect(() => {
+    if (!closedElsewhere) return
+    flash(t('ticket.noLongerOpen'))
+    onBack()
+  }, [closedElsewhere, flash, onBack, t])
 
   /** The first item opens the table's order on the main (as on the desktop: no empty orders). */
   async function addLine(line: NewLine) {
