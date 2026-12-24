@@ -251,3 +251,18 @@ copy was edited and warns when the desktop has changed since.
   stop the sending, never the selling. It never syncs with another business's account or a platform account.
 - It stops being the main only once everything was sent, or after the person confirms losing what was not.
 - Not copied yet: the desktop's daily sync check-up (syncDoctor) and its health report to support.
+
+**D34 A main POS sells with the linked phone's screens, answered by its own database.** (2026-12-24)
+The handheld's screens (D19) already speak the desktop's calls through `shared/lan/rpc`. While the main POS database is
+open, `answerHere()` makes this device answer them (`mainPos/services/localClient.ts` → `src/engine/pos.js`) instead of
+another one. The desktop's own handlers (`main/db/ipc`) and its rules for a paired phone (`stationChannels.js`) are part
+of the engine copy, so who is acting and where is decided there, never by the screen.
+- Same staff rules as a paired phone: a PIN, 5 wrong ones lock it for a minute, 15 minutes without use ends the session.
+  The screen locks after those same 15 minutes, not after the 3 of a phone that is carried around.
+- bcrypt is slow on a phone, so it runs once per person: after their first unlock the encrypted database also keeps a
+  SHA-256 of their stored hash and PIN. A changed PIN starts over. It never leaves the device.
+- Only the main itself closes the shift, records drawer expenses and reads the shift's totals (`MAIN_CALLS`).
+- A sale the app was closed in the middle of appears under "On hold": every table-less sale in progress is listed there.
+- It cannot stop being the main with a shift open, unless another device already replaced it.
+- The top bar never changes shape: the cloud button's colour says whether the server is up to date.
+- Nothing prints yet (`platform/print.js`), and it cannot be a main for other devices yet.

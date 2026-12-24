@@ -14,7 +14,7 @@ export type MainStoreDeps = {
     release: (target: MainTarget) => Promise<unknown>
   }
   /** The location's data on this device (createMainDataStore). */
-  data: { unsent: (claimed: ClaimedMain) => Promise<number | null>; wipe: (claimed: ClaimedMain) => Promise<void> }
+  data: { hasOpenShift: (claimed: ClaimedMain) => Promise<boolean>; unsent: (claimed: ClaimedMain) => Promise<number | null>; wipe: (claimed: ClaimedMain) => Promise<void> }
   meta: () => Promise<{ get: (key: string) => Promise<string | null>; set: (key: string, value: string) => Promise<void>; delete: (key: string) => Promise<void> }>
 }
 
@@ -39,7 +39,7 @@ export type MainState = {
   /**
    * Stops being the main and removes the location's data from this device. Refused while there are sales the server
    * does not have (error 'unsent', or 'unreadable' when that cannot be known) unless the person chose to `discard`
-   * them. True once the location is free, or already belongs to another device.
+   * them, and while its shift is open (error 'openShift'), unless another device already took over. True once the location is free, or already belongs to another device.
    */
   leave: (options?: { discard?: boolean }) => Promise<boolean>
   dismissConflict: () => void
@@ -111,6 +111,10 @@ export function createMainStore({ service, meta, data }: MainStoreDeps) {
           const { claimed, conflict } = get()
           set({ busy: true, error: null })
           try {
+            if (claimed && conflict?.source !== 'startup' && (await data.hasOpenShift(claimed))) {
+              set({ error: 'openShift' })
+              return false
+            }
             if (claimed && !discard) {
               const unsent = await data.unsent(claimed)
               if (unsent !== 0) {

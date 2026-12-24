@@ -38,7 +38,7 @@ const ERROR_KEYS = {
   APP_UPDATE_REQUIRED: 'updateRequired',
   LOCATION_NOT_FOUND: 'locationNotFound'
 } as const
-export type MainErrorKey = 'offline' | 'failed' | 'unsent' | 'unreadable' | (typeof ERROR_KEYS)[keyof typeof ERROR_KEYS]
+export type MainErrorKey = 'offline' | 'failed' | 'openShift' | 'unsent' | 'unreadable' | (typeof ERROR_KEYS)[keyof typeof ERROR_KEYS]
 
 /** What to tell the person (mainPos:errors.*). */
 export function mainErrorKey(error: AppError): MainErrorKey {

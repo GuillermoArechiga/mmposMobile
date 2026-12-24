@@ -11,6 +11,7 @@ function setup() {
   const engine = {
     downloaded: false,
     pending: 0,
+    openShift: false,
     fail: null as string | null,
     readable: true,
     failedTables: [] as string[],
@@ -21,7 +22,7 @@ function setup() {
       if (!engine.readable) throw new Error('file is not a database')
       log.push('open')
     },
-    status: () => ({ downloaded: engine.downloaded, pending: engine.pending, blocked: 0, items: 1, staff: 1 }),
+    status: () => ({ downloaded: engine.downloaded, pending: engine.pending, blocked: 0, items: 1, staff: 1, businessName: null, currency: null }),
     async syncAll({ onTable }) {
       log.push('sync')
       onTable(3, 16)
@@ -38,6 +39,7 @@ function setup() {
     async bind() {
       log.push('bind')
     },
+    hasOpenShift: () => engine.openShift,
     async wipe() {
       log.push('wipe')
     }
@@ -121,4 +123,22 @@ test('asking what is unsent tries to send it first', async () => {
   engine.pending = 4
   assert.equal(await state().unsent(claimed), 4)
   assert.deepEqual(log, ['open', 'upload'])
+})
+
+test('a complete copy is ready to sell from the moment it opens, without internet', async () => {
+  const { engine, state, log } = setup()
+  engine.downloaded = true
+  await state().open(claimed)
+  assert.equal(state().phase, 'ready')
+  assert.deepEqual(log, ['open', 'bind'])
+})
+
+test('an open shift is reported, and data that cannot be read reports none', async () => {
+  const { engine, state } = setup()
+  engine.openShift = true
+  assert.equal(await state().hasOpenShift(claimed), true)
+  const broken = setup()
+  broken.engine.openShift = true
+  broken.engine.readable = false
+  await quietly(async () => assert.equal(await broken.state().hasOpenShift(claimed), false))
 })

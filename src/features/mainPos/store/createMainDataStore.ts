@@ -10,6 +10,7 @@ export type MainDataDeps = {
   syncAll: (options: { onTable: (index: number, total: number) => void }) => Promise<string[]>
   uploadPending: () => Promise<number>
   bind: (claimed: ClaimedMain) => Promise<void>
+  hasOpenShift: (claimed: ClaimedMain) => boolean
   wipe: (claimed: ClaimedMain) => Promise<void>
 }
 
@@ -27,6 +28,8 @@ export type MainDataState = {
   sync: () => Promise<void>
   /** Tries to send what is waiting: how many changes only this device has, or null if its data cannot be read. */
   unsent: (claimed: ClaimedMain) => Promise<number | null>
+  /** Is a shift still open here? False when the data cannot be read: `unsent` is what tells that. */
+  hasOpenShift: (claimed: ClaimedMain) => Promise<boolean>
   wipe: (claimed: ClaimedMain) => Promise<void>
 }
 
@@ -47,14 +50,18 @@ export function createMainDataStore(engine: MainDataDeps) {
     const refresh = () => {
       const data = engine.status()
       set({ data, phase: data.downloaded ? 'ready' : 'downloading' })
-      return data
+    }
+    /** Sellable only once the device row says for which location: the services read it from there. */
+    const settle = async (claimed: ClaimedMain) => {
+      if (engine.status().downloaded) await engine.bind(claimed)
+      refresh()
     }
     const openNow = async (claimed: ClaimedMain) => {
       if (opened) return
       try {
         await engine.open(claimed)
         opened = claimed
-        refresh()
+        await settle(claimed)
       } catch (err) {
         console.warn('The main POS database did not open:', err instanceof Error ? err.message : err)
         opened = null
@@ -76,10 +83,7 @@ export function createMainDataStore(engine: MainDataDeps) {
             const claimed = opened
             try {
               const failed = await engine.syncAll({ onTable: (done, total) => set({ progress: { done, total } }) })
-              if (refresh().downloaded) {
-                await engine.bind(claimed)
-                refresh()
-              }
+              await settle(claimed)
               set(failed.length ? { problem: 'partial' } : { problem: null, lastSyncAt: Date.now() })
             } catch (err) {
               set({ problem: syncProblem(err) })
@@ -98,6 +102,12 @@ export function createMainDataStore(engine: MainDataDeps) {
           const pending = await engine.uploadPending()
           refresh()
           return pending
+        }),
+
+      hasOpenShift: (claimed) =>
+        inTurn(async () => {
+          await openNow(claimed)
+          return opened !== null && engine.hasOpenShift(claimed)
         }),
 
       wipe: (claimed) =>

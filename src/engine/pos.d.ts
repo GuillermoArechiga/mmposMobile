@@ -1,0 +1,9 @@
+/** Types for pos.js. What a call answers is checked by whoever makes it (features/pos/schemas.ts). */
+export const STAFF_SESSION_IDLE_MS: number
+export const PIN_MAX_FAILURES: number
+export const PIN_LOCKOUT_MS: number
+export function endStaffSession(): void
+export function callPos(channel: string, args?: unknown[]): Promise<unknown>
+export function posState(): unknown
+export function hasOpenShift(locationId: string): boolean
+export function onPosChange(listener: () => void): () => void

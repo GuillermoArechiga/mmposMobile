@@ -1,0 +1,221 @@
+/// <reference types="node" />
+/** The sales screens' calls answered by this device: the real engine, on a real SQLite file, with the screens' own checks. */
+import { after, before, beforeEach, mock, test } from 'node:test'
+import assert from 'node:assert/strict'
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
+import { DatabaseSync } from 'node:sqlite'
+import bcrypt from 'bcryptjs'
+import { closeEngine, openEngine, type EngineSqlite } from '../../../engine/engine.js'
+import { callPos, endStaffSession, hasOpenShift, onPosChange, PIN_LOCKOUT_MS, posState, STAFF_SESSION_IDLE_MS } from '../../../engine/pos.js'
+import { toAppError } from '../../../shared/api/errors.ts'
+import { list } from '../../../shared/api/schema.ts'
+import { heldSales } from '../../pos/domain/orderRules.ts'
+import { findByCodeSchema, menuItemSchema, orderSchema, paymentMethodSchema, posStateSchema, priceCheckSchema, shiftSchema, tableSchema, unlockSchema } from '../../pos/schemas.ts'
+import { closedShiftSchema, shiftSummarySchema } from '../schemas.ts'
+import { createLocalClient } from './localClient.ts'
+
+const at = '2026-12-01T10:00:00.000Z'
+const hash = (pin: string) => bcrypt.hashSync(pin, 4)
+let native: DatabaseSync
+let locked = 0
+const rpc = createLocalClient({ callPos, posState, onStaffLocked: () => locked++ })
+
+function insert(table: string, row: Record<string, string | number | null>) {
+  const known = new Set(native.prepare(`PRAGMA table_info("${table}")`).all().map((c) => (c as { name: string }).name))
+  const full = Object.fromEntries(Object.entries({ createdAt: at, updatedAt: at, version: 1, ...row }).filter(([k]) => known.has(k)))
+  const names = Object.keys(full)
+  native.prepare(`INSERT INTO "${table}" (${names.map((n) => `"${n}"`).join(', ')}) VALUES (${names.map(() => '?').join(', ')})`).run(...Object.values(full))
+}
+
+const console_ = { log: console.log, warn: console.warn, error: console.error }
+before(() => {
+  // The desktop's handlers log every refusal.
+  console.log = console.warn = console.error = () => {}
+})
+beforeEach(() => {
+  closeEngine()
+  native?.close()
+  native = new DatabaseSync(':memory:')
+  locked = 0
+  type Bind = Parameters<ReturnType<DatabaseSync['prepare']>['run']>
+  const bind = (params: unknown) => params as unknown as Bind
+  const sqlite: EngineSqlite = {
+    exec: (sql) => native.exec(sql),
+    run: (sql, params) => ({ changes: Number(native.prepare(sql).run(...bind(params)).changes) }),
+    get: (sql, params) => native.prepare(sql).get(...bind(params)),
+    all: (sql, params) => native.prepare(sql).all(...bind(params))
+  }
+  openEngine({
+    deviceIdentifier: 'dev-1',
+    sqlite,
+    randomUUID,
+    randomBytes: (n) => randomBytes(n),
+    sha256: async (text) => createHash('sha256').update(text).digest('hex'),
+    restRequest: async () => {
+      throw new Error('offline')
+    }
+  })
+  insert('business', { id: 'b1', name: 'Tienda', currency: 'MXN', language: 'es', isActive: 1 })
+  insert('location', { id: 'loc', name: 'Centro', code: 'C1', isActive: 1 })
+  native.exec(`UPDATE device SET businessId = 'b1', locationId = 'loc'`)
+  const person = (id: string, name: string, role: string, pin: string) => insert('user', { id, name, role, pinHash: hash(pin), businessId: 'b1', locationId: 'loc', isActive: 1 })
+  person('ana', 'Ana', 'CASHIER', '1111')
+  person('luis', 'Luis', 'MANAGER', '2222')
+  person('conta', 'Eva', 'ACCOUNTER', '3333')
+  insert('category', { id: 'c1', name: 'Bebidas', isActive: 1 })
+  insert('item', { id: 'i1', name: 'Coca Cola', price: 20, cost: 12, categoryId: 'c1', barcode: '750', trackInventory: 1, productType: 'SINGLE', inventoryMode: 'ITEM', isActive: 1 })
+  insert('inventory_item', { id: 'inv1', locationId: 'loc', itemId: 'i1', quantity: 10 })
+  insert('inventory_movement', { id: 'm1', locationId: 'loc', itemId: 'i1', type: 'RESTOCK', quantity: 10 })
+  insert('restaurant_table', { id: 't1', name: 'Mesa 1', locationId: 'loc', isActive: 1 })
+})
+after(() => {
+  Object.assign(console, console_)
+  mock.timers.reset()
+  closeEngine()
+  native.close()
+})
+
+const order = { schema: orderSchema }
+const unlock = (pin: string) => rpc.call('staff:unlock', [{ pin }], { schema: unlockSchema })
+const refused = (code: string, message?: string) => (err: unknown) => {
+  const error = toAppError(err)
+  assert.equal(error.code, code)
+  if (message) assert.equal(error.serverMessage, message)
+  return true
+}
+const openShift = () => rpc.call('shift:open', [{ locationId: 'loc', openingCash: 100 }], { schema: shiftSchema })
+async function newSale(shiftId: string, quantity: number, tableId: string | null = null) {
+  const { id } = await rpc.call('order:create', [{ locationId: 'loc', shiftId, tableId }], order)
+  return rpc.call('order:addItem', [{ orderId: id, itemId: 'i1', variationId: null, unitPrice: 20, quantity, modifiers: [] }], order)
+}
+const stock = () => Number((native.prepare('SELECT quantity FROM inventory_item').get() as { quantity: number }).quantity)
+
+test('a whole day at the till: catalog, a sale, an expense, and a drawer that adds up', async () => {
+  const { user } = await unlock('1111')
+  assert.equal(user.name, 'Ana')
+  const menu = await rpc.call('item:getAll', [{ activeOnly: true }], { schema: list(menuItemSchema) })
+  assert.deepEqual(menu.map((i) => i.name), ['Coca Cola'])
+  assert.equal((await rpc.call('item:findByCode', [{ code: '750', locationId: 'loc', activeOnly: true }], { schema: findByCodeSchema }))?.item?.id, 'i1')
+  assert.ok((await rpc.call('paymentMethod:getAll', [], { schema: list(paymentMethodSchema) })).some((m) => m.code === 'CASH'))
+
+  const shift = await openShift()
+  const sale = await newSale(shift.id, 3)
+  assert.equal(sale.total, 60)
+  const paid = await rpc.call('order:addPayment', [{ orderId: sale.id, method: 'CASH', amount: 60 }], order)
+  assert.equal(paid.status, 'PAID')
+  assert.equal(stock(), 7)
+  await rpc.call('order:printReceipt', [{ orderId: sale.id }])
+
+  await rpc.call('shiftExpense:add', [{ shiftId: shift.id, amount: 25, note: 'Hielo' }])
+  const summary = await rpc.call('shift:summary', [], { schema: shiftSummarySchema.nullish() })
+  assert.equal(summary?.openedBy, 'Ana')
+  assert.deepEqual([summary?.totals.cash, summary?.totals.paidOrderCount, summary?.expenses.total, summary?.pendingOrders], [60, 1, 25, 0])
+
+  const closed = await rpc.call('shift:close', [{ shiftId: shift.id, closingCash: 135 }], { schema: closedShiftSchema })
+  assert.deepEqual(closed.cashSession, { closingCash: 135, expectedCash: 135 })
+  assert.equal(hasOpenShift('loc'), false)
+  assert.equal(await rpc.call('shift:summary', [], { schema: shiftSummarySchema.nullish() }), null)
+})
+
+test('nothing answers without a PIN, and writes carry whoever is unlocked, never who the screen names', async () => {
+  await assert.rejects(rpc.call('item:getAll', [{}]), refused('STAFF_LOCKED'))
+  assert.equal(locked, 1)
+  await unlock('1111')
+  const shift = await openShift()
+  const { id } = await rpc.call('order:create', [{ shiftId: shift.id, userId: 'luis', locationId: 'elsewhere' }], order)
+  assert.deepEqual({ ...native.prepare('SELECT userId, locationId FROM "order" WHERE id = ?').get(id) }, { userId: 'ana', locationId: 'loc' })
+  await rpc.call('staff:lock')
+  await assert.rejects(rpc.call('order:getById', [id]), refused('STAFF_LOCKED'))
+  await unlock('1111')
+  await assert.rejects(rpc.call('user:setPin', [{ userId: 'luis', pin: '9999' }]), refused('FORBIDDEN'))
+})
+
+test('a cashier cannot do what needs a manager', async () => {
+  await unlock('1111')
+  const shift = await openShift()
+  const sale = await newSale(shift.id, 1)
+  const cancel = [{ orderId: sale.id, status: 'CANCELED', cancelReason: 'se equivocó', cancellerRole: 'ADMIN' }]
+  await assert.rejects(rpc.call('order:updateStatus', cancel), refused('VALIDATION'))
+  await rpc.call('staff:lock')
+  await unlock('2222')
+  assert.equal((await rpc.call('order:updateStatus', cancel, order)).status, 'CANCELED')
+  assert.equal(stock(), 10)
+})
+
+test('five wrong PINs lock the pad for a minute; a role that does not sell stays out', async () => {
+  // An hour ago, so the lock is long over for the tests that follow.
+  mock.timers.enable({ apis: ['Date'], now: Date.now() - 3_600_000 })
+  await assert.rejects(unlock('3333'), refused('VALIDATION', 'ROLE_NOT_ALLOWED'))
+  for (let i = 0; i < 4; i++) await assert.rejects(unlock('0000'), refused('VALIDATION', 'INVALID_PIN'))
+  await assert.rejects(unlock('0000'), refused('VALIDATION', 'PIN_LOCKED'))
+  await assert.rejects(unlock('1111'), refused('VALIDATION', 'PIN_LOCKED'))
+  mock.timers.tick(PIN_LOCKOUT_MS)
+  assert.equal((await unlock('1111')).user.name, 'Ana')
+
+  mock.timers.tick(STAFF_SESSION_IDLE_MS + 1)
+  await assert.rejects(rpc.call('category:getAll'), refused('STAFF_LOCKED'))
+  mock.timers.reset()
+})
+
+test('the slow PIN check runs once per person, and a changed PIN is noticed', async () => {
+  const slow = mock.method(bcrypt, 'compare')
+  await unlock('2222')
+  await unlock('1111')
+  const first = slow.mock.callCount()
+  assert.ok(first > 0)
+  assert.equal((await unlock('2222')).user.name, 'Luis')
+  assert.equal((await unlock('1111')).user.name, 'Ana')
+  // Only Eva, who has never unlocked, may still need the slow check.
+  const extra = slow.mock.calls.slice(first).map((c) => c.arguments[1])
+  const evas = (native.prepare(`SELECT pinHash FROM "user" WHERE id = 'conta'`).get() as { pinHash: string }).pinHash
+  assert.ok(extra.every((h) => h === evas))
+
+  native.prepare(`UPDATE "user" SET pinHash = ? WHERE id = 'ana'`).run(hash('4444'))
+  await assert.rejects(unlock('1111'), refused('VALIDATION', 'INVALID_PIN'))
+  assert.equal((await unlock('4444')).user.name, 'Ana')
+  slow.mock.restore()
+})
+
+test('a sale left halfway shows up again and stops the shift from closing; an empty one does not', async () => {
+  await unlock('1111')
+  const shift = await openShift()
+  const sale = await newSale(shift.id, 2)
+  endStaffSession()
+  const { orders } = await rpc.get('/display/pos-state', { schema: posStateSchema })
+  assert.deepEqual(heldSales(orders), [])
+  assert.deepEqual(heldSales(orders, { unfinished: true }).map((o) => [o.id, o.total, o.itemCount]), [[sale.id, 40, 1]])
+
+  await unlock('1111')
+  await assert.rejects(rpc.call('shift:close', [{ shiftId: shift.id, closingCash: 100 }]), refused('VALIDATION'))
+  await rpc.call('order:removeItem', [{ id: sale.items[0].id }], order)
+  await rpc.call('shift:close', [{ shiftId: shift.id, closingCash: 100 }], { schema: closedShiftSchema })
+})
+
+test('a table: its order, the bill, two payments, and the floor is told about each change', async () => {
+  await unlock('2222')
+  let told = 0
+  const stop = onPosChange(() => told++)
+  assert.deepEqual((await rpc.call('table:getAll', [{ locationId: 'loc', activeOnly: true }], { schema: list(tableSchema) })).map((t) => t.name), ['Mesa 1'])
+  const shift = await openShift()
+  const sale = await newSale(shift.id, 2, 't1')
+  await rpc.call('order:updateStatus', [{ orderId: sale.id, status: 'IN_PROGRESS' }], order)
+  await rpc.call('order:printKitchen', [sale.id])
+  assert.equal((await rpc.call('order:requestBill', [{ orderId: sale.id }], order)).status, 'BILLING')
+  const { orders } = await rpc.get('/display/pos-state', { schema: posStateSchema })
+  assert.deepEqual(orders.map((o) => [o.tableName, o.status]), [['Mesa 1', 'BILLING']])
+
+  await rpc.call('order:addPayment', [{ orderId: sale.id, method: 'CARD', amount: 15 }], order)
+  assert.equal((await rpc.call('order:addPayment', [{ orderId: sale.id, method: 'CASH', amount: 25 }], order)).status, 'PAID')
+  assert.ok(told > 4)
+  const before = told
+  stop()
+  await newSale(shift.id, 1)
+  assert.equal(told, before)
+})
+
+test('checking a price opens no order', async () => {
+  await unlock('1111')
+  const found = await rpc.call('item:checkPrice', [{ query: '750', locationId: 'loc' }], { schema: priceCheckSchema })
+  assert.deepEqual(found.results.map((r) => [r.name, r.price]), [['Coca Cola', 20]])
+  assert.equal((native.prepare('SELECT COUNT(*) AS n FROM "order"').get() as { n: number }).n, 0)
+})

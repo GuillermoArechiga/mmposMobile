@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert } from '@/shared/ui/Alert'
 import { Button } from '@/shared/ui/Button'
@@ -10,10 +10,12 @@ import { useAuthStore } from '@/features/auth/store/useAuthStore'
 import { useChangeMode } from '@/features/setup/hooks/useChangeMode'
 import { isOtherBusiness, isPlatformAccount } from '../domain/mainClaim'
 import { useMainUpkeep } from '../hooks/useMainUpkeep'
+import { useMainDataStore } from '../store/useMainDataStore'
 import { useMainPosStore } from '../store/useMainPosStore'
 import { ChooseLocationPage } from './ChooseLocationPage'
 import { MainConflictPage } from './MainConflictPage'
 import { MainHomePage } from './MainHomePage'
+import { MainPos } from './MainPos'
 
 /**
  * This device as a location's main POS (D32): sign in, pick the location, and the server confirms no other device is
@@ -26,6 +28,8 @@ export function MainPosApp() {
   const retrySession = useAuthStore((s) => s.hydrate)
   const logout = useAuthStore((s) => s.logout)
   const { hydrated, hydrate, claimed, conflict } = useMainPosStore()
+  const ready = useMainDataStore((s) => s.phase === 'ready')
+  const [aboutDevice, setAboutDevice] = useState(false)
   const changeMode = useChangeMode()
 
   useEffect(() => {
@@ -35,7 +39,10 @@ export function MainPosApp() {
 
   if (hydrated && conflict) return <MainConflictPage conflict={conflict} />
   if (hydrated && claimed) {
-    if (!isOtherBusiness(claimed, user)) return <MainHomePage claimed={claimed} />
+    if (!isOtherBusiness(claimed, user)) {
+      if (ready && !aboutDevice) return <MainPos claimed={claimed} onDevice={() => setAboutDevice(true)} />
+      return <MainHomePage claimed={claimed} onSell={ready ? () => setAboutDevice(false) : undefined} />
+    }
     return (
       <AuthShell title={t('wrongBusinessTitle')} subtitle={t('wrongBusinessBody', { location: claimed.locationName })}>
         <Button label={t('nav:logout')} onPress={() => void logout()} />

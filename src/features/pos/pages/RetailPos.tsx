@@ -42,6 +42,7 @@ export function RetailPos({ shiftId }: { shiftId: string }) {
   const liveTick = usePosSession((s) => s.liveTick)
   const saleId = usePosSession((s) => s.saleId)
   const setSaleId = usePosSession((s) => s.setSaleId)
+  const isMain = usePosSession((s) => s.isMain)
   const role = useStaffSession((s) => s.user?.role ?? null)
   const { order, busy, error, setError, run } = useOrder(saleId, liveTick)
   const { flash, node } = useFlash()
@@ -62,7 +63,7 @@ export function RetailPos({ shiftId }: { shiftId: string }) {
     cacheKey: queryKey('lan', 'posState', { liveTick }),
     fetcher: () => posService.state()
   })
-  const held = heldSales(state.data?.orders ?? []).filter((o) => o.id !== saleId)
+  const held = heldSales(state.data?.orders ?? [], { unfinished: isMain }).filter((o) => o.id !== saleId && (o.itemCount > 0 || !isMain))
   const results = useMemo(
     () =>
       search.trim()

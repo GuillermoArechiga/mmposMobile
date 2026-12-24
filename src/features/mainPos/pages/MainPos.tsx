@@ -1,0 +1,82 @@
+import { useEffect, useState } from 'react'
+import { Cloud, Wallet } from 'lucide-react-native'
+import { useKeepAwake } from 'expo-keep-awake'
+import { useTranslation } from 'react-i18next'
+import { useFormatSettings } from '@/shared/format/formatSettings'
+import { useStaffSession } from '@/shared/lan/staffSession'
+import { Button } from '@/shared/ui/Button'
+import { IconButton } from '@/shared/ui/IconButton'
+import { useAuthStore } from '@/features/auth/store/useAuthStore'
+import { posKind } from '@/features/pos/domain/menu'
+import { LockScreen } from '@/features/pos/pages/LockScreen'
+import { UnlockedPos } from '@/features/pos/pages/UnlockedPos'
+import { usePosSession } from '@/features/pos/store/usePosSession'
+import { ShiftSheet } from '../components/ShiftSheet'
+import { CLOUD_TONE, cloudState } from '../domain/cloudState'
+import type { ClaimedMain } from '../domain/mainClaim'
+import { mainEngine } from '../services/mainEngine'
+import { useMainDataStore } from '../store/useMainDataStore'
+
+/** One sale changes several things in a row: the screens read them once. */
+const SETTLE_MS = 100
+
+/**
+ * Selling on the main itself: the linked phone's screens over this device's own database. A staff PIN, then the shift,
+ * then the store or restaurant. `onDevice` opens what this device holds and whether the server has it.
+ */
+export function MainPos({ claimed, onDevice }: { claimed: ClaimedMain; onDevice: () => void }) {
+  const { t } = useTranslation('mainPos')
+  const signedOut = useAuthStore((s) => s.status === 'signedOut')
+  const staff = useStaffSession((s) => s.user)
+  const bump = usePosSession((s) => s.bump)
+  const setContext = usePosSession((s) => s.setContext)
+  const { data, problem, lastSyncAt } = useMainDataStore()
+  const [shiftOpen, setShiftOpen] = useState(false)
+  const businessName = data?.businessName ?? claimed.locationName
+  const currency = data?.currency
+  useKeepAwake()
+
+  useEffect(() => {
+    useFormatSettings.getState().setCurrency(currency)
+    setContext({ kind: posKind(claimed.posType), locationId: claimed.locationId, businessName, mainName: claimed.locationName, isMain: true })
+  }, [businessName, currency, claimed, setContext])
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null
+    const stop = mainEngine.onChange(() => {
+      if (timer) clearTimeout(timer)
+      timer = setTimeout(bump, SETTLE_MS)
+    })
+    return () => {
+      stop()
+      if (timer) clearTimeout(timer)
+    }
+  }, [bump])
+
+  if (!staff) {
+    return (
+      <LockScreen
+        title={businessName}
+        subtitle={claimed.locationName}
+        footer={<Button variant="ghost" block={false} icon={Cloud} label={t('thisDevice')} onPress={onDevice} />}
+      />
+    )
+  }
+
+  const cloud = cloudState({ signedOut, problem, blocked: data?.blocked ?? 0, lastSyncAt })
+  return (
+    <>
+      <UnlockedPos
+        locationId={claimed.locationId}
+        idleMs={mainEngine.staffIdleMs}
+        actions={
+          <>
+            <IconButton icon={Wallet} label={t('shift.title')} onPress={() => setShiftOpen(true)} />
+            <IconButton icon={Cloud} tone={CLOUD_TONE[cloud]} label={`${t('thisDevice')}: ${t(`cloud.${cloud}`)}`} onPress={onDevice} />
+          </>
+        }
+      />
+      <ShiftSheet visible={shiftOpen} onClose={() => setShiftOpen(false)} />
+    </>
+  )
+}

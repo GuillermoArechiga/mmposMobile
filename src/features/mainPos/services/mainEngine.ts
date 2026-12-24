@@ -3,15 +3,22 @@ import * as SecureStore from 'expo-secure-store'
 import * as SQLite from 'expo-sqlite'
 import { toAppError } from '../../../shared/api/errors.ts'
 import { rest } from '../../../shared/api/rest.ts'
+import { answerHere } from '../../../shared/lan/rpc.ts'
+import { useStaffSession } from '../../../shared/lan/staffSession.ts'
+import { memoryCache } from '../../../shared/query/memoryCache.ts'
 import { bindDevice, closeEngine, engineStatus, openEngine, syncAll, uploadPending, type EngineRequest, type EngineSqlite } from '../../../engine/engine.js'
+import { callPos, hasOpenShift, onPosChange, posState, STAFF_SESSION_IDLE_MS } from '../../../engine/pos.js'
 import { SyncServerUnavailableError } from '../../../engine/platform/restClient.js'
 import type { ClaimedMain } from '../domain/mainClaim.ts'
+import { createLocalClient } from './localClient.ts'
 import { deviceIdentifier } from './mainService.ts'
 
 const KEY = 'mmpos.main.dbkey'
 const KEYCHAIN = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY }
 /** A first download carries the whole catalog and every stock movement. */
 const SYNC_TIMEOUT_MS = 120_000
+
+const localClient = createLocalClient({ callPos, posState, onStaffLocked: () => useStaffSession.getState().end('main') })
 
 let native: SQLite.SQLiteDatabase | null = null
 
@@ -57,7 +64,15 @@ async function restRequest({ path, method, body }: EngineRequest): Promise<unkno
   }
 }
 
+/** From here on the sales screens read and write this device's database; nothing another main answered stays. */
+function sellHere(here: boolean) {
+  answerHere(here ? localClient : null)
+  useStaffSession.getState().end('user')
+  memoryCache.clear()
+}
+
 function close() {
+  sellHere(false)
   closeEngine()
   native?.closeSync()
   native = null
@@ -83,16 +98,21 @@ export const mainEngine = {
         sqlite: connection(db),
         randomUUID: () => Crypto.randomUUID(),
         randomBytes: (length) => Crypto.getRandomBytes(length),
+        sha256: (text) => Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, text),
         restRequest
       })
+      sellHere(true)
     } catch (err) {
       close()
       throw err
     }
   },
   status: engineStatus,
+  onChange: onPosChange,
+  staffIdleMs: STAFF_SESSION_IDLE_MS,
   syncAll,
   uploadPending,
+  hasOpenShift: ({ locationId }: ClaimedMain) => hasOpenShift(locationId),
   bind: ({ businessId, locationId, posType }: ClaimedMain) => bindDevice({ businessId, locationId, posType }),
 
   /** Removes the location's data and its key from this device. */

@@ -10,6 +10,7 @@ export type EnginePlatform = {
   sqlite: EngineSqlite
   randomUUID: () => string
   randomBytes: (length: number) => Uint8Array
+  sha256: (text: string) => Promise<string>
   /** Throws SyncServerUnavailableError without a connection, or an Error with the server's code as its message. */
   restRequest: (input: EngineRequest) => Promise<unknown>
 }
@@ -22,6 +23,8 @@ export type EngineStatus = {
   blocked: number
   items: number
   staff: number
+  businessName: string | null
+  currency: string | null
 }
 
 export const HISTORY_DAYS: number

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { LogIn, RefreshCw } from 'lucide-react-native'
+import { ArrowLeft, LogIn, RefreshCw } from 'lucide-react-native'
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { theme } from '@/shared/theme/theme'
 import { Alert } from '@/shared/ui/Alert'
@@ -20,8 +20,8 @@ import type { ClaimedMain } from '../domain/mainClaim'
 import { useMainDataStore } from '../store/useMainDataStore'
 import { useMainPosStore } from '../store/useMainPosStore'
 
-/** Stands where the POS will be: what this device holds and whether the server has it. */
-export function MainHomePage({ claimed }: { claimed: ClaimedMain }) {
+/** What this device holds and whether the server has it. `onSell` goes back to selling, once it can. */
+export function MainHomePage({ claimed, onSell }: { claimed: ClaimedMain; onSell?: () => void }) {
   const { t } = useTranslation('mainPos')
   const { dateTime } = useFormatters()
   const signedOut = useAuthStore((s) => s.status === 'signedOut')
@@ -36,10 +36,12 @@ export function MainHomePage({ claimed }: { claimed: ClaimedMain }) {
     if (await leave(options)) await changeMode()
   }
   const shown = signedOut ? 'signIn' : problem
+  const secondary = onSell ? 'outline' : 'primary'
   const downloading = phase === 'downloading'
 
   return (
     <AuthShell title={t('readyTitle')} subtitle={t('readyBody', { location: claimed.locationName })}>
+      {onSell ? <Button icon={ArrowLeft} label={t('backToSelling')} onPress={onSell} /> : null}
       {phase === 'failed' ? <Alert message={t('dataFailed')} /> : null}
       {downloading ? (
         <Card>
@@ -71,9 +73,9 @@ export function MainHomePage({ claimed }: { claimed: ClaimedMain }) {
       {data?.blocked ? <Alert message={t('blocked', { count: data.blocked })} /> : null}
 
       {signedOut ? (
-        <Button icon={LogIn} label={t('signIn')} onPress={() => setSigningIn(true)} />
+        <Button variant={secondary} icon={LogIn} label={t('signIn')} onPress={() => setSigningIn(true)} />
       ) : (
-        <Button icon={RefreshCw} label={t('syncNow')} loading={syncing} disabled={phase === 'closed' || phase === 'failed'} onPress={() => void sync()} />
+        <Button variant={secondary} icon={RefreshCw} label={t('syncNow')} loading={syncing} disabled={phase === 'closed' || phase === 'failed'} onPress={() => void sync()} />
       )}
       <LeaveProblem onDiscard={() => void goAway({ discard: true })} />
       <Button

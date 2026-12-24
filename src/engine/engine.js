@@ -5,6 +5,7 @@
 import { platform, setPlatform } from './platform/platform.js'
 import { db } from './platform/database.js'
 import { restRequest } from './platform/restClient.js'
+import { endStaffSession } from './pos.js'
 import schemaSql from './desktop/schema.js'
 import { SYNC_TABLES } from './desktop/shared/syncTables.js'
 import { ConfigService } from './desktop/main/db/services/config.service.js'
@@ -55,6 +56,7 @@ export function openEngine({ deviceIdentifier, ...platformParts }) {
 }
 
 export function closeEngine() {
+  endStaffSession()
   setPlatform(null)
 }
 
@@ -106,12 +108,16 @@ export async function bindDevice({ businessId, locationId, posType }) {
 export function engineStatus() {
   const { pending, blocked } = OutboxService.getStats()
   const count = (sql) => Number(db.get(sql)?.n ?? 0)
+  // Whom this device sells for, known without a connection or a session.
+  const business = db.get(`SELECT b.name, b.currency FROM device d JOIN business b ON b.id = d.businessId LIMIT 1`)
   return {
     downloaded: isDownloaded(),
     pending,
     blocked,
     items: count(`SELECT COUNT(*) AS n FROM item WHERE deletedAt IS NULL AND isActive = 1`),
-    staff: count(`SELECT COUNT(*) AS n FROM "user" WHERE deletedAt IS NULL AND isActive = 1`)
+    staff: count(`SELECT COUNT(*) AS n FROM "user" WHERE deletedAt IS NULL AND isActive = 1`),
+    businessName: business?.name ?? null,
+    currency: business?.currency ?? null
   }
 }
 

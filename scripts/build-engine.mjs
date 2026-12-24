@@ -24,12 +24,18 @@ const ENTRY_POINTS = [
   'outbox', 'paymentMethod', 'priceCheck', 'restaurantTable', 'shift', 'shiftExpense', 'sync', 'user'
 ].map((name) => `main/db/services/${name}.service.js`)
 
+/** The calls the sales screens make (their checks included), and who may make them from a phone. */
+const CALLS = ['area', 'category', 'item', 'order', 'paymentMethod', 'restaurantTable', 'shift', 'shiftExpense'].map((name) => `main/db/ipc/${name}.ipc.js`)
+ENTRY_POINTS.push(...CALLS, 'main/lib/stationChannels.js')
+
 /** What the phone answers for itself, by package name or by desktop file. */
 const REPLACED = {
   crypto: 'crypto.js',
   'node:crypto': 'crypto.js',
   events: 'events.js',
   bcryptjs: 'bcrypt.js',
+  electron: 'electron.js',
+  'main/db/services/print.service.js': 'print.js',
   'main/db/database.js': 'database.js',
   'main/lib/restClient.js': 'restClient.js'
 }

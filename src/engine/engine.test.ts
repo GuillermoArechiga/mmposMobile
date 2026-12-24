@@ -2,7 +2,7 @@
 /** The copied desktop engine, for real, on a real SQLite file, against a small stand-in for the server's /sync. */
 import { after, beforeEach, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { randomBytes, randomUUID } from 'node:crypto'
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -65,7 +65,7 @@ function open() {
     get: (sql, params) => sqlite.prepare(sql).get(...list(params)),
     all: (sql, params) => sqlite.prepare(sql).all(...list(params))
   }
-  openEngine({ deviceIdentifier: 'dev-1', sqlite: connection, randomUUID, randomBytes: (n) => randomBytes(n), restRequest: (input) => server.restRequest(input) })
+  openEngine({ deviceIdentifier: 'dev-1', sqlite: connection, randomUUID, randomBytes: (n) => randomBytes(n), sha256: async (text) => createHash('sha256').update(text).digest('hex'), restRequest: (input) => server.restRequest(input) })
 }
 const one = (sql: string) => ({ ...native!.prepare(sql).get() }) as Record<string, unknown>
 

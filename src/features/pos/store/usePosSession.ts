@@ -12,10 +12,12 @@ type PosSessionState = {
   liveTick: number
   /** The live connection to the main is down (shown as a banner; calls still try). */
   liveDown: boolean
+  /** This device is the main itself: every sale in progress is its own, so it shows them all, not only the held ones. */
+  isMain: boolean
   /** Retail: THIS phone's open sale (never the location's shared cart, which the desktop till uses). */
   saleId: string | null
   setSaleId: (id: string | null) => void
-  setContext: (input: { kind: PosKind; locationId: string | null; businessName: string | null; mainName: string | null }) => void
+  setContext: (input: { kind: PosKind; locationId: string | null; businessName: string | null; mainName: string | null; isMain?: boolean }) => void
   bump: () => void
   setLiveDown: (down: boolean) => void
 }
@@ -28,9 +30,10 @@ export const usePosSession = create<PosSessionState>((set) => ({
   mainName: null,
   liveTick: 0,
   liveDown: false,
+  isMain: false,
   saleId: null,
   setSaleId: (saleId) => set({ saleId }),
-  setContext: (input) => set(input),
+  setContext: ({ isMain = false, ...input }) => set({ ...input, isMain }),
   bump: () => set((s) => ({ liveTick: s.liveTick + 1 })),
   setLiveDown: (liveDown) => set({ liveDown })
 }))
@@ -43,6 +46,7 @@ registerResettableStore(() =>
     mainName: null,
     liveTick: 0,
     liveDown: false,
+    isMain: false,
     saleId: null
   })
 )

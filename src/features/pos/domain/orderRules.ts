@@ -34,9 +34,12 @@ export function tableStatus(order: { status: string } | null): TableStatus {
   return 'OCCUPIED'
 }
 
-/** Retail held sales: table-less orders put on hold (SERVED), newest first. */
-export const heldSales = <T extends ActiveOrderLike>(orders: readonly T[]): T[] =>
-  orders.filter((o) => !o.tableId && o.status === 'SERVED').sort((a, b) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? '')))
+/**
+ * Retail held sales: table-less orders put on hold (SERVED), newest first. `unfinished` adds the ones the app was closed
+ * in the middle of, so no sale can be left where nobody sees it.
+ */
+export const heldSales = <T extends ActiveOrderLike>(orders: readonly T[], { unfinished = false } = {}): T[] =>
+  orders.filter((o) => !o.tableId && (o.status === 'SERVED' || (unfinished && (ACTIVE_STATUSES as readonly string[]).includes(o.status)))).sort((a, b) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? '')))
 
 const cents = (n: number) => Math.round(n * 100) / 100
 
