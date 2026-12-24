@@ -25,10 +25,13 @@ const ENTRY_POINTS = [
 ].map((name) => `main/db/services/${name}.service.js`)
 
 /** The calls the sales screens make (their checks included), and who may make them from a phone. */
-const CALLS = ['area', 'category', 'item', 'order', 'paymentMethod', 'restaurantTable', 'shift', 'shiftExpense'].map((name) => `main/db/ipc/${name}.ipc.js`)
+const CALLS = ['area', 'business', 'category', 'inventory', 'item', 'order', 'paymentMethod', 'restaurantTable', 'shift', 'shiftExpense', 'user'].map((name) => `main/db/ipc/${name}.ipc.js`)
 ENTRY_POINTS.push(...CALLS, 'main/lib/stationChannels.js')
 // Every ticket is written by the desktop's own formatter; platform/print.js only changes how it reaches the printer.
 ENTRY_POINTS.push('main/db/services/print.service.js', 'main/db/services/printer.service.js')
+
+// What other devices linked to this main ask it, and what the customer's screen shows.
+ENTRY_POINTS.push('main/lib/localNetworkServer.js', 'main/lib/customerSnapshot.js', 'renderer/src/app/customerDisplay/customerDisplaySnapshot.js')
 
 /** What the phone answers for itself, by package name or by desktop file. */
 const REPLACED = {
@@ -38,6 +41,11 @@ const REPLACED = {
   bcryptjs: 'bcrypt.js',
   electron: 'electron.js',
   net: 'desktopOnly.js',
+  'node:fs/promises': 'desktopOnly.js',
+  http: 'http.js',
+  ws: 'ws.js',
+  'main/lib/ipcRouter.js': 'ipcRouter.js',
+  'main/lib/mainLocator.js': 'desktopOnly.js',
   exceljs: 'desktopOnly.js',
   qrcode: 'desktopOnly.js',
   'main/lib/graphqlClient.js': 'graphqlClient.js',

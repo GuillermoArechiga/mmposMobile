@@ -57,6 +57,7 @@ beforeEach(() => {
     graphql: async () => {
       throw new Error('offline')
     },
+    listen: () => () => {},
     sendToPrinter: async () => {}
   })
   insert('business', { id: 'b1', name: 'Tienda', currency: 'MXN', language: 'es', isActive: 1 })

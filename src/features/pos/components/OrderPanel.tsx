@@ -10,6 +10,7 @@ import { Text } from '@/shared/ui/Text'
 import { areItemsLocked, canCancelOrder, canDiscount, remainingDue } from '../domain/orderRules'
 import type { Order, OrderItem } from '../schemas'
 import { posService } from '../services/posService'
+import { useCustomerView } from '../store/useCustomerView'
 import { CancelSheet, DiscountSheet, PaymentSheet } from './OrderSheets'
 import { TicketLines, TicketTotals } from './Ticket'
 
@@ -46,6 +47,12 @@ export function OrderPanel({ order, kind, role, busy, error, run, onDone, flash,
   const restaurant = kind === 'restaurant'
   const billing = order.status === 'BILLING'
 
+  // A store's customer follows the sale; a table only sees its bill once it is asked for.
+  const setCustomerOrder = useCustomerView((s) => s.setOrder)
+  const customerSees = !restaurant || billing || sheet === 'pay'
+  useEffect(() => setCustomerOrder(customerSees ? order : null), [setCustomerOrder, customerSees, order])
+  useEffect(() => () => setCustomerOrder(null), [setCustomerOrder])
+
   const quantity = (line: OrderItem, next: number) => void run(() => posService.setQuantity(order.id, line.id, next))
   const remove = (line: OrderItem) => void run(() => posService.removeLine(line.id))
 
@@ -65,10 +72,12 @@ export function OrderPanel({ order, kind, role, busy, error, run, onDone, flash,
     if (await run(() => posService.requestBill(order.id))) flash(t('toast.bill'))
   }
   async function pay(method: string, amount: number) {
+    const given = useCustomerView.getState().payment
     const next = await run(() => posService.addPayment(order.id, method, amount))
     if (!next) return
     if (next.status === 'PAID' || remainingDue(next) <= 0) {
       openSheet(null)
+      useCustomerView.getState().markPaid({ total: amount, received: given?.received ?? null, change: given?.change ?? 0 })
       void posService.printReceipt(order.id).catch(() => {})
       flash(t('toast.paid'))
       onDone('paid')

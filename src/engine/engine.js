@@ -6,6 +6,7 @@ import { platform, setPlatform } from './platform/platform.js'
 import { db } from './platform/database.js'
 import { restRequest } from './platform/restClient.js'
 import { endStaffSession } from './pos.js'
+import { stopHosting } from './hosting.js'
 import { forgetPrintProblems } from './platform/print.js'
 import schemaSql from './desktop/schema.js'
 import { SYNC_TABLES } from './desktop/shared/syncTables.js'
@@ -59,6 +60,7 @@ export function openEngine({ deviceIdentifier, ...platformParts }) {
 }
 
 export function closeEngine() {
+  stopHosting()
   endStaffSession()
   forgetPrintProblems()
   setPlatform(null)

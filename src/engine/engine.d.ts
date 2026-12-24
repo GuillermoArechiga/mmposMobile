@@ -6,6 +6,15 @@ export type EngineSqlite = {
   all: (sql: string, params: unknown) => unknown[]
 }
 export type EngineRequest = { path: string; method?: 'GET' | 'POST'; body?: Record<string, unknown> }
+/** One device connected to this one. The engine sets `onData` and `onClose` as it receives it. */
+export type LanConnection = {
+  /** This device's address on that connection. */
+  localAddress: string
+  write: (bytes: Uint8Array) => void
+  close: () => void
+  onData: (bytes: Uint8Array) => void
+  onClose: () => void
+}
 export type EnginePlatform = {
   sqlite: EngineSqlite
   randomUUID: () => string
@@ -14,6 +23,8 @@ export type EnginePlatform = {
   /** Throws SyncServerUnavailableError without a connection, or an Error with the server's code as its message. */
   restRequest: (input: EngineRequest) => Promise<unknown>
   graphql: (input: { query: string; variables: Record<string, unknown> }) => Promise<unknown>
+  /** Accepts connections on `port` of every network this device is on, until the returned function is called. */
+  listen: (input: { port: number; onConnection: (connection: LanConnection) => void; onFailed: (reason: string) => void }) => () => void
   /** Resolves once the printer took every byte. */
   sendToPrinter: (input: { address: string; port: number; bytes: Uint8Array }) => Promise<void>
 }

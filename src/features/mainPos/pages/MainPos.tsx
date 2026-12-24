@@ -15,6 +15,7 @@ import { PrintNotice } from '../components/PrintNotice'
 import { ShiftSheet } from '../components/ShiftSheet'
 import { CLOUD_TONE, cloudState } from '../domain/cloudState'
 import type { ClaimedMain } from '../domain/mainClaim'
+import { useCustomerScreen } from '../hooks/useCustomerScreen'
 import { mainEngine } from '../services/mainEngine'
 import { useMainDataStore } from '../store/useMainDataStore'
 
@@ -26,7 +27,7 @@ const SETTLE_MS = 100
  * then the store or restaurant. `onDevice` opens what this device holds and whether the server has it.
  */
 export function MainPos({ claimed, onDevice }: { claimed: ClaimedMain; onDevice: () => void }) {
-  const { t } = useTranslation('mainPos')
+  const { t, i18n } = useTranslation('mainPos')
   const signedOut = useAuthStore((s) => s.status === 'signedOut')
   const staff = useStaffSession((s) => s.user)
   const bump = usePosSession((s) => s.bump)
@@ -36,6 +37,7 @@ export function MainPos({ claimed, onDevice }: { claimed: ClaimedMain; onDevice:
   const businessName = data?.businessName ?? claimed.locationName
   const currency = data?.currency
   useKeepAwake()
+  useCustomerScreen({ businessName, currency: currency ?? 'MXN', locale: i18n.language })
 
   useEffect(() => {
     useFormatSettings.getState().setCurrency(currency)

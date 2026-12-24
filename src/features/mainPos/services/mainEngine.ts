@@ -1,3 +1,4 @@
+import { requireOptionalNativeModule } from 'expo'
 import * as Crypto from 'expo-crypto'
 import * as SecureStore from 'expo-secure-store'
 import * as SQLite from 'expo-sqlite'
@@ -9,9 +10,11 @@ import { answerHere } from '../../../shared/lan/rpc.ts'
 import { useStaffSession } from '../../../shared/lan/staffSession.ts'
 import { memoryCache } from '../../../shared/query/memoryCache.ts'
 import { bindDevice, closeEngine, engineStatus, openEngine, syncAll, uploadPending, type EngineRequest, type EngineSqlite } from '../../../engine/engine.js'
+import { isPairingPinWaiting, linkedDevices, PAIRING_PIN_MS, showToCustomer, startHosting, stopHosting } from '../../../engine/hosting.js'
 import { callPos, forgetPrintProblems, hasOpenShift, onPosChange, onPrintProblems, posState, printProblems, retryPrints, STAFF_SESSION_IDLE_MS } from '../../../engine/pos.js'
 import { SyncServerUnavailableError } from '../../../engine/platform/restClient.js'
 import type { ClaimedMain } from '../domain/mainClaim.ts'
+import { createListen, type LanServerNative } from './lanServer.ts'
 import { createLocalClient } from './localClient.ts'
 import { deviceIdentifier } from './mainService.ts'
 import { sendToPrinter } from './printerSocket.ts'
@@ -20,6 +23,9 @@ const KEY = 'mmpos.main.dbkey'
 const KEYCHAIN = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY }
 /** A first download carries the whole catalog and every stock movement. */
 const SYNC_TIMEOUT_MS = 120_000
+
+/** Null on Android and in a build made before the module: that device cannot be other devices' main. */
+const lanServer = requireOptionalNativeModule<LanServerNative>('LanServer')
 
 const localClient = createLocalClient({ callPos, posState, onStaffLocked: () => useStaffSession.getState().end('main') })
 
@@ -74,7 +80,45 @@ function sellHere(here: boolean) {
   memoryCache.clear()
 }
 
+/** Answering the devices linked to this main. failed: tried again by useHosting. */
+export type HostingState = 'off' | 'on' | 'failed' | 'unsupported'
+let hostingState: HostingState = lanServer ? 'off' : 'unsupported'
+const hostingListeners = new Set<() => void>()
+function setHosting(state: HostingState) {
+  if (hostingState === state || !lanServer) return
+  hostingState = state
+  hostingListeners.forEach((listener) => listener())
+}
+
+const hosting = {
+  start() {
+    if (!native || !lanServer || hostingState === 'on') return
+    setHosting('on')
+    startHosting({
+      onFailed: (reason) => {
+        console.warn('Linked devices cannot reach this main:', reason)
+        setHosting('failed')
+      }
+    })
+  },
+  stop() {
+    stopHosting()
+    setHosting('off')
+  },
+  state: () => hostingState,
+  onChange(listener: () => void) {
+    hostingListeners.add(listener)
+    return () => void hostingListeners.delete(listener)
+  },
+  devices: linkedDevices,
+  isPinWaiting: isPairingPinWaiting,
+  pinLifeMs: PAIRING_PIN_MS,
+  showToCustomer,
+  qrCode: (text: string) => lanServer?.qrCode(text) ?? null
+}
+
 function close() {
+  hosting.stop()
   sellHere(false)
   closeEngine()
   native?.closeSync()
@@ -104,6 +148,8 @@ export const mainEngine = {
         sha256: (text) => Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, text),
         restRequest,
         graphql: ({ query, variables }) => gql.request(query, variables, { schema: z.unknown() }),
+        // Never asked for without the module: hosting.start() stops before.
+        listen: lanServer ? createListen(lanServer) : () => () => {},
         sendToPrinter
       })
       sellHere(true)
@@ -114,6 +160,7 @@ export const mainEngine = {
   },
   status: engineStatus,
   onChange: onPosChange,
+  hosting,
   /** What did not print: which printers, and printing it again or forgetting it. */
   printing: { problems: printProblems, onChange: onPrintProblems, retry: retryPrints, forget: forgetPrintProblems },
   staffIdleMs: STAFF_SESSION_IDLE_MS,

@@ -265,7 +265,6 @@ of the engine copy, so who is acting and where is decided there, never by the sc
 - A sale the app was closed in the middle of appears under "On hold": every table-less sale in progress is listed there.
 - It cannot stop being the main with a shift open, unless another device already replaced it.
 - The top bar never changes shape: the cloud button's colour says whether the server is up to date.
-- It cannot be a main for other devices yet.
 
 **D35 A main POS prints on network printers with the desktop's own tickets.** (2026-12-24)
 `print.service.js` is part of the engine copy, so receipts, bills, kitchen tickets and the shift report are the desktop's.
@@ -277,3 +276,17 @@ of the engine copy, so who is acting and where is decided there, never by the sc
   again. It is never repeated by itself: a printer that lost the connection may have printed it already.
 - Not here: the logo picture (the business name prints instead) and the ticket design editor.
 - Bluetooth: an iPhone only reaches printers with Bluetooth LE or Apple's MFi certification. Not built yet.
+
+**D36 A main POS on an iPhone or iPad has other phones and tablets linked to it.** (2026-12-24)
+They cannot tell it from a desktop main: `localNetworkServer.js` itself is in the engine copy (`src/engine/hosting.js`), so
+the LAN API (`docs/lan-api.md`), the roles, the PIN sessions and the live updates are the desktop's. Only what is under it
+is ours: `modules/lan-server` accepts connections (iOS only) and `platform/http.js` + `platform/ws.js` read and write
+HTTP and WebSocket over them.
+- It answers only while the app is open and in front: iOS closes a background app's connections. The screen stays awake,
+  it starts again on coming back, and the linked devices reconnect by themselves.
+- It stops as soon as another device is the location's main, so nobody writes to a database nobody reads.
+- A manager or administrator links and unlinks, under "This device". Ten wrong PINs withdraw the one on screen.
+- Computers cannot be linked to it: they find their main by a UDP broadcast, which iOS only allows with a permission
+  granted by Apple. They would need to search the network the way the phones do.
+- A second display shows the sale on this main's own screen (`useCustomerScreen`).
+- Kitchen stations (D23) are set up on a desktop main; here there is one kitchen.

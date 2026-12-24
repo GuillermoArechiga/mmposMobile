@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { parseDecimal } from '@/shared/format/parseDecimal'
@@ -15,6 +15,7 @@ import { TextField } from '@/shared/ui/TextField'
 import { changeFor, evenShares, isCancelReasonValid, paidSoFar, quickCashAmounts, remainingDue } from '../domain/orderRules'
 import type { Order, PaymentMethod } from '../schemas'
 import { posService } from '../services/posService'
+import { useCustomerView } from '../store/useCustomerView'
 
 const cents = (n: number) => Math.round(n * 100) / 100
 
@@ -50,6 +51,14 @@ function PaymentForm({ order, onPay, busy }: { order: Order; onPay: (method: str
   const tendered = parseDecimal(tenderedText)
   const isCash = method === 'CASH'
   const tenderedValid = !isCash || !tenderedText.trim() || (tendered !== null && amount !== null && tendered >= amount)
+  // The customer sees what they gave and their change as it is typed.
+  const received = isCash && tenderedText.trim() !== '' ? tendered : null
+  const change = received !== null && amount !== null && received >= amount ? changeFor(received, amount) : null
+  const setPayment = useCustomerView((s) => s.setPayment)
+  useEffect(() => {
+    setPayment({ remaining: amount ?? due, received, change })
+  }, [setPayment, amount, due, received, change])
+  useEffect(() => () => setPayment(null), [setPayment])
   const label = (code: string, fallback: string | null) => t(`pay.methods.${code}`, { defaultValue: fallback ?? code })
 
   return (

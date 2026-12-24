@@ -9,6 +9,7 @@ import { LoginPage } from '@/features/auth/pages/LoginPage'
 import { useAuthStore } from '@/features/auth/store/useAuthStore'
 import { useChangeMode } from '@/features/setup/hooks/useChangeMode'
 import { isOtherBusiness, isPlatformAccount } from '../domain/mainClaim'
+import { useHosting } from '../hooks/useHosting'
 import { useMainUpkeep } from '../hooks/useMainUpkeep'
 import { useMainDataStore } from '../store/useMainDataStore'
 import { useMainPosStore } from '../store/useMainPosStore'
@@ -36,6 +37,8 @@ export function MainPosApp() {
     if (!hydrated) void hydrate()
   }, [hydrated, hydrate])
   useMainUpkeep(claimed)
+  // A main that was replaced answers nobody: the linked devices would write where the location no longer reads.
+  useHosting(ready && claimed !== null && conflict === null && !isOtherBusiness(claimed, user))
 
   if (hydrated && conflict) return <MainConflictPage conflict={conflict} />
   if (hydrated && claimed) {

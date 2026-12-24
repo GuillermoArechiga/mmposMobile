@@ -5,7 +5,7 @@
 > network (D17). The handheld (mobile POS) is **local only**: no cloud login, every read and write goes to the main.
 
 The main POS (Electron, `mmPosApp/src/main/lib/localNetworkServer.js`) is the source of truth for those modes.
-Contract in code: `src/shared/lan/*`.
+Contract in code: `src/shared/lan/*`. An iPhone or iPad can be that main too, running the same server code (D36).
 
 ## Finding the main
 The desktop finds the main by listening for its UDP broadcast (port 45679). A phone cannot rely on that: iOS only

@@ -12,7 +12,7 @@ export default {
   stillSearching: 'Buscando más…',
   noneFoundTitle: 'No encontré ningún principal',
   noWifiTitle: 'Sin conexión a Wi-Fi',
-  pinHint: 'Lo generas en el principal: Configuración → Vincular dispositivos → «Celular o tablet». Se vincula solo al escribirlo.',
+  pinHint: 'Lo generas en el principal. En una computadora: Configuración → Vincular dispositivos → «Celular o tablet». En un celular o tablet: Este dispositivo → Dispositivos vinculados. Se vincula solo al escribirlo.',
   orScan: 'o vincula con un código QR',
   scanQr: 'Escanear código QR',
   notPairingQr: 'Ese código no es de vinculación de mmPos. Escanea el QR que muestra el dispositivo principal.',
