@@ -11,6 +11,7 @@ export default {
     country: 'País',
     language: 'Idioma',
     currency: 'Moneda',
+    taxPerTill: 'Definido en cada caja',
     deductTax: 'Descontar impuestos de la utilidad',
     deductOnDesc: 'La utilidad y la meta del mes no cuentan el impuesto cobrado (IVA), porque ese dinero es del SAT.',
     deductOffDesc: 'La utilidad y la meta del mes usan el precio completo de venta, con impuesto incluido.',
@@ -30,6 +31,7 @@ export default {
     taxesHint: 'Apágalo si no pagas impuestos por tus ventas.',
   },
   errors: {
+    taxRate: 'Escribe un porcentaje entre 0 y 100',
     nameRequired: 'El nombre del negocio es requerido',
     failedUpdate: 'Error al actualizar el negocio',
   },

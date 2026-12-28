@@ -10,7 +10,7 @@ import {
   type Location
 } from '../schemas.ts'
 
-const FIELDS = 'id businessId name code isActive address city state country phone createdAt updatedAt'
+const FIELDS = 'id businessId name code isActive address city state country phone taxRate pricesIncludeTax createdAt updatedAt'
 
 const LOCATIONS = `query Locations { locations { ${FIELDS} } }`
 const CREATE = `mutation CreateLocation($input: CreateLocationInput!) { createLocation(input: $input) { success message location { id name code isActive } } }`

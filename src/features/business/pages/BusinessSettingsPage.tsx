@@ -19,6 +19,7 @@ import { SelectField } from '@/shared/ui/SelectField'
 import { SwitchRow } from '@/shared/ui/SwitchRow'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
+import { TaxFields } from '@/shared/ui/TaxFields'
 import { useAuthStore } from '@/features/auth/store/useAuthStore'
 import { initialsOf } from '@/features/settings/domain/profile'
 import { AppScreen } from '@/features/shell/components/AppScreen'
@@ -95,6 +96,7 @@ function BusinessForm({ business }: { business: Business }) {
       </SectionCard>
 
       <SectionCard title={t('sections.taxes')} subtitle={t('sections.taxesHint')} icon={Percent}>
+        <TaxFields values={values} onChange={set} emptyLabel={t('form.taxPerTill')} />
         <SwitchRow
           label={t('form.deductTax')}
           hint={t(values.deductTaxFromProfit ? 'form.deductOnDesc' : 'form.deductOffDesc')}

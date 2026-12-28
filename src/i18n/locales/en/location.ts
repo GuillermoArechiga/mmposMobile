@@ -8,11 +8,13 @@ export default {
     placeholderCode: 'MAIN',
     country: 'Country',
     noCountry: 'Not set',
+    taxSameAsBusiness: 'Same as the business',
     saveLocation: 'Save Location',
     updateLocation: 'Update Location',
     cancel: 'Cancel',
   },
   errors: {
+    taxRate: 'Enter a percentage between 0 and 100',
     nameRequired: 'Location name is required',
     failedCreate: 'Failed to create location',
     failedUpdate: 'Failed to update location',

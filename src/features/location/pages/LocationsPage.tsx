@@ -10,6 +10,7 @@ import { SelectField } from '@/shared/ui/SelectField'
 import { SheetModal } from '@/shared/ui/SheetModal'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
+import { TaxFields } from '@/shared/ui/TaxFields'
 import { AppScreen } from '@/features/shell/components/AppScreen'
 import { emptyLocationForm, formFromLocation, toLocationInput, validateLocationForm, type LocationFormValues } from '../domain/locationForm'
 import { countryCode, countryOptions } from '../domain/countryOptions'
@@ -79,7 +80,7 @@ function LocationForm({ target, onDone, onCancel }: { target: Location | 'new'; 
   const { t, i18n } = useTranslation('location')
   const editing = target === 'new' ? null : target
   const [values, setValues] = useState<LocationFormValues>(() => (editing ? formFromLocation(editing) : emptyLocationForm()))
-  const [errors, setErrors] = useState<Partial<Record<'name', string>>>({})
+  const [errors, setErrors] = useState<Partial<Record<'name' | 'taxPercent', string>>>({})
   const [failure, setFailure] = useState<AppError | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -112,6 +113,7 @@ function LocationForm({ target, onDone, onCancel }: { target: Location | 'new'; 
       />
       <TextField label={t('form.code')} placeholder={t('form.placeholderCode')} value={values.code} onChangeText={(code) => setValues({ ...values, code })} autoCapitalize="characters" />
       <SelectField label={t('form.country')} placeholder={t('form.noCountry')} value={countryCode(values.country) || null} options={countryOptions(i18n.language, values.country)} onChange={(country) => setValues({ ...values, country })} />
+      <TaxFields values={values} onChange={(patch) => setValues({ ...values, ...patch })} emptyLabel={t('form.taxSameAsBusiness')} />
       {failure ? (
         <Text variant="caption" tone="error">
           {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}

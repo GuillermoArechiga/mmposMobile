@@ -11,6 +11,7 @@ export default {
     country: 'Country',
     language: 'Language',
     currency: 'Currency',
+    taxPerTill: 'Set on each register',
     deductTax: 'Deduct taxes from profit',
     deductOnDesc: 'Profit and the monthly goal leave out the tax collected (VAT), because that money goes to the tax office.',
     deductOffDesc: 'Profit and the monthly goal use the full sale price, tax included.',
@@ -30,6 +31,7 @@ export default {
     taxesHint: 'Turn it off if you do not pay taxes on your sales.',
   },
   errors: {
+    taxRate: 'Enter a percentage between 0 and 100',
     nameRequired: 'Business name is required',
     failedUpdate: 'Failed to update business',
   },

@@ -8,11 +8,13 @@ export default {
     placeholderCode: 'MAIN',
     country: 'País',
     noCountry: 'Sin definir',
+    taxSameAsBusiness: 'Igual que el negocio',
     saveLocation: 'Guardar sucursal',
     updateLocation: 'Actualizar sucursal',
     cancel: 'Cancelar',
   },
   errors: {
+    taxRate: 'Escribe un porcentaje entre 0 y 100',
     nameRequired: 'El nombre de la sucursal es requerido',
     failedCreate: 'Error al crear la sucursal',
     failedUpdate: 'Error al actualizar la sucursal',

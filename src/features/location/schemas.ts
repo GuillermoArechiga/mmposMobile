@@ -13,6 +13,8 @@ export const locationSchema = z.object({
   state: optStr,
   country: optStr,
   phone: optStr,
+  taxRate: z.number().nullish(),
+  pricesIncludeTax: z.boolean().nullish(),
   createdAt: optStr,
   updatedAt: optStr
 })
