@@ -28,7 +28,7 @@ export default {
   },
   businessInfo: {
     title: 'Business Info',
-    description: 'Update the current business profile and address.',
+    description: 'Name, address and logo for your tickets.',
   },
   delete: {
     open: 'Delete my account',

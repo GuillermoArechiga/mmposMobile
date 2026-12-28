@@ -1,7 +1,15 @@
 import { normalizeLanguage } from '../../../i18n/language.ts'
 import { taxFormFrom, taxInput, validTaxPercent, type TaxFormValues } from '../../../shared/format/taxForm.ts'
 
-export type BusinessFormValues = { name: string; address: string; language: string; currency: string; deductTaxFromProfit: boolean } & TaxFormValues
+export type BusinessFormValues = {
+  name: string
+  address: string
+  language: string
+  currency: string
+  deductTaxFromProfit: boolean
+  /** Only once it is changed: the copy on this phone may be older than the server's. */
+  ticketLogo?: string | null
+} & TaxFormValues
 
 export const formFromBusiness = (b: { name: string; address: string | null; language: string | null; currency: string | null; deductTaxFromProfit?: boolean; taxRate?: number | null; pricesIncludeTax?: boolean | null }): BusinessFormValues => ({
   name: b.name,
@@ -27,5 +35,6 @@ export const toBusinessInput = (id: string, v: BusinessFormValues) => ({
   language: v.language,
   currency: v.currency,
   deductTaxFromProfit: v.deductTaxFromProfit,
-  ...taxInput(v)
+  ...taxInput(v),
+  ...(v.ticketLogo === undefined ? {} : { ticketLogo: v.ticketLogo })
 })

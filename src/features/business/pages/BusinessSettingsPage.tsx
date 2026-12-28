@@ -24,6 +24,7 @@ import { useAuthStore } from '@/features/auth/store/useAuthStore'
 import { initialsOf } from '@/features/settings/domain/profile'
 import { AppScreen } from '@/features/shell/components/AppScreen'
 import { formFromBusiness, toBusinessInput, validateBusinessForm, type BusinessFormValues } from '../domain/businessForm'
+import { TicketLogoField } from '../components/TicketLogoField'
 import { businessService } from '../services/businessService'
 import type { Business } from '../schemas'
 
@@ -89,6 +90,11 @@ function BusinessForm({ business }: { business: Business }) {
         <TextField label={t('form.businessName')} value={values.name} onChangeText={(next) => set({ name: next })} autoCapitalize="words" error={errors.name ? t(errors.name) : null} />
         <TextField label={t('form.address')} icon={MapPin} value={values.address} onChangeText={(address) => set({ address })} autoCapitalize="sentences" />
       </SectionCard>
+
+      <TicketLogoField
+        value={values.ticketLogo === undefined ? (business.ticketLogo ?? null) : values.ticketLogo}
+        onChange={(ticketLogo) => set({ ticketLogo })}
+      />
 
       <SectionCard title={t('sections.regional')} subtitle={t('sections.regionalHint')} icon={Globe}>
         <SelectField label={t('form.language')} value={values.language} options={LANGUAGES} onChange={(language) => set({ language })} />

@@ -30,6 +30,9 @@ ENTRY_POINTS.push(...CALLS, 'main/lib/stationChannels.js')
 // Every ticket is written by the desktop's own formatter; platform/print.js only changes how it reaches the printer.
 ENTRY_POINTS.push('main/db/services/print.service.js', 'main/db/services/printer.service.js')
 
+// The logo of the tickets comes out the same whichever app it was chosen in.
+ENTRY_POINTS.push('shared/ticketLogoImage.js')
+
 // What other devices linked to this main ask it, and what the customer's screen shows.
 ENTRY_POINTS.push('main/lib/localNetworkServer.js', 'main/lib/customerSnapshot.js', 'renderer/src/app/customerDisplay/customerDisplaySnapshot.js')
 

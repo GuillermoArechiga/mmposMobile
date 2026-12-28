@@ -12,8 +12,8 @@
   "main/db/ipc/shiftExpense.ipc.js": "7ad0f21cad99e060ec9b3d1498a0b1a95eb2db057a11b3883c1f2e3dcffd75b3",
   "main/db/ipc/user.ipc.js": "b3be70d42843c46b027c930d85106c56f9f3e7a7d5ea0059a1f2ff7dc1e5bbf0",
   "main/db/services/area.service.js": "ac379abb4e584d2e3e04aa1036ba4df287a5edad858a013dedc7e25dcc39c776",
-  "main/db/services/business.service.js": "fae35963d30a1320339f7413b185a5520f4d4298392c4dbc5d36894f0d1c8b61",
-  "main/db/services/businessLogo.js": "59631cf0586d90500362be2937ffd35c5326f02b6d77b558a993377bf3a911aa",
+  "main/db/services/business.service.js": "4e1029b8c675c437fef398c855c3f589491de3264f3bf52a6bd2495ed3bb940f",
+  "main/db/services/businessLogo.js": "6c442ee56b5f9f0ae90ac83a622ef11ab5e68f75e05abf8a174fc9a5ba860add",
   "main/db/services/category.service.js": "6f4da7def7a13446f47e3a8936dc792442cfbd4c1b2bfeeaafa2b37515521865",
   "main/db/services/config.service.js": "0fb69e167070cfc6196cacbe10a8b402f32bd95951929ec3c95bb86b0b4d0f53",
   "main/db/services/databaseMaintenance.service.js": "f7c152da6dcf60eaca69694612ef06cc6c2d2b50b67523f5dcd139be902c2d99",
@@ -54,7 +54,7 @@
   "main/lib/lanIdentity.js": "1c82663685e06c53fc85e4f2af101f25dfdae9c3fb74ffaf5a9a923ac8ed423a",
   "main/lib/localDay.js": "3d10bc50a3522bf4a73d1a6535115ed6db2f0d1e252be178510b78f160abe916",
   "main/lib/localNetworkServer.js": "7d7cc2b042518db2b5e2fac00f90e82104fffcd767b9bd55d9c3d05b509fb3a5",
-  "main/lib/stationChannels.js": "d3945abd51a8ae607434e2d0ca93f2b6215333fb5f8aa994ef26e078f588e82d",
+  "main/lib/stationChannels.js": "24fa14c42c45525c0963ef6be8f5959aa9480bc6172d84ff8fb3a79a72974246",
   "main/lib/stationRpc.js": "84bd24c07869dc4d2ee36c30d86e6f5b9d444e310ef9c66a983f5dbb0bcd79dd",
   "renderer/src/app/customerDisplay/customerDisplaySnapshot.js": "958e5a6c43e1697a3a0081b7914a64a7172960fb82ee675692680fb17bd37445",
   "schema.js": "3db4193d9e02f7ccba98de5cbb2a3dab3e68d6611f92d79da2efab4c865183e1",
@@ -63,5 +63,6 @@
   "shared/orderEntryLimits.js": "2e382828558e6a3365d1511276e65a2f7536c97c2fdfddf1be79e717c89aee5f",
   "shared/paymentTiles.js": "c8eabfa16fc7f01bc42cf68ac666de4846428a1d32481472df4a854cb2dd1db8",
   "shared/syncTables.js": "e8f3204098a133153e836d99b31129bb5e87c6a676c0e92b8002621aa741f147",
-  "shared/tax.js": "6e3033bd6cc4dd68eda79408888516885f5c8a07f00e18ad808ca5d109396f02"
+  "shared/tax.js": "6e3033bd6cc4dd68eda79408888516885f5c8a07f00e18ad808ca5d109396f02",
+  "shared/ticketLogoImage.js": "fa8aae77122df859c56c4a0a293a55260a1d3bf458f8cd1acd0eae11b6f2045c"
 }

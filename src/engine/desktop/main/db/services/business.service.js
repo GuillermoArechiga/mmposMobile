@@ -1,6 +1,7 @@
 // COPY of mmPosApp/src/main/db/services/business.service.js (npm run engine). Do not edit here.
 import { db } from '../../../../platform/database.js'
 import { now, nextVersion, addToOutbox } from './serviceUtils.js'
+import { getBusinessLogo } from './businessLogo.js'
 import { DEFAULT_CURRENCY, isCurrency } from '../../../shared/currencies.js'
 
 function normalizeLanguage(language) {
@@ -111,9 +112,19 @@ export class BusinessService {
       updatedAt: timestamp
     })
 
+    // The logo is sent only by whoever changes it: this device's copy may be older than the server's.
+    const { ticketLogo, ...withoutLogo } = business
+    const changesLogo = input.ticketLogo !== undefined
+    if (changesLogo && ticketLogo !== null && !getBusinessLogo(business)) {
+      throw new Error('BUSINESS_LOGO_INVALID')
+    }
+
     db.transaction(() => {
       this.upsert(business)
-      addToOutbox('business', 'UPDATE', business)
+      if (changesLogo) {
+        db.run(`UPDATE business SET ticketLogo = ? WHERE id = ?`, [ticketLogo, business.id])
+      }
+      addToOutbox('business', 'UPDATE', changesLogo ? business : withoutLogo)
     })()
 
     return business

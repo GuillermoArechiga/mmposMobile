@@ -378,7 +378,15 @@ export function prepareManagerArgs(channel, args = [], actor = null) {
       ]
     case 'business:update':
       return [
-        pick(first, ['id', 'name', 'address', 'language', 'currency', 'deductTaxFromProfit']),
+        pick(first, [
+          'id',
+          'name',
+          'address',
+          'language',
+          'currency',
+          'deductTaxFromProfit',
+          'ticketLogo'
+        ]),
         ...rest
       ]
     case 'paymentMethod:update':
