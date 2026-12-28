@@ -8,14 +8,13 @@ import { FacturamaSheet } from './FacturamaSheet'
 import { RappiSheet } from './RappiSheet'
 import { IntegrationCard } from './IntegrationCard'
 import { integrationService } from '../services/integrationService'
-import type { FacturamaConnection, FacturamaLinks } from '../schemas'
+import type { FacturamaConnection } from '../schemas'
 
 /** Facturama and Rappi, both connected per location; a single Facturama connection also gets an inline switch. */
 export function MexicoIntegrations() {
   const { t } = useTranslation('integrations')
   const [open, setOpen] = useState<'facturama' | 'rappi' | null>(null)
   const facturama = useLiveQuery<FacturamaConnection[]>({ cacheKey: queryKey('all', 'facturama'), fetcher: () => integrationService.facturamaConnections() })
-  const links = useLiveQuery<FacturamaLinks>({ cacheKey: queryKey('all', 'facturamaLinks'), fetcher: () => integrationService.facturamaLinks() })
   const rappi = useLiveQuery<number>({ cacheKey: queryKey('all', 'rappiCount'), fetcher: () => integrationService.rappiConnectionCount() })
 
   const connections = facturama.data ?? []
@@ -54,7 +53,7 @@ export function MexicoIntegrations() {
         statusLabel={rappiCount > 0 ? t('rappi.connectionsCount', { count: rappiCount }) : t('status.notConfigured')}
         onPress={() => setOpen('rappi')}
       />
-      <FacturamaSheet open={open === 'facturama'} connections={connections} links={links.data ?? null} onClose={() => setOpen(null)} onChanged={() => void facturama.refetch()} />
+      <FacturamaSheet open={open === 'facturama'} connections={connections} onClose={() => setOpen(null)} onChanged={() => void facturama.refetch()} />
       <RappiSheet open={open === 'rappi'} onClose={() => setOpen(null)} onChanged={() => void rappi.refetch()} />
     </>
   )

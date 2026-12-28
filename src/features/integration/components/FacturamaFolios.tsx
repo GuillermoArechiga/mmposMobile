@@ -14,13 +14,10 @@ import { LinesSkeleton } from '@/shared/ui/Skeleton'
 import { Text } from '@/shared/ui/Text'
 import { folioLevel } from '../domain/folios'
 import { integrationService } from '../services/integrationService'
-import type { FacturamaAccount, FacturamaConnection, FacturamaLinks } from '../schemas'
+import type { FacturamaAccount, FacturamaConnection } from '../schemas'
 
-/**
- * How many "timbres" (invoice folios) the business has left, and the way to buy more. Facturama has no API to sell
- * them: the purchase happens on its site, in the owner's own account, so the balance reloads on coming back here.
- */
-export function FacturamaFolios({ connection, links }: { connection: FacturamaConnection; links: FacturamaLinks | null }) {
+/** How many "timbres" (stamps) the business has left. mmPOS sells them: with no page to buy them (storeUrl), it says who to ask. */
+export function FacturamaFolios({ connection }: { connection: FacturamaConnection }) {
   const { t } = useTranslation('facturama')
   const { date } = useFormatters()
   const { data: account, error, refetch } = useLiveQuery<FacturamaAccount>({
@@ -67,9 +64,8 @@ export function FacturamaFolios({ connection, links }: { connection: FacturamaCo
         </Text>
       ) : null}
       {connection.storeUrl ? <Button label={t('account.buy')} iconRight={ExternalLink} onPress={() => void Linking.openURL(connection.storeUrl as string)} /> : null}
-      {links ? <Button variant="ghost" size="sm" label={t('account.prices')} iconRight={ExternalLink} onPress={() => void Linking.openURL(links.pricesUrl)} /> : null}
       <Text variant="caption" tone="muted">
-        {t('account.buyHint')}
+        {t(connection.storeUrl ? 'account.buyHint' : 'account.contact')}
       </Text>
     </View>
   )

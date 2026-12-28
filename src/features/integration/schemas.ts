@@ -8,8 +8,11 @@ export const facturamaConnectionSchema = z.object({
   environment: str,
   expeditionPlace: str,
   isActive: flag,
-  /** Facturama's site, where the owner signs in to buy folios. */
+  /** Where to buy more stamps; empty when there is no page for it. */
   storeUrl: optStr,
+  rfc: optStr,
+  legalName: optStr,
+  needsCertificate: flag,
   createdAt: optStr,
   updatedAt: optStr
 })
@@ -17,9 +20,6 @@ export type FacturamaConnection = z.infer<typeof facturamaConnectionSchema>
 export const facturamaConnectionsResponseSchema = z.object({ facturamaConnections: list(facturamaConnectionSchema) })
 
 export const integrationCountriesSchema = z.object({ integrationCountries: list(z.string()) })
-
-export const facturamaLinksSchema = z.object({ facturamaLinks: z.object({ registerUrl: z.string(), pricesUrl: z.string() }) })
-export type FacturamaLinks = z.infer<typeof facturamaLinksSchema>['facturamaLinks']
 
 const base = { success: z.boolean(), message: optStr }
 const facturamaAccountSchema = z.object({ rfc: optStr, taxName: optStr, plan: optStr, remainingFolios: nullableNum, expiresAt: optStr })

@@ -15,22 +15,18 @@ import {
   deviceAssignmentSchema,
   facturamaAccountResponseSchema,
   facturamaConnectionsResponseSchema,
-  facturamaLinksSchema,
   facturamaMutationSchema,
   integrationCountriesSchema,
   integrationDevicesSchema,
   type FacturamaAccount,
-  type FacturamaConnection,
-  type FacturamaLinks
+  type FacturamaConnection
 } from '../schemas.ts'
 
-const CONNECTION = 'id businessId locationId environment expeditionPlace isActive storeUrl createdAt updatedAt'
+const CONNECTION = 'id businessId locationId environment expeditionPlace isActive storeUrl rfc legalName needsCertificate createdAt updatedAt'
 const CONNECTIONS = `query FacturamaConnections($businessId: ID) { facturamaConnections(businessId: $businessId) { ${CONNECTION} } }`
-const CREATE = `mutation CreateFacturamaConnection($input: CreateFacturamaConnectionInput!) { createFacturamaConnection(input: $input) { success message connection { ${CONNECTION} } } }`
 const UPDATE = `mutation UpdateFacturamaConnection($input: UpdateFacturamaConnectionInput!) { updateFacturamaConnection(input: $input) { success message connection { ${CONNECTION} } } }`
 const DEACTIVATE = `mutation DeactivateFacturamaConnection($id: ID!) { deactivateFacturamaConnection(id: $id) { success message connection { id isActive } } }`
 const COUNTRIES = 'query IntegrationCountries { integrationCountries }'
-const LINKS = 'query FacturamaLinks { facturamaLinks { registerUrl pricesUrl } }'
 const ACCOUNT = 'query FacturamaAccount($connectionId: ID!) { facturamaAccount(connectionId: $connectionId) { success message account { rfc taxName plan remainingFolios expiresAt } } }'
 const INTEGRATION_DEVICES = `query IntegrationDevices($integrationId: ID!) { integrationDevices(integrationId: $integrationId) { id name } }`
 const ASSIGN = `mutation AssignDeviceIntegration($deviceId: ID!, $integrationId: ID!) { assignDeviceIntegration(deviceId: $deviceId, integrationId: $integrationId) { success message } }`
@@ -54,10 +50,7 @@ export const integrationService = {
   async countries(): Promise<string[]> {
     return (await gql.request(COUNTRIES, {}, { schema: integrationCountriesSchema })).integrationCountries
   },
-  async facturamaLinks(): Promise<FacturamaLinks> {
-    return (await gql.request(LINKS, {}, { schema: facturamaLinksSchema })).facturamaLinks
-  },
-  /** Live from Facturama: the tax profile and the folios ("timbres") left. */
+  /** The issuer and the stamps ("timbres") the business has left. */
   async facturamaAccount(connectionId: string): Promise<FacturamaAccount> {
     const r = (await gql.request(ACCOUNT, { connectionId }, { schema: facturamaAccountResponseSchema })).facturamaAccount
     ensure(r)
@@ -66,9 +59,6 @@ export const integrationService = {
   },
   async facturamaConnections(): Promise<FacturamaConnection[]> {
     return (await gql.request(CONNECTIONS, {}, { schema: facturamaConnectionsResponseSchema })).facturamaConnections
-  },
-  async createFacturama(input: Record<string, unknown>): Promise<void> {
-    ensure((await gql.request(CREATE, { input }, { schema: facturamaMutationSchema('createFacturamaConnection') })).createFacturamaConnection)
   },
   async updateFacturama(input: Record<string, unknown>): Promise<void> {
     ensure((await gql.request(UPDATE, { input }, { schema: facturamaMutationSchema('updateFacturamaConnection') })).updateFacturamaConnection)
