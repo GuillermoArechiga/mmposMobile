@@ -19,11 +19,12 @@ export class PriceCheckService {
    */
   check({ query, locationId = null } = {}) {
     const term = String(query ?? '').trim()
-    const { taxRate, taxInclusive } = getTaxConfig()
+    const tax = getTaxConfig(locationId)
+    const { taxRate, taxInclusive } = tax
     const taxAdded = taxRate > 0 && !taxInclusive
     if (!term) return { exact: false, taxAdded, results: [] }
 
-    const priceOf = (price) => calcItemAmounts(price, 1, 0, taxRate).total
+    const priceOf = (price) => calcItemAmounts(price, 1, 0, tax).total
     const match = this.items.findByCode({ code: term, locationId, activeOnly: true })
     if (match?.item) {
       const options = match.variation ? [match.variation] : []

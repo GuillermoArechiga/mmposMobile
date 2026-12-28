@@ -1,7 +1,6 @@
 // COPY of mmPosApp/src/main/db/services/order.service.js (npm run engine). Do not edit here.
 import { db } from '../../../../platform/database.js'
 import { now, nextVersion, newId } from './serviceUtils.js'
-import { ConfigService } from './config.service.js'
 import { calcItemAmounts, getTaxConfig } from './saleAmounts.js'
 import { InventoryService } from './inventory.service.js'
 import { notifyDisplayChange } from '../../lib/displayChangeEmitter.js'
@@ -314,7 +313,7 @@ export class OrderService {
     this._guardBillingOrder(orderId, userRole)
     this._assertSaleMatchesProductType(itemId, variationId)
     const orderBefore = await this.getById(orderId)
-    const { taxRate } = this._getTaxConfig()
+    const tax = this._getTaxConfig(orderId)
     const existingItems = await this.findMatchingOrderItems({
       orderId,
       itemId,
@@ -355,7 +354,7 @@ export class OrderService {
     let modifiersTotal = 0
     for (const m of modifiers) modifiersTotal += Number(m.price ?? 0)
 
-    const { subtotal, total } = this._calcItemAmounts(unitPrice, quantity, modifiersTotal, taxRate)
+    const { subtotal, total } = this._calcItemAmounts(unitPrice, quantity, modifiersTotal, tax)
 
     const snapshotCost = resolveOrderItemCost({ itemId, variationId })
     const snapshotSoldByWeight = resolveOrderItemSoldByWeight(itemId)
@@ -378,7 +377,7 @@ export class OrderService {
         quantity,
         unitPrice,
         snapshotCost,
-        taxRate,
+        tax.taxRate,
         subtotal,
         total,
         1,
@@ -573,8 +572,12 @@ export class OrderService {
     const newPrice = unitPrice ?? existing.unitPrice
     const quantityDelta = inventoryQuantityDelta ?? newQty - existing.quantity
     const modifiersTotal = await this.getOrderItemModifiersTotal(id)
-    const taxRate = parseFloat(ConfigService.get('default_tax_rate') ?? 0) || 0
-    const { subtotal, total } = this._calcItemAmounts(newPrice, newQty, modifiersTotal, taxRate)
+    const { subtotal, total } = this._calcItemAmounts(
+      newPrice,
+      newQty,
+      modifiersTotal,
+      this._getTaxConfig(existing.orderId)
+    )
     if (total < Number(existing.total)) {
       this._assertStillCoversPayments(existing.orderId, { lineId: id, lineTotal: total })
     }
@@ -785,7 +788,7 @@ export class OrderService {
     const status = db.get(`SELECT status FROM "order" WHERE id = ? LIMIT 1`, [orderId])?.status
     if (['PAID', 'COMPLETED', 'CANCELED'].includes(status)) return
 
-    const taxRate = parseFloat(ConfigService.get('default_tax_rate') ?? 0) || 0
+    const tax = this._getTaxConfig(orderId)
     const ts = now()
 
     const items = await db.all(
@@ -798,7 +801,7 @@ export class OrderService {
 
     for (const item of items) {
       const modifiersTotal = await this.getOrderItemModifiersTotal(item.id)
-      const amounts = this._calcItemAmounts(item.unitPrice, item.quantity, modifiersTotal, taxRate)
+      const amounts = this._calcItemAmounts(item.unitPrice, item.quantity, modifiersTotal, tax)
 
       if (
         Math.abs(amounts.subtotal - Number(item.subtotal)) > 0.001 ||
@@ -806,7 +809,7 @@ export class OrderService {
       ) {
         await db.run(
           `UPDATE order_item SET subtotal = ?, total = ?, taxRate = ?, updatedAt = ?, version = ? WHERE id = ?`,
-          [amounts.subtotal, amounts.total, taxRate, ts, nextVersion(item.version), item.id]
+          [amounts.subtotal, amounts.total, tax.taxRate, ts, nextVersion(item.version), item.id]
         )
       }
 
@@ -818,13 +821,13 @@ export class OrderService {
     const discount = Math.max(0, Number(existing?.discount ?? 0))
     // The lines keep their fractions; what the order asks for is to the cent, so reports add up to what was paid.
     const cents = (amount) => Math.round(amount * 100) / 100
-    const tax = cents(cents(total) - cents(subtotal))
+    const taxAmount = cents(cents(total) - cents(subtotal))
 
     await db.run(
       `UPDATE "order" SET subtotal = ?, tax = ?, total = ?, updatedAt = ?, version = ? WHERE id = ?`,
       [
         cents(subtotal),
-        tax,
+        taxAmount,
         cents(Math.max(0, total - discount)),
         now(),
         nextVersion(existing?.version ?? 0),
@@ -1182,12 +1185,13 @@ export class OrderService {
     )
   }
 
-  _getTaxConfig() {
-    return getTaxConfig()
+  _getTaxConfig(orderId) {
+    const order = db.get(`SELECT locationId FROM "order" WHERE id = ? LIMIT 1`, [orderId])
+    return getTaxConfig(order?.locationId)
   }
 
-  _calcItemAmounts(unitPrice, quantity, modifiersTotal, taxRate) {
-    return calcItemAmounts(unitPrice, quantity, modifiersTotal, taxRate)
+  _calcItemAmounts(unitPrice, quantity, modifiersTotal, tax) {
+    return calcItemAmounts(unitPrice, quantity, modifiersTotal, tax)
   }
 
   _ensureCancelColumns() {

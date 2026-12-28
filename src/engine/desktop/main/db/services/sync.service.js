@@ -20,7 +20,8 @@ const BOOLEAN_FIELDS = new Set([
   'validated',
   'revoked',
   'inventoryProcessed',
-  'deductTaxFromProfit'
+  'deductTaxFromProfit',
+  'pricesIncludeTax'
 ])
 const ADMIN_ROLES = new Set(['ADMIN', 'SUPER_ADMIN'])
 

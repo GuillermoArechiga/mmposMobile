@@ -114,7 +114,9 @@ export const DatabaseMaintenanceService = {
         ['phone', 'TEXT'],
         ['latitude', 'REAL'],
         ['longitude', 'REAL'],
-        ['timezone', 'TEXT']
+        ['timezone', 'TEXT'],
+        ['taxRate', 'REAL'],
+        ['pricesIncludeTax', 'INTEGER']
       ]
       for (const [col, type] of locationMigrations) {
         if (!locationColumns.includes(col)) {
@@ -810,6 +812,16 @@ export const DatabaseMaintenanceService = {
       console.log('✅ Migration: added currency column to business')
     }
 
+    for (const [column, type] of [
+      ['taxRate', 'REAL'],
+      ['pricesIncludeTax', 'INTEGER']
+    ]) {
+      if (!businessColumns.includes(column)) {
+        db.exec(`ALTER TABLE business ADD COLUMN ${column} ${type}`)
+        console.log(`✅ Migration: added ${column} column to business`)
+      }
+    }
+
     if (!businessColumns.includes('deductTaxFromProfit')) {
       db.exec(`ALTER TABLE business ADD COLUMN deductTaxFromProfit INTEGER NOT NULL DEFAULT 1`)
       console.log('✅ Migration: added deductTaxFromProfit column to business')
@@ -1126,6 +1138,7 @@ export const DatabaseMaintenanceService = {
     this._reconcileInventoryLedgerToStoredQuantity()
     this._reuploadClosedCashSessions()
     this._downloadCatalogAgain()
+    this._downloadTaxSettingsAgain()
   },
 
   // Until 2026-11-11 every shift upload silently lost its nested cash session
@@ -1217,6 +1230,21 @@ export const DatabaseMaintenanceService = {
       `DELETE FROM sync_metadata
        WHERE tableName IN ('location', 'area', 'restaurant_table', 'restaurantTable', 'category', 'item', 'user')`
     )
+    db.run(
+      `INSERT INTO app_config (key, value, updatedAt) VALUES (?, '1', ?)
+       ON CONFLICT(key) DO UPDATE SET value = '1', updatedAt = excluded.updatedAt`,
+      [FLAG, now()]
+    )
+  },
+
+  // A till that updates after the owner typed the tax on the web already downloaded those rows without it: ask
+  // for the business and its locations once more.
+  _downloadTaxSettingsAgain() {
+    const FLAG = 'tax_settings_redownload_v1'
+    const done = db.get(`SELECT value FROM app_config WHERE key = ? LIMIT 1`, [FLAG])
+    if (done?.value === '1') return
+
+    db.run(`DELETE FROM sync_metadata WHERE tableName IN ('business', 'location')`)
     db.run(
       `INSERT INTO app_config (key, value, updatedAt) VALUES (?, '1', ?)
        ON CONFLICT(key) DO UPDATE SET value = '1', updatedAt = excluded.updatedAt`,

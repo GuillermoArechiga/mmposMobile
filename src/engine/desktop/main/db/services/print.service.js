@@ -5,7 +5,7 @@ import { BrowserWindow } from '../../../../platform/electron.js'
 import ExcelJS from '../../../../platform/desktopOnly.js'
 import QRCode from '../../../../platform/desktopOnly.js'
 import { db } from '../../../../platform/database.js'
-import { ConfigService } from './config.service.js'
+import { getTaxConfig } from './saleAmounts.js'
 import { DeviceService } from './device.service.js'
 import { ShiftExpenseService } from './shiftExpense.service.js'
 import { PaymentMethodService } from './paymentMethod.service.js'
@@ -1726,7 +1726,7 @@ export class PrintService {
   }
 
   _customerTotals({ order, payments = [], design, locale, kind }) {
-    const taxInclusive = (ConfigService.get('tax_inclusive') ?? '1') === '1'
+    const { taxInclusive } = getTaxConfig(order.locationId)
     const subtotal = Number(order.subtotal ?? 0)
     const tax = Number(order.tax ?? 0)
     const discount = Number(order.discount ?? 0)
