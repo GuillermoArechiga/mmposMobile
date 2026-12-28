@@ -77,6 +77,8 @@ async function whoHas(pin) {
   try {
     user = await users.validatePin(String(pin ?? ''))
   } catch (err) {
+    // Someone who cannot sell here would get a "choose your new PIN" page with nobody on it.
+    if (err.message === 'PIN_IS_DEFAULT' && !(await peopleWithDefaultPin()).length) throw new Error('ROLE_NOT_ALLOWED')
     if (!['INVALID_PIN', 'PIN_REQUIRED'].includes(err.message)) throw err
     if (++failures < PIN_MAX_FAILURES) throw new Error('INVALID_PIN')
     failures = 0

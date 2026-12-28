@@ -39,6 +39,8 @@ export type EngineStatus = {
   staff: number
   businessName: string | null
   currency: string | null
+  /** Set once the subscription and its grace days are over: the main stops selling. */
+  subscriptionEnded: 'expired' | 'canceled' | null
 }
 
 export const HISTORY_DAYS: number

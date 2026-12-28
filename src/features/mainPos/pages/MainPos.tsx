@@ -6,6 +6,7 @@ import { useFormatSettings } from '@/shared/format/formatSettings'
 import { useStaffSession } from '@/shared/lan/staffSession'
 import { Button } from '@/shared/ui/Button'
 import { IconButton } from '@/shared/ui/IconButton'
+import { AuthShell } from '@/features/auth/components/AuthShell'
 import { useAuthStore } from '@/features/auth/store/useAuthStore'
 import { posKind } from '@/features/pos/domain/menu'
 import { LockScreen } from '@/features/pos/pages/LockScreen'
@@ -55,6 +56,15 @@ export function MainPos({ claimed, onDevice }: { claimed: ClaimedMain; onDevice:
       if (timer) clearTimeout(timer)
     }
   }, [bump])
+
+  // The sync keeps running behind this: a renewal opens the till again, and unsent sales go once the server takes them.
+  if (data?.subscriptionEnded) {
+    return (
+      <AuthShell title={t(`ended.${data.subscriptionEnded}Title`)} subtitle={t('ended.body')}>
+        <Button label={t('thisDevice')} icon={Cloud} onPress={onDevice} />
+      </AuthShell>
+    )
+  }
 
   if (!staff) {
     return (

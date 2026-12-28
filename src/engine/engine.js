@@ -16,6 +16,7 @@ import { DeviceService } from './desktop/main/db/services/device.service.js'
 import { OrderService } from './desktop/main/db/services/order.service.js'
 import { OutboxService } from './desktop/main/db/services/outbox.service.js'
 import { ShiftService } from './desktop/main/db/services/shift.service.js'
+import { SubscriptionService } from './desktop/main/db/services/subscription.service.js'
 import { SyncService } from './desktop/main/db/services/sync.service.js'
 
 const DOWNLOADED_KEY = 'mobile_first_download_done'
@@ -28,6 +29,14 @@ const DAY_MS = 24 * 60 * 60 * 1000
 const GLOBAL_REASONS = ['SYNC_SERVER_UNAVAILABLE', 'SESSION_EXPIRED', 'NO_TOKEN', 'SUBSCRIPTION_REQUIRED', 'APP_UPDATE_REQUIRED']
 
 const deviceService = new DeviceService()
+const subscriptionService = new SubscriptionService()
+
+/** Why selling is closed, by the desktop's rules. Without the subscription's data ('UNKNOWN') it stays open. */
+function subscriptionEnded(businessId) {
+  const { isActive, status } = subscriptionService.computeStatus(businessId)
+  if (isActive || status === 'UNKNOWN') return null
+  return status === 'CANCELED' ? 'canceled' : 'expired'
+}
 
 function globalReason(err) {
   const message = String(err?.message ?? err)
@@ -115,7 +124,7 @@ export function engineStatus() {
   const { pending, blocked } = OutboxService.getStats()
   const count = (sql) => Number(db.get(sql)?.n ?? 0)
   // Whom this device sells for, known without a connection or a session.
-  const business = db.get(`SELECT b.name, b.currency FROM device d JOIN business b ON b.id = d.businessId LIMIT 1`)
+  const business = db.get(`SELECT b.id, b.name, b.currency FROM device d JOIN business b ON b.id = d.businessId LIMIT 1`)
   return {
     downloaded: isDownloaded(),
     pending,
@@ -123,7 +132,8 @@ export function engineStatus() {
     items: count(`SELECT COUNT(*) AS n FROM item WHERE deletedAt IS NULL AND isActive = 1`),
     staff: count(`SELECT COUNT(*) AS n FROM "user" WHERE deletedAt IS NULL AND isActive = 1`),
     businessName: business?.name ?? null,
-    currency: business?.currency ?? null
+    currency: business?.currency ?? null,
+    subscriptionEnded: subscriptionEnded(business?.id)
   }
 }
 

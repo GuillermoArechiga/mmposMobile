@@ -22,7 +22,7 @@ function setup() {
       if (!engine.readable) throw new Error('file is not a database')
       log.push('open')
     },
-    status: () => ({ downloaded: engine.downloaded, pending: engine.pending, blocked: 0, items: 1, staff: 1, businessName: null, currency: null }),
+    status: () => ({ downloaded: engine.downloaded, pending: engine.pending, blocked: 0, items: 1, staff: 1, businessName: null, currency: null, subscriptionEnded: null }),
     async syncAll({ onTable }) {
       log.push('sync')
       onTable(3, 16)

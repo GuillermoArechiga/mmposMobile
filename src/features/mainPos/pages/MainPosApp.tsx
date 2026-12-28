@@ -30,6 +30,7 @@ export function MainPosApp() {
   const logout = useAuthStore((s) => s.logout)
   const { hydrated, hydrate, claimed, conflict } = useMainPosStore()
   const ready = useMainDataStore((s) => s.phase === 'ready')
+  const ended = useMainDataStore((s) => s.data?.subscriptionEnded ?? null)
   const [aboutDevice, setAboutDevice] = useState(false)
   const changeMode = useChangeMode()
 
@@ -38,7 +39,8 @@ export function MainPosApp() {
   }, [hydrated, hydrate])
   useMainUpkeep(claimed)
   // A main that was replaced answers nobody: the linked devices would write where the location no longer reads.
-  useHosting(ready && claimed !== null && conflict === null && !isOtherBusiness(claimed, user))
+  // Nor does one whose subscription ended: linked devices would go on selling through it.
+  useHosting(ready && claimed !== null && conflict === null && !ended && !isOtherBusiness(claimed, user))
 
   if (hydrated && conflict) return <MainConflictPage conflict={conflict} />
   if (hydrated && claimed) {

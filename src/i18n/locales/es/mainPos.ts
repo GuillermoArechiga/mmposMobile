@@ -23,6 +23,11 @@ export default {
   transferConfirm: 'Hacer principal',
   readyTitle: 'Este dispositivo es el principal',
   readyBody: 'Guarda los datos de {{location}} y funciona sin internet.',
+  ended: {
+    expiredTitle: 'Tu suscripción terminó',
+    canceledTitle: 'Tu suscripción fue cancelada',
+    body: 'Renuévala en la web para volver a vender. Las ventas sin enviar se quedan en este equipo y se envían al renovarla.',
+  },
   thisDevice: 'Este dispositivo',
   backToSelling: 'Volver a vender',
   cloud: {

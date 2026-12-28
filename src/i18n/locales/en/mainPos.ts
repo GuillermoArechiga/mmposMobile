@@ -23,6 +23,11 @@ export default {
   transferConfirm: 'Make main',
   readyTitle: 'This device is the main one',
   readyBody: 'It keeps the data of {{location}} and works without internet.',
+  ended: {
+    expiredTitle: 'Your subscription has ended',
+    canceledTitle: 'Your subscription was canceled',
+    body: 'Renew it on the web to sell again. Sales not sent yet stay on this device and are sent once it is renewed.',
+  },
   thisDevice: 'This device',
   backToSelling: 'Back to selling',
   cloud: {

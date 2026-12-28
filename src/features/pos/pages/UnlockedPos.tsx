@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { queryKey } from '@/shared/query/queryState'
-import { LoadingState } from '@/shared/ui/StateViews'
+import { ErrorState, LoadingState } from '@/shared/ui/StateViews'
 import { StaffFrame } from '../components/StaffFrame'
 import type { Shift } from '../schemas'
 import { posService } from '../services/posService'
@@ -30,6 +30,8 @@ export function UnlockedPos({ locationId, offline, actions, idleMs, notice }: Pr
 
   let content: ReactNode
   if (shift.status === 'loading' && !shift.data) content = <LoadingState />
+  // A request that failed is not "no shift": offering to open one would start a second.
+  else if (shift.status === 'error' && shift.error) content = <ErrorState error={shift.error} onRetry={() => void shift.refetch()} />
   else if (!shift.data) content = <OpenShiftPage locationId={locationId} onOpened={() => void shift.refetch()} />
   else content = kind === 'restaurant' ? <RestaurantPos shiftId={shift.data.id} /> : <RetailPos shiftId={shift.data.id} />
 

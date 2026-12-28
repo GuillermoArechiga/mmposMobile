@@ -247,8 +247,10 @@ copy was edited and warns when the desktop has changed since.
   POS, `usesNonExemptEncryption` and the App Store export answers must be reviewed** (D31 relied on system encryption).
 - The first download takes the last 90 days of orders (reports are the cloud's), but every stock movement: a stock count
   is the sum of them. It cannot sell until that download has completed once.
-- It syncs every 25 seconds, as the desktop does. No internet, an expired session, a lapsed subscription or an old app
-  stop the sending, never the selling. It never syncs with another business's account or a platform account.
+- It syncs every 25 seconds, as the desktop does. No internet, an expired session or an old app stop the sending, never
+  the selling. It never syncs with another business's account or a platform account.
+- A subscription that ended (after its grace days) or was canceled closes selling, and the linked devices' access, as it
+  closes the desktop (2026-12-28). It keeps syncing: a renewal reopens it, and the server takes unsent sales only then.
 - It stops being the main only once everything was sent, or after the person confirms losing what was not.
 - Not copied yet: the desktop's daily sync check-up (syncDoctor) and its health report to support.
 

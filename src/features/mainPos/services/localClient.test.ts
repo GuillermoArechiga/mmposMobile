@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 import bcrypt from 'bcryptjs'
-import { closeEngine, openEngine, type EngineSqlite } from '../../../engine/engine.js'
+import { closeEngine, engineStatus, openEngine, type EngineSqlite } from '../../../engine/engine.js'
 import { callPos, endStaffSession, hasOpenShift, onPosChange, PIN_LOCKOUT_MS, posState, STAFF_SESSION_IDLE_MS, resetForgottenPin } from '../../../engine/pos.js'
 import { toAppError } from '../../../shared/api/errors.ts'
 import { list } from '../../../shared/api/schema.ts'
@@ -295,4 +295,24 @@ test('a locked till asks for an administrator, and guessing locks it', async () 
 test('the default PIN does not let anyone leave either', async () => {
   admin('alex', 'Alex', '0000')
   await assert.rejects(rpc.call('staff:checkAdminPin', [{ pin: '0000' }]), refused('VALIDATION', 'PIN_IS_DEFAULT'))
+})
+
+test('the default PIN of someone who cannot sell is refused, not offered a replacement', async () => {
+  insert('user', { id: 'new-eva', name: 'Nora', role: 'ACCOUNTER', pinHash: hash('0000'), businessId: 'b1', locationId: 'loc', isActive: 1 })
+  await assert.rejects(unlock('0000'), refused('VALIDATION', 'ROLE_NOT_ALLOWED'))
+})
+
+test("the phone closes selling when the subscription ends, with the desktop's grace days", () => {
+  const day = 24 * 60 * 60 * 1000
+  const from = (days: number) => new Date(Date.now() + days * day).toISOString()
+  const set = (status: string, expiresIn: number, graceIn: number) => {
+    native.exec('DELETE FROM subscription')
+    insert('subscription', { id: 's1', businessId: 'b1', userId: 'ana', plan: 'MONTHLY', status, startedAt: at, expiresAt: from(expiresIn), graceUntil: from(graceIn) })
+    return engineStatus().subscriptionEnded
+  }
+  assert.equal(engineStatus().subscriptionEnded, null, 'nothing downloaded yet is not an ended subscription')
+  assert.equal(set('ACTIVE', 10, 13), null)
+  assert.equal(set('ACTIVE', -1, 2), null)
+  assert.equal(set('ACTIVE', -5, -2), 'expired')
+  assert.equal(set('CANCELED', 10, 13), 'canceled')
 })
