@@ -84,7 +84,7 @@ export default {
     invoiceMexicoOnly: 'La facturación solo está disponible para sucursales en México.',
     invoiceNotFound: 'No se encontró la factura.',
     invoiceNotStamped: 'La factura aún no está timbrada.',
-    facturamaLogin: 'Facturama no aceptó ese usuario y contraseña. Usa los mismos con los que entras a su página.',
+    facturamaLogin: 'Facturama no aceptó ese usuario y contraseña. Usa los mismos con los que entras a su página y confirma que tu cuenta tenga contratado el plan de API: la cuenta web por sí sola no basta.',
     facturamaUnavailable: 'Facturama no respondió. Inténtalo de nuevo en unos minutos.',
     invoiceInProgress: 'Esa factura ya se está generando. Espera un momento.',
     invoiceNoCharge: 'No se puede facturar una orden sin cobro.',

@@ -81,7 +81,7 @@ export default {
     invoiceMexicoOnly: 'Invoicing is only available for locations in Mexico.',
     invoiceNotFound: 'Invoice not found.',
     invoiceNotStamped: 'The invoice is not stamped yet.',
-    facturamaLogin: 'Facturama did not accept that user and password. Use the same ones you sign in to their site with.',
+    facturamaLogin: 'Facturama did not accept that user and password. Use the same ones you sign in to their site with, and check that your account has the API plan: a website account alone is not enough.',
     facturamaUnavailable: 'Facturama did not answer. Try again in a few minutes.',
     invoiceInProgress: 'That invoice is already being generated. Wait a moment.',
     invoiceNoCharge: 'An order with no charge cannot be invoiced.',
