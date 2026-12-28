@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { list, nullableNum, num, optStr, str } from '../../shared/api/schema.ts'
+import { orderSchema } from '../pos/schemas.ts'
 
 /** What the server says about the device that is a location's main (backend publicMainInfo). */
 export const mainInfoSchema = z.object({ name: str, lastSeenAt: optStr, appVersion: optStr, claimedAt: optStr })
@@ -28,3 +29,9 @@ export type PrinterType = Printer['type']
 
 export const closedShiftSchema = z.object({ id: z.string(), cashSession: z.object({ closingCash: nullableNum, expectedCash: nullableNum }) })
 export type ClosedShift = z.infer<typeof closedShiftSchema>
+
+/** A Rappi (or other platform) order still open on this main. */
+export const deliveryOrderSchema = orderSchema.extend({ deliveryPlatform: str, deliveryStatus: optStr, externalOrderId: str })
+export type DeliveryOrder = z.infer<typeof deliveryOrderSchema>
+export const unlinkedItemSchema = z.object({ id: z.string(), itemId: optStr, externalName: optStr })
+export type UnlinkedItem = z.infer<typeof unlinkedItemSchema>

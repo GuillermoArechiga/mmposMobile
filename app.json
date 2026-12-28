@@ -124,6 +124,14 @@
       ],
       "expo-secure-store",
       "expo-sqlite",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
+        }
+      ],
       "@react-native-community/datetimepicker",
       [
         "expo-camera",

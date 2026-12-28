@@ -12,3 +12,6 @@ export class SyncServerUnavailableError extends Error {
 
 /** The app's signed-in connection; it renews its own session, so a token passed in is ignored. */
 export const restRequest = (input) => platform().restRequest(input)
+
+// Only the desktop shows webhook addresses, where connections are set up.
+export const getBackendUrl = () => ''

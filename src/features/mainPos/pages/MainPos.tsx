@@ -12,11 +12,14 @@ import { posKind } from '@/features/pos/domain/menu'
 import { LockScreen } from '@/features/pos/pages/LockScreen'
 import { UnlockedPos } from '@/features/pos/pages/UnlockedPos'
 import { usePosSession } from '@/features/pos/store/usePosSession'
+import { DeliveryNotice } from '../components/DeliveryNotice'
+import { DeliverySheet } from '../components/DeliverySheet'
 import { PrintNotice } from '../components/PrintNotice'
 import { ShiftSheet } from '../components/ShiftSheet'
 import { CLOUD_TONE, cloudState } from '../domain/cloudState'
 import type { ClaimedMain } from '../domain/mainClaim'
 import { useCustomerScreen } from '../hooks/useCustomerScreen'
+import { useDeliveryOrders } from '../hooks/useDeliveryOrders'
 import { mainEngine } from '../services/mainEngine'
 import { useMainDataStore } from '../store/useMainDataStore'
 
@@ -35,6 +38,8 @@ export function MainPos({ claimed, onDevice }: { claimed: ClaimedMain; onDevice:
   const setContext = usePosSession((s) => s.setContext)
   const { data, problem, lastSyncAt } = useMainDataStore()
   const [shiftOpen, setShiftOpen] = useState(false)
+  const [deliveryOpen, setDeliveryOpen] = useState(false)
+  const delivery = useDeliveryOrders()
   const businessName = data?.businessName ?? claimed.locationName
   const currency = data?.currency
   useKeepAwake()
@@ -71,7 +76,12 @@ export function MainPos({ claimed, onDevice }: { claimed: ClaimedMain; onDevice:
       <LockScreen
         title={businessName}
         subtitle={claimed.locationName}
-        footer={<Button variant="ghost" block={false} icon={Cloud} label={t('thisDevice')} onPress={onDevice} />}
+        footer={
+          <>
+            <DeliveryNotice delivery={delivery} />
+            <Button variant="ghost" block={false} icon={Cloud} label={t('thisDevice')} onPress={onDevice} />
+          </>
+        }
       />
     )
   }
@@ -82,7 +92,12 @@ export function MainPos({ claimed, onDevice }: { claimed: ClaimedMain; onDevice:
       <UnlockedPos
         locationId={claimed.locationId}
         idleMs={mainEngine.staffIdleMs}
-        notice={<PrintNotice />}
+        notice={
+          <>
+            <DeliveryNotice delivery={delivery} onOpen={() => setDeliveryOpen(true)} />
+            <PrintNotice />
+          </>
+        }
         actions={
           <>
             <IconButton icon={Wallet} label={t('shift.title')} onPress={() => setShiftOpen(true)} />
@@ -91,6 +106,7 @@ export function MainPos({ claimed, onDevice }: { claimed: ClaimedMain; onDevice:
         }
       />
       <ShiftSheet visible={shiftOpen} onClose={() => setShiftOpen(false)} />
+      <DeliverySheet visible={deliveryOpen} onClose={() => setDeliveryOpen(false)} delivery={delivery} />
     </>
   )
 }

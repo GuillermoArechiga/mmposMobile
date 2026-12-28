@@ -11,10 +11,16 @@ import { toAppError } from '../../../shared/api/errors.ts'
 import { list } from '../../../shared/api/schema.ts'
 import { heldSales } from '../../pos/domain/orderRules.ts'
 import { findByCodeSchema, menuItemSchema, orderSchema, paymentMethodSchema, posStateSchema, priceCheckSchema, shiftSchema, tableSchema, unlockSchema } from '../../pos/schemas.ts'
-import { closedShiftSchema, shiftSummarySchema } from '../schemas.ts'
+import { closedShiftSchema, deliveryOrderSchema, shiftSummarySchema } from '../schemas.ts'
+import { isRemoteChannelAllowed } from '../../../engine/desktop/main/lib/stationChannels.js'
 import { createLocalClient } from './localClient.ts'
 
 const at = '2026-12-01T10:00:00.000Z'
+type Ask = { query: string; variables: Record<string, unknown> }
+const offline = async (_: Ask): Promise<unknown> => {
+  throw new Error('offline')
+}
+let server = offline
 const hash = (pin: string) => bcrypt.hashSync(pin, 4)
 let native: DatabaseSync
 let locked = 0
@@ -33,6 +39,7 @@ before(() => {
   console.log = console.warn = console.error = () => {}
 })
 beforeEach(() => {
+  server = offline
   closeEngine()
   native?.close()
   native = new DatabaseSync(':memory:')
@@ -54,9 +61,7 @@ beforeEach(() => {
     restRequest: async () => {
       throw new Error('offline')
     },
-    graphql: async () => {
-      throw new Error('offline')
-    },
+    graphql: (input) => server(input),
     listen: () => () => {},
     sendToPrinter: async () => {}
   })
@@ -315,4 +320,51 @@ test("the phone closes selling when the subscription ends, with the desktop's gr
   assert.equal(set('ACTIVE', -1, 2), null)
   assert.equal(set('ACTIVE', -5, -2), 'expired')
   assert.equal(set('CANCELED', 10, 13), 'canceled')
+})
+
+function rappiOrder() {
+  insert('order', { id: 'r1', businessId: 'b1', locationId: 'loc', userId: 'ana', status: 'PENDING', subtotal: 40, tax: 0, discount: 0, total: 40, deliveryPlatform: 'RAPPI', externalOrderId: '9001', deliveryStatus: 'NEW' })
+  insert('order_item', { id: 'r1-a', orderId: 'r1', itemId: 'i1', quantity: 2, unitPrice: 20, subtotal: 40, total: 40, isActive: 1 })
+}
+const deliveries = () => rpc.call('delivery:orders', [], { schema: list(deliveryOrderSchema) })
+
+test('a new Rappi order shows on a phone main, even locked, and only there', async () => {
+  rappiOrder()
+  const [waiting] = await deliveries()
+  assert.equal(waiting?.externalOrderId, '9001')
+  assert.equal(waiting?.deliveryStatus, 'NEW')
+  assert.equal(waiting?.items[0]?.name, 'Coca Cola')
+  for (const channel of ['delivery:orders', 'delivery:accept', 'delivery:reject', 'delivery:link']) {
+    assert.equal(isRemoteChannelAllowed('handheld', channel), false, channel)
+  }
+})
+
+test('accept, reject and link go to the server, and only with someone unlocked', async () => {
+  rappiOrder()
+  const asked: Ask[] = []
+  server = async (ask) => {
+    asked.push(ask)
+    const field = /\b(acceptDeliveryOrder|rejectDeliveryOrder|linkDeliveryItem|deliveryItemLinks)\b/.exec(ask.query)![1]!
+    return field === 'deliveryItemLinks' ? { [field]: [{ id: 'l1', itemId: 'i1', externalName: 'Coke' }] } : { [field]: { success: true, message: null } }
+  }
+  await assert.rejects(rpc.call('delivery:accept', ['r1']), (err) => toAppError(err).code === 'STAFF_LOCKED')
+  assert.equal(asked.length, 0)
+
+  await unlock('1111')
+  await rpc.call('delivery:accept', ['r1'])
+  await rpc.call('delivery:reject', [{ orderId: 'r1', reason: 'CLOSED' }])
+  await rpc.call('delivery:link', [{ id: 'l1', itemId: 'i1', variationId: null }])
+  assert.deepEqual(asked.map((a) => a.variables), [{ orderId: 'r1' }, { orderId: 'r1', reason: 'CLOSED' }, { id: 'l1', itemId: 'i1', variationId: null }])
+
+  server = async () => ({ acceptDeliveryOrder: { success: false, message: 'This order was already canceled' } })
+  await assert.rejects(rpc.call('delivery:accept', ['r1']), refused('VALIDATION', 'This order was already canceled'))
+})
+
+test('tells which orders the platform canceled, not the ones someone here did', async () => {
+  rappiOrder()
+  native.exec(`UPDATE "order" SET status = 'CANCELED' WHERE id = 'r1'`)
+  assert.deepEqual(await deliveries(), [])
+  assert.deepEqual(await rpc.call('delivery:canceled', [['r1']]), ['9001'])
+  native.exec(`UPDATE "order" SET canceledById = 'ana' WHERE id = 'r1'`)
+  assert.deepEqual(await rpc.call('delivery:canceled', [['r1']]), [])
 })

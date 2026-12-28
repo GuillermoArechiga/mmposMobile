@@ -10,6 +10,7 @@ import { cancelPairingPin, generatePairingPin, revokePairedTerminal } from './de
 import { registerAreaIPC } from './desktop/main/db/ipc/area.ipc.js'
 import { registerBusinessIPC } from './desktop/main/db/ipc/business.ipc.js'
 import { registerCategoryIPC } from './desktop/main/db/ipc/category.ipc.js'
+import { registerDeliveryPlatformIPC } from './desktop/main/db/ipc/deliveryPlatform.ipc.js'
 import { registerInventoryIPC } from './desktop/main/db/ipc/inventory.ipc.js'
 import { registerItemIPC } from './desktop/main/db/ipc/item.ipc.js'
 import { registerOrderIPC } from './desktop/main/db/ipc/order.ipc.js'
@@ -19,6 +20,7 @@ import { registerShiftIPC } from './desktop/main/db/ipc/shift.ipc.js'
 import { registerShiftExpenseIPC } from './desktop/main/db/ipc/shiftExpense.ipc.js'
 import { registerUserIPC } from './desktop/main/db/ipc/user.ipc.js'
 import { DeviceService } from './desktop/main/db/services/device.service.js'
+import { OrderService } from './desktop/main/db/services/order.service.js'
 import { PrinterService } from './desktop/main/db/services/printer.service.js'
 import { ShiftService } from './desktop/main/db/services/shift.service.js'
 import { UserService } from './desktop/main/db/services/user.service.js'
@@ -28,6 +30,7 @@ import { HANDHELD_STAFF_CHANNELS, HANDHELD_STAFF_ROLES, handheldStaffView, PAIRI
 registerAreaIPC()
 registerBusinessIPC()
 registerCategoryIPC()
+registerDeliveryPlatformIPC()
 registerInventoryIPC()
 registerItemIPC()
 registerOrderIPC()
@@ -44,6 +47,7 @@ export const PIN_LOCKOUT_MS = 60 * 1000
 const ACTIVE_STATUSES = `('PENDING', 'IN_PROGRESS', 'SERVED', 'BILLING')`
 
 const devices = new DeviceService()
+const orders = new OrderService()
 const shifts = new ShiftService()
 const users = new UserService()
 const printers = new PrinterService()
@@ -178,8 +182,26 @@ function savePrinter({ type, address, port, paperWidth }) {
   return existing ? printers.updateLocal({ ...printer, id: existing.id }) : printers.createLocal(printer)
 }
 
+/** The open orders of Rappi and the other platforms, with their products. Shown even while the till is locked. */
+async function deliveryOrders() {
+  const open = orders.getActiveDeliveryOrders(devices.getSelf()?.locationId ?? null)
+  return Promise.all(open.map(({ id }) => orders.getById(id)))
+}
+
+/** Of these orders, the numbers of those the platform canceled: whoever cancels or rejects here is recorded. */
+const canceledByPlatform = (ids) =>
+  ids
+    .map((id) => db.get(`SELECT externalOrderId, status, canceledById FROM "order" WHERE id = ?`, [id]))
+    .filter((order) => order?.status === 'CANCELED' && !order.canceledById)
+    .map((order) => order.externalOrderId)
+
 /** What only the main itself may do. */
 const MAIN_CALLS = {
+  // Answering a delivery order needs internet: the platform only knows the server.
+  'delivery:unlinked': () => invoke('deliveryPlatform:listUnlinkedItems', []),
+  'delivery:accept': (orderId) => invoke('deliveryPlatform:acceptOrder', [orderId]),
+  'delivery:reject': (input) => invoke('deliveryPlatform:rejectOrder', [input]),
+  'delivery:link': (input) => invoke('deliveryPlatform:linkItem', [input]),
   'shift:summary': (_, locationId) => shiftSummary(locationId),
   'shift:printClose': ({ shiftId }) => invoke('shift:printClose', [shiftId]),
   'printer:list': () => PRINTER_TYPES.map(printerFor).filter(Boolean),
@@ -224,6 +246,8 @@ export async function callPos(channel, args = []) {
   if (channel === 'staff:lock') return endStaffSession()
   // Without a session: whoever asks is at a locked till.
   if (channel === 'staff:defaultPinPeople') return peopleWithDefaultPin()
+  if (channel === 'delivery:orders') return deliveryOrders()
+  if (channel === 'delivery:canceled') return canceledByPlatform(args[0] ?? [])
   if (channel === 'staff:replaceDefaultPin') return replaceDefaultPin(args[0] ?? {})
   if (channel === 'staff:checkAdminPin') return checkAdminPin(args[0]?.pin)
 

@@ -252,6 +252,8 @@ copy was edited and warns when the desktop has changed since.
 - A subscription that ended (after its grace days) or was canceled closes selling, and the linked devices' access, as it
   closes the desktop (2026-12-28). It keeps syncing: a renewal reopens it, and the server takes unsent sales only then.
 - It stops being the main only once everything was sent, or after the person confirms losing what was not.
+- A Rappi order is answered on the phone main itself (2026-12-28): banner, alarm (`expo-audio`, no microphone) and a
+  sheet to accept, reject or link products. Orders arrive with the normal sync, only while the app is open.
 - Not copied yet: the desktop's daily sync check-up (syncDoctor) and its health report to support.
 
 **D34 A main POS sells with the linked phone's screens, answered by its own database.** (2026-12-24)

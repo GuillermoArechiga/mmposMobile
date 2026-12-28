@@ -2,6 +2,7 @@
   "main/db/ipc/area.ipc.js": "49235434f435c6277dbf14a54e732f57eaab316395b8a6d08dcf4aab7e6e84e0",
   "main/db/ipc/business.ipc.js": "62b8c004291e6ef9af93a8f401a4d963a04862108975c743cb103f6cf324fb85",
   "main/db/ipc/category.ipc.js": "64e522e5655918ad7b1d7040ca69c0f7fc695f36e3ef916e6f7dba26043f047e",
+  "main/db/ipc/deliveryPlatform.ipc.js": "7a2caafb3075ecf4c8e506fb5aa973a67387812dbce97b1d12c5625dd35051f8",
   "main/db/ipc/inventory.ipc.js": "f37b1b0c9ef200477fc58bb4e75b570eb7ecb099aa1aef2a44e7dffa52578f31",
   "main/db/ipc/item.ipc.js": "bba94377ceafa9530f9915e5ebd22bf0556fe784936f6deaef238e42a4529b3d",
   "main/db/ipc/order.ipc.js": "a18d281601f83999d52e7211c24cdd3515d518b6ada524beb4d3b671814864f7",
