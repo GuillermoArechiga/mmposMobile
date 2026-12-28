@@ -77,8 +77,8 @@ export class UserService {
     }
   }
 
-  async getAll({ activeOnly = false, locationId = null } = {}) {
-    const conditions = [`u.deletedAt IS NULL`]
+  async getAll({ activeOnly = false, locationId = null, deleted = false } = {}) {
+    const conditions = [`u.deletedAt IS ${deleted ? 'NOT NULL' : 'NULL'}`]
     const params = []
     if (activeOnly) conditions.push('u.isActive = 1')
     if (locationId) {
@@ -239,6 +239,19 @@ export class UserService {
     return updated
   }
 
+  /** The business of this till. */
+  ownBusinessId() {
+    const business = db.get(
+      `SELECT id FROM business WHERE deletedAt IS NULL ORDER BY updatedAt DESC LIMIT 1`
+    )
+    return business?.id ?? null
+  }
+
+  /** People added on a till used to be saved without a business: they belong to the till's. */
+  sameBusiness(actor, target) {
+    return !target.businessId || actor.businessId === target.businessId
+  }
+
   async createLocal(input) {
     const timestamp = now()
 
@@ -256,7 +269,7 @@ export class UserService {
       twoFactorEnabled: 0,
       twoFactorMethod: null,
       twoFactorSecret: null,
-      businessId: input.businessId ?? null,
+      businessId: input.businessId ?? this.ownBusinessId(),
       locationId: input.locationId ?? null,
       isActive: 1,
       validated: 0,
@@ -280,7 +293,7 @@ export class UserService {
     if (actor.role === 'SUPER_ADMIN') return true
     return (
       actor.role === 'ADMIN' &&
-      actor.businessId === target.businessId &&
+      this.sameBusiness(actor, target) &&
       ROLE_HIERARCHY[target.role] < ROLE_HIERARCHY.ADMIN
     )
   }
@@ -508,7 +521,7 @@ export class UserService {
     }
 
     // ADMIN is scoped to their own business; SUPER_ADMIN is not.
-    if (actor.role !== 'SUPER_ADMIN' && actor.businessId !== existing.businessId) {
+    if (actor.role !== 'SUPER_ADMIN' && !this.sameBusiness(actor, existing)) {
       throw new Error('notAuthorizedToDelete')
     }
 
@@ -525,9 +538,33 @@ export class UserService {
     return deleted
   }
 
-  async toggleLocal({ id, enabled }) {
-    const existing = await this.getById(id)
-    if (!existing) throw new Error('User not found')
+  /** The person an administrator turns on or off, or restores: never themselves. */
+  async getManaged(id, actingUserId) {
+    const target = await this.getById(id)
+    if (!target) throw new Error('User not found')
+    if (!actingUserId || actingUserId === id) throw new Error('notAuthorizedToEdit')
+    await this.assertCanEditUser(actingUserId, target)
+    return target
+  }
+
+  /** Undoes a deletion: they can sign in again, with the PIN they had. */
+  async restoreLocal({ id, actingUserId }) {
+    const existing = await this.getManaged(id, actingUserId)
+    if (!existing.deletedAt) return existing
+
+    return db.transaction(() => {
+      db.run(
+        `UPDATE "user" SET deletedAt = NULL, isActive = 1, version = ?, updatedAt = ? WHERE id = ?`,
+        [nextVersion(existing.version), now(), id]
+      )
+      const restored = db.get(`SELECT * FROM "user" WHERE id = ? LIMIT 1`, [id])
+      addToOutbox('user', 'UPDATE', toSyncPayload(restored))
+      return restored
+    })()
+  }
+
+  async toggleLocal({ id, enabled, actingUserId }) {
+    const existing = await this.getManaged(id, actingUserId)
 
     const toggled = db.transaction(() => {
       db.run(`UPDATE "user" SET isActive = ?, version = ?, updatedAt = ? WHERE id = ?`, [

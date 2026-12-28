@@ -132,12 +132,22 @@ export function registerUserIPC() {
     }
   })
 
-  ipcMain.handle('user:toggle', async (_, { id, enabled }) => {
+  ipcMain.handle('user:toggle', async (_, { id, enabled, actingUserId }) => {
     try {
       if (!id) throw new Error('User ID required')
-      return await service.toggleLocal({ id, enabled })
+      return await service.toggleLocal({ id, enabled, actingUserId })
     } catch (err) {
       console.error('user:toggle error', err)
+      throw new Error(err.message)
+    }
+  })
+
+  ipcMain.handle('user:restore', async (_, { id, actingUserId }) => {
+    try {
+      if (!id) throw new Error('User ID required')
+      return await service.restoreLocal({ id, actingUserId })
+    } catch (err) {
+      console.error('user:restore error', err)
       throw new Error(err.message)
     }
   })
