@@ -3,7 +3,7 @@ import { db } from '../../../../platform/database.js'
 import { isPlaceholderName, isPlaceholderType } from '../../../shared/devicePlaceholders.js'
 import bcrypt from '../../../../platform/bcrypt.js'
 import { DEFAULT_PIN } from './user.service.js'
-import { FLUSH_TABLES } from '../../../shared/syncTables.js'
+import { FLUSH_TABLES, SYNC_TABLES } from '../../../shared/syncTables.js'
 import { USER_ROLES } from './databaseMaintenance.service.js'
 import {
   markOutboxInFlight,
@@ -925,6 +925,16 @@ export const SyncService = {
   // Alias kept for backward compatibility
   async table({ table, token, restRequest }) {
     return this.syncTable({ table, token, restRequest })
+  },
+
+  // Uploads one table right now, after everything its rows may point to: the
+  // server refuses an order whose shift it has not seen, and the order then
+  // waits. An upload already running is waited for, not skipped.
+  async uploadWithParents({ table, token, restRequest }) {
+    for (const name of SYNC_TABLES.slice(0, SYNC_TABLES.indexOf(table) + 1)) {
+      while (uploadingTables.has(name)) await new Promise((resolve) => setTimeout(resolve, 50))
+      await this.upload({ table: name, token, restRequest })
+    }
   },
 
   async upload({ table, token, restRequest }) {

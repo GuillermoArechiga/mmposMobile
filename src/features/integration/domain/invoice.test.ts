@@ -18,7 +18,7 @@ test('the sheet follows the invoice state', () => {
   assert.equal(invoiceView(null, true), 'loading')
   assert.equal(invoiceView({ status: 'STAMPED' }, false), 'stamped')
   assert.equal(invoiceView({ status: 'CANCELED' }, false), 'terminal')
-  assert.equal(invoiceView({ status: 'EXPIRED' }, false), 'terminal')
+  assert.equal(invoiceView({ status: 'EXPIRED' }, false), 'form')
   assert.equal(invoiceView(null, false), 'form')
   assert.equal(invoiceView({ status: 'PENDING' }, false), 'form')
   assert.equal(invoiceView({ status: 'ERROR' }, false), 'form') // retry

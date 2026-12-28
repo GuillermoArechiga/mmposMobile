@@ -42,11 +42,13 @@ export const webhookEventsSchema = z.object({
 })
 export type WebhookEvent = z.infer<typeof webhookEventsSchema>['deliveryWebhookEvents'][number]
 
-export const invoiceSchema = z.object({ id: z.string(), orderId: optStr, status: str, satUuid: optStr, errorMessage: optStr, publicUrl: optStr, createdAt: optStr })
+export const invoiceSchema = z.object({ id: z.string(), orderId: optStr, status: str, satUuid: optStr, errorMessage: optStr, publicUrl: optStr, createdAt: optStr, customer: z.object({ email: optStr }).nullish().transform((c) => c ?? null) })
 export type Invoice = z.infer<typeof invoiceSchema>
 export const invoiceForOrderSchema = z.object({ invoiceForOrder: invoiceSchema.nullish().transform((i) => i ?? null) })
 export const createInvoiceSchema = z.object({ createInvoice: z.object({ ...base, invoice: invoiceSchema.nullish() }) })
-export const customerByRfcSchema = z.object({
-  facturamaCustomer: z.object({ rfc: str, name: str, cfdiUse: str, fiscalRegime: str, taxZipCode: str, email: optStr }).nullish().transform((c) => c ?? null)
-})
+const savedCustomerSchema = z.object({ rfc: str, name: str, cfdiUse: str, fiscalRegime: str, taxZipCode: str, email: optStr })
+export const customerByRfcSchema = z.object({ facturamaCustomer: savedCustomerSchema.nullish().transform((c) => c ?? null) })
+export const customersSchema = z.object({ facturamaCustomers: list(savedCustomerSchema) })
+export const invoicesForOrdersSchema = z.object({ invoicesForOrders: list(z.object({ orderId: z.string(), status: str })) })
+export const sendInvoiceSchema = z.object({ sendInvoice: z.object(base) })
 export type SavedCustomer = NonNullable<z.infer<typeof customerByRfcSchema>['facturamaCustomer']>

@@ -8,6 +8,7 @@ import { Text } from '@/shared/ui/Text'
 import { shortId } from '../domain/orderFilters'
 import type { Order } from '../schemas'
 import { OrderStatusBadge } from './OrderStatusBadge'
+import { Badge } from '@/shared/ui/Badge'
 
 type Props = {
   order: Order
@@ -17,7 +18,7 @@ type Props = {
   canCancel: boolean
   onCancel: () => void
   /** Facturama: paid orders get an Invoice button, disabled when the location has no active account. */
-  invoice?: { configured: boolean; onPress: () => void }
+  invoice?: { configured: boolean; invoiced: boolean; onPress: () => void }
 }
 
 /**
@@ -47,6 +48,7 @@ export function OrderCard({ order, expanded, onToggle, showTable, canCancel, onC
           </View>
           <View style={styles.line}>
             <OrderStatusBadge status={order.status} />
+            {invoice?.invoiced ? <Badge label={tInvoice('invoice.invoiced')} tone="info" /> : null}
             <View style={styles.meta}>
               {showTable ? <Meta icon={Table2} text={order.restaurantTable?.name ?? t('noTable')} /> : null}
               <Meta icon={Package} text={String(activeCount)} />
@@ -104,7 +106,7 @@ export function OrderCard({ order, expanded, onToggle, showTable, canCancel, onC
             <View style={styles.actions}>
               {invoice ? (
                 <View style={styles.flex}>
-                  <Button variant="outline" size="sm" icon={FileText} label={tInvoice('invoice.button')} onPress={invoice.onPress} disabled={!invoice.configured} />
+                  <Button variant="outline" size="sm" icon={FileText} label={tInvoice(invoice.invoiced ? 'invoice.view' : 'invoice.button')} onPress={invoice.onPress} disabled={!invoice.configured} />
                 </View>
               ) : null}
               {canCancel ? (

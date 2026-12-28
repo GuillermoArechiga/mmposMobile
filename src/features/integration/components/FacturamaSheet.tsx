@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Linking, StyleSheet, Switch, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { ExternalLink, Monitor } from 'lucide-react-native'
+import { ExternalLink, Monitor, Users } from 'lucide-react-native'
 import { serverText } from '@/i18n/serverText'
 import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
@@ -19,6 +19,7 @@ import { useLocationStore } from '@/features/location/store/useLocationStore'
 import { integrationService } from '../services/integrationService'
 import type { FacturamaConnection } from '../schemas'
 import { FacturamaFolios } from './FacturamaFolios'
+import { SavedCustomers } from './SavedCustomers'
 
 const ACCOUNT_URL = 'https://dash.cfdi.express'
 
@@ -37,7 +38,7 @@ export function FacturamaSheet({ open, ...rest }: Shared & { open: boolean }) {
 function FacturamaBody({ connections, onClose, onChanged }: Shared) {
   const { t } = useTranslation('facturama')
   const locations = useLocationStore((s) => s.locations)
-  const [form, setForm] = useState<'add' | 'edit' | null>(connections.length === 0 ? 'add' : null)
+  const [form, setForm] = useState<'add' | 'edit' | 'customers' | null>(connections.length === 0 ? 'add' : null)
   const [selectedId, setSelectedId] = useState(connections[0]?.id ?? null)
   const connection = connections.find((c) => c.id === selectedId) ?? connections[0] ?? null
   const done = () => {
@@ -48,6 +49,14 @@ function FacturamaBody({ connections, onClose, onChanged }: Shared) {
   const freeLocations = locations.filter((l) => !connections.some((c) => c.locationId === l.id))
 
   if (form === 'add' || !connection) return <AccountForm connection={null} connections={connections} locations={freeLocations} onDone={done} onCancel={connection ? () => setForm(null) : onClose} />
+  if (form === 'customers')
+    return (
+      <>
+        <Text weight="semibold">{t('customers.title')}</Text>
+        <SavedCustomers />
+        <Button variant="ghost" label={t('common:back')} onPress={() => setForm(null)} />
+      </>
+    )
   if (form === 'edit') return <AccountForm connection={connection} connections={connections} locations={freeLocations} onDone={done} onCancel={() => setForm(null)} />
   return (
     <>
@@ -55,6 +64,7 @@ function FacturamaBody({ connections, onClose, onChanged }: Shared) {
         <SelectField label={t('form.location')} value={connection.id} options={connections.map((c) => ({ value: c.id, label: locations.find((l) => l.id === c.locationId)?.name ?? c.expeditionPlace }))} onChange={setSelectedId} />
       ) : null}
       <AccountInfo key={connection.id} connection={connection} onEdit={() => setForm('edit')} />
+      <Button variant="outline" icon={Users} label={t('customers.title')} onPress={() => setForm('customers')} />
       {freeLocations.length > 0 ? <Button variant="ghost" label={t('setup.addLocation')} onPress={() => setForm('add')} /> : null}
     </>
   )
@@ -67,14 +77,13 @@ function AccountInfo({ connection, onEdit }: { connection: FacturamaConnection; 
   return (
     <>
       {connection.needsKey ? <Text tone="error">{t('facturama:setup.missing')}</Text> : null}
-      <FacturamaFolios connection={connection} />
+      <FacturamaFolios connection={connection} onEdit={onEdit} />
       <Info label={t('facturama:invoice.name')} value={[connection.legalName, connection.rfc].filter(Boolean).join(' · ') || '—'} />
       <Info label={t('facturama.accountInfo.location')} value={locationName} />
       <Info label={t('facturama.accountInfo.status')} value={connection.isActive ? t('status.active') : t('status.inactive')} />
       <Info label={t('facturama.accountInfo.environment')} value={connection.environment === 'PRODUCTION' ? t('facturama.accountInfo.production') : t('facturama.accountInfo.sandbox')} />
       <Info label={t('facturama.accountInfo.expeditionPlace')} value={connection.expeditionPlace} />
       <DeviceAssignment integrationId={connection.id} />
-      <Button variant="outline" label={t('facturama.accountInfo.edit')} onPress={onEdit} />
     </>
   )
 }

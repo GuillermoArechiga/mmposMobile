@@ -68,13 +68,10 @@ export function buildQrEscPos(data, { moduleSize = 6, errorCorrection = 'M' } = 
   ])
 }
 
-// Restaurant-only, Facturama-active-only. Never throws, never blocks the
-// print for long — see facturamaInvoice.js for the timeout/fallback budget.
+// Only where invoicing is connected. Never throws, never blocks the print for
+// long — see facturamaInvoice.js for the timeout/fallback budget.
 async function resolveInvoiceUrlForReceipt(order) {
   try {
-    const device = new DeviceService().getSelf()
-    if ((device?.posType ?? 'RETAIL').toUpperCase() !== 'RESTAURANT') return null
-
     const active = await isFacturamaActiveForLocation(order.locationId)
     if (!active) return null
 
@@ -2155,7 +2152,7 @@ export class PrintService {
     }
     txt(sep('='))
 
-    // ── Invoice QR (final receipts only, restaurant + Facturama-active) ─────
+    // ── Invoice QR (final receipts only, where invoicing is connected) ─────
     if (kind === 'final' && invoiceUrl) {
       cmd(ESC, 0x61, 0x01) // center
       nl()

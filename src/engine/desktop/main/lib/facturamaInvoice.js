@@ -59,6 +59,9 @@ const INVOICE_FOR_ORDER_QUERY = `
   }
 `
 
+// The page also retries one that failed, and gives the files of one already made.
+const SCANNABLE = ['PENDING', 'ERROR', 'STAMPED']
+
 function cacheKeyFor(locationId) {
   return `facturama_active_${locationId}`
 }
@@ -116,14 +119,17 @@ export async function getInvoicePublicUrlForOrder(orderId) {
     const token = ConfigService.getAccessToken()
     if (!token) return null
 
-    await withTimeout(SyncService.upload({ table: 'order', token, restRequest }), SYNC_TIMEOUT_MS)
+    await withTimeout(
+      SyncService.uploadWithParents({ table: 'order', token, restRequest }),
+      SYNC_TIMEOUT_MS
+    )
 
     const data = await withTimeout(
       graphqlRequest({ query: INVOICE_FOR_ORDER_QUERY, variables: { orderId }, token }),
       QUERY_TIMEOUT_MS
     )
     const invoice = data?.invoiceForOrder
-    if (!invoice || invoice.status !== 'PENDING') return null
+    if (!invoice || !SCANNABLE.includes(invoice.status)) return null
     return invoice.publicUrl ?? null
   } catch {
     return null

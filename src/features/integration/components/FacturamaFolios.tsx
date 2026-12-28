@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { AppState, Linking, StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { ExternalLink, RefreshCw } from 'lucide-react-native'
+import { ExternalLink, Pencil, RefreshCw } from 'lucide-react-native'
 import { serverText } from '@/i18n/serverText'
 import { userMessageKey } from '@/shared/api/errors'
 import { useFormatters } from '@/shared/hooks/useFormatters'
@@ -17,7 +17,7 @@ import { integrationService } from '../services/integrationService'
 import type { FacturamaAccount, FacturamaConnection } from '../schemas'
 
 /** How many "timbres" (stamps) are left in the business's own account, with the way to buy more there. */
-export function FacturamaFolios({ connection }: { connection: FacturamaConnection }) {
+export function FacturamaFolios({ connection, onEdit }: { connection: FacturamaConnection; onEdit: () => void }) {
   const { t } = useTranslation('facturama')
   const { date } = useFormatters()
   const { data: account, error, refetch } = useLiveQuery<FacturamaAccount>({
@@ -53,6 +53,7 @@ export function FacturamaFolios({ connection }: { connection: FacturamaConnectio
           ) : null}
         </View>
         <IconButton icon={RefreshCw} label={t('account.refresh')} onPress={() => void refetch()} />
+        <IconButton icon={Pencil} label={t('account.edit')} onPress={onEdit} />
       </View>
       {error ? (
         <Text variant="caption" tone="error">

@@ -118,6 +118,8 @@ export const STATION_REMOTE_CHANNELS = new Set([
   // Electronic invoices for station sales
   'facturama:isActiveForLocation',
   'facturama:getInvoiceForOrder',
+  'facturama:getInvoicesForOrders',
+  'facturama:sendInvoice',
   'facturama:createInvoice',
   'facturama:getCustomerByRfc',
   'facturama:getDeviceIntegration',

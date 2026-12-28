@@ -4,6 +4,9 @@ import { deviceService } from '../../device/services/deviceService.ts'
 import {
   createInvoiceSchema,
   customerByRfcSchema,
+  customersSchema,
+  invoicesForOrdersSchema,
+  sendInvoiceSchema,
   deliveryConnectionsSchema,
   invoiceForOrderSchema,
   type Invoice,
@@ -32,10 +35,13 @@ const ACCOUNT = 'query FacturamaAccount($connectionId: ID!) { facturamaAccount(c
 const INTEGRATION_DEVICES = `query IntegrationDevices($integrationId: ID!) { integrationDevices(integrationId: $integrationId) { id name } }`
 const ASSIGN = `mutation AssignDeviceIntegration($deviceId: ID!, $integrationId: ID!) { assignDeviceIntegration(deviceId: $deviceId, integrationId: $integrationId) { success message } }`
 const UNASSIGN = `mutation UnassignDeviceIntegration($deviceId: ID!, $type: IntegrationType!) { unassignDeviceIntegration(deviceId: $deviceId, type: $type) { success message } }`
-const INVOICE_FIELDS = 'id orderId status satUuid errorMessage publicUrl createdAt'
+const INVOICE_FIELDS = 'id orderId status satUuid errorMessage publicUrl createdAt customer { email }'
 const INVOICE_FOR_ORDER = `query InvoiceForOrder($orderId: ID!) { invoiceForOrder(orderId: $orderId) { ${INVOICE_FIELDS} } }`
 const CREATE_INVOICE = `mutation CreateInvoice($orderId: ID!, $receiver: InvoiceReceiverInput) { createInvoice(orderId: $orderId, receiver: $receiver) { success message invoice { ${INVOICE_FIELDS} } } }`
 const CUSTOMER_BY_RFC = `query FacturamaCustomer($rfc: String!) { facturamaCustomer(rfc: $rfc) { rfc name cfdiUse fiscalRegime taxZipCode email } }`
+const CUSTOMERS = `query FacturamaCustomers($search: String) { facturamaCustomers(search: $search) { rfc name cfdiUse fiscalRegime taxZipCode email } }`
+const INVOICES_FOR_ORDERS = `query InvoicesForOrders($orderIds: [ID!]!) { invoicesForOrders(orderIds: $orderIds) { orderId status } }`
+const SEND_INVOICE = `mutation SendInvoice($invoiceId: ID!, $email: String!) { sendInvoice(invoiceId: $invoiceId, email: $email) { success message } }`
 const DELIVERY_FIELDS = 'id businessId locationId platform externalStoreId isActive createdAt updatedAt'
 const DELIVERY = `query DeliveryPlatformConnections($businessId: ID) { deliveryPlatformConnections(businessId: $businessId) { ${DELIVERY_FIELDS} } }`
 const DELIVERY_EVENTS = `query DeliveryWebhookEvents($connectionId: ID!) { deliveryWebhookEvents(connectionId: $connectionId) { id platform externalOrderId signatureValid orderId error createdAt } }`
@@ -89,6 +95,19 @@ export const integrationService = {
     const r = (await gql.request(CREATE_INVOICE, { orderId, receiver }, { schema: createInvoiceSchema })).createInvoice
     ensure(r)
     return r.invoice ?? null
+  },
+  /** Which of these orders have an invoice, made by the business or by the customer with the ticket's code. */
+  async invoicedOrderIds(orderIds: string[]): Promise<string[]> {
+    const { invoicesForOrders } = await gql.request(INVOICES_FOR_ORDERS, { orderIds }, { schema: invoicesForOrdersSchema })
+    return invoicesForOrders.filter((i) => i.status === 'STAMPED').map((i) => i.orderId)
+  },
+  /** Emails the PDF and XML to the customer. */
+  async sendInvoice(invoiceId: string, email: string): Promise<void> {
+    ensure((await gql.request(SEND_INVOICE, { invoiceId, email }, { schema: sendInvoiceSchema })).sendInvoice)
+  },
+  /** Everyone invoiced before, by name, RFC or email. */
+  async customers(search: string): Promise<SavedCustomer[]> {
+    return (await gql.request(CUSTOMERS, { search }, { schema: customersSchema })).facturamaCustomers
   },
   /** Saved billing data for an RFC (autofill); null when there is none or the lookup fails. */
   async customerByRfc(rfc: string): Promise<SavedCustomer | null> {
