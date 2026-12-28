@@ -24,7 +24,7 @@ import { toneColors } from '@/shared/ui/tone'
 import { useAuthStore } from '@/features/auth/store/useAuthStore'
 import { AppScreen } from '@/features/shell/components/AppScreen'
 import { UserForm } from '../components/UserForm'
-import { assignableRoles, canManage, canRestore, meFirst, emptyUserForm, formFromUser, fullName, toCreateInput, toUpdateInput, usersFor } from '../domain/userRules'
+import { assignableRoles, canManage, rolesFor, meFirst, emptyUserForm, formFromUser, fullName, toCreateInput, toUpdateInput, usersFor } from '../domain/userRules'
 import { initialsOf } from '@/features/settings/domain/profile'
 import { userService } from '../services/userService'
 import type { User } from '../schemas'
@@ -79,7 +79,6 @@ export function UsersPage() {
                 deleted={view === 'deleted'}
                 busy={busyId === user.id}
                 manageable={canManage(me, user)}
-                canRestore={canRestore(me?.role)}
                 onEdit={() => setTarget(user)}
                 onToggle={() => void run(user.id, () => userService.setActive(user.id, !user.isActive))}
                 onDelete={() =>
@@ -103,7 +102,7 @@ export function UsersPage() {
           <UserForm
             key={target === 'new' ? 'new' : target.id}
             initial={target === 'new' ? emptyUserForm(assignableRoles(me?.role)[0]) : formFromUser(target, target.id === me?.id)}
-            roles={target !== 'new' && target.id === me?.id ? null : assignableRoles(me?.role)}
+            roles={target === 'new' ? assignableRoles(me?.role) : rolesFor(me, target)}
             lockPhone={target !== 'new' && target.id === me?.id}
             submitLabel={target === 'new' ? t('form.saveUser') : t('form.updateUser')}
             onSubmit={async (values) => {
@@ -125,9 +124,8 @@ type RowProps = {
   isMe: boolean
   deleted: boolean
   busy: boolean
-  /** Turn on/off and delete: admins, never on their own row. */
+  /** Turn on/off, delete and restore. */
   manageable: boolean
-  canRestore: boolean
   onEdit: () => void
   onToggle: () => void
   onDelete: () => void
@@ -135,7 +133,7 @@ type RowProps = {
 }
 
 /** One staff member: avatar (status ring), name, one contact line, role, and compact actions on the right. */
-function UserRow({ user, isMe, deleted, busy, manageable, canRestore: restorable, onEdit, onToggle, onDelete, onRestore }: RowProps) {
+function UserRow({ user, isMe, deleted, busy, manageable, onEdit, onToggle, onDelete, onRestore }: RowProps) {
   const { t } = useTranslation('user')
   const format = useFormatters()
   const inactive = deleted || !user.isActive
@@ -181,7 +179,7 @@ function UserRow({ user, isMe, deleted, busy, manageable, canRestore: restorable
         </View>
 
         {deleted ? (
-          restorable ? <Button size="sm" variant="outline" block={false} icon={RotateCcw} label={t('list.restore')} onPress={onRestore} loading={busy} /> : null
+          manageable ? <Button size="sm" variant="outline" block={false} icon={RotateCcw} label={t('list.restore')} onPress={onRestore} loading={busy} /> : null
         ) : manageable ? (
           <View style={styles.actions}>
             <IconButton icon={Power} tone={user.isActive ? 'neutral' : 'success'} label={user.isActive ? t('list.disable') : t('list.enable')} onPress={onToggle} disabled={busy} />

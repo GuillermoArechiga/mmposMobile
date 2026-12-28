@@ -1,14 +1,12 @@
 /// <reference types="node" />
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { assignableRoles, canManage, canRestore, meFirst, emptyUserForm, formFromUser, fullName, toCreateInput, toUpdateInput, usersFor, validateUserForm } from './userRules.ts'
+import { assignableRoles, canManage, rolesFor, meFirst, emptyUserForm, formFromUser, fullName, toCreateInput, toUpdateInput, usersFor, validateUserForm } from './userRules.ts'
 
 test('only the platform super admin can create admins', () => {
   assert.deepEqual(assignableRoles('ADMIN'), ['MANAGER', 'CASHIER', 'WAITER', 'ACCOUNTER', 'CHEF', 'KITCHEN_HELPER'])
   assert.deepEqual(assignableRoles('SUPER_ADMIN'), ['ADMIN', 'MANAGER', 'CASHIER', 'WAITER', 'ACCOUNTER', 'CHEF', 'KITCHEN_HELPER'])
   assert.deepEqual(assignableRoles(null), ['MANAGER', 'CASHIER', 'WAITER', 'ACCOUNTER', 'CHEF', 'KITCHEN_HELPER'])
-  assert.equal(canRestore('ADMIN'), true)
-  assert.equal(canRestore('MANAGER'), false)
 })
 
 test('names join without stray spaces', () => {
@@ -16,9 +14,11 @@ test('names join without stray spaces', () => {
   assert.equal(fullName({ name: 'Ana', lastName: 'López' }), 'Ana López')
 })
 
-test('a user needs a name and a way to be reached (valid email or a phone)', () => {
+test('everyone needs a name; only administrators need an email or a phone', () => {
   const v = { ...emptyUserForm('CASHIER'), name: 'Ana' }
-  assert.deepEqual(validateUserForm(v), { email: 'errors.contactRequired' })
+  assert.deepEqual(validateUserForm(v), {})
+  assert.deepEqual(validateUserForm({ ...v, role: 'ADMIN' }), { email: 'errors.contactRequired' })
+  assert.deepEqual(validateUserForm({ ...v, role: 'ADMIN', phone: '5512345678' }), {})
   assert.deepEqual(validateUserForm({ ...v, email: 'a@b.mx' }), {})
   assert.deepEqual(validateUserForm({ ...v, phone: '5512345678' }), {})
   assert.deepEqual(validateUserForm({ ...v, email: 'nope' }), { email: 'errors.emailInvalid' })
@@ -52,11 +52,17 @@ test('deleted users are only in the Deleted tab', () => {
   assert.deepEqual(usersFor(users, 'deleted').map((u) => u.id), ['b'])
 })
 
-test('admins manage other users but never their own account', () => {
-  assert.equal(canManage({ id: 'me', role: 'ADMIN' }, { id: 'u2' }), true)
-  assert.equal(canManage({ id: 'me', role: 'ADMIN' }, { id: 'me' }), false)
-  assert.equal(canManage({ id: 'me', role: 'MANAGER' }, { id: 'u2' }), false)
-  assert.equal(canManage(null, { id: 'u2' }), false)
+test('admins manage staff, but never their own account or another administrator', () => {
+  assert.equal(canManage({ id: 'me', role: 'ADMIN' }, { id: 'u2', role: 'CASHIER' }), true)
+  assert.equal(canManage({ id: 'me', role: 'ADMIN' }, { id: 'u2', role: 'ADMIN' }), false)
+  assert.equal(canManage({ id: 'me', role: 'SUPER_ADMIN' }, { id: 'u2', role: 'ADMIN' }), true)
+  assert.equal(rolesFor({ id: 'me', role: 'ADMIN' }, { id: 'me', role: 'ADMIN' }), null)
+  assert.equal(rolesFor({ id: 'me', role: 'ADMIN' }, { id: 'u2', role: 'ADMIN' }), null)
+  assert.equal(rolesFor({ id: 'me', role: 'ADMIN' }, { id: 'u2', role: 'WAITER' })?.length, 6)
+  assert.equal(rolesFor({ id: 'me', role: 'SUPER_ADMIN' }, { id: 'u2', role: 'ADMIN' })?.length, 7)
+  assert.equal(canManage({ id: 'me', role: 'ADMIN' }, { id: 'me', role: 'ADMIN' }), false)
+  assert.equal(canManage({ id: 'me', role: 'MANAGER' }, { id: 'u2', role: 'CASHIER' }), false)
+  assert.equal(canManage(null, { id: 'u2', role: 'CASHIER' }), false)
 })
 
 test('the signed-in user is always first; the rest keep their order', () => {
