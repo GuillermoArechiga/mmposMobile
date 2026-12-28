@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { StyleSheet, Switch, View } from 'react-native'
+import { Linking, StyleSheet, Switch, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { Monitor } from 'lucide-react-native'
+import { ExternalLink, Monitor } from 'lucide-react-native'
 import { serverText } from '@/i18n/serverText'
 import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
@@ -13,16 +13,18 @@ import { SelectField } from '@/shared/ui/SelectField'
 import { SheetModal } from '@/shared/ui/SheetModal'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
+import { useAuthStore } from '@/features/auth/store/useAuthStore'
 import type { Device } from '@/features/device/schemas'
 import { useLocationStore } from '@/features/location/store/useLocationStore'
-import { expeditionPlaceError } from '../domain/facturamaForm'
 import { integrationService } from '../services/integrationService'
 import type { FacturamaConnection } from '../schemas'
 import { FacturamaFolios } from './FacturamaFolios'
 
+const ACCOUNT_URL = 'https://dash.cfdi.express'
+
 type Shared = { connections: FacturamaConnection[]; onClose: () => void; onChanged: () => void }
 
-/** The account of one location. Connecting needs the digital seal's files, so that part is done on the web or the computer. */
+/** The CFDI Express account of one location, with ways to connect it, change its key or connect another location. */
 export function FacturamaSheet({ open, ...rest }: Shared & { open: boolean }) {
   const { t } = useTranslation('integrations')
   return (
@@ -35,7 +37,7 @@ export function FacturamaSheet({ open, ...rest }: Shared & { open: boolean }) {
 function FacturamaBody({ connections, onClose, onChanged }: Shared) {
   const { t } = useTranslation('facturama')
   const locations = useLocationStore((s) => s.locations)
-  const [editing, setEditing] = useState(false)
+  const [form, setForm] = useState<'add' | 'edit' | null>(connections.length === 0 ? 'add' : null)
   const [selectedId, setSelectedId] = useState(connections[0]?.id ?? null)
   const connection = connections.find((c) => c.id === selectedId) ?? connections[0] ?? null
   const done = () => {
@@ -43,21 +45,17 @@ function FacturamaBody({ connections, onClose, onChanged }: Shared) {
     onClose()
   }
 
-  if (!connection)
-    return (
-      <>
-        <Text>{t('setup.intro')}</Text>
-        <Text tone="muted">{t('setup.onComputer')}</Text>
-        <Button variant="ghost" label={t('form.cancel')} onPress={onClose} />
-      </>
-    )
-  if (editing) return <ExpeditionPlaceForm connection={connection} onDone={done} onCancel={() => setEditing(false)} />
+  const freeLocations = locations.filter((l) => !connections.some((c) => c.locationId === l.id))
+
+  if (form === 'add' || !connection) return <AccountForm connection={null} connections={connections} locations={freeLocations} onDone={done} onCancel={connection ? () => setForm(null) : onClose} />
+  if (form === 'edit') return <AccountForm connection={connection} connections={connections} locations={freeLocations} onDone={done} onCancel={() => setForm(null)} />
   return (
     <>
       {connections.length > 1 ? (
         <SelectField label={t('form.location')} value={connection.id} options={connections.map((c) => ({ value: c.id, label: locations.find((l) => l.id === c.locationId)?.name ?? c.expeditionPlace }))} onChange={setSelectedId} />
       ) : null}
-      <AccountInfo key={connection.id} connection={connection} onEdit={() => setEditing(true)} />
+      <AccountInfo key={connection.id} connection={connection} onEdit={() => setForm('edit')} />
+      {freeLocations.length > 0 ? <Button variant="ghost" label={t('setup.addLocation')} onPress={() => setForm('add')} /> : null}
     </>
   )
 }
@@ -68,7 +66,7 @@ function AccountInfo({ connection, onEdit }: { connection: FacturamaConnection; 
   const locationName = locations.find((l) => l.id === connection.locationId)?.name ?? '—'
   return (
     <>
-      {connection.needsCertificate ? <Text tone="error">{t('facturama:setup.missing')}</Text> : null}
+      {connection.needsKey ? <Text tone="error">{t('facturama:setup.missing')}</Text> : null}
       <FacturamaFolios connection={connection} />
       <Info label={t('facturama:invoice.name')} value={[connection.legalName, connection.rfc].filter(Boolean).join(' · ') || '—'} />
       <Info label={t('facturama.accountInfo.location')} value={locationName} />
@@ -148,21 +146,31 @@ function DeviceAssignment({ integrationId }: { integrationId: string }) {
   )
 }
 
-function ExpeditionPlaceForm({ connection, onDone, onCancel }: { connection: FacturamaConnection; onDone: () => void; onCancel: () => void }) {
-  const { t } = useTranslation('facturama')
-  const [value, setValue] = useState(connection.expeditionPlace)
-  const [invalid, setInvalid] = useState<string | null>(null)
+type FormProps = { connection: FacturamaConnection | null; connections: FacturamaConnection[]; locations: { id: string; name: string }[]; onDone: () => void; onCancel: () => void }
+
+/** The account's key is all we need: the RFC and fiscal data come from the account. */
+function AccountForm({ connection, connections, locations, onDone, onCancel }: FormProps) {
+  const { t } = useTranslation(['facturama', 'auth'])
+  const user = useAuthStore((s) => s.user)
+  const [locationId, setLocationId] = useState(locations.length === 1 ? locations[0].id : '')
+  const [apiKey, setApiKey] = useState('')
+  const [rfc, setRfc] = useState('')
+  const [noLocation, setNoLocation] = useState(false)
   const [failure, setFailure] = useState<AppError | null>(null)
   const [busy, setBusy] = useState(false)
+  // A new location can use the account another one already connected.
+  const hasKey = connection ? !connection.needsKey : connections.some((c) => !c.needsKey)
 
   async function save() {
-    const found = expeditionPlaceError(value)
-    setInvalid(found)
-    if (found) return
+    const missing = !connection && !locationId
+    setNoLocation(missing)
+    if (missing) return
     setBusy(true)
     setFailure(null)
     try {
-      await integrationService.updateFacturama({ id: connection.id, expeditionPlace: value.trim() })
+      const account = { apiKey: apiKey.trim() || null, rfc: rfc.trim() || null }
+      if (connection) await integrationService.updateFacturama({ id: connection.id, ...account })
+      else await integrationService.createFacturama({ businessId: user?.business?.id ?? user?.businessId ?? null, locationId, ...account })
       onDone()
     } catch (e) {
       setFailure(toAppError(e))
@@ -173,19 +181,26 @@ function ExpeditionPlaceForm({ connection, onDone, onCancel }: { connection: Fac
 
   return (
     <>
-      <TextField label={`${t('form.expeditionPlace')} *`} placeholder={t('form.expeditionPlacePlaceholder')} value={value} onChangeText={setValue} keyboardType="number-pad" error={invalid ? t(invalid) : null} />
-      <Text variant="caption" tone="muted">
-        {t('form.expeditionPlaceHint')}
-      </Text>
-      <Text variant="caption" tone="muted">
-        {t('setup.onComputer')}
-      </Text>
+      {connection ? null : (
+        <>
+          <Text>{t('setup.intro')}</Text>
+          {(['step1', 'step2', 'step3'] as const).map((step, i) => (
+            <Text key={step} tone="muted">
+              {`${i + 1}. ${t(`setup.${step}`)}`}
+            </Text>
+          ))}
+          <Button variant="outline" label={t('setup.openAccount')} iconRight={ExternalLink} onPress={() => void Linking.openURL(ACCOUNT_URL)} />
+          <SelectField label={t('form.location')} placeholder={t('form.selectLocation')} value={locationId} options={locations.map((l) => ({ value: l.id, label: l.name }))} onChange={setLocationId} error={noLocation ? t('errors.locationRequired') : null} />
+        </>
+      )}
+      <TextField label={t('form.apiKey')} value={apiKey} onChangeText={setApiKey} secret showLabel={t('auth:showPassword')} hideLabel={t('auth:hidePassword')} autoCapitalize="none" autoCorrect={false} hint={hasKey ? t(connection ? 'form.keepKey' : 'form.sameAccount') : null} />
+      <TextField label={t('form.rfc')} value={rfc} onChangeText={setRfc} placeholder={connection?.rfc ?? undefined} autoCapitalize="characters" autoCorrect={false} maxLength={13} hint={t('form.rfcHint')} />
       {failure ? (
         <Text variant="caption" tone="error">
           {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
         </Text>
       ) : null}
-      <Button label={t('form.saveChanges')} onPress={() => void save()} loading={busy} />
+      <Button label={t(connection ? 'form.saveChanges' : 'form.save')} onPress={() => void save()} loading={busy} />
       <Button variant="ghost" label={t('form.cancel')} onPress={onCancel} disabled={busy} />
     </>
   )

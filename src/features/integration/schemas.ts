@@ -8,11 +8,11 @@ export const facturamaConnectionSchema = z.object({
   environment: str,
   expeditionPlace: str,
   isActive: flag,
-  /** Where to buy more stamps; empty when there is no page for it. */
+  /** Where to buy more stamps. */
   storeUrl: optStr,
   rfc: optStr,
   legalName: optStr,
-  needsCertificate: flag,
+  needsKey: flag,
   createdAt: optStr,
   updatedAt: optStr
 })

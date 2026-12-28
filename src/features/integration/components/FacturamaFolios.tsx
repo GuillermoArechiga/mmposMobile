@@ -16,7 +16,7 @@ import { folioLevel } from '../domain/folios'
 import { integrationService } from '../services/integrationService'
 import type { FacturamaAccount, FacturamaConnection } from '../schemas'
 
-/** How many "timbres" (stamps) the business has left. mmPOS sells them: with no page to buy them (storeUrl), it says who to ask. */
+/** How many "timbres" (stamps) are left in the business's own account, with the way to buy more there. */
 export function FacturamaFolios({ connection }: { connection: FacturamaConnection }) {
   const { t } = useTranslation('facturama')
   const { date } = useFormatters()
@@ -65,7 +65,7 @@ export function FacturamaFolios({ connection }: { connection: FacturamaConnectio
       ) : null}
       {connection.storeUrl ? <Button label={t('account.buy')} iconRight={ExternalLink} onPress={() => void Linking.openURL(connection.storeUrl as string)} /> : null}
       <Text variant="caption" tone="muted">
-        {t(connection.storeUrl ? 'account.buyHint' : 'account.contact')}
+        {t('account.buyHint')}
       </Text>
     </View>
   )

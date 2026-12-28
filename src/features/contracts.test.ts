@@ -174,7 +174,7 @@ test('integration countries, the Facturama account', () => {
   assert.equal(ok.facturamaAccount.account?.remainingFolios, 99)
   const unknown = facturamaAccountResponseSchema.parse({ facturamaAccount: { success: true, message: '', account: { rfc: null, taxName: null, plan: null, remainingFolios: null, expiresAt: null } } })
   assert.equal(unknown.facturamaAccount.account?.remainingFolios, null)
-  assert.equal(facturamaAccountResponseSchema.parse({ facturamaAccount: { success: false, message: 'FACTURAMA_LOGIN_REJECTED', account: null } }).facturamaAccount.account, null)
+  assert.equal(facturamaAccountResponseSchema.parse({ facturamaAccount: { success: false, message: 'INVOICING_KEY_REJECTED', account: null } }).facturamaAccount.account, null)
 })
 
 test('the main’s quick inventory answers: a missing stock row means not tracked yet', () => {

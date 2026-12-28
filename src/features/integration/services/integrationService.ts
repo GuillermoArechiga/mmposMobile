@@ -22,8 +22,9 @@ import {
   type FacturamaConnection
 } from '../schemas.ts'
 
-const CONNECTION = 'id businessId locationId environment expeditionPlace isActive storeUrl rfc legalName needsCertificate createdAt updatedAt'
+const CONNECTION = 'id businessId locationId environment expeditionPlace isActive storeUrl rfc legalName needsKey createdAt updatedAt'
 const CONNECTIONS = `query FacturamaConnections($businessId: ID) { facturamaConnections(businessId: $businessId) { ${CONNECTION} } }`
+const CREATE = `mutation CreateFacturamaConnection($input: CreateFacturamaConnectionInput!) { createFacturamaConnection(input: $input) { success message connection { ${CONNECTION} } } }`
 const UPDATE = `mutation UpdateFacturamaConnection($input: UpdateFacturamaConnectionInput!) { updateFacturamaConnection(input: $input) { success message connection { ${CONNECTION} } } }`
 const DEACTIVATE = `mutation DeactivateFacturamaConnection($id: ID!) { deactivateFacturamaConnection(id: $id) { success message connection { id isActive } } }`
 const COUNTRIES = 'query IntegrationCountries { integrationCountries }'
@@ -59,6 +60,10 @@ export const integrationService = {
   },
   async facturamaConnections(): Promise<FacturamaConnection[]> {
     return (await gql.request(CONNECTIONS, {}, { schema: facturamaConnectionsResponseSchema })).facturamaConnections
+  },
+  /** The backend checks the key with CFDI Express before saving it. */
+  async createFacturama(input: Record<string, unknown>): Promise<void> {
+    ensure((await gql.request(CREATE, { input }, { schema: facturamaMutationSchema('createFacturamaConnection') })).createFacturamaConnection)
   },
   async updateFacturama(input: Record<string, unknown>): Promise<void> {
     ensure((await gql.request(UPDATE, { input }, { schema: facturamaMutationSchema('updateFacturamaConnection') })).updateFacturamaConnection)
