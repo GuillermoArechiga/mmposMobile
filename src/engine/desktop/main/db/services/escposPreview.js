@@ -7,12 +7,16 @@ import { Buffer } from '../../../../platform/buffer.js'
 // Handles the commands print.service.js emits: ESC @ (reset), ESC a (align),
 // ESC E (bold), ESC ! (print mode), ESC 3 / ESC 2 (line spacing in dots — a
 // normal character is 24 dots tall), ESC M (font), GS ! (character size),
-// GS V (cut — ends the ticket), GS ( k (QR code — a placeholder line) and LF.
+// GS v 0 (picture: the logo or a line across the paper), GS V (cut — ends the ticket), GS ( k (QR code — a placeholder line) and LF.
+
+import { isRule } from './ticketRule.js'
 
 const ESC = 0x1b
 const GS = 0x1d
 const LF = 0x0a
 const ALIGN = ['left', 'center', 'right']
+
+const isBlank = (line) => !line.text.trim() && !line.logo && !line.ruleDots
 
 export function decodeEscPos(buffer) {
   const bytes = buffer instanceof Uint8Array ? buffer : Buffer.from(buffer ?? [])
@@ -74,10 +78,16 @@ export function decodeEscPos(buffer) {
         break // paper cut: the ticket ends here
       } else if (cmd === 0x76 && bytes[i + 2] === 0x30) {
         // GS v 0 m xL xH yL yH data — a raster image (the logo)
-        const size = (bytes[i + 4] + bytes[i + 5] * 256) * (bytes[i + 6] + bytes[i + 7] * 256)
-        i += 7 + size
+        // or a line across the paper
+        const bytesPerRow = bytes[i + 4] + bytes[i + 5] * 256
+        const rows = bytes[i + 6] + bytes[i + 7] * 256
+        i += 7 + bytesPerRow * rows
         if (current.length) flush()
-        lines.push({ text: '', ...style, logo: true })
+        lines.push({
+          text: '',
+          ...style,
+          ...(isRule(bytesPerRow) ? { ruleDots: rows } : { logo: true })
+        })
       } else if (cmd === 0x28 && bytes[i + 2] === 0x6b) {
         // GS ( k pL pH data — skip the payload; mark the QR once
         const len = bytes[i + 3] + bytes[i + 4] * 256
@@ -103,6 +113,6 @@ export function decodeEscPos(buffer) {
   if (current.length) flush()
 
   // The feed lines before the cut are paper, not content.
-  while (lines.length && lines[lines.length - 1].text.trim() === '') lines.pop()
+  while (lines.length && isBlank(lines[lines.length - 1])) lines.pop()
   return lines
 }

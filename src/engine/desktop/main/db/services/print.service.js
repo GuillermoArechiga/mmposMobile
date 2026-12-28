@@ -15,6 +15,10 @@ import { getShiftCloseExtras } from './shiftCloseReport.js'
 import { isDefaultFooter, isDefaultStationTitle } from './ticketDefaults.js'
 import { decodeEscPos } from './escposPreview.js'
 import { getTicketLogo } from './ticketLogo.js'
+import { getBusinessLogo } from './businessLogo.js'
+import { renderTicketHtml } from './ticketHtml.js'
+import { ruleRaster } from './ticketRule.js'
+import { toPrinterText } from './printerText.js'
 import {
   TICKET_STYLE_KEY,
   applyEscPosStyle,
@@ -23,7 +27,7 @@ import {
 } from './ticketStyle.js'
 import {
   isFacturamaActiveForLocation,
-  getInvoicePublicUrlForOrder
+  getPublicInvoiceForOrder
 } from '../../lib/facturamaInvoice.js'
 
 // ─── ESC/POS constants ────────────────────────────────────────────────────────
@@ -70,12 +74,12 @@ export function buildQrEscPos(data, { moduleSize = 6, errorCorrection = 'M' } = 
 
 // Only where invoicing is connected. Never throws, never blocks the print for
 // long — see facturamaInvoice.js for the timeout/fallback budget.
-async function resolveInvoiceUrlForReceipt(order) {
+async function resolveInvoiceForReceipt(order) {
   try {
     const active = await isFacturamaActiveForLocation(order.locationId)
     if (!active) return null
 
-    return await getInvoicePublicUrlForOrder(order.id)
+    return await getPublicInvoiceForOrder(order.id)
   } catch {
     return null
   }
@@ -93,7 +97,7 @@ function getBusinessProfile() {
   try {
     return (
       db.get(
-        `SELECT name, address, language, currency
+        `SELECT name, address, language, currency, ticketLogo
          FROM business
          WHERE deletedAt IS NULL
          ORDER BY updatedAt DESC, createdAt DESC
@@ -228,34 +232,37 @@ const TICKET_TEXT = {
     badgeOk: 'OK',
     cost: 'Cost',
     price: 'Price',
-    scanForInvoice: 'Scan for your invoice'
+    needInvoice: 'Need an invoice?',
+    scanForInvoice: 'Scan the code with your phone and fill in your tax details.',
+    invoiceDeadline: 'You have {days} days: until {date}.',
+    invoiceLastDay: 'You have until {date}.'
   },
   es: {
     receipt: 'RECIBO',
     preTicket: 'PRE-CUENTA',
     order: 'Orden',
     table: 'Mesa',
-    staff: 'Atendio',
+    staff: 'Atendió',
     operator: 'Operador',
     date: 'Fecha',
-    item: 'Articulo',
+    item: 'Artículo',
     qty: 'Cant',
     amount: 'Importe',
     subtotal: 'Subtotal',
-    priceWithoutTax: 'Precio sin imp.',
+    priceWithoutTax: 'Precio sin impuesto',
     tax: 'Impuesto',
     discount: 'Descuento',
     payment: 'Pago',
     cash: 'Efectivo',
     card: 'Tarjeta',
     wallet: 'Billetera',
-    online: 'En linea',
+    online: 'En línea',
     other: 'Otro',
     total: 'TOTAL',
     pendingPayment: 'Pago pendiente',
-    thankYou: 'Gracias por su visita!',
+    thankYou: '¡Gracias por su visita!',
     phone: 'Tel',
-    location: 'Ubicacion',
+    location: 'Ubicación',
     kitchenOrder: 'ORDEN DE COCINA',
     barOrder: 'ORDEN DE BAR',
     shiftClose: 'REPORTE DE CIERRE',
@@ -264,8 +271,8 @@ const TICKET_TEXT = {
     openedAt: 'Abierto a las',
     closedAt: 'Cerrado a las',
     payments: 'PAGOS',
-    onlineWallet: 'En linea / Billetera',
-    cashSession: 'SESION DE CAJA',
+    onlineWallet: 'En línea / Billetera',
+    cashSession: 'SESIÓN DE CAJA',
     openingCash: 'Efectivo inicial',
     cashSales: 'Ventas en efectivo',
     cashExpenses: 'Gastos de caja',
@@ -276,7 +283,7 @@ const TICKET_TEXT = {
     topProducts: 'Top 5 productos',
     averageTicket: 'Ticket promedio',
     voids: 'CANCELACIONES Y ELIMINADOS',
-    canceledOrders: 'Ordenes canceladas',
+    canceledOrders: 'Órdenes canceladas',
     removedItems: 'Productos eliminados',
     cashierSignature: 'Firma cajero',
     supervisorSignature: 'Firma supervisor',
@@ -286,16 +293,16 @@ const TICKET_TEXT = {
     expectedCash: 'Efectivo esperado',
     closingCash: 'Efectivo de cierre',
     difference: 'Diferencia',
-    orders: 'ORDENES',
-    totalOrders: 'Total ordenes',
-    paidOrders: 'Ordenes pagadas',
+    orders: 'ÓRDENES',
+    totalOrders: 'Total órdenes',
+    paidOrders: 'Órdenes pagadas',
     inventoryList: 'LISTA DE INVENTARIO',
     products: 'Productos',
     negativeStock: 'Stock negativo (revisar)',
     checkCount: 'revisar',
-    category: 'Categoria',
-    min: 'Min',
-    max: 'Max',
+    category: 'Categoría',
+    min: 'Mín',
+    max: 'Máx',
     updated: 'Actualizado',
     status: 'Estatus',
     badgeOut: 'Agotado',
@@ -303,7 +310,10 @@ const TICKET_TEXT = {
     badgeOk: 'OK',
     cost: 'Costo',
     price: 'Precio',
-    scanForInvoice: 'Escanea para tu factura'
+    needInvoice: '¿Necesitas factura?',
+    scanForInvoice: 'Escanea el código con tu celular y llena tus datos fiscales.',
+    invoiceDeadline: 'Tienes {days} días: hasta el {date}.',
+    invoiceLastDay: 'Tienes hasta el {date}.'
   }
 }
 
@@ -357,18 +367,64 @@ function formatTicketDate(value = new Date(), locale = 'en') {
   }
 }
 
+// Address and phone under the business name. The business and its only location
+// often hold the same address: a line another one already contains is left out.
+function businessContactLines({ business, location, design, locale }) {
+  const showAddress = design?.showAddress ?? true
+  const showPhone = design?.showPhone ?? true
+  const place = [[location?.city, location?.state].filter(Boolean).join(', '), location?.zipCode]
+  const lines = [
+    ...(showAddress ? [business?.address, location?.address, place.filter(Boolean).join(' ')] : []),
+    showPhone && location?.phone && `${ticketText(locale, 'phone')}: ${location.phone}`
+  ].filter(Boolean)
+  const key = (line) => line.trim().toLowerCase()
+  return lines.filter(
+    (line, i) =>
+      !lines.some((other, j) => (key(other) === key(line) ? j < i : key(other).includes(key(line))))
+  )
+}
+
+// "2 × $15.00" under a product ("0.500 kg × $120.00" when weighed). The price
+// is left out when it doesn't multiply back to the amount charged.
+function quantityLine({ qty, soldByWeight, price }, { money, locale }) {
+  const quantity = Number(qty ?? 0)
+  const amount = Number(price ?? 0)
+  const unit = Math.round((amount / quantity) * 100) / 100
+  // A kilo's price is rounded, so more kilos may be some cents away.
+  const tolerance = soldByWeight ? 0.005 * (quantity + 1) : 0.005
+  if (quantity > 0 && Math.abs(unit * quantity - amount) <= tolerance) {
+    return `${formatQtyLabel(qty, soldByWeight, '')} × ${money(unit)}`
+  }
+  return `${ticketText(locale, 'qty')}: ${formatQtyLabel(qty, soldByWeight, '')}`
+}
+
+// "You have 30 days: until 27/01/27", from the deadline the server gave.
+function invoiceDeadlineText({ order, expiresAt, locale }) {
+  if (!expiresAt) return ''
+  const days = Math.floor(
+    (new Date(expiresAt) - new Date(order.createdAt ?? Date.now())) / 86_400_000
+  )
+  const date = new Date(expiresAt).toLocaleDateString(
+    normalizeTicketLocale(locale) === 'es' ? 'es-MX' : 'en-US',
+    { year: 'numeric', month: '2-digit', day: '2-digit' }
+  )
+  const key = days > 1 ? 'invoiceDeadline' : 'invoiceLastDay'
+  return ticketText(locale, key).replace('{days}', days).replace('{date}', date)
+}
+
+// The price of an extra is already in its line's amount, so it stays beside its name.
+function modifierLabel(modifier, money) {
+  const prefix = modifier.action === 'NO' ? 'NO' : modifier.action === 'EXTRA' ? '+' : '-'
+  const price = Number(modifier.price ?? 0)
+  return `${prefix} ${modifier.name ?? ''}${price > 0 ? ` ${money(price)}` : ''}`.trim()
+}
+
 function getTicketWidth(paperWidth) {
-  return paperWidth === 58 ? 32 : 46
+  return paperWidth === 58 ? 32 : 48
 }
 
 function textWidth(value) {
   return String(value ?? '').length
-}
-
-function truncateText(value, max) {
-  const text = String(value ?? '')
-  if (max <= 0) return ''
-  return text.length > max ? text.slice(0, Math.max(0, max - 3)) + '...' : text
 }
 
 function wrapText(value, width) {
@@ -561,14 +617,13 @@ export class PrintService {
         const kind2 = this._resolveKind(printer)
         const design2 = this._loadDesign(kind2)
         const orderNum = orderId ? orderId.slice(-6).toUpperCase() : '------'
-        const dateStr = new Date().toLocaleString()
+        const dateStr = formatTicketDate(new Date(), locale)
         const html = this._formatSystemHtml({
           title: this._stationTitle(kind2, design2, locale),
           locale,
           rows: [
-            ...(design2.showOrderNumber || design2.showDate
-              ? [[`${ticketText(locale, 'order')} #${orderNum}`, dateStr]]
-              : []),
+            ...(design2.showOrderNumber ? [[ticketText(locale, 'order'), `#${orderNum}`]] : []),
+            ...(design2.showDate ? [[ticketText(locale, 'date'), dateStr]] : []),
             ...(design2.showTableName && order?.tableName
               ? [[ticketText(locale, 'table'), order.tableName]]
               : []),
@@ -739,6 +794,7 @@ export class PrintService {
     const data = this._getCustomerTicketData(orderId, options)
     if (!data.order) return null
     const isFinal = kind === 'final'
+    const invoice = isFinal ? await resolveInvoiceForReceipt(data.order) : null
     return {
       kind: isFinal ? 'final' : 'pre_check',
       order: data.order,
@@ -749,7 +805,8 @@ export class PrintService {
       operator: data.operator,
       location: data.location,
       design: this._loadDesign(isFinal ? 'final' : 'pre_check'),
-      invoiceUrl: isFinal ? await resolveInvoiceUrlForReceipt(data.order) : null,
+      invoiceUrl: invoice?.url ?? null,
+      invoiceExpiresAt: invoice?.expiresAt ?? null,
       ticketStyle: getTicketStyle()
     }
   }
@@ -766,7 +823,7 @@ export class PrintService {
 
     if (printer.connection === 'system' && printer.systemName) {
       const invoiceQrDataUrl = payload.invoiceUrl
-        ? await QRCode.toDataURL(payload.invoiceUrl, { margin: 1, width: 220 }).catch(() => null)
+        ? await QRCode.toDataURL(payload.invoiceUrl, { margin: 1, width: 480 }).catch(() => null)
         : null
       const html = this._customerSystemHtml({
         kind,
@@ -779,14 +836,20 @@ export class PrintService {
         locale,
         operator,
         paperWidth,
-        invoiceQrDataUrl
+        invoiceQrDataUrl,
+        invoiceExpiresAt: payload.invoiceExpiresAt
       })
       await this._sendSystem(printer.systemName, paperWidth, html, payload.ticketStyle)
     } else {
       const ticket = { order, items, business, location, design, locale, operator, paperWidth }
       const buffer =
         kind === 'final'
-          ? this._formatReceiptTicket({ ...ticket, payments, invoiceUrl: payload.invoiceUrl })
+          ? this._formatReceiptTicket({
+              ...ticket,
+              payments,
+              invoiceUrl: payload.invoiceUrl,
+              invoiceExpiresAt: payload.invoiceExpiresAt
+            })
           : this._formatPreTicket(ticket)
       await this._send(printer, buffer, payload.ticketStyle)
     }
@@ -1212,7 +1275,8 @@ export class PrintService {
     locale,
     operator,
     paperWidth,
-    invoiceQrDataUrl = null
+    invoiceQrDataUrl = null,
+    invoiceExpiresAt = null
   }) {
     return this._formatSystemHtml({
       title: this._customerTicketTitle(kind, design, locale),
@@ -1226,6 +1290,7 @@ export class PrintService {
       paperWidth,
       locale,
       invoiceQrDataUrl,
+      invoiceDeadline: invoiceDeadlineText({ order, expiresAt: invoiceExpiresAt, locale }),
       poweredBy: true
     })
   }
@@ -1241,15 +1306,14 @@ export class PrintService {
     paperWidth
   }) {
     const orderNum = orderId ? orderId.slice(-6).toUpperCase() : '------'
-    const dateStr = new Date().toLocaleString()
+    const dateStr = formatTicketDate(new Date(), locale)
     const t = (key) => ticketText(locale, key)
     return this._formatSystemHtml({
       title: this._stationTitle(kind, design, locale),
       locale,
       rows: [
-        ...(design.showOrderNumber || design.showDate
-          ? [[`${t('order')} #${orderNum}`, dateStr]]
-          : []),
+        ...(design.showOrderNumber ? [[t('order'), `#${orderNum}`]] : []),
+        ...(design.showDate ? [[t('date'), dateStr]] : []),
         ...(design.showTableName && order?.tableName ? [[t('table'), order.tableName]] : []),
         ...(design.showStaffName && order?.userName ? [[t('staff'), order.userName]] : [])
       ],
@@ -1421,7 +1485,6 @@ export class PrintService {
         kind,
         mode: 'thermal',
         printerMode,
-        logo: null,
         lines: decodeEscPos(applyEscPosStyle(shiftBuffer, ticketStyle)),
         style: ticketStyle,
         columns: shiftColumns,
@@ -1536,15 +1599,19 @@ export class PrintService {
       })
     } else buffer = this._formatReceiptTicket({ ...common, invoiceUrl: null })
 
+    // The pictures of the ticket, in the order they are printed.
+    const pictures = [getBusinessLogo(business), getTicketLogo()].filter(Boolean)
+    const lines = decodeEscPos(applyEscPosStyle(buffer, ticketStyle))
+    for (const line of lines.filter((l) => l.logo)) {
+      const { dataUrl, width } = pictures.shift()
+      line.logo = { dataUrl, width }
+    }
+
     return {
       kind,
       mode: 'thermal',
       printerMode,
-      logo: (() => {
-        const l = getTicketLogo()
-        return l ? { dataUrl: l.dataUrl, width: l.width } : null
-      })(),
-      lines: decodeEscPos(applyEscPosStyle(buffer, ticketStyle)),
+      lines,
       style: ticketStyle,
       columns:
         kind === 'kitchen' || kind === 'bar'
@@ -1691,11 +1758,11 @@ export class PrintService {
   _customerMetaRows({ order, design, locale, operator = null }) {
     const orderNum = order.id ? order.id.slice(-6).toUpperCase() : '------'
     const operatorName = operator?.name && operator.name !== order.userName ? operator.name : null
+    // The date of the sale, so a ticket printed again later still shows it.
+    const date = order.paidAt ?? new Date()
     return [
-      ...(design.showOrderNumber ? [[`${ticketText(locale, 'order')} #`, orderNum]] : []),
-      ...(design.showDate
-        ? [[ticketText(locale, 'date'), formatTicketDate(new Date(), locale)]]
-        : []),
+      ...(design.showOrderNumber ? [[ticketText(locale, 'order'), `#${orderNum}`]] : []),
+      ...(design.showDate ? [[ticketText(locale, 'date'), formatTicketDate(date, locale)]] : []),
       ...(design.showTableName && order.tableName
         ? [[ticketText(locale, 'table'), order.tableName]]
         : []),
@@ -1740,7 +1807,9 @@ export class PrintService {
             },
             { label: ticketText(locale, 'tax'), value: tax }
           ]
-        : [{ label: ticketText(locale, 'subtotal'), value: subtotal }]),
+        : Math.abs(subtotal - total) >= 0.005 // the same figure twice says nothing
+          ? [{ label: ticketText(locale, 'subtotal'), value: subtotal }]
+          : []),
       ...(design.showDiscount && discount > 0
         ? [{ label: ticketText(locale, 'discount'), value: -Math.abs(discount) }]
         : []),
@@ -1973,7 +2042,8 @@ export class PrintService {
     locale,
     operator,
     paperWidth,
-    invoiceUrl = null
+    invoiceUrl = null,
+    invoiceExpiresAt = null
   }) {
     return this._formatCustomerTicket({
       kind: 'final',
@@ -1986,7 +2056,8 @@ export class PrintService {
       locale,
       operator,
       paperWidth,
-      invoiceUrl
+      invoiceUrl,
+      invoiceExpiresAt
     })
   }
 
@@ -2016,165 +2087,126 @@ export class PrintService {
     locale,
     operator,
     paperWidth,
-    invoiceUrl = null
+    invoiceUrl = null,
+    invoiceExpiresAt = null
   }) {
     const width = getTicketWidth(paperWidth)
-    const sep = (c = '-') => c.repeat(width) + '\n'
     const parts = []
 
     const cmd = (...bytes) => parts.push(Buffer.from(bytes))
     const txt = (str) => parts.push(Buffer.from(str, 'utf8'))
     const nl = () => txt('\n')
+    const rule = (thickness) => parts.push(ruleRaster(paperWidth, thickness))
+    const align = (n) => cmd(ESC, 0x61, n) // 0 left, 1 center
+    const bold = (on) => cmd(ESC, 0x45, on ? 1 : 0)
+    const size = (n) => cmd(GS, 0x21, n) // 0x11 = double width and height
 
     const currency = business?.currency ?? getBusinessCurrency()
     const money = (v) => formatMoney(v, currency, locale)
-    const row = (label, value) => {
-      let right = String(value ?? '')
-      if (right.length > Math.floor(width * 0.45)) {
-        right = truncateText(right, Math.floor(width * 0.45))
+    // The label on the left, the value against the right margin. What doesn't
+    // fit continues below: nothing is cut, and nothing passes the margin.
+    const row = (label, value, { columns = width } = {}) => {
+      const left = String(label)
+      const right = String(value)
+      const valueLines = wrapText(right, columns - Math.min(left.length, columns >> 1) - 1)
+      const room = columns - Math.max(...valueLines.map((l) => l.length)) - 1
+      const labelLines = wrapText(left, room)
+      for (let i = 0; i < Math.max(labelLines.length, valueLines.length); i++) {
+        const start = labelLines[i] ?? ''
+        const end = valueLines[i] ?? ''
+        txt((end ? start + end.padStart(columns - start.length) : start) + '\n')
       }
-      const leftWidth = Math.max(1, width - right.length)
-      txt(truncateText(label, leftWidth).padEnd(leftWidth) + right + '\n')
     }
-    const writeCentered = (value) => {
-      for (const line of wrapText(value, width)) {
-        txt(line.padStart(Math.floor((width + line.length) / 2)) + '\n')
+    const lines = (value, { indent = 0, columns = width } = {}) => {
+      for (const line of wrapText(value, columns - indent)) {
+        txt(' '.repeat(indent) + line + '\n')
       }
     }
-    const writeItem = (label, amount) => {
-      const right = money(amount)
-      const leftWidth = Math.max(12, width - right.length)
-      const lines = wrapText(label, leftWidth)
-      txt(truncateText(lines[0], leftWidth).padEnd(leftWidth) + right + '\n')
-      for (const line of lines.slice(1)) txt(`    ${truncateText(line, width - 4)}\n`)
-    }
-    const title = this._customerTicketTitle(kind, design, locale)
-    const totals = this._customerTotals({ order, payments, design, locale, kind })
-    const metaRows = this._customerMetaRows({ order, design, locale, operator })
 
     cmd(ESC, 0x40)
+    align(1)
 
-    // ── Business / location header ──────────────────────────────────────────
-    const hasBusinessHeader = Boolean(
-      business?.name || business?.address || location?.address || location?.phone
-    )
-    if (hasBusinessHeader) {
-      cmd(ESC, 0x61, 0x01) // center
+    // ── Business ────────────────────────────────────────────────────────────
+    const businessLogo = getBusinessLogo(business)
+    if (businessLogo) {
+      parts.push(businessLogo.raster)
       nl()
-      if (business?.name) {
-        cmd(GS, 0x21, 0x10) // double height
-        cmd(ESC, 0x45, 0x01) // bold
-        writeCentered(String(business.name).toUpperCase())
-        cmd(ESC, 0x45, 0x00)
-        cmd(GS, 0x21, 0x00) // normal
-      }
-      const hasAddrBlock =
-        (design.showAddress && (business?.address || location?.address)) ||
-        (design.showPhone && location?.phone)
-      if (hasAddrBlock) {
-        nl()
-        if (design.showAddress && business?.address) writeCentered(business.address)
-        if (design.showAddress && location?.address) {
-          writeCentered(location.address)
-          const cityLine = [location.city, location.state, location.zipCode]
-            .filter(Boolean)
-            .join(', ')
-          if (cityLine) writeCentered(cityLine)
-        }
-        if (design.showPhone && location?.phone) writeCentered(`Tel: ${location.phone}`)
-      }
-      nl()
-      txt(sep('='))
     }
-
-    // ── Ticket title ────────────────────────────────────────────────────────
-    cmd(ESC, 0x61, 0x01) // center
-    cmd(ESC, 0x45, 0x01) // bold, normal size — the business name is the big one
-    writeCentered(title) // hugs the separators, like the shift-close report
-    cmd(ESC, 0x45, 0x00)
-    txt(sep('='))
-    cmd(ESC, 0x61, 0x00) // left
-
-    // ── Order metadata ──────────────────────────────────────────────────────
-    if (metaRows.length > 0) {
-      nl()
-      for (const [label, value] of metaRows) {
-        row(`  ${label}:`, value)
-      }
-      nl()
-      txt(sep())
+    if (business?.name) {
+      size(0x11)
+      bold(true)
+      lines(String(business.name).toUpperCase(), { columns: width / 2 })
+      bold(false)
+      size(0x00)
     }
+    for (const line of businessContactLines({ business, location, design, locale })) lines(line)
 
-    // ── Items column header ─────────────────────────────────────────────────
-    row(
-      `  ${ticketText(locale, 'qty')}  ${ticketText(locale, 'item')}`,
-      ticketText(locale, 'amount')
-    )
-    txt(sep())
-    nl()
+    // ── Title ───────────────────────────────────────────────────────────────
+    rule(4)
+    bold(true)
+    lines(this._customerTicketTitle(kind, design, locale))
+    bold(false)
+    rule(4)
+
+    // ── Order ───────────────────────────────────────────────────────────────
+    align(0)
+    const metaRows = this._customerMetaRows({ order, design, locale, operator })
+    for (const [label, value] of metaRows) row(`${label}:`, value)
+    if (metaRows.length) rule()
 
     // ── Items ───────────────────────────────────────────────────────────────
-    for (const item of items) {
-      const itemName = item.variationName
-        ? `${item.itemName ?? ticketText(locale, 'item')} (${item.variationName})`
-        : (item.itemName ?? ticketText(locale, 'item'))
-      const qtyLabel = formatQtyLabel(item.quantity ?? 1, item.soldByWeight, ' x')
-      writeItem(`  ${qtyLabel} ${itemName}`, item.total ?? item.subtotal ?? 0)
-
-      for (const modifier of item.modifiers ?? []) {
-        const prefix = modifier.action === 'NO' ? 'NO' : modifier.action === 'EXTRA' ? '+' : '-'
-        const modifierName = `${prefix} ${modifier.name ?? ''}`.trim()
-        const modifierPrice = Number(modifier.price ?? 0)
-        if (modifierPrice > 0) writeItem(`      ${modifierName}`, modifierPrice)
-        else txt(`      ${truncateText(modifierName, width - 6)}\n`)
+    for (const item of this._customerItems(items)) {
+      row(item.name, money(item.price))
+      lines(quantityLine(item, { money, locale }), { indent: 2 })
+      for (const modifier of item.modifiers) {
+        lines(modifierLabel(modifier, money), { indent: 2 })
       }
-
-      if (design.showItemNotes && item.notes) {
-        for (const noteLine of wrapText(item.notes, width - 7)) txt(`       * ${noteLine}\n`)
-      }
+      if (design.showItemNotes && item.notes) lines(`* ${item.notes}`, { indent: 2 })
     }
-
-    nl()
-    txt(sep())
+    rule()
 
     // ── Totals ──────────────────────────────────────────────────────────────
-    nl()
-    for (const totalRow of totals) {
-      if (totalRow.bold) {
-        nl()
-        cmd(ESC, 0x45, 0x01) // bold on for TOTAL line
+    for (const { label, value, bold: isTotal } of this._customerTotals({
+      order,
+      payments,
+      design,
+      locale,
+      kind
+    })) {
+      if (!isTotal) {
+        row(`${label}:`, money(value))
+        continue
       }
-      row(`  ${totalRow.label}:`, money(totalRow.value))
-      if (totalRow.bold) {
-        cmd(ESC, 0x45, 0x00) // bold off
-        nl()
-      }
+      // As big as the amount allows.
+      const amount = money(value)
+      const fits = label.length + 1 + amount.length <= width / 2
+      bold(true)
+      size(fits ? 0x11 : 0x01)
+      row(label, amount, { columns: fits ? width / 2 : width })
+      size(0x00)
+      bold(false)
     }
-    txt(sep('='))
+    rule(4)
 
     // ── Invoice QR (final receipts only, where invoicing is connected) ─────
+    align(1)
     if (kind === 'final' && invoiceUrl) {
-      cmd(ESC, 0x61, 0x01) // center
-      nl()
-      writeCentered(ticketText(locale, 'scanForInvoice'))
-      nl()
+      bold(true)
+      lines(ticketText(locale, 'needInvoice'))
+      bold(false)
+      lines(ticketText(locale, 'scanForInvoice'))
+      bold(true)
+      lines(invoiceDeadlineText({ order, expiresAt: invoiceExpiresAt, locale }))
+      bold(false)
       parts.push(buildQrEscPos(invoiceUrl))
       nl()
-      cmd(ESC, 0x61, 0x00)
+      rule()
     }
 
     // ── Footer ──────────────────────────────────────────────────────────────
-    cmd(ESC, 0x61, 0x01) // center
-    nl()
-    if (kind === 'pre_check') {
-      cmd(ESC, 0x45, 0x01) // bold
-      txt(this._customerFooter(kind, design, locale) + '\n')
-      cmd(ESC, 0x45, 0x00)
-    } else {
-      txt(this._customerFooter(kind, design, locale) + '\n')
-      nl()
-      txt(formatTicketDate(new Date(), locale) + '\n')
-    }
+    bold(true)
+    lines(this._customerFooter(kind, design, locale))
+    bold(false)
     nl()
     // mmPOS signature (centered): the mark and name on one row, then the address.
     // Without the image, the name is printed as bold text instead.
@@ -2454,7 +2486,7 @@ export class PrintService {
   async _send(printer, rawBuffer, style = getTicketStyle()) {
     const buffer = applyEscPosStyle(rawBuffer, style)
     if (printer.connection === 'network' && printer.address) {
-      await this._sendNetwork(printer.address, printer.port ?? 9100, buffer)
+      await this._sendNetwork(printer.address, printer.port ?? 9100, toPrinterText(buffer))
     } else {
       // USB / Bluetooth without system driver: not yet implemented via raw protocol
       console.log(
@@ -2506,7 +2538,7 @@ export class PrintService {
   }
 
   /**
-   * Generate a minimal HTML receipt suited for monospace thermal-paper rendering.
+   * The HTML ticket (see ticketHtml.js).
    * Used when connection === 'system' to send through the OS print spooler.
    */
   _formatSystemHtml({
@@ -2521,163 +2553,48 @@ export class PrintService {
     paperWidth = 80,
     locale = null,
     invoiceQrDataUrl = null,
+    invoiceDeadline = '',
     poweredBy = false
   }) {
-    const mm = paperWidth === 58 ? 58 : 80
-    const contentMm = mm === 58 ? 50 : 68
-    const leftMm = mm === 58 ? 1.5 : 2
-    const fs = mm === 58 ? '8pt' : '9pt'
-    const esc = (s) =>
-      String(s ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
     const ticketLocale = normalizeTicketLocale(locale ?? business?.language)
     const currency = business?.currency ?? getBusinessCurrency()
     const money = (v) => formatMoney(v, currency, ticketLocale)
+    const t = (key) => ticketText(ticketLocale, key)
 
-    const showAddress = design?.showAddress ?? true
-    const showPhone = design?.showPhone ?? true
-
-    const locationAddrHtml = (() => {
-      if (!location) return ''
-      const lines = []
-      if (showAddress && location.address) {
-        lines.push(`<div class="muted">${esc(location.address)}</div>`)
-        const cityLine = [location.city, location.state, location.zipCode]
-          .filter(Boolean)
-          .join(', ')
-        if (cityLine) lines.push(`<div class="muted">${esc(cityLine)}</div>`)
-      }
-      if (showPhone && location.phone) {
-        lines.push(`<div class="muted">${esc(location.phone)}</div>`)
-      }
-      return lines.join('')
-    })()
-
-    const hasBusinessHeader = Boolean(business?.name || business?.address || locationAddrHtml)
-    const businessHtml = hasBusinessHeader
-      ? `
-<div class="business">
-  ${business?.name ? `<div class="business-name">${esc(String(business.name).toUpperCase())}</div>` : ''}
-  ${showAddress && business?.address ? `<div class="muted">${esc(business.address)}</div>` : ''}
-  ${locationAddrHtml}
-</div>`
-      : ''
-
-    const metaHtml = rows
-      .map(
-        ([l, r]) => `<div class="row meta-row"><span>${esc(l)}</span><span>${esc(r)}</span></div>`
-      )
-      .join('')
-
-    const colHeader = `<div class="row col-hdr"><span>${esc(ticketText(ticketLocale, 'qty'))}  ${esc(ticketText(ticketLocale, 'item'))}</span><span>${esc(ticketText(ticketLocale, 'amount'))}</span></div>`
-
-    const itemsHtml = items
-      .map(({ qty, soldByWeight = false, name, price, modifiers = [], notes }) => {
-        const qtyLabelHtml = esc(formatQtyLabel(qty, soldByWeight))
-        const qtyLabelReceipt = esc(formatQtyLabel(qty, soldByWeight, ' x'))
-        const modifierHtml = modifiers
-          .map((modifier) => {
-            const prefix = modifier.action === 'NO' ? 'NO' : modifier.action === 'EXTRA' ? '+' : '-'
-            const label = `${prefix} ${modifier.name ?? ''}`.trim()
-            const modifierPrice = Number(modifier.price ?? 0)
-            return modifierPrice > 0
-              ? `<div class="row sub"><span>${esc(label)}</span><span>${esc(money(modifierPrice))}</span></div>`
-              : `<div class="sub">${esc(label)}</div>`
-          })
-          .join('')
-        const notesHtml = notes ? `<div class="sub note">* ${esc(notes)}</div>` : ''
-        return price === null
-          ? `<div class="item b">${qtyLabelHtml} ${esc(name)}</div>${modifierHtml}${notesHtml}`
-          : `<div class="row item"><span>${qtyLabelReceipt} ${esc(name)}</span><span>${esc(money(price))}</span></div>${modifierHtml}${notesHtml}`
-      })
-      .join('')
-
-    const totalsHtml = totals
-      .map(({ label, value, bold, raw }) => {
-        const valStr = raw ? String(value ?? '') : money(value)
-        return bold
-          ? `<div class="row total-bold"><span>${esc(label)}</span><span>${esc(valStr)}</span></div>`
-          : `<div class="row total-row"><span>${esc(label)}</span><span>${esc(valStr)}</span></div>`
-      })
-      .join('')
-
-    const metaSection = rows.length ? `<div class="section-meta">${metaHtml}</div><hr>` : ''
-
-    const itemsSection = items.length
-      ? `${colHeader}<hr><div class="section-items">${itemsHtml}</div><hr>`
-      : ''
-
-    const totalsSection = totals.length ? `<div class="section-totals">${totalsHtml}</div>` : ''
-
-    const invoiceQrSection = invoiceQrDataUrl
-      ? `<hr class="s"><div class="section-qr"><div class="qr-caption">${esc(ticketText(ticketLocale, 'scanForInvoice'))}</div><img class="qr-img" src="${invoiceQrDataUrl}" alt="" /></div>`
-      : ''
-
-    const brandLogo = poweredBy ? getTicketLogo() : null
-    const brandSection = poweredBy
-      ? `<div class="brand">${
-          brandLogo
-            ? `<img class="brand-logo" src="${brandLogo.dataUrl}" alt="${esc(BRAND_NAME)}">`
-            : `<div class="brand-name">${esc(BRAND_NAME)}</div>`
-        }<div class="muted">${esc(BRAND_URL)}</div></div>`
-      : ''
-
-    const footerSection = footer
-      ? `<hr class="s"><div class="section-footer"><div class="footer-msg">${esc(footer)}</div></div>`
-      : ''
-
-    return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
-@page{margin:0;size:${mm}mm auto}
-*{margin:0;padding:0;box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-body{font-family:'Courier New',Courier,monospace;font-size:${fs};line-height:1.38;padding:3mm 0 0;width:${mm}mm;color:#000;-webkit-font-smoothing:none;text-rendering:geometricPrecision}
-.ticket{width:${contentMm}mm;margin-left:${leftMm}mm;margin-right:0}
-.ticket *{text-shadow:.18px 0 0 #000,0 .18px 0 #000;font-weight:900}
-.c{text-align:center}
-.b{font-weight:900}
-.business{text-align:center;padding:2pt 0 3pt}
-.business-name{font-size:${mm === 58 ? '11' : '13'}pt;font-weight:900;letter-spacing:.3px;line-height:1.2;display:block;padding-bottom:2pt}
-.muted{font-size:8pt;line-height:1.5}
-.ticket-title{text-align:center;font-size:${mm === 58 ? '12' : '14'}pt;font-weight:900;letter-spacing:.5px;padding:3pt 0 2pt}
-hr{border:none;border-top:1px dashed #000;margin:3pt 0}
-hr.s{border-top:2px solid #000;margin:3pt 0}
-.row{display:flex;justify-content:space-between;gap:3px;width:100%}
-.row span:first-child{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;padding-right:3px}
-.row span:last-child{flex:0 0 auto;max-width:24mm;text-align:right;white-space:nowrap}
-.col-hdr{display:flex;justify-content:space-between;gap:3px;width:100%;font-size:${mm === 58 ? '7.5' : '8.5'}pt;opacity:.75;padding:1pt 0}
-.section-meta{padding:3pt 0 2pt}
-.meta-row{padding:.5pt 0}
-.section-items{padding:3pt 0 2pt}
-.item{padding:.5pt 0}
-.sub{padding-left:10pt;font-size:${mm === 58 ? '7' : '8'}pt;line-height:1.35}
-.note{font-style:italic}
-.section-totals{padding:3pt 0 2pt}
-.total-row{padding:.5pt 0}
-.total-bold{padding:2pt 0;font-size:${mm === 58 ? '9.5' : '10.5'}pt;font-weight:900;border-top:1px solid #000;border-bottom:1px solid #000;margin:2pt 0}
-.section-footer{text-align:center;padding:4pt 0 3pt}
-.footer-msg{font-size:${mm === 58 ? '8.5' : '9.5'}pt}
-.brand{text-align:center;padding-top:5pt}
-.brand-logo{display:block;margin:0 auto 2pt;height:${mm === 58 ? '5' : '6'}mm;width:auto;max-width:100%}
-.brand-name{font-size:${mm === 58 ? '9' : '10'}pt;letter-spacing:.4px}
-.section-qr{text-align:center;padding:4pt 0 3pt}
-.qr-caption{font-size:${mm === 58 ? '8' : '9'}pt;padding-bottom:3pt}
-.qr-img{width:${mm === 58 ? '32mm' : '38mm'};height:${mm === 58 ? '32mm' : '38mm'}}
-</style></head><body>
-<div class="ticket">
-${businessHtml}
-<hr class="s">
-<div class="ticket-title">${esc(title)}</div>
-<hr class="s">
-${metaSection}
-${itemsSection}
-${totalsSection}
-${invoiceQrSection}
-${footerSection}
-${brandSection}
-<div style="height:10mm"></div>
-</div>
-</body></html>`
+    return renderTicketHtml({
+      paperWidth,
+      title,
+      business: {
+        logo: poweredBy ? getBusinessLogo(business) : null, // customer tickets only
+        name: business?.name ? String(business.name).toUpperCase() : '',
+        lines: businessContactLines({ business, location, design, locale: ticketLocale })
+      },
+      rows,
+      items: items.map((item) => ({
+        name: item.name,
+        // A line without a price (kitchen, inventory) leads with how many.
+        qty: item.price === null ? formatQtyLabel(item.qty, item.soldByWeight, ' ×') : null,
+        amount: item.price === null ? null : money(item.price),
+        detail: item.price === null ? '' : quantityLine(item, { money, locale: ticketLocale }),
+        modifiers: (item.modifiers ?? []).map((modifier) => modifierLabel(modifier, money)),
+        notes: item.notes
+      })),
+      totals: totals.map(({ label, value, bold, raw }) => ({
+        label,
+        bold,
+        value: raw ? value : money(value)
+      })),
+      invoice: invoiceQrDataUrl && {
+        title: t('needInvoice'),
+        text: t('scanForInvoice'),
+        deadline: invoiceDeadline,
+        qr: invoiceQrDataUrl
+      },
+      footer,
+      brand: poweredBy
+        ? { name: BRAND_NAME, url: BRAND_URL, logo: getTicketLogo()?.dataUrl ?? null }
+        : null
+    })
   }
 
   _sendNetwork(address, port, buffer) {

@@ -16,7 +16,7 @@ export const TICKET_STYLE_KEY = 'ticket_style'
 export const TICKET_STYLE_DEFAULTS = Object.freeze({
   spacing: 'normal', // normal | relaxed | loose
   size: 'normal', // normal | large
-  font: 'mono' // mono | sans   (system printers)
+  font: 'sans' // mono | sans   (system printers)
 })
 
 const SPACINGS = ['normal', 'relaxed', 'loose']
@@ -92,7 +92,7 @@ function reflowLine(text, cap) {
     labelLines[labelLines.length - 1] = last + ' '.repeat(cap - last.length - right.length) + right
     return labelLines
   }
-  return [...labelLines, right.padStart(cap)]
+  return [...labelLines, ...wrap(right, cap).map((l) => l.padStart(cap))]
 }
 
 // Large text is always at least double width AND double height, so letters

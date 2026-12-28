@@ -814,7 +814,8 @@ export const DatabaseMaintenanceService = {
 
     for (const [column, type] of [
       ['taxRate', 'REAL'],
-      ['pricesIncludeTax', 'INTEGER']
+      ['pricesIncludeTax', 'INTEGER'],
+      ['ticketLogo', 'TEXT']
     ]) {
       if (!businessColumns.includes(column)) {
         db.exec(`ALTER TABLE business ADD COLUMN ${column} ${type}`)
@@ -1138,7 +1139,7 @@ export const DatabaseMaintenanceService = {
     this._reconcileInventoryLedgerToStoredQuantity()
     this._reuploadClosedCashSessions()
     this._downloadCatalogAgain()
-    this._downloadTaxSettingsAgain()
+    this._downloadBusinessSettingsAgain()
   },
 
   // Until 2026-11-11 every shift upload silently lost its nested cash session
@@ -1237,10 +1238,10 @@ export const DatabaseMaintenanceService = {
     )
   },
 
-  // A till that updates after the owner typed the tax on the web already downloaded those rows without it: ask
-  // for the business and its locations once more.
-  _downloadTaxSettingsAgain() {
-    const FLAG = 'tax_settings_redownload_v1'
+  // A till that updates after the owner set the tax or the ticket logo on the web already downloaded those rows
+  // without them: ask for the business and its locations once more.
+  _downloadBusinessSettingsAgain() {
+    const FLAG = 'business_settings_redownload_v2' // v2: the ticket logo
     const done = db.get(`SELECT value FROM app_config WHERE key = ? LIMIT 1`, [FLAG])
     if (done?.value === '1') return
 

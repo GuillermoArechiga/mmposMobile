@@ -55,6 +55,7 @@ const INVOICE_FOR_ORDER_QUERY = `
       id
       status
       publicUrl
+      publicExpiresAt
     }
   }
 `
@@ -112,9 +113,11 @@ export async function isFacturamaActiveForLocation(locationId) {
 
 // Best-effort: pushes this order up (so the backend has a chance to create
 // its Invoice/publicToken row) then looks up the invoice's public URL.
+// Answers { url, expiresAt }: expiresAt is the last moment the customer can
+// create the invoice, null once it is made (its files stay there).
 // Returns null on ANY failure — offline, slow, no connection configured,
 // order not yet eligible, etc. — so the caller can always just skip the QR.
-export async function getInvoicePublicUrlForOrder(orderId) {
+export async function getPublicInvoiceForOrder(orderId) {
   try {
     const token = ConfigService.getAccessToken()
     if (!token) return null
@@ -129,8 +132,11 @@ export async function getInvoicePublicUrlForOrder(orderId) {
       QUERY_TIMEOUT_MS
     )
     const invoice = data?.invoiceForOrder
-    if (!invoice || !SCANNABLE.includes(invoice.status)) return null
-    return invoice.publicUrl ?? null
+    if (!invoice?.publicUrl || !SCANNABLE.includes(invoice.status)) return null
+
+    const expiresAt = invoice.status === 'STAMPED' ? null : invoice.publicExpiresAt
+    if (expiresAt && new Date(expiresAt) < new Date()) return null
+    return { url: invoice.publicUrl, expiresAt }
   } catch {
     return null
   }
