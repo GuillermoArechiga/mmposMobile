@@ -21,7 +21,7 @@ const MANIFEST = join(OUT, 'manifest.json')
 
 const ENTRY_POINTS = [
   'area', 'business', 'category', 'config', 'databaseMaintenance', 'device', 'inventory', 'item', 'location', 'order',
-  'outbox', 'paymentMethod', 'priceCheck', 'restaurantTable', 'shift', 'shiftExpense', 'sync', 'user'
+  'outbox', 'paymentMethod', 'priceCheck', 'restaurantTable', 'shift', 'shiftExpense', 'subscription', 'sync', 'user'
 ].map((name) => `main/db/services/${name}.service.js`)
 
 /** The calls the sales screens make (their checks included), and who may make them from a phone. */
