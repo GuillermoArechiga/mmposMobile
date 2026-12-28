@@ -4,10 +4,12 @@ import { Ban, CheckCircle2, ChefHat, CreditCard, PauseCircle, Percent, Printer, 
 import { useTranslation } from 'react-i18next'
 import { serverText } from '@/i18n/serverText'
 import { userMessageKey, type AppError } from '@/shared/api/errors'
+import { staffMay } from '@/shared/lan/staffPermissions'
+import { useStaffSession } from '@/shared/lan/staffSession'
 import { theme } from '@/shared/theme/theme'
 import { Button } from '@/shared/ui/Button'
 import { Text } from '@/shared/ui/Text'
-import { areItemsLocked, canCancelOrder, canDiscount, remainingDue } from '../domain/orderRules'
+import { areItemsLocked, remainingDue } from '../domain/orderRules'
 import type { Order, OrderItem } from '../schemas'
 import { posService } from '../services/posService'
 import { useCustomerView } from '../store/useCustomerView'
@@ -19,7 +21,6 @@ type Run = (write: () => Promise<Order>) => Promise<Order | null>
 type Props = {
   order: Order
   kind: 'restaurant' | 'retail'
-  role: string | null
   busy: boolean
   error: AppError | null
   run: Run
@@ -35,14 +36,17 @@ type Props = {
  * hold, request / reprint the bill (restaurant), discount and cancel (managers), and charge. Receipts and pre-tickets
  * print on the main's printers (D19).
  */
-export function OrderPanel({ order, kind, role, busy, error, run, onDone, flash, onPaying }: Props) {
+export function OrderPanel({ order, kind, busy, error, run, onDone, flash, onPaying }: Props) {
   const { t } = useTranslation('pos')
   const [sheet, setSheet] = useState<'pay' | 'discount' | 'cancel' | null>(null)
   const openSheet = (next: typeof sheet) => {
     setSheet(next)
     onPaying?.(next === 'pay')
   }
-  const locked = areItemsLocked(order.status, role)
+  const staff = useStaffSession((s) => s.user)
+  const mayDiscount = kind === 'restaurant' && staffMay(staff, 'discount')
+  const mayCancel = staffMay(staff, 'cancelOrder')
+  const locked = areItemsLocked(order.status, staffMay(staff, 'editBilled'))
   const hasLines = order.items.some((l) => l.isActive)
   const restaurant = kind === 'restaurant'
   const billing = order.status === 'BILLING'
@@ -114,7 +118,7 @@ export function OrderPanel({ order, kind, role, busy, error, run, onDone, flash,
       {hasLines ? (
         <View style={styles.actions}>
           {/* Nothing is owed (a full discount): a payment of nothing closes it, as on the computer. */}
-          {remainingDue(order) > 0 ? (
+          {!staffMay(staff, 'charge') ? null : remainingDue(order) > 0 ? (
             <Button icon={CreditCard} label={t('actions.charge')} onPress={() => openSheet('pay')} disabled={busy} />
           ) : (
             <Button icon={CheckCircle2} label={t('actions.closeOrder')} onPress={() => void pay('CASH', 0)} disabled={busy} />
@@ -140,14 +144,14 @@ export function OrderPanel({ order, kind, role, busy, error, run, onDone, flash,
               </View>
             ) : null}
           </View>
-          {canDiscount(role) || canCancelOrder(role) ? (
+          {mayDiscount || mayCancel ? (
             <View style={styles.row}>
-              {restaurant && canDiscount(role) ? (
+              {mayDiscount ? (
                 <View style={styles.cell}>
                   <Button variant="ghost" size="sm" icon={Percent} label={t('actions.discount')} onPress={() => openSheet('discount')} disabled={busy} />
                 </View>
               ) : null}
-              {canCancelOrder(role) ? (
+              {mayCancel ? (
                 <View style={styles.cell}>
                   <Button variant="ghost" size="sm" icon={Ban} label={t('actions.cancel')} onPress={() => openSheet('cancel')} disabled={busy} />
                 </View>

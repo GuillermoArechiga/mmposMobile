@@ -1,5 +1,6 @@
 // COPY of mmPosApp/src/main/db/ipc/shift.ipc.js (npm run engine). Do not edit here.
 import { ipcMain } from '../../../../platform/electron.js'
+import { assertMay } from '../services/permission.service.js'
 import { ShiftService } from '../services/shift.service.js'
 import { LocationService } from '../services/location.service.js'
 import { UserService } from '../services/user.service.js'
@@ -90,6 +91,7 @@ export function registerShiftIPC() {
       let { locationId, userId } = payload || {}
 
       if (!userId) throw new Error('userId is required')
+      assertMay({ userId }, 'shift')
 
       // Verify user exists in local SQLite (prevents FK failure)
       const userExists = await userService.exists(userId)
@@ -115,6 +117,7 @@ export function registerShiftIPC() {
         throw new Error('shiftId required')
       }
 
+      assertMay({ userId: payload.userId }, 'shift')
       return await service.closeShift(payload)
     } catch (err) {
       console.error('shift:close error', err)

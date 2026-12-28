@@ -67,7 +67,7 @@ export default {
     print: 'Print report',
     done: 'Done'
   },
-  managersOnly: 'A manager or administrator sets this up: unlock with their PIN first.',
+  managersOnly: 'Your role cannot set this up: unlock with the PIN of someone who can first.',
   pins: {
     title: 'Staff PINs',
     body: 'Each person unlocks this device and the linked ones with their own PIN, so every sale shows who made it.',

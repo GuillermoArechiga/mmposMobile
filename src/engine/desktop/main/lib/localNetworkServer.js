@@ -15,12 +15,12 @@ import {
   releaseOrder
 } from '../db/services/kitchen.service.js'
 import {
-  HANDHELD_STAFF_ROLES,
+  mayUnlockHandheld,
   KITCHEN_STAFF_ROLES,
   PAIRING_ROLES,
   ROLE_HANDHELD,
   ROLE_INVENTORY,
-  INVENTORY_STAFF_ROLES,
+  mayUnlockInventory,
   isInventoryOpenChannel,
   prepareInventoryArgs,
   ROLE_KITCHEN,
@@ -168,10 +168,10 @@ function isPinLocked(token) {
 }
 
 /** Who may do what this device is asking and still has the PIN every administrator starts with. */
-async function defaultPinPeople({ role, allowedRoles }) {
+async function defaultPinPeople({ role, mayUnlock }) {
   const event = { stationRequest: true, role }
   const people = await invokeLocalHandler('user:defaultPinPeople', [], event)
-  return people.filter((person) => allowedRoles.includes(person.role))
+  return people.filter((person) => mayUnlock(person.role))
 }
 
 /**
@@ -180,7 +180,7 @@ async function defaultPinPeople({ role, allowedRoles }) {
  * or `{ ok: false, error }` (PIN_LOCKED, INVALID_PIN, ROLE_NOT_ALLOWED, or PIN_IS_DEFAULT when they must choose their
  * own first: see replaceDefaultPin).
  */
-async function checkStaffPin(token, pin, { role, allowedRoles }) {
+async function checkStaffPin(token, pin, { role, mayUnlock }) {
   if (isPinLocked(token)) return { ok: false, error: 'PIN_LOCKED' }
   if (typeof pin !== 'string' || !/^\d{4,8}$/.test(pin)) return { ok: false, error: 'INVALID_PIN' }
 
@@ -192,7 +192,7 @@ async function checkStaffPin(token, pin, { role, allowedRoles }) {
     })
   } catch (err) {
     if (err?.message !== 'PIN_IS_DEFAULT') throw err
-    const people = await defaultPinPeople({ role, allowedRoles })
+    const people = await defaultPinPeople({ role, mayUnlock })
     return { ok: false, error: people.length > 0 ? 'PIN_IS_DEFAULT' : 'ROLE_NOT_ALLOWED' }
   }
   if (!user) {
@@ -206,19 +206,19 @@ async function checkStaffPin(token, pin, { role, allowedRoles }) {
     return { ok: false, error: count >= PIN_MAX_FAILURES ? 'PIN_LOCKED' : 'INVALID_PIN' }
   }
   pinFailures.delete(token)
-  if (!allowedRoles.includes(user.role)) return { ok: false, error: 'ROLE_NOT_ALLOWED' }
+  if (!mayUnlock(user.role)) return { ok: false, error: 'ROLE_NOT_ALLOWED' }
   return { ok: true, user }
 }
 
 /** The phone modes a staff PIN unlocks: who may, what needs no PIN, and how a call is pinned to that person. */
 const STAFF_PIN_MODES = {
   [ROLE_HANDHELD]: {
-    staffRoles: HANDHELD_STAFF_ROLES,
+    mayUnlock: mayUnlockHandheld,
     isOpenChannel: isHandheldOpenChannel,
     prepareArgs: prepareHandheldArgs
   },
   [ROLE_INVENTORY]: {
-    staffRoles: INVENTORY_STAFF_ROLES,
+    mayUnlock: mayUnlockInventory,
     isOpenChannel: isInventoryOpenChannel,
     prepareArgs: prepareInventoryArgs
   }
@@ -228,7 +228,7 @@ const STAFF_PIN_MODES = {
 async function unlockStaff(token, pin, role) {
   const checked = await checkStaffPin(token, pin, {
     role,
-    allowedRoles: STAFF_PIN_MODES[role].staffRoles
+    mayUnlock: STAFF_PIN_MODES[role].mayUnlock
   })
   if (!checked.ok) return checked
 
@@ -241,7 +241,7 @@ async function unlockStaff(token, pin, role) {
 /** Someone with the default PIN says who they are and chooses their own, which unlocks the phone. Throws setPin's errors. */
 async function replaceDefaultPin(token, { userId, pin }, role) {
   if (isPinLocked(token)) return { ok: false, error: 'PIN_LOCKED' }
-  const people = await defaultPinPeople({ role, allowedRoles: STAFF_PIN_MODES[role].staffRoles })
+  const people = await defaultPinPeople({ role, mayUnlock: STAFF_PIN_MODES[role].mayUnlock })
   if (!people.some((person) => person.id === userId)) return { ok: false, error: 'INVALID_PIN' }
   await invokeLocalHandler('user:replaceDefaultPin', [{ userId, pin }], {
     stationRequest: true,
@@ -639,7 +639,7 @@ export async function handleRequest(req, res) {
     }
     // Without a session: whoever asks is at a locked phone.
     if (staffMode && body?.channel === 'staff:defaultPinPeople') {
-      const people = await defaultPinPeople({ role, allowedRoles: staffMode.staffRoles })
+      const people = await defaultPinPeople({ role, mayUnlock: staffMode.mayUnlock })
       send(res, 200, { ok: true, result: people })
       return
     }
@@ -765,7 +765,7 @@ export async function handleRequest(req, res) {
       }
       const checked = await checkStaffPin(token, body?.pin, {
         role: ROLE_KITCHEN,
-        allowedRoles: KITCHEN_STAFF_ROLES
+        mayUnlock: (staffRole) => KITCHEN_STAFF_ROLES.includes(staffRole)
       })
       if (!checked.ok) {
         send(res, 200, checked)

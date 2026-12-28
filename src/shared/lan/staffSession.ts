@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { registerResettableStore } from '../store/resettable.ts'
 
 /** Who is unlocked on a handheld, as the main reported it (never credentials). */
-export type StaffUser = { id: string; name: string; lastName: string | null; role: string; locationId: string | null }
+export type StaffUser = { id: string; name: string; lastName: string | null; role: string; locationId: string | null; permissions?: string[] | null }
 
 type StaffSessionState = {
   /** Session id from the main's `staff:unlock`, sent as `x-staff-session`. Memory only: a restart starts locked. */

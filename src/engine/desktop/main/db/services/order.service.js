@@ -1,4 +1,5 @@
 // COPY of mmPosApp/src/main/db/services/order.service.js (npm run engine). Do not edit here.
+import { roleMay } from './permission.service.js'
 import { db } from '../../../../platform/database.js'
 import { now, nextVersion, newId } from './serviceUtils.js'
 import { calcItemAmounts, getTaxConfig } from './saleAmounts.js'
@@ -841,8 +842,7 @@ export class OrderService {
   }
 
   async _applyDiscountImpl({ orderId, discount, userRole, userId }) {
-    const DISCOUNT_ROLES = new Set(['ADMIN', 'SUPER_ADMIN', 'MANAGER'])
-    if (!DISCOUNT_ROLES.has(userRole)) throw new Error('insufficientPermissions')
+    if (!roleMay(userRole, 'discount')) throw new Error('insufficientPermissions')
 
     const existing = await this.getById(orderId)
     if (!existing) throw new Error('Order not found')
@@ -1167,8 +1167,7 @@ export class OrderService {
   _guardBillingOrder(orderId, userRole) {
     const status = db.get(`SELECT status FROM "order" WHERE id = ? LIMIT 1`, [orderId])?.status
     if (status !== 'BILLING') return
-    const ALLOWED = ['ADMIN', 'SUPER_ADMIN', 'MANAGER']
-    if (!ALLOWED.includes(userRole)) {
+    if (!roleMay(userRole, 'editBilled')) {
       throw new Error('Order is locked for billing. Only managers or admins can modify it.')
     }
   }
@@ -1242,8 +1241,7 @@ export class OrderService {
     if (!existing) throw new Error('Order not found')
 
     if (status === 'CANCELED') {
-      const CANCEL_ROLES = ['ADMIN', 'SUPER_ADMIN', 'MANAGER']
-      if (!automatic && !CANCEL_ROLES.includes(cancellerRole)) {
+      if (!automatic && !roleMay(cancellerRole, 'cancelOrder')) {
         throw new Error('Insufficient permissions to cancel orders')
       }
       if (existing.status === 'PAID' || existing.status === 'COMPLETED') {

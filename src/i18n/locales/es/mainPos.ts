@@ -67,7 +67,7 @@ export default {
     print: 'Imprimir reporte',
     done: 'Listo'
   },
-  managersOnly: 'Un gerente o administrador configura esto: desbloquea primero con su PIN.',
+  managersOnly: 'Tu rol no puede configurar esto: desbloquea primero con el PIN de alguien que sí pueda.',
   pins: {
     title: 'PIN del personal',
     body: 'Cada persona desbloquea este dispositivo y los vinculados con su propio PIN, así cada venta muestra quién la hizo.',

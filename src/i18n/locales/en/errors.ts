@@ -171,6 +171,8 @@ export default {
     tooManyRequests: 'Too many attempts. Wait a moment and try again.',
     tooManyStations: 'You reached the maximum number of stations.',
     unauthorized: 'You do not have permission to do this.',
+    permissionOff: 'Your role cannot do this. An administrator can turn it on in Users › Permissions.',
+    rolePermissionsInvalid: 'The role permissions could not be read. Try again.',
     unexpected: 'Something went wrong. Please try again.',
     unpairedDevice: 'This action requires a paired device.',
     updateRequired: 'Update the app to continue.',

@@ -33,6 +33,9 @@ ENTRY_POINTS.push('main/db/services/print.service.js', 'main/db/services/printer
 // The logo of the tickets comes out the same whichever app it was chosen in.
 ENTRY_POINTS.push('shared/ticketLogoImage.js')
 
+// What each role may do, for the manager's Permissions page.
+ENTRY_POINTS.push('shared/rolePermissions.js')
+
 // What other devices linked to this main ask it, and what the customer's screen shows.
 ENTRY_POINTS.push('main/lib/localNetworkServer.js', 'main/lib/customerSnapshot.js', 'renderer/src/app/customerDisplay/customerDisplaySnapshot.js')
 

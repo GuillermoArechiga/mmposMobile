@@ -1,5 +1,6 @@
 // COPY of mmPosApp/src/main/db/ipc/shiftExpense.ipc.js (npm run engine). Do not edit here.
 import { ipcMain } from '../../../../platform/electron.js'
+import { assertMay } from '../services/permission.service.js'
 import { ShiftExpenseService } from '../services/shiftExpense.service.js'
 
 const service = new ShiftExpenseService()
@@ -16,6 +17,7 @@ export function registerShiftExpenseIPC() {
 
   ipcMain.handle('shiftExpense:add', async (_, payload) => {
     try {
+      assertMay({ userId: payload?.userId }, 'expenses')
       return service.add(payload ?? {})
     } catch (err) {
       console.error('shiftExpense:add error', err)
@@ -25,6 +27,7 @@ export function registerShiftExpenseIPC() {
 
   ipcMain.handle('shiftExpense:remove', async (_, payload) => {
     try {
+      assertMay(payload ?? {}, 'expenses')
       return service.remove(payload ?? {})
     } catch (err) {
       console.error('shiftExpense:remove error', err)

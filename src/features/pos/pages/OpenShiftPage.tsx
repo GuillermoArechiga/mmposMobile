@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next'
 import { serverText } from '@/i18n/serverText'
 import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
 import { parseDecimal } from '@/shared/format/parseDecimal'
+import { staffMay } from '@/shared/lan/staffPermissions'
+import { useStaffSession } from '@/shared/lan/staffSession'
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { theme } from '@/shared/theme/theme'
 import { Button } from '@/shared/ui/Button'
@@ -20,10 +22,29 @@ import { posService } from '../services/posService'
 export function OpenShiftPage({ locationId, onOpened }: { locationId: string; onOpened: () => void }) {
   const { t } = useTranslation('pos')
   const format = useFormatters()
+  const mayOpen = staffMay(
+    useStaffSession((s) => s.user),
+    'shift'
+  )
   const [amount, setAmount] = useState('')
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<AppError | null>(null)
   const [invalid, setInvalid] = useState(false)
+
+  if (!mayOpen) {
+    return (
+      <View style={styles.wrap}>
+        <ContentColumn max="form">
+          <Card>
+            <View style={styles.body}>
+              <Text variant="heading">{t('shift.closedTitle')}</Text>
+              <Text tone="secondary">{t('shift.cannotOpen')}</Text>
+            </View>
+          </Card>
+        </ContentColumn>
+      </View>
+    )
+  }
 
   async function open() {
     const cash = amount.trim() ? parseDecimal(amount) : 0

@@ -815,7 +815,8 @@ export const DatabaseMaintenanceService = {
     for (const [column, type] of [
       ['taxRate', 'REAL'],
       ['pricesIncludeTax', 'INTEGER'],
-      ['ticketLogo', 'TEXT']
+      ['ticketLogo', 'TEXT'],
+      ['rolePermissions', 'TEXT']
     ]) {
       if (!businessColumns.includes(column)) {
         db.exec(`ALTER TABLE business ADD COLUMN ${column} ${type}`)
@@ -1238,10 +1239,10 @@ export const DatabaseMaintenanceService = {
     )
   },
 
-  // A till that updates after the owner set the tax or the ticket logo on the web already downloaded those rows
+  // A till that updates after the owner set the tax, the ticket logo or the permissions on the web already downloaded those rows
   // without them: ask for the business and its locations once more.
   _downloadBusinessSettingsAgain() {
-    const FLAG = 'business_settings_redownload_v2' // v2: the ticket logo
+    const FLAG = 'business_settings_redownload_v3' // v2: the ticket logo, v3: role permissions
     const done = db.get(`SELECT value FROM app_config WHERE key = ? LIMIT 1`, [FLAG])
     if (done?.value === '1') return
 

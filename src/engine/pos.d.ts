@@ -10,7 +10,6 @@ export function callPos(channel: string, args?: unknown[]): Promise<unknown>
 export function posState(): unknown
 export function hasOpenShift(locationId: string): boolean
 export function onPosChange(listener: () => void): () => void
-export const SETUP_ROLES: string[]
 /** The printers with something that did not print; empty once it is printed or forgotten. */
 export function printProblems(): ('receipt' | 'kitchen')[]
 export function onPrintProblems(listener: () => void): () => void

@@ -1,6 +1,6 @@
 import { serverText } from '@/i18n/serverText'
 import { ListSkeleton } from '@/shared/ui/Skeleton'
-import { Power, RotateCcw, Trash2, Plus as PlusIcon, Users as UsersIcon } from 'lucide-react-native'
+import { Power, RotateCcw, ShieldCheck, Trash2, Plus as PlusIcon, Users as UsersIcon } from 'lucide-react-native'
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -23,13 +23,14 @@ import { Text } from '@/shared/ui/Text'
 import { toneColors } from '@/shared/ui/tone'
 import { useAuthStore } from '@/features/auth/store/useAuthStore'
 import { AppScreen } from '@/features/shell/components/AppScreen'
+import { RolePermissions } from '../components/RolePermissions'
 import { UserForm } from '../components/UserForm'
 import { assignableRoles, canManage, rolesFor, meFirst, emptyUserForm, formFromUser, fullName, toCreateInput, toUpdateInput, usersFor } from '../domain/userRules'
 import { initialsOf } from '@/features/settings/domain/profile'
 import { userService } from '../services/userService'
 import type { User } from '../schemas'
 
-type View_ = 'active' | 'deleted'
+type View_ = 'active' | 'deleted' | 'permissions'
 
 /** The web's Users page: staff list with Active / Deleted tabs, add, edit, turn on/off, delete (soft), restore. */
 export function UsersPage() {
@@ -41,7 +42,7 @@ export function UsersPage() {
   const [busyId, setBusyId] = useState<string | null>(null)
   const state = useLiveQuery<User[]>({ cacheKey: queryKey('all', 'users'), fetcher: () => userService.list() })
 
-  const users = meFirst(usersFor(state.data ?? [], view), me?.id)
+  const users = meFirst(usersFor(state.data ?? [], view === 'deleted' ? 'deleted' : 'active'), me?.id)
   const deletedCount = usersFor(state.data ?? [], 'deleted').length
 
   async function run(id: string, action: () => Promise<void>) {
@@ -59,43 +60,47 @@ export function UsersPage() {
 
   return (
     <AppScreen icon={UsersIcon} hue="cyan" title={t('title')} subtitle={t('subtitle')} withLocation={false} backTo="/manager/settings" onRefresh={() => state.refetch()} actions={[{ label: t('addUser'), icon: PlusIcon, onPress: () => setTarget('new'), primary: true }]}>
-      <Tabs tabs={[{ value: 'active', label: t('tabs.active') }, { value: 'deleted', label: t('tabs.deleted'), icon: Trash2, count: deletedCount > 0 ? deletedCount : undefined }]} value={view} onChange={setView} />
+      <Tabs tabs={[{ value: 'active', label: t('tabs.active') }, { value: 'deleted', label: t('tabs.deleted'), icon: Trash2, count: deletedCount > 0 ? deletedCount : undefined }, { value: 'permissions', label: t('tabs.permissions'), icon: ShieldCheck }]} value={view} onChange={setView} />
       {actionError ? (
         <Text variant="caption" tone="error">
           {serverText(actionError.serverMessage) ?? t(userMessageKey(actionError))}
         </Text>
       ) : null}
-      <QueryBoundary state={state} skeleton={<ListSkeleton rows={6} />} onRetry={() => void state.refetch()} isEmpty={() => users.length === 0} emptyMessage={view === 'deleted' ? t('list.noDeleted') : t('list.noUsers')}>
-        {() => (
-          <>
-            <Text variant="caption" tone="muted">
-              {t('list.total', { count: users.length })}
-            </Text>
-            {users.map((user) => (
-              <UserRow
-                key={user.id}
-                user={user}
-                isMe={user.id === me?.id}
-                deleted={view === 'deleted'}
-                busy={busyId === user.id}
-                manageable={canManage(me, user)}
-                onEdit={() => setTarget(user)}
-                onToggle={() => void run(user.id, () => userService.setActive(user.id, !user.isActive))}
-                onDelete={() =>
-                  confirmAction({
-                    title: t('list.deleteTitle', { name: fullName(user) || user.email || '—' }),
-                    body: t('list.deleteBody'),
-                    confirmLabel: t('list.delete'),
-                    cancelLabel: t('form.cancel'),
-                    onConfirm: () => run(user.id, () => userService.remove(user.id))
-                  })
-                }
-                onRestore={() => void run(user.id, () => userService.restore(user.id))}
-              />
-            ))}
-          </>
-        )}
-      </QueryBoundary>
+      {view === 'permissions' ? (
+        <RolePermissions />
+      ) : (
+        <QueryBoundary state={state} skeleton={<ListSkeleton rows={6} />} onRetry={() => void state.refetch()} isEmpty={() => users.length === 0} emptyMessage={view === 'deleted' ? t('list.noDeleted') : t('list.noUsers')}>
+          {() => (
+            <>
+              <Text variant="caption" tone="muted">
+                {t('list.total', { count: users.length })}
+              </Text>
+              {users.map((user) => (
+                <UserRow
+                  key={user.id}
+                  user={user}
+                  isMe={user.id === me?.id}
+                  deleted={view === 'deleted'}
+                  busy={busyId === user.id}
+                  manageable={canManage(me, user)}
+                  onEdit={() => setTarget(user)}
+                  onToggle={() => void run(user.id, () => userService.setActive(user.id, !user.isActive))}
+                  onDelete={() =>
+                    confirmAction({
+                      title: t('list.deleteTitle', { name: fullName(user) || user.email || '—' }),
+                      body: t('list.deleteBody'),
+                      confirmLabel: t('list.delete'),
+                      cancelLabel: t('form.cancel'),
+                      onConfirm: () => run(user.id, () => userService.remove(user.id))
+                    })
+                  }
+                  onRestore={() => void run(user.id, () => userService.restore(user.id))}
+                />
+              ))}
+            </>
+          )}
+        </QueryBoundary>
+      )}
 
       <SheetModal visible={target !== null} title={target === 'new' ? t('addUser') : t('form.updateUser')} onClose={() => setTarget(null)}>
         {target ? (

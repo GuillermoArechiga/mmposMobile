@@ -718,6 +718,21 @@ export class InventoryService {
     )()
   }
 
+  /** Goods that arrived: every line adds stock today, all of them or none. */
+  receive({ items = [], locationId, note = null, userId = null } = {}) {
+    if (!Array.isArray(items) || items.length === 0) throw new Error('Invalid quantity')
+    const lines = items.map(({ itemId, variationId = null, quantity }) => {
+      if (!Number.isFinite(quantity) || quantity <= 0) throw new Error('Invalid quantity')
+      this._assertVariationMatchesMode(itemId, variationId)
+      return { itemId, variationId, quantity, type: 'RESTOCK' }
+    })
+    const reason =
+      String(note ?? '')
+        .trim()
+        .slice(0, 200) || null
+    return this.adjustMany({ items: lines, locationId, reason, userId })
+  }
+
   updateThresholds({ inventoryItemId, minStock, maxStock, expectedVersion = null } = {}) {
     if (!inventoryItemId) throw new Error('inventoryItemId is required')
 

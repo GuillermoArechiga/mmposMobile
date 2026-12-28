@@ -1,6 +1,6 @@
 export default {
   stock: {
-    roleDenied: 'Solo un administrador o gerente puede cambiar el inventario.',
+    roleDenied: 'Tu rol no puede recibir mercancía ni contar inventario. Un administrador puede activarlo en Usuarios › Permisos.',
     untracked: 'Este producto tiene el control de inventario apagado: venderlo no descuenta existencias. Actívalo en el equipo principal.',
     retry: 'Reintentar',
     checkBeforeRetry: 'No llegó la respuesta. Revisa las existencias actuales antes de guardar otra vez.'
@@ -35,6 +35,8 @@ export default {
     offline: 'Sin conexión con el principal. Reintentando…'
   },
   shift: {
+    closedTitle: 'Turno cerrado',
+    cannotOpen: 'Tu rol no puede abrir turno. Pide a un administrador o gerente que lo abra.',
     openTitle: 'Abrir turno',
     openBody: 'No hay turno abierto en esta sucursal. Cuenta el efectivo inicial de la caja.',
     openingCash: 'Efectivo inicial',

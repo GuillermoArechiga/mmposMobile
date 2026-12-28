@@ -1,5 +1,6 @@
 // COPY of mmPosApp/src/main/db/ipc/inventory.ipc.js (npm run engine). Do not edit here.
 import { ipcMain, dialog } from '../../../../platform/electron.js'
+import { assertMay } from '../services/permission.service.js'
 import { writeFile } from '../../../../platform/desktopOnly.js'
 import { InventoryService } from '../services/inventory.service.js'
 import { QuickInventoryService } from '../services/quickInventory.service.js'
@@ -25,7 +26,19 @@ export function registerInventoryIPC() {
   ipcMain.handle('inventory:adjustMany', (_, params) => service.adjustMany(params))
 
   // A phone's quick inventory (LAN role 'inventory'): one add or count, with an optional new cost.
-  ipcMain.handle('inventory:quickSave', (_, params) => quickService.save(params))
+  ipcMain.handle('inventory:quickSave', (_, params) => {
+    if (params?.mode === 'add') assertMay(params, 'receiveStock', 'adjustStock')
+    else assertMay(params, 'adjustStock')
+    if (params?.cost != null) assertMay(params, 'adjustStock')
+    return quickService.save(params)
+  })
+
+  // Goods that arrived, registered by whoever is at the till: it can only add.
+  ipcMain.handle('inventory:receive', (_, params) => {
+    if (!params?.userId) throw new Error('userId is required')
+    assertMay({ userId: params.userId }, 'receiveStock')
+    return service.receive(params)
+  })
 
   ipcMain.handle('inventory:updateThresholds', (_, params) => service.updateThresholds(params))
 

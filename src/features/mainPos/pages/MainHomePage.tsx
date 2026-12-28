@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { ArrowLeft, KeyRound, LogIn, Printer, RefreshCw, TabletSmartphone } from 'lucide-react-native'
 import { useKeepAwake } from 'expo-keep-awake'
+import { staffMay } from '@/shared/lan/staffPermissions'
 import { useStaffSession } from '@/shared/lan/staffSession'
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { theme } from '@/shared/theme/theme'
@@ -28,7 +29,6 @@ import { StaffPinsSheet } from '../components/StaffPinsSheet'
 import type { ClaimedMain } from '../domain/mainClaim'
 import { useMainDataStore } from '../store/useMainDataStore'
 import { useMainPosStore } from '../store/useMainPosStore'
-import { SETUP_ROLES } from '../../../engine/pos.js'
 
 /** What this device holds and whether the server has it. `onSell` goes back to selling, once it can. */
 export function MainHomePage({ claimed, onSell }: { claimed: ClaimedMain; onSell?: () => void }) {
@@ -46,8 +46,10 @@ export function MainHomePage({ claimed, onSell }: { claimed: ClaimedMain; onSell
   const [forgotOpen, setForgotOpen] = useState(false)
   /** Leaving, waiting for an administrator's PIN. */
   const [leaving, setLeaving] = useState<{ discard: boolean } | null>(null)
-  const staffRole = useStaffSession((s) => s.user?.role)
-  const canSetUp = SETUP_ROLES.includes(staffRole ?? '')
+  const canSetUp = staffMay(
+    useStaffSession((s) => s.user),
+    'setup'
+  )
   // The linked devices stop working when this one goes to sleep.
   useKeepAwake()
 

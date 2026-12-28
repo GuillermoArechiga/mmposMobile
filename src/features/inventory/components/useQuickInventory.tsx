@@ -31,6 +31,8 @@ export type QuickInventorySource = {
   /** Keeps this source's answers apart in the memory cache. */
   scope: string
   locationId: string | null
+  /** Only adding what arrived: no counts and no costs. */
+  addOnly?: boolean
   /** The sellable units matching a name, barcode or SKU. */
   search: (query: string) => Promise<RestockEntry[]>
   /** This unit's count at the location; null when it is not tracked there yet. */
@@ -48,7 +50,7 @@ export function useQuickInventory(source: QuickInventorySource): { content: Reac
   const { t } = useTranslation('inventory')
   const { t: tAll } = useTranslation()
   const format = useFormatters()
-  const { scope, locationId } = source
+  const { scope, locationId, addOnly = false } = source
 
   const [query, setQuery] = useState('')
   const debounced = useDebouncedValue(query.trim(), 350)
@@ -268,14 +270,16 @@ export function useQuickInventory(source: QuickInventorySource): { content: Reac
 
           {/* Once the stock is in, only the cost can still be changed and sent. */}
           <View style={stockSaved ? styles.locked : styles.group} pointerEvents={stockSaved ? 'none' : 'auto'}>
-            <SegmentedControl
-              options={[
-                { value: 'add', label: t('quickModeAdd'), icon: PackagePlus },
-                { value: 'adjust', label: t('quickModeAdjust'), icon: SlidersHorizontal }
-              ]}
-              value={mode}
-              onChange={changeMode}
-            />
+            {addOnly ? null : (
+              <SegmentedControl
+                options={[
+                  { value: 'add', label: t('quickModeAdd'), icon: PackagePlus },
+                  { value: 'adjust', label: t('quickModeAdjust'), icon: SlidersHorizontal }
+                ]}
+                value={mode}
+                onChange={changeMode}
+              />
+            )}
             <QuantityField
               label={mode === 'add' ? t('quickAmountToAdd') : t('quickNewTotal')}
               value={amount}
@@ -290,7 +294,7 @@ export function useQuickInventory(source: QuickInventorySource): { content: Reac
             />
           </View>
           {stockSaved ? <Alert kind="warning" message={t('restockStockSaved')} /> : null}
-          <TextField label={t('restockColumnCost')} value={cost} onChangeText={setCost} placeholder={t('quickAddCostPlaceholder')} keyboardType="decimal-pad" />
+          {addOnly ? null : <TextField label={t('restockColumnCost')} value={cost} onChangeText={setCost} placeholder={t('quickAddCostPlaceholder')} keyboardType="decimal-pad" />}
           <TextField label={t('quickAddNoteLabel')} value={note} onChangeText={setNote} placeholder={t('quickAddNotePlaceholder')} />
           {failureText ? <Alert message={failureText} /> : null}
           {failure?.isConnectivity ? <Alert kind="warning" message={tAll('pos:stock.checkBeforeRetry')} /> : null}

@@ -7,6 +7,7 @@ import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
 import { parseDecimal } from '@/shared/format/parseDecimal'
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
+import { staffMay } from '@/shared/lan/staffPermissions'
 import { useStaffSession } from '@/shared/lan/staffSession'
 import { queryKey } from '@/shared/query/queryState'
 import { theme } from '@/shared/theme/theme'
@@ -113,6 +114,8 @@ function SummaryView({ data, busy, onRemove, onExpense, onClosing }: { data: Shi
   const { t } = useTranslation('mainPos')
   const { money, dateTime } = useFormatters()
   const staff = useStaffSession((s) => s.user)
+  const mayExpense = staffMay(staff, 'expenses')
+  const mayClose = staffMay(staff, 'shift')
   const { shift, openedBy, totals, expenses, pendingOrders } = data
   return (
     <>
@@ -145,7 +148,7 @@ function SummaryView({ data, busy, onRemove, onExpense, onClosing }: { data: Shi
               right={
                 <View style={styles.amount}>
                   <Text variant="money">{money(expense.amount)}</Text>
-                  {canRemoveExpense(expense, staff) ? (
+                  {mayExpense && canRemoveExpense(expense, staff) ? (
                     <IconButton
                       icon={Trash2}
                       tone="error"
@@ -168,9 +171,9 @@ function SummaryView({ data, busy, onRemove, onExpense, onClosing }: { data: Shi
           ))
         )}
       </View>
-      <Button variant="outline" label={t('shift.addExpense')} onPress={onExpense} disabled={busy} />
-      {pendingOrders > 0 ? <Alert kind="warning" message={t('shift.pending', { count: pendingOrders })} /> : null}
-      <Button label={t('shift.close')} onPress={onClosing} disabled={busy || pendingOrders > 0} />
+      {mayExpense ? <Button variant="outline" label={t('shift.addExpense')} onPress={onExpense} disabled={busy} /> : null}
+      {mayClose && pendingOrders > 0 ? <Alert kind="warning" message={t('shift.pending', { count: pendingOrders })} /> : null}
+      {mayClose ? <Button label={t('shift.close')} onPress={onClosing} disabled={busy || pendingOrders > 0} /> : null}
     </>
   )
 }

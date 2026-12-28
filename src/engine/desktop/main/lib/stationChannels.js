@@ -15,6 +15,7 @@
  *   main device.
  */
 import { ConfigService } from '../db/services/config.service.js'
+import { permissionsFor, roleMay } from '../db/services/permission.service.js'
 
 export const CASHIER_DISPLAY_TYPE = 'cashier'
 export const DISPLAY_TYPE_CONFIG_KEY = 'secondary_display_type'
@@ -74,6 +75,7 @@ export const STATION_REMOTE_CHANNELS = new Set([
   'inventory:getStock',
   'inventory:getStockForItem',
   'inventory:getLowStock',
+  'inventory:receive',
 
   // Restaurant floor (read-only)
   'area:getAll',
@@ -141,7 +143,7 @@ export const ROLE_KITCHEN = 'kitchen'
 // total, change) or the POS summary. Read-only like the kitchen: it can call no /rpc channel.
 export const ROLE_DISPLAY = 'display'
 // A phone or tablet used for quick inventory (the mobile app's "Inventario rápido" mode): it finds a product and adds
-// stock or records a count, and nothing else. Every change needs an admin's or manager's PIN.
+// stock or records a count, and nothing else. Every change needs the PIN of someone who may do it.
 export const ROLE_INVENTORY = 'inventory'
 // A PIN-only kind, never a device's role: "a phone or tablet". The mobile app says which of these it was set up as
 // and that is the role it gets. The manager role is deliberately not among them.
@@ -432,7 +434,7 @@ export function prepareManagerArgs(channel, args = [], actor = null) {
 // with that staff member, whatever the phone sends. Answers never carry
 // credentials (stripSecrets).
 
-/** Who may unlock a handheld: the roles that may sell (ACCOUNTER cannot). */
+/** Who may unlock a handheld, if the business lets their role do anything there (ACCOUNTER cannot). */
 export const HANDHELD_STAFF_ROLES = ['ADMIN', 'SUPER_ADMIN', 'MANAGER', 'CASHIER', 'WAITER']
 
 /** Who can take an order on a kitchen display (by their own PIN): the cooks. A chef can also take over or release anyone's. */
@@ -457,6 +459,7 @@ export const HANDHELD_STAFF_CHANNELS = [
   'inventory:getStock',
   'inventory:getStockForItem',
   'inventory:getLowStock',
+  'inventory:quickSave',
   'table:getAll',
   'table:getAreas',
   'area:getAll',
@@ -545,6 +548,10 @@ export function prepareHandheldArgs(channel, args = [], staff, { locationId = nu
       }
       return [next, ...rest]
     }
+    case 'inventory:getStockForItem':
+      return [{ ...first, locationId: here(first?.locationId) }, ...rest]
+    case 'inventory:quickSave':
+      return prepareInventoryArgs(channel, args, staff, { locationId })
     case 'order:printReceipt':
     case 'order:printPreTicket':
       return [{ orderId: orderIdOf(first), operatorUserId: staff.id }, ...rest]
@@ -554,13 +561,21 @@ export function prepareHandheldArgs(channel, args = [], staff, { locationId = nu
 }
 
 /** The staff member a handheld session acts as: only what a POS needs to show, never credentials. */
-export const handheldStaffView = (user) =>
-  pick(user, ['id', 'name', 'lastName', 'role', 'locationId', 'businessId'])
+export const handheldStaffView = (user) => ({
+  ...pick(user, ['id', 'name', 'lastName', 'role', 'locationId', 'businessId']),
+  permissions: permissionsFor(user.role)
+})
+
+/** There must be something this role may do on the phone's screens, or unlocking would lead nowhere. */
+export const mayUnlockHandheld = (role) =>
+  HANDHELD_STAFF_ROLES.includes(role) &&
+  ['sell', 'receiveStock'].some((permission) => roleMay(role, permission))
 
 // ── Quick inventory (a phone that adds stock and records counts) ─────────────
 // The same staff PIN session as the handheld, for people who may change stock.
 
-export const INVENTORY_STAFF_ROLES = ['ADMIN', 'SUPER_ADMIN', 'MANAGER']
+export const mayUnlockInventory = (role) =>
+  ['receiveStock', 'adjustStock'].some((permission) => roleMay(role, permission))
 
 export const INVENTORY_OPEN_CHANNELS = ['station:getContext', 'device:getSelf']
 

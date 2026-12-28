@@ -1,5 +1,6 @@
 // COPY of mmPosApp/src/main/db/ipc/order.ipc.js (npm run engine). Do not edit here.
 import { ipcMain } from '../../../../platform/electron.js'
+import { assertMay } from '../services/permission.service.js'
 import { OrderService } from '../services/order.service.js'
 import { PrintService } from '../../../../platform/print.js'
 import { notifyDisplayChange } from '../../lib/displayChangeEmitter.js'
@@ -45,6 +46,7 @@ function resolveOrderReferences(payload = {}) {
 export function registerOrderIPC() {
   ipcMain.handle('order:create', async (_, payload) => {
     try {
+      assertMay(payload, 'sell')
       return await service.createOrder(resolveOrderReferences(payload))
     } catch (err) {
       console.error('order:create error', err)
@@ -65,6 +67,7 @@ export function registerOrderIPC() {
   ipcMain.handle('order:addItem', async (_, payload) => {
     try {
       if (!payload?.orderId) throw new Error('orderId required')
+      assertMay(payload, 'sell')
       const result = await service.addItem(payload)
 
       // Fire-and-forget: print the new item to its configured printer
@@ -160,6 +163,7 @@ export function registerOrderIPC() {
 
   ipcMain.handle('order:addPayment', async (_, payload) => {
     try {
+      assertMay(payload, 'charge')
       if (!payload?.orderId) throw new Error('orderId required')
       return await service.addPayment(payload)
     } catch (err) {

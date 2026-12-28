@@ -6,7 +6,6 @@ import { serverText } from '@/i18n/serverText'
 import { toAppError, userMessageKey } from '@/shared/api/errors'
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
-import { useStaffSession } from '@/shared/lan/staffSession'
 import { queryKey } from '@/shared/query/queryState'
 import { useWindowClass } from '@/shared/layout/useWindowClass'
 import { TICKET_WIDTH } from '@/shared/layout/windowClass'
@@ -43,7 +42,6 @@ export function RetailPos({ shiftId }: { shiftId: string }) {
   const saleId = usePosSession((s) => s.saleId)
   const setSaleId = usePosSession((s) => s.setSaleId)
   const isMain = usePosSession((s) => s.isMain)
-  const role = useStaffSession((s) => s.user?.role ?? null)
   const { order, busy, error, setError, run } = useOrder(saleId, liveTick)
   const { flash, node } = useFlash()
   const { split, width } = useWindowClass()
@@ -175,7 +173,7 @@ export function RetailPos({ shiftId }: { shiftId: string }) {
     </Text>
   ) : null
 
-  const salePanel = current ? <OrderPanel order={current} kind="retail" role={role} busy={busy} error={error} run={run} flash={flash} onPaying={(open) => setPayingId(open ? current.id : null)} onDone={() => setSaleId(null)} /> : null
+  const salePanel = current ? <OrderPanel order={current} kind="retail" busy={busy} error={error} run={run} flash={flash} onPaying={(open) => setPayingId(open ? current.id : null)} onDone={() => setSaleId(null)} /> : null
 
   const sheetsAndModals = (
     <>

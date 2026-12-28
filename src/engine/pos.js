@@ -19,13 +19,14 @@ import { registerRestaurantTableIPC } from './desktop/main/db/ipc/restaurantTabl
 import { registerShiftIPC } from './desktop/main/db/ipc/shift.ipc.js'
 import { registerShiftExpenseIPC } from './desktop/main/db/ipc/shiftExpense.ipc.js'
 import { registerUserIPC } from './desktop/main/db/ipc/user.ipc.js'
+import { roleMay } from './desktop/main/db/services/permission.service.js'
 import { DeviceService } from './desktop/main/db/services/device.service.js'
 import { OrderService } from './desktop/main/db/services/order.service.js'
 import { PrinterService } from './desktop/main/db/services/printer.service.js'
 import { ShiftService } from './desktop/main/db/services/shift.service.js'
 import { UserService } from './desktop/main/db/services/user.service.js'
 import { onDisplayChange } from './desktop/main/lib/displayChangeEmitter.js'
-import { HANDHELD_STAFF_CHANNELS, HANDHELD_STAFF_ROLES, handheldStaffView, PAIRING_MOBILE, prepareHandheldArgs } from './desktop/main/lib/stationChannels.js'
+import { HANDHELD_STAFF_CHANNELS, handheldStaffView, mayUnlockHandheld, PAIRING_MOBILE, prepareHandheldArgs } from './desktop/main/lib/stationChannels.js'
 
 registerAreaIPC()
 registerBusinessIPC()
@@ -72,7 +73,7 @@ const team = () =>
 const personView = ({ id, name, lastName, role }) => ({ id, name: [name, lastName].filter(Boolean).join(' '), role })
 
 /** Who can sell here and still has the PIN every administrator starts with. */
-const peopleWithDefaultPin = async () => (await users.peopleWithDefaultPin()).filter(({ role }) => HANDHELD_STAFF_ROLES.includes(role))
+const peopleWithDefaultPin = async () => (await users.peopleWithDefaultPin()).filter(({ role }) => mayUnlockHandheld(role))
 
 /** Whose PIN this is. Throws PIN_LOCKED or INVALID_PIN, or PIN_IS_DEFAULT when it must be replaced first. */
 async function whoHas(pin) {
@@ -119,7 +120,7 @@ export async function resetForgottenPin(userId, pin) {
 /** Opens a session for whoever this PIN belongs to. Throws ROLE_NOT_ALLOWED, or what whoHas throws. */
 async function unlock(pin) {
   const user = await whoHas(pin)
-  if (!HANDHELD_STAFF_ROLES.includes(user.role)) throw new Error('ROLE_NOT_ALLOWED')
+  if (!mayUnlockHandheld(user.role)) throw new Error('ROLE_NOT_ALLOWED')
   staff = handheldStaffView(user)
   lastActiveAt = Date.now()
   return { session: 'this-device', user: staff, idleMs: STAFF_SESSION_IDLE_MS }
@@ -139,16 +140,14 @@ async function shiftSummary(locationId) {
   }
 }
 
-/** Who may choose the printers and link other devices. */
-export const SETUP_ROLES = ['MANAGER', 'ADMIN', 'SUPER_ADMIN']
-
-function onlyManagers() {
-  if (!SETUP_ROLES.includes(staff.role)) throw new Error('FORBIDDEN')
+/** Choosing the printers, linking other devices and the staff's PINs. */
+function onlySetup() {
+  if (!roleMay(staff.role, 'setup')) throw new Error('FORBIDDEN')
 }
 
 /** Someone of this location's team. Only an administrator touches another administrator's PIN. */
 function teamMember(userId) {
-  onlyManagers()
+  onlySetup()
   const user = team().find(({ id }) => id === userId)
   if (!user) throw new Error('User not found')
   if (ADMIN_ROLES.includes(user.role) && !ADMIN_ROLES.includes(staff.role)) throw new Error('FORBIDDEN')
@@ -156,7 +155,7 @@ function teamMember(userId) {
 }
 
 function staffPins() {
-  onlyManagers()
+  onlySetup()
   return team().map((user) => {
     const isAdmin = ADMIN_ROLES.includes(user.role)
     // Without a PIN an administrator would get the default one again, and nobody removes the one they are using.
@@ -206,21 +205,21 @@ const MAIN_CALLS = {
   'shift:printClose': ({ shiftId }) => invoke('shift:printClose', [shiftId]),
   'printer:list': () => PRINTER_TYPES.map(printerFor).filter(Boolean),
   'printer:save': (input) => {
-    onlyManagers()
+    onlySetup()
     return savePrinter(input)
   },
   'printer:remove': ({ type }) => {
-    onlyManagers()
+    onlySetup()
     const printer = printerFor(type)
     return printer && printers.deleteLocal(printer.id)
   },
   'printer:test': (input) => {
-    onlyManagers()
+    onlySetup()
     return printTest(input)
   },
   // Only phones and tablets: a computer finds its main by a broadcast that a phone is not allowed to send.
   'linked:newPin': () => {
-    onlyManagers()
+    onlySetup()
     return generatePairingPin(PAIRING_MOBILE)
   },
   'staffPin:list': () => staffPins(),
@@ -232,7 +231,7 @@ const MAIN_CALLS = {
   },
   'linked:cancelPin': () => cancelPairingPin(),
   'linked:remove': ({ deviceId }) => {
-    onlyManagers()
+    onlySetup()
     return revokePairedTerminal(deviceId)
   },
   'shift:close': ({ shiftId, closingCash }) => invoke('shift:close', [{ shiftId, closingCash, userId: staff.id }]),

@@ -8,6 +8,7 @@ import { usePullRefresh } from '@/shared/hooks/usePullRefresh'
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { useNow } from '@/shared/hooks/useNow'
+import { staffMay } from '@/shared/lan/staffPermissions'
 import { useStaffSession } from '@/shared/lan/staffSession'
 import { queryKey } from '@/shared/query/queryState'
 import { useWindowClass } from '@/shared/layout/useWindowClass'
@@ -28,7 +29,7 @@ import { PriceCheckButton } from '../components/PriceCheck'
 import { ScanReady } from '../components/ScanReady'
 import { OrderPanel, useFlash } from '../components/OrderPanel'
 import { AreaChips, StatusLine, StatusTiles, TableCard } from '../components/TableCards'
-import { tableStatus, type TableStatus } from '../domain/orderRules'
+import { areItemsLocked, tableStatus, type TableStatus } from '../domain/orderRules'
 import { areasOf, buildFloor, countByStatus, elapsedLabel, filterFloor, pickArea } from '../domain/tables'
 import type { Area, Category, MenuItem, Order, PosState, Table } from '../schemas'
 import { posService } from '../services/posService'
@@ -152,7 +153,7 @@ function TableOrder({ table, initialOrderId, shiftId, onBack, flash }: { table: 
   const now = useNow()
   const locationId = usePosSession((s) => s.locationId)
   const liveTick = usePosSession((s) => s.liveTick)
-  const role = useStaffSession((s) => s.user?.role ?? null)
+  const staff = useStaffSession((s) => s.user)
   const [orderId, setOrderId] = useState<string | null>(initialOrderId)
   const { order, busy, error, setError, run, closedElsewhere } = useOrder(orderId, liveTick)
   const [ticketOpen, setTicketOpen] = useState(false)
@@ -202,7 +203,7 @@ function TableOrder({ table, initialOrderId, shiftId, onBack, flash }: { table: 
   const units = useMemo(() => unitsByItem(order), [order])
   const count = Object.values(units).reduce((n, q) => n + q, 0)
   const hasLines = Boolean(order) && count > 0
-  const locked = order?.status === 'BILLING' && !['ADMIN', 'SUPER_ADMIN', 'MANAGER'].includes(String(role))
+  const locked = Boolean(order) && areItemsLocked(order?.status ?? '', staffMay(staff, 'editBilled'))
   const { split, width } = useWindowClass()
 
   const orderPanel = (afterDone: () => void) =>
@@ -210,7 +211,6 @@ function TableOrder({ table, initialOrderId, shiftId, onBack, flash }: { table: 
       <OrderPanel
         order={order}
         kind="restaurant"
-        role={role}
         busy={busy}
         error={error}
         run={run}

@@ -1,6 +1,6 @@
 export default {
   stock: {
-    roleDenied: 'Only an admin or manager can change inventory.',
+    roleDenied: 'Your role cannot receive goods or count stock. An administrator can turn it on in Users › Permissions.',
     untracked: 'Inventory tracking is off for this product: selling it takes nothing from this count. Turn it on from the main device.',
     retry: 'Try again',
     checkBeforeRetry: 'No answer came back. Check the current stock before saving again.'
@@ -35,6 +35,8 @@ export default {
     offline: 'No connection to the main device. Retrying…'
   },
   shift: {
+    closedTitle: 'Shift closed',
+    cannotOpen: 'Your role cannot open a shift. Ask an administrator or a manager to open it.',
     openTitle: 'Open shift',
     openBody: 'There is no open shift at this location. Count the starting cash in the drawer.',
     openingCash: 'Starting cash',

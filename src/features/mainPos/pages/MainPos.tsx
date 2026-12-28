@@ -3,6 +3,7 @@ import { Cloud, Wallet } from 'lucide-react-native'
 import { useKeepAwake } from 'expo-keep-awake'
 import { useTranslation } from 'react-i18next'
 import { useFormatSettings } from '@/shared/format/formatSettings'
+import { staffMay } from '@/shared/lan/staffPermissions'
 import { useStaffSession } from '@/shared/lan/staffSession'
 import { Button } from '@/shared/ui/Button'
 import { IconButton } from '@/shared/ui/IconButton'
@@ -86,6 +87,7 @@ export function MainPos({ claimed, onDevice }: { claimed: ClaimedMain; onDevice:
     )
   }
 
+  const seesShift = (['sell', 'shift', 'expenses'] as const).some((permission) => staffMay(staff, permission))
   const cloud = cloudState({ signedOut, problem, blocked: data?.blocked ?? 0, lastSyncAt })
   return (
     <>
@@ -100,7 +102,7 @@ export function MainPos({ claimed, onDevice }: { claimed: ClaimedMain; onDevice:
         }
         actions={
           <>
-            <IconButton icon={Wallet} label={t('shift.title')} onPress={() => setShiftOpen(true)} />
+            {seesShift ? <IconButton icon={Wallet} label={t('shift.title')} onPress={() => setShiftOpen(true)} /> : null}
             <IconButton icon={Cloud} tone={CLOUD_TONE[cloud]} label={`${t('thisDevice')}: ${t(`cloud.${cloud}`)}`} onPress={onDevice} />
           </>
         }

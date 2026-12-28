@@ -293,6 +293,41 @@ test('the kitchen and the customer screen follow the sale; quick inventory chang
   assert.deepEqual(await kitchen.rpc.call('inventory:quickSave', [{ itemId: 'i1', variationId: null, mode: 'set', quantity: 25, cost: null, reason: null }]), { changed: true, quantity: 25 })
 })
 
+test('a cashier only adds goods that arrived, and the owner decides which roles may', async () => {
+  const quantity = () => Number((native.prepare(`SELECT quantity FROM inventory_item WHERE itemId = 'i1'`).get() as { quantity: number }).quantity)
+  const setPermissions = (value: object | null) => native.prepare('UPDATE business SET rolePermissions = ?').run(value && JSON.stringify(value))
+  const save = (mode: 'add' | 'set', amount: number, cost: number | null = null) => ({ itemId: 'i1', variationId: null, mode, quantity: amount, cost, reason: null, userId: 'luis' })
+  const refused = (err: unknown) => {
+    assert.match(String((err as Error).message) + toAppError(err).serverMessage, /PERMISSION_OFF/)
+    return true
+  }
+  insert('user', { id: 'beto', name: 'Beto', role: 'CASHIER', pinHash: bcrypt.hashSync('5555', 4), businessId: 'b1', locationId: 'loc', isActive: 1 })
+
+  // On a linked phone that sells.
+  const phone = await link('handheld')
+  const beto = await phone.unlock('5555')
+  assert.deepEqual([beto.permissions?.includes('receiveStock'), beto.permissions?.includes('adjustStock')], [true, false])
+  await phone.rpc.call('inventory:quickSave', [save('add', 5)])
+  assert.equal(quantity(), 15)
+  const last = native.prepare(`SELECT type, createdById FROM inventory_movement ORDER BY rowid DESC LIMIT 1`).get() as { type: string; createdById: string }
+  assert.deepEqual({ ...last }, { type: 'RESTOCK', createdById: 'beto' })
+  await assert.rejects(phone.rpc.call('inventory:quickSave', [save('set', 0)]), refused)
+  await assert.rejects(phone.rpc.call('inventory:quickSave', [save('add', 5, 3)]), refused)
+  await phone.unlock('1111')
+  await assert.rejects(phone.rpc.call('inventory:quickSave', [save('add', 5)]), refused)
+
+  // On this main itself, and with what the owner changed.
+  await callPos('staff:unlock', [{ pin: '5555' }])
+  await callPos('inventory:quickSave', [save('add', 1)])
+  await assert.rejects(callPos('printer:save', [{ type: 'receipt', address: 'x', port: 1, paperWidth: 80 }]), /FORBIDDEN/)
+  setPermissions({ CASHIER: { receiveStock: false, setup: true, shift: false }, WAITER: { sell: false } })
+  await assert.rejects(callPos('inventory:quickSave', [save('add', 1)]), /PERMISSION_OFF/)
+  await assert.rejects(callPos('shift:open', [{ locationId: 'loc', openingCash: 0 }]), /PERMISSION_OFF/)
+  assert.ok(await callPos('linked:newPin'))
+  await assert.rejects(callPos('staff:unlock', [{ pin: '1111' }]), /ROLE_NOT_ALLOWED/)
+  assert.equal(quantity(), 16)
+})
+
 test('a phone finds this main again at a new address, and only the real one', async () => {
   const phone = await link('handheld')
   const search = (token: string) =>

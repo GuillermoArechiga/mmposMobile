@@ -174,6 +174,8 @@ export default {
     tooManyRequests: 'Demasiados intentos. Espera un momento e inténtalo de nuevo.',
     tooManyStations: 'Llegaste al número máximo de estaciones.',
     unauthorized: 'No tienes permiso para hacer esto.',
+    permissionOff: 'Tu rol no puede hacer esto. Un administrador puede activarlo en Usuarios › Permisos.',
+    rolePermissionsInvalid: 'No se pudieron leer los permisos de los roles. Inténtalo de nuevo.',
     unexpected: 'Algo salió mal. Inténtalo de nuevo.',
     unpairedDevice: 'Esta acción requiere un dispositivo vinculado.',
     updateRequired: 'Actualiza la aplicación para continuar.',

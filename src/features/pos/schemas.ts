@@ -9,7 +9,9 @@ export const staffUserSchema = z.object({
   name: str,
   lastName: optStr,
   role: str,
-  locationId: optStr
+  locationId: optStr,
+  // What the business lets this role do. Missing from an older main (shared/lan/staffPermissions.ts).
+  permissions: z.array(z.string()).nullish()
 })
 export const unlockSchema = z.object({
   session: z.string(),

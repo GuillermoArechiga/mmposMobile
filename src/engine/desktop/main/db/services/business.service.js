@@ -33,6 +33,8 @@ function normalizeTimestamp(value) {
   return String(value)
 }
 
+const SENT_WHEN_CHANGED = ['ticketLogo', 'rolePermissions']
+
 export class BusinessService {
   normalizeBusiness(business = {}) {
     return {
@@ -112,19 +114,18 @@ export class BusinessService {
       updatedAt: timestamp
     })
 
-    // The logo is sent only by whoever changes it: this device's copy may be older than the server's.
-    const { ticketLogo, ...withoutLogo } = business
-    const changesLogo = input.ticketLogo !== undefined
-    if (changesLogo && ticketLogo !== null && !getBusinessLogo(business)) {
-      throw new Error('BUSINESS_LOGO_INVALID')
-    }
+    // These are sent only by whoever changes them: this device's copy may be older than the server's.
+    const changed = SENT_WHEN_CHANGED.filter((column) => input[column] !== undefined)
+    if (input.ticketLogo && !getBusinessLogo(business)) throw new Error('BUSINESS_LOGO_INVALID')
+    const outgoing = { ...business }
+    for (const column of SENT_WHEN_CHANGED) if (!changed.includes(column)) delete outgoing[column]
 
     db.transaction(() => {
       this.upsert(business)
-      if (changesLogo) {
-        db.run(`UPDATE business SET ticketLogo = ? WHERE id = ?`, [ticketLogo, business.id])
+      for (const column of changed) {
+        db.run(`UPDATE business SET ${column} = ? WHERE id = ?`, [business[column], business.id])
       }
-      addToOutbox('business', 'UPDATE', changesLogo ? business : withoutLogo)
+      addToOutbox('business', 'UPDATE', outgoing)
     })()
 
     return business
