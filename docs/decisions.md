@@ -227,7 +227,7 @@ decides (D15), so a location never has two mains across desktop and mobile. The 
 choices are the desktop's: connect as a secondary, another location, or take over with the admin password.
 - Becoming the main needs internet. After that the app opens and stays the main without it; it re-checks on opening,
   on returning to the front and every 10 minutes, and only a clear answer that another device is the main stops it.
-- The claim outlives signing out. Only "stop being the main" frees the location, and it needs internet: otherwise the
+- The claim outlives signing out. Only "Log out" under "This device" frees the location (then signs out), and it needs internet: otherwise the
   location would stay taken by a device nobody uses.
 - The main's logic (orders, shifts, stock, sync) is the desktop's, not a rewrite, over the phone's SQLite, behind the
   same service the handheld screens already use.
@@ -275,7 +275,7 @@ of the engine copy, so who is acting and where is decided there, never by the sc
 `platform/print.js` changes only how they get to the printer: `modules/printer-socket` (TCP, port 9100, iOS only).
 - Text is converted to code page 850 on the way out (`platform/printerText.js`): sent as UTF-8, accents print wrong.
 - Two printers at most: receipts, and kitchen in a restaurant. The desktop's product → printer assignment is not synced,
-  so it does not exist here. A manager or administrator sets them up, under "This device".
+  so it does not exist here. A manager or administrator sets them up, under Settings → Printers.
 - A ticket that fails never stops a sale. The desktop only logs it; here a notice under the top bar offers to print it
   again. It is never repeated by itself: a printer that lost the connection may have printed it already.
 - Not here: the logo picture (the business name prints instead) and the ticket design editor.
@@ -289,11 +289,11 @@ HTTP and WebSocket over them.
 - It answers only while the app is open and in front: iOS closes a background app's connections. The screen stays awake,
   it starts again on coming back, and the linked devices reconnect by themselves.
 - It stops as soon as another device is the location's main, so nobody writes to a database nobody reads.
-- A manager or administrator links and unlinks, under "This device". Ten wrong PINs withdraw the one on screen.
+- A manager or administrator links and unlinks, under Settings → Link devices. Ten wrong PINs withdraw the one on screen.
 - Computers cannot be linked to it: they find their main by a UDP broadcast, which iOS only allows with a permission
   granted by Apple. They would need to search the network the way the phones do.
 - A second display shows the sale on this main's own screen (`useCustomerScreen`).
-- Kitchen stations (D23) are set up on a desktop main; here there is one kitchen.
+- Kitchen stations (D23) are set up under Settings → Kitchens (D39).
 
 **D37 Every PIN is somebody's own.** (2026-12-24)
 Every administrator starts with 0000 (the desktop's `sync.service.js`), so it cannot tell them apart: sales were recorded
@@ -302,11 +302,15 @@ screens.
 - 0000 no longer unlocks a main (desktop or phone), a linked till or a linked phone: whoever types it says who they are and
   chooses their PIN (`DefaultPinPage` here, `DefaultPinSetup` on the desktop). 0000 cannot be chosen again.
 - A PIN chosen on one main replaces 0000 on the business's other mains when they sync. Any other PIN set there stays.
-- Managers and administrators set the team's PINs under "This device" (`StaffPinsSheet`). Only an administrator touches
-  an administrator's, whose PIN can be changed but not removed: without one, the next sync would give them 0000 again.
-- Stopping being the main asks for an administrator's PIN, also to discard unsent sales. Not when this device's data never
+- Administrators set a person's PIN and RFID card in their form in Users, the desktop's (`MainUserForm`), saved like there
+  by the same rule: their own, or those of someone who is not an administrator. A manager, who has no
+  Users page, sets the team's PINs under "This device". Nobody removes an administrator's PIN: the next sync would give
+  them 0000 again. A card is for one person; a deleted person's can be given to another.
+- Logging out of a main under "This device" (sends everything, frees the location, deletes its data, signs out, as the
+  desktop's logout) says so first and asks for an administrator's PIN, also to discard unsent sales. Not when this device's data never
   arrived or cannot be opened (there is no PIN to check), nor when another device already replaced it.
-- An administrator who forgot theirs chooses another with their account's password. The server only checks a password in
+- An administrator who forgot theirs chooses another with their account's password, only from the lock screen (`RecoverPin`), where
+  "Log out" only changes the account and keeps this device's data. The server only checks a password in
   `/devices/main/transfer`, so that is what is called, after asking that this device is still the main.
 - A cook's 0000 still works: only a kitchen display asks for it, and it has nowhere to choose another.
 - Phones with an older version of this app only say "Wrong PIN" to 0000 until the PIN is replaced somewhere else.
@@ -325,4 +329,21 @@ the cloud for the manager, the linked main for the selling screens, and `photosH
   signing out keeps them, like unsent sales. Photos waiting to be uploaded count as unsent changes.
 - Expo cannot leave a folder out of the iCloud backup, so those files are in it. They are not in the cache folder, which
   the system may empty before a picture is uploaded.
-- The main has no product forms yet (products are edited in the manager mode, on the server), so nothing adds photos on it.
+- On the main, the product forms (D39) save photos in its own files first (`useFormPhotos`); they are uploaded with internet.
+
+**D39 A main POS has the desktop's dashboard, menu and settings.** (2026-12-29)
+Whoever makes a phone or tablet the main has no computer to manage the business from, so `/main` has the desktop's pages
+(`Dashboard.jsx`, `appMenus.js`, `Settings.jsx`), in its order and words, on the admin console's shell (`ShellFrame`).
+- Products, inventory, reports, users, business and locations are the manager's own pages. On a main their services are
+  answered by this device: `answerQueriesHere` sends the GraphQL operations listed in `src/engine/admin.js` to the engine,
+  which checks the unlocked person's role. Nothing else changes in those pages (`isAnsweredHere`, `useActingUser`,
+  `adminRoute`). What only the server can do (integrations, invoices) still goes to it.
+- Only a main has tables, kitchens, payment methods, taxes and its own name: `ADMIN_CALLS`, read by `mainSettingsService`.
+- The menu and the settings cards are exactly the desktop's: nothing of our own is added to either.
+- The menu follows the role's permissions and an administrator sees everything (`domain/mainMenu.ts`). Someone who only
+  sells gets two big buttons, as on the desktop.
+- The menu stays open beside the page on a big tablet, except where the sale needs the width. On a phone it is a drawer.
+- Different from the desktop because a phone cannot do it: updates come from the stores, the copy of the data is the
+  cloud's instead of a file, the customer's screen is another linked device, and there is no floor plan designer.
+- Reports reach back 90 days (`HISTORY_DAYS`): what the first download brings. Older ones are on the web.
+- "Resync data" clears this device only once everything was sent (`clearForResync`).

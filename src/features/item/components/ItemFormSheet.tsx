@@ -15,6 +15,8 @@ import { SheetModal } from '@/shared/ui/SheetModal'
 import { SwitchRow } from '@/shared/ui/SwitchRow'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
+import { adminRoute } from '@/shared/navigation/adminRoute'
+import { isAnsweredHere } from '@/shared/lan/rpc'
 import type { CategoryRow } from '@/features/category/schemas'
 import { inventoryService } from '@/features/inventory/services/inventoryService'
 import { useLocationStore } from '@/features/location/store/useLocationStore'
@@ -111,6 +113,8 @@ function ItemForm({ target, categories, onClose, onSaved, onChanged, onOpenExist
     void fetchLocations()
   }, [fetchLocations])
   const locations = allLocations.filter((l) => l.isActive)
+  // A main POS only has the stock of its own location.
+  const stockLocations = isAnsweredHere() ? locations.filter((l) => l.id === selectedLocationId) : locations
   const stockLocation = stockLocationId ?? selectedLocationId ?? (locations.length === 1 ? locations[0].id : null)
 
   const isVariation = item ? isVariationProduct(item) : createType === 'VARIATION'
@@ -404,10 +408,10 @@ function ItemForm({ target, categories, onClose, onSaved, onChanged, onOpenExist
         tracking={values.trackInventory && !isCombo}
         onTracking={(on) => set('trackInventory', on)}
         isCombo={isCombo}
-        create={item ? undefined : { stock: isVariation ? null : stock, onStock: setStock, locations, locationId: stockLocation, onLocation: setStockLocationId, stockError }}
+        create={item ? undefined : { stock: isVariation ? null : stock, onStock: setStock, locations: stockLocations, locationId: stockLocation, onLocation: setStockLocationId, stockError }}
         onGoToInventory={() => {
           onClose()
-          router.navigate('/manager/inventory' as never)
+          router.navigate(adminRoute('/manager/inventory') as never)
         }}
       />
 

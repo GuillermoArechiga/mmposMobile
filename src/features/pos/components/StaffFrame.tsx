@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Lock, WifiOff } from 'lucide-react-native'
@@ -8,54 +8,33 @@ import { theme } from '@/shared/theme/theme'
 import { IconButton } from '@/shared/ui/IconButton'
 import { Text } from '@/shared/ui/Text'
 import { DeviceOptions } from '@/features/link/components/DeviceOptions'
+import { useIdleLock } from '../hooks/useIdleLock'
 import { posService } from '../services/posService'
 
 /** A phone carried around locks after this long without a touch (the main also ends idle sessions, after 15 minutes). */
 const IDLE_LOCK_MS = 3 * 60 * 1000
 
 type Props = {
-  offline?: boolean | string
+  offline?: boolean
   /** What goes after the lock button; the linked device's ⋮ menu otherwise. */
   actions?: ReactNode
-  idleMs?: number
-  /** Something to attend to, under the top bar. */
-  notice?: ReactNode
   children: ReactNode
 }
 
 /** Around an unlocked staff screen: who is unlocked, lock and options on top, and the idle auto-lock. */
-export function StaffFrame({ offline = false, actions, idleMs = IDLE_LOCK_MS, notice, children }: Props) {
-  // Idle auto-lock: any touch restarts the countdown.
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const touch = useCallback(() => {
-    if (timer.current) clearTimeout(timer.current)
-    timer.current = setTimeout(() => posService.lock('idle'), idleMs)
-  }, [idleMs])
-  useEffect(() => {
-    touch()
-    return () => {
-      if (timer.current) clearTimeout(timer.current)
-    }
-  }, [touch])
-
+export function StaffFrame({ offline = false, actions, children }: Props) {
+  const touches = useIdleLock(IDLE_LOCK_MS)
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
-      <View
-        style={styles.fill}
-        onStartShouldSetResponderCapture={() => {
-          touch()
-          return false
-        }}
-      >
+      <View style={styles.fill} {...touches}>
         <TopBar offline={offline} actions={actions ?? <StaffOptions />} />
-        {notice}
         {children}
       </View>
     </SafeAreaView>
   )
 }
 
-function TopBar({ offline, actions }: { offline: boolean | string; actions: ReactNode }) {
+function TopBar({ offline, actions }: { offline: boolean; actions: ReactNode }) {
   const { t } = useTranslation('pos')
   const { t: tUser } = useTranslation('user')
   const user = useStaffSession((s) => s.user)
@@ -83,7 +62,7 @@ function TopBar({ offline, actions }: { offline: boolean | string; actions: Reac
         <View style={styles.offline}>
           <WifiOff size={14} color={theme.color.warning} />
           <Text variant="caption" style={styles.offlineText}>
-            {typeof offline === 'string' ? offline : t('bar.offline')}
+            {t('bar.offline')}
           </Text>
         </View>
       ) : null}

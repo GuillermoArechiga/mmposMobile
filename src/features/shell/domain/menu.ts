@@ -4,23 +4,23 @@
  */
 import { FEATURES, type Feature } from '../../../shared/config/features.ts'
 
-export type MenuItem = {
+export type MenuEntry = {
   id: string
   /** i18n key in `nav`. */
   label: string
   route: string
   /** Routes that also highlight this entry (Settings covers Users and Business). */
   activeRoutes?: readonly string[]
-  roles: readonly string[]
   /** Identity hue of the entry (icon tile and active state), the same as the web's sidebar. */
   hue: 'emerald' | 'sky' | 'pink' | 'violet' | 'amber' | 'teal' | 'rose' | 'indigo' | 'orange'
   /** A section behind a switch (shared/config/features): shown greyed out while it is off. */
   feature?: Feature
 }
+type MenuItem = MenuEntry & { roles: readonly string[] }
 
-export type MenuSection = { id: string; label: string; items: readonly MenuItem[] }
+export type MenuSection<T extends MenuEntry = MenuEntry> = { id: string; /** Without one the entries are a single list. */ label?: string; items: readonly T[] }
 
-export const MENU: readonly MenuSection[] = [
+export const MENU: readonly MenuSection<MenuItem>[] = [
   {
     id: 'insights',
     label: 'sections.insights',
@@ -64,11 +64,14 @@ export function menuFor(role: string | null | undefined): MenuSection[] {
   )
 }
 
+/** Their path is the beginning of every other one. */
+const HOMES = ['/manager', '/main']
+
 /** Is `pathname` inside this entry? Home matches only itself; the others match their subpaths too. */
-export function isMenuItemActive(item: MenuItem, pathname: string): boolean {
+export function isMenuItemActive(item: MenuEntry, pathname: string): boolean {
   const routes = item.activeRoutes ?? [item.route]
-  return routes.some((route) => (route === '/manager' ? pathname === '/manager' : pathname === route || pathname.startsWith(`${route}/`)))
+  return routes.some((route) => pathname === route || (!HOMES.includes(route) && pathname.startsWith(`${route}/`)))
 }
 
 /** Can the entry be opened? Off-switch sections stay in the menu, greyed out. */
-export const isMenuItemEnabled = (item: Pick<MenuItem, 'feature'>, features: Record<Feature, boolean> = FEATURES): boolean => !item.feature || features[item.feature]
+export const isMenuItemEnabled = (item: Pick<MenuEntry, 'feature'>, features: Record<Feature, boolean> = FEATURES): boolean => !item.feature || features[item.feature]

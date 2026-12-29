@@ -13,7 +13,7 @@ import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { ListSkeleton } from '@/shared/ui/Skeleton'
 import { SwitchRow } from '@/shared/ui/SwitchRow'
 import { Text } from '@/shared/ui/Text'
-import { useAuthStore } from '@/features/auth/store/useAuthStore'
+import { useActingBusinessId } from '@/features/auth/hooks/useActingUser'
 import { businessService } from '@/features/business/services/businessService'
 import { isPermissionOn, needsSell, PERMISSION_GROUPS, PERMISSION_ROLES, withPermission, type PermissionRole } from '../../../engine/rolePermissions.js'
 
@@ -26,7 +26,7 @@ const ICONS = {
 
 /** What each role may do on the tills. Every switch saves on its own; administrators may always do everything. */
 export function RolePermissions() {
-  const businessId = useAuthStore((s) => s.user?.business?.id ?? s.user?.businessId ?? null)
+  const businessId = useActingBusinessId()
   const state = useLiveQuery<{ rolePermissions: string | null }>({
     cacheKey: queryKey('all', 'rolePermissions', { id: businessId }),
     fetcher: async () => ({

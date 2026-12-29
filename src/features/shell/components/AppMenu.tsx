@@ -3,7 +3,7 @@ import { Animated, BackHandler, Easing, Keyboard, Pressable, ScrollView, StyleSh
 import { usePathname, useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
-import { BarChart3, ClipboardList, LayoutDashboard, LogOut, MapPin, Package, Plug, Settings, Wallet, Warehouse, X, type LucideIcon } from 'lucide-react-native'
+import { BarChart3, Boxes, ClipboardList, Home, LayoutDashboard, MapPin, Monitor, Package, PackagePlus, Plug, Settings, ShoppingCart, Wallet, WalletCards, Warehouse, X, type LucideIcon } from 'lucide-react-native'
 import { withOpacity } from '@/shared/theme/color'
 import { theme } from '@/shared/theme/theme'
 import { useWindowClass } from '@/shared/layout/useWindowClass'
@@ -11,8 +11,8 @@ import { SIDEBAR_WIDTH } from '@/shared/layout/windowClass'
 import { Brand } from '@/shared/ui/Brand'
 import { Button } from '@/shared/ui/Button'
 import { Text } from '@/shared/ui/Text'
-import { useAuthStore } from '@/features/auth/store/useAuthStore'
-import { isMenuItemActive, isMenuItemEnabled, menuFor } from '../domain/menu'
+import { isMenuItemActive, isMenuItemEnabled } from '../domain/menu'
+import { useShellFrame } from '../shellFrame'
 import { useMenuStore } from '../store/useMenuStore'
 
 const ICONS: Record<string, LucideIcon> = {
@@ -24,7 +24,14 @@ const ICONS: Record<string, LucideIcon> = {
   inventory: Warehouse,
   locations: MapPin,
   integrations: Plug,
-  settings: Settings
+  settings: Settings,
+  // The main POS's own (features/mainPos/domain/mainMenu.ts), with the desktop's icons.
+  home: Home,
+  sell: ShoppingCart,
+  shift: WalletCards,
+  receive: PackagePlus,
+  stock: Boxes,
+  device: Monitor
 }
 
 /**
@@ -33,7 +40,9 @@ const ICONS: Record<string, LucideIcon> = {
  */
 export function AppMenu() {
   const { t } = useTranslation('nav')
-  const { width: windowWidth, sidebar } = useWindowClass()
+  const { width: windowWidth, sidebar: wide } = useWindowClass()
+  const { drawer } = useShellFrame()
+  const sidebar = wide && !drawer
   const open = useMenuStore((s) => s.open)
   const setOpen = useMenuStore((s) => s.setOpen)
 
@@ -102,8 +111,7 @@ function MenuPanel({ onClose }: { onClose?: () => void }) {
   const { t: tUser } = useTranslation('user')
   const router = useRouter()
   const pathname = usePathname()
-  const user = useAuthStore((s) => s.user)
-  const logout = useAuthStore((s) => s.logout)
+  const { sections, place, person, leave } = useShellFrame()
 
   // Switch the page first (same frame), then slide the drawer away over the NEW page.
   const go = (route: string) => {
@@ -111,15 +119,11 @@ function MenuPanel({ onClose }: { onClose?: () => void }) {
     onClose?.()
   }
 
-  const sections = menuFor(user?.role)
-  const displayName = [user?.name, user?.lastName].filter(Boolean).join(' ') || user?.email || ''
-  const initial = (user?.name?.[0] ?? user?.email?.[0] ?? '?').toUpperCase()
-
   return (
     <SafeAreaView style={styles.panel} edges={['top', 'bottom', 'left']}>
       <View style={styles.head}>
         <View style={styles.flex}>
-          <Brand subtitle={user?.business?.name ?? t('adminConsole')} />
+          <Brand subtitle={place} />
         </View>
         {onClose ? (
           <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel={t('common:close')} style={styles.close}>
@@ -130,9 +134,11 @@ function MenuPanel({ onClose }: { onClose?: () => void }) {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.nav}>
         {sections.map((section) => (
           <View key={section.id} style={styles.section}>
-            <Text variant="label" weight="bold" style={styles.sectionLabel}>
-              {t(section.label).toUpperCase()}
-            </Text>
+            {section.label ? (
+              <Text variant="label" weight="bold" style={styles.sectionLabel}>
+                {t(section.label).toUpperCase()}
+              </Text>
+            ) : null}
             {section.items.map((item) => {
               const Icon = ICONS[item.id]
               const hue = theme.color.hue[item.hue]
@@ -178,26 +184,26 @@ function MenuPanel({ onClose }: { onClose?: () => void }) {
         <View style={styles.userCard}>
           <View style={styles.avatar}>
             <Text variant="caption" weight="bold" tone="primary">
-              {initial}
+              {(person.name[0] ?? '?').toUpperCase()}
             </Text>
           </View>
           <View style={styles.flex}>
             <Text weight="semibold" numberOfLines={1}>
-              {displayName}
+              {person.name}
             </Text>
             <Text variant="label" weight="medium" style={styles.role}>
-              {tUser(`roles.${user?.role}`, { defaultValue: user?.role ?? '' }).toUpperCase()}
+              {tUser(`roles.${person.role}`, { defaultValue: person.role }).toUpperCase()}
             </Text>
           </View>
         </View>
         <Button
           variant="dangerSoft"
           size="sm"
-          icon={LogOut}
-          label={t('logout')}
+          icon={leave.icon}
+          label={leave.label}
           onPress={() => {
             onClose?.()
-            void logout()
+            leave.onPress()
           }}
         />
       </View>

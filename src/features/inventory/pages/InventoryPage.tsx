@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { queryKey } from '@/shared/query/queryState'
 import { Tabs } from '@/shared/ui/Tabs'
+import { adminRoute } from '@/shared/navigation/adminRoute'
 import { useEffectiveLocationId, useLocationStore } from '@/features/location/store/useLocationStore'
 import { AppScreen } from '@/features/shell/components/AppScreen'
 import { MovementList } from '../components/MovementList'
@@ -31,7 +32,7 @@ export function InventoryPage() {
   })
 
   return (
-    <AppScreen icon={WarehouseIcon} hue="teal" title={t('pageTitle')} subtitle={t('trackedCount', { count: stock.data?.length ?? 0 })} onRefresh={() => stock.refetch()} actions={[{ label: t('quickInvOpenDirect'), icon: ScanBarcode, primary: true, onPress: () => router.navigate('/manager/quick-inventory') }]}>
+    <AppScreen icon={WarehouseIcon} hue="teal" title={t('pageTitle')} subtitle={t('trackedCount', { count: stock.data?.length ?? 0 })} onRefresh={() => stock.refetch()} actions={[{ label: t('quickInvOpenDirect'), icon: ScanBarcode, primary: true, onPress: () => router.navigate(adminRoute('/manager/quick-inventory') as never) }]}>
       <Tabs
         tabs={[
           { value: 'stock', label: t('tabStock'), icon: PackageIcon },

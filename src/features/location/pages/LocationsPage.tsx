@@ -11,6 +11,7 @@ import { SheetModal } from '@/shared/ui/SheetModal'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
 import { TaxFields } from '@/shared/ui/TaxFields'
+import { isAnsweredHere } from '@/shared/lan/rpc'
 import { AppScreen } from '@/features/shell/components/AppScreen'
 import { emptyLocationForm, formFromLocation, toLocationInput, validateLocationForm, type LocationFormValues } from '../domain/locationForm'
 import { countryCode, countryOptions } from '../domain/countryOptions'
@@ -46,6 +47,7 @@ export function LocationsPage() {
       title={t('title')}
       subtitle={t('subtitle', { count: locations.length })}
       withLocation={false}
+      backTo={isAnsweredHere() ? '/main/settings' : undefined}
       onRefresh={() => refresh()}
       actions={[{ label: t('addLocation'), icon: PlusIcon, onPress: () => setTarget('new'), primary: true }]}
     >
@@ -113,7 +115,8 @@ function LocationForm({ target, onDone, onCancel }: { target: Location | 'new'; 
       />
       <TextField label={t('form.code')} placeholder={t('form.placeholderCode')} value={values.code} onChangeText={(code) => setValues({ ...values, code })} autoCapitalize="characters" />
       <SelectField label={t('form.country')} placeholder={t('form.noCountry')} value={countryCode(values.country) || null} options={countryOptions(i18n.language, values.country)} onChange={(country) => setValues({ ...values, country })} />
-      <TaxFields values={values} onChange={(patch) => setValues({ ...values, ...patch })} emptyLabel={t('form.taxSameAsBusiness')} />
+      {/* A main POS has a page of its own for its taxes. */}
+      {isAnsweredHere() ? null : <TaxFields values={values} onChange={(patch) => setValues({ ...values, ...patch })} emptyLabel={t('form.taxSameAsBusiness')} />}
       {failure ? (
         <Text variant="caption" tone="error">
           {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}

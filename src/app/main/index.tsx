@@ -1,7 +1,10 @@
-import { Redirect } from 'expo-router'
-import { FEATURES } from '@/shared/config/features'
-import { MainPosApp } from '@/features/mainPos/pages/MainPosApp'
+import { MainPage } from '@/features/mainPos/components/MainPage'
+import { HomePage } from '@/features/mainPos/pages/HomePage'
 
-export default function MainPos() {
-  return FEATURES.mainPos ? <MainPosApp /> : <Redirect href="/setup" />
+export default function Route() {
+  return (
+    <MainPage screen="index">
+      <HomePage />
+    </MainPage>
+  )
 }

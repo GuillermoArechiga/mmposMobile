@@ -11,23 +11,13 @@ import { Button } from '@/shared/ui/Button'
 import { confirmAction } from '@/shared/ui/confirm'
 import { IconButton } from '@/shared/ui/IconButton'
 import { Row } from '@/shared/ui/Row'
-import { SheetModal } from '@/shared/ui/SheetModal'
-import { LoadingState } from '@/shared/ui/StateViews'
+import { ListSkeleton } from '@/shared/ui/Skeleton'
 import { Text } from '@/shared/ui/Text'
 import { staffPinService, type StaffPin } from '../services/staffPinService'
 import { NewPin } from '@/features/pos/components/NewPin'
 
 /** The PIN each person unlocks this main and its linked devices with. */
-export function StaffPinsSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  const { t } = useTranslation('mainPos')
-  return (
-    <SheetModal visible={visible} title={t('pins.title')} onClose={onClose}>
-      {visible ? <StaffPins /> : null}
-    </SheetModal>
-  )
-}
-
-function StaffPins() {
+export function StaffPins() {
   const { t } = useTranslation('mainPos')
   const [staff, setStaff] = useState<StaffPin[] | null>(null)
   const [editing, setEditing] = useState<StaffPin | null>(null)
@@ -64,13 +54,15 @@ function StaffPins() {
       <Text tone="secondary">{t('pins.body')}</Text>
       {failure ? <Alert message={t(failure, { defaultValue: failure })} /> : null}
       {savedFor ? <Alert kind="success" message={t('pins.saved', { name: savedFor })} /> : null}
-      {staff === null && !failure ? <LoadingState /> : null}
+      {staff === null && !failure ? <ListSkeleton rows={4} /> : null}
       <View>
         {staff?.map((person) => (
           <Row
             key={person.id}
             title={person.name}
-            subtitle={t(`team:role.${person.role}`, { defaultValue: person.role })}
+            subtitle={t(`team:role.${person.role}`, {
+              defaultValue: person.role
+            })}
             right={
               <View style={styles.right}>
                 <Badge tone={person.hasPin ? 'success' : 'neutral'} label={t(person.hasPin ? 'pins.has' : 'pins.none')} />

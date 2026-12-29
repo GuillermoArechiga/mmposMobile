@@ -1,4 +1,5 @@
 import { AppError } from '../../../shared/api/errors.ts'
+import type { LocalAnswers } from '../../../shared/api/gql.ts'
 import type { RpcClient, Validator } from '../../../shared/lan/rpcClient.ts'
 
 type Deps = {
@@ -14,22 +15,34 @@ function checked<T>(what: string, result: unknown, schema?: Validator<T>): T {
   return parsed.data
 }
 
+/** What the engine refused, as the errors every screen knows. `what` is the call, for the log. */
+async function asked(what: string, ask: () => Promise<unknown>, onStaffLocked: () => void): Promise<unknown> {
+  try {
+    return await ask()
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err)
+    if (message === 'STAFF_LOCKED') {
+      onStaffLocked()
+      throw new AppError('STAFF_LOCKED', what)
+    }
+    if (message === 'CHANNEL_NOT_ALLOWED') throw new AppError('FORBIDDEN', what)
+    throw new AppError('VALIDATION', what, message)
+  }
+}
+
+/** The admin pages' queries this device answers itself (engine/admin.js); any other goes to the server. */
+export function createLocalAnswers({ answers, askAdmin, onStaffLocked }: { answers: (operation: string) => boolean; askAdmin: LocalAnswers['ask']; onStaffLocked: () => void }): LocalAnswers {
+  return {
+    answers,
+    ask: (operation, variables) => asked(operation, () => askAdmin(operation, variables), onStaffLocked)
+  }
+}
+
 /** The connection the sales screens use when this device is the main: same calls, same errors, no network. */
 export function createLocalClient({ callPos, posState, onStaffLocked }: Deps): RpcClient {
   return {
     async call(channel, args = [], { schema } = {}) {
-      let result: unknown
-      try {
-        result = await callPos(channel, args)
-      } catch (err) {
-        const message = err instanceof Error ? err.message : String(err)
-        if (message === 'STAFF_LOCKED') {
-          onStaffLocked()
-          throw new AppError('STAFF_LOCKED', channel)
-        }
-        if (message === 'CHANNEL_NOT_ALLOWED') throw new AppError('FORBIDDEN', channel)
-        throw new AppError('VALIDATION', channel, message)
-      }
+      const result = await asked(channel, () => callPos(channel, args), onStaffLocked)
       return checked(channel, result, schema)
     },
     async get(path, { schema } = {}) {

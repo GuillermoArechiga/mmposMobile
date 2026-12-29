@@ -7,7 +7,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { bindDevice, closeEngine, engineStatus, HISTORY_DAYS, openEngine, orders, shifts, syncAll, uploadPending, type EngineRequest, type EngineSqlite } from './engine.js'
+import { bindDevice, clearForResync, closeEngine, engineStatus, HISTORY_DAYS, openEngine, orders, shifts, syncAll, uploadPending, type EngineRequest, type EngineSqlite } from './engine.js'
 import { SyncServerUnavailableError } from './platform/restClient.js'
 
 const at = '2026-12-01T10:00:00.000Z'
@@ -198,4 +198,27 @@ test('the shift closes with the cash the desktop would expect', async () => {
   await shifts.closeShift({ shiftId: shift.id, userId: 'u1', closingCash: 140 })
   const session = one('SELECT expectedCash, difference FROM shift_cash_session')
   assert.deepEqual([Number(session.expectedCash), Number(session.difference)], [140, 0])
+})
+
+test('downloading everything again clears nothing until all is sent and the server answers', async () => {
+  await firstDownload()
+  server.online = false
+  const { order } = await sell(1)
+  assert.ok((await clearForResync()) > 0)
+  server.online = true
+  await syncAll()
+  server.online = false
+  await assert.rejects(clearForResync(), { message: 'SYNC_SERVER_UNAVAILABLE' })
+  assert.deepEqual([engineStatus().downloaded, engineStatus().items], [true, 1])
+  assert.equal((await orders.getById(order.id)).status, 'PAID')
+
+  server.online = true
+  server.since = {}
+  assert.equal(await clearForResync(), 0)
+  assert.deepEqual([engineStatus().downloaded, engineStatus().items], [false, 0])
+  // The PINs are only on this device: the staff stays.
+  assert.equal(engineStatus().staff, 1)
+  await firstDownload()
+  assert.equal(engineStatus().items, 1)
+  assert.ok(Math.abs((Date.now() - Date.parse(server.since.order!)) / 86_400_000 - HISTORY_DAYS) < 0.01)
 })

@@ -19,13 +19,14 @@ import { OPENING_CASH_SHORTCUTS } from '../domain/orderRules'
 import { posService } from '../services/posService'
 
 /** No open shift at the main's location: count the drawer and open one (one shift per location, shared by every till). */
-export function OpenShiftPage({ locationId, onOpened }: { locationId: string; onOpened: () => void }) {
+export function OpenShiftPage({ locationId, onOpened, inPage }: { locationId: string; onOpened: () => void; /** The page already has its margins. */ inPage?: boolean }) {
   const { t } = useTranslation('pos')
   const format = useFormatters()
   const mayOpen = staffMay(
     useStaffSession((s) => s.user),
     'shift'
   )
+  const wrap = inPage ? null : styles.wrap
   const [amount, setAmount] = useState('')
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<AppError | null>(null)
@@ -33,7 +34,7 @@ export function OpenShiftPage({ locationId, onOpened }: { locationId: string; on
 
   if (!mayOpen) {
     return (
-      <View style={styles.wrap}>
+      <View style={wrap}>
         <ContentColumn max="form">
           <Card>
             <View style={styles.body}>
@@ -63,7 +64,7 @@ export function OpenShiftPage({ locationId, onOpened }: { locationId: string; on
   }
 
   return (
-    <View style={styles.wrap}>
+    <View style={wrap}>
       <ContentColumn max="form">
         <Card>
           <View style={styles.body}>

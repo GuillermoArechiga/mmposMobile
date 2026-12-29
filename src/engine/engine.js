@@ -62,12 +62,14 @@ export function openEngine({ deviceIdentifier, ...platformParts }) {
   deviceService.ensureSelf(deviceIdentifier)
   // The app's connection renews its own session: the engine only checks that there is one.
   ConfigService.setAccessToken('app-session')
-  if (!isDownloaded()) {
-    // The server sends everything changed after a table's cursor: start the history ones recently.
-    const since = new Date(Date.now() - HISTORY_DAYS * DAY_MS).toISOString()
-    for (const table of HISTORY_TABLES) {
-      db.run(`INSERT INTO sync_metadata (tableName, lastPull) VALUES (?, ?) ON CONFLICT(tableName) DO NOTHING`, [table, since])
-    }
+  if (!isDownloaded()) startHistoryRecently()
+}
+
+/** The server sends everything changed after a table's cursor: the history ones start a while ago, not at the beginning. */
+function startHistoryRecently() {
+  const since = new Date(Date.now() - HISTORY_DAYS * DAY_MS).toISOString()
+  for (const table of HISTORY_TABLES) {
+    db.run(`INSERT INTO sync_metadata (tableName, lastPull) VALUES (?, ?) ON CONFLICT(tableName) DO NOTHING`, [table, since])
   }
 }
 
@@ -125,6 +127,34 @@ export async function uploadPending() {
   return countUnsent()
 }
 
+/**
+ * Clears the business's data so that syncAll() brings it whole again (the desktop's sync:flushAndResync). Answers how many
+ * changes only this device has: with any, nothing was cleared. Throws one of GLOBAL_REASONS when the server cannot be used.
+ */
+export async function clearForResync() {
+  if ((await uploadPending()) > 0) return countUnsent()
+  try {
+    // Nothing waiting means nothing was sent, so nobody has checked that the server is there: clearing now without
+    // internet would leave the till with no products.
+    await SyncService.download({ table: SYNC_TABLES[0], token: 'app-session', restRequest })
+  } catch (err) {
+    throw new Error(globalReason(err) ?? 'SYNC_FAILED', { cause: err })
+  }
+  // A linked device may have sold while the server answered.
+  const unsent = countUnsent()
+  if (unsent > 0) return unsent
+  ConfigService.set(DOWNLOADED_KEY, '')
+  SyncService.flushBusinessData()
+  startHistoryRecently()
+  return 0
+}
+
+/** The licence as the dashboard shows it; null while its data has not arrived. */
+function subscriptionOf(businessId) {
+  const { status, expiresAt, daysLeft, inGracePeriod } = subscriptionService.computeStatus(businessId)
+  return status === 'UNKNOWN' ? null : { expiresAt: expiresAt ?? null, daysLeft: daysLeft ?? null, inGracePeriod: Boolean(inGracePeriod) }
+}
+
 /** The device row says which location and kind of POS this is; the engine's services read it. */
 export async function bindDevice({ businessId, locationId, posType }) {
   const self = deviceService.getSelf()
@@ -148,7 +178,8 @@ export function engineStatus() {
     staff: count(`SELECT COUNT(*) AS n FROM "user" WHERE deletedAt IS NULL AND isActive = 1`),
     businessName: business?.name ?? null,
     currency: business?.currency ?? null,
-    subscriptionEnded: subscriptionEnded(business?.id)
+    subscriptionEnded: subscriptionEnded(business?.id),
+    subscription: subscriptionOf(business?.id)
   }
 }
 

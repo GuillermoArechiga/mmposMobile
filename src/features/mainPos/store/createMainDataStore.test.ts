@@ -4,7 +4,13 @@ import assert from 'node:assert/strict'
 import type { ClaimedMain } from '../domain/mainClaim.ts'
 import { createMainDataStore } from './createMainDataStore.ts'
 
-const claimed: ClaimedMain = { businessId: 'b1', locationId: 'loc', locationName: 'Centro', posType: 'RETAIL', deviceId: 'd1' }
+const claimed: ClaimedMain = {
+  businessId: 'b1',
+  locationId: 'loc',
+  locationName: 'Centro',
+  posType: 'RETAIL',
+  deviceId: 'd1'
+}
 
 function setup() {
   const log: string[] = []
@@ -22,7 +28,17 @@ function setup() {
       if (!engine.readable) throw new Error('file is not a database')
       log.push('open')
     },
-    status: () => ({ downloaded: engine.downloaded, pending: engine.pending, blocked: 0, items: 1, staff: 1, businessName: null, currency: null, subscriptionEnded: null }),
+    status: () => ({
+      downloaded: engine.downloaded,
+      pending: engine.pending,
+      blocked: 0,
+      items: 1,
+      staff: 1,
+      businessName: null,
+      currency: null,
+      subscriptionEnded: null,
+      subscription: null
+    }),
     async syncAll({ onTable }) {
       log.push('sync')
       onTable(3, 16)
@@ -35,6 +51,13 @@ function setup() {
     async uploadPending() {
       log.push('upload')
       return engine.pending
+    },
+    async clearForResync() {
+      if (engine.fail) throw new Error(engine.fail)
+      if (engine.pending) return engine.pending
+      log.push('clear')
+      engine.downloaded = false
+      return 0
     },
     async bind() {
       log.push('bind')
@@ -80,7 +103,13 @@ test('no internet or an expired session leaves it ready to sell and says what is
   const { engine, state } = setup()
   engine.downloaded = true
   await state().open(claimed)
-  for (const [reason, problem] of [['SYNC_SERVER_UNAVAILABLE', 'offline'], ['SESSION_EXPIRED', 'signIn'], ['SUBSCRIPTION_REQUIRED', 'subscription'], ['APP_UPDATE_REQUIRED', 'update'], ['boom', 'partial']]) {
+  for (const [reason, problem] of [
+    ['SYNC_SERVER_UNAVAILABLE', 'offline'],
+    ['SESSION_EXPIRED', 'signIn'],
+    ['SUBSCRIPTION_REQUIRED', 'subscription'],
+    ['APP_UPDATE_REQUIRED', 'update'],
+    ['boom', 'partial']
+  ]) {
     engine.fail = reason
     await state().sync()
     assert.equal(state().problem, problem)
@@ -158,4 +187,43 @@ test('an open shift is reported, and data that cannot be read reports none', asy
   broken.engine.openShift = true
   broken.engine.readable = false
   await quietly(async () => assert.equal(await broken.state().hasOpenShift(claimed), false))
+})
+
+test('downloading everything again clears the copy first, and never while something is not sent', async () => {
+  const { engine, state, log } = setup()
+  engine.downloaded = true
+  await state().open(claimed)
+  log.length = 0
+  engine.pending = 2
+  assert.deepEqual(await state().resync(), { unsent: 2 })
+  engine.pending = 0
+  engine.fail = 'SYNC_SERVER_UNAVAILABLE'
+  assert.equal(await state().resync(), 'offline')
+  assert.deepEqual([log, state().phase, state().syncing], [[], 'ready', false])
+
+  engine.fail = null
+  assert.equal(await state().resync(), null)
+  assert.deepEqual(log, ['clear', 'sync', 'synced', 'bind'])
+  assert.equal(state().phase, 'ready')
+})
+
+test('a download cut after clearing leaves the till closed until the next sync finishes it', async () => {
+  const { engine, state } = setup()
+  engine.downloaded = true
+  await state().open(claimed)
+  engine.failedTables = ['item']
+  assert.equal(await state().resync(), null)
+  assert.deepEqual([state().phase, state().problem], ['downloading', 'partial'])
+  engine.failedTables = []
+  await state().sync()
+  assert.equal(state().phase, 'ready')
+})
+
+test('selling another way (store or restaurant) only updates the device, without opening again', async () => {
+  const { engine, state, log } = setup()
+  engine.downloaded = true
+  await state().open(claimed)
+  await state().open(claimed)
+  await state().open({ ...claimed, posType: 'RESTAURANT' })
+  assert.deepEqual(log, ['open', 'bind', 'bind'])
 })

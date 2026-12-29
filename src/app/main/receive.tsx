@@ -1,0 +1,10 @@
+import { MainPage } from '@/features/mainPos/components/MainPage'
+import { ReceivePage } from '@/features/mainPos/pages/SellPage'
+
+export default function Route() {
+  return (
+    <MainPage screen="receive">
+      <ReceivePage />
+    </MainPage>
+  )
+}

@@ -29,7 +29,6 @@ export default {
     body: 'Renew it on the web to sell again. Sales not sent yet stay on this device and are sent once it is renewed.',
   },
   thisDevice: 'This device',
-  backToSelling: 'Back to selling',
   cloud: {
     ok: 'everything sent',
     waiting: 'pending sync, it is sent when the connection is back',
@@ -67,8 +66,10 @@ export default {
     print: 'Print report',
     done: 'Done'
   },
-  managersOnly: 'Your role cannot set this up: unlock with the PIN of someone who can first.',
   pins: {
+    forgotOrLogout: 'Forgot PIN? Log out',
+    needsAdmin: 'Only an administrator’s account can choose a new PIN. Log out and sign in with it.',
+    logoutBody: 'Your sales and data stay on this device. Sign in with an administrator’s account to choose a new PIN.',
     title: 'Staff PINs',
     body: 'Each person unlocks this device and the linked ones with their own PIN, so every sale shows who made it.',
     has: 'Has a PIN',
@@ -160,13 +161,19 @@ export default {
   discardTitle: 'Lose the unsent changes?',
   discardBody: 'Sales that have not been sent will be deleted from this device and cannot be recovered.',
   platformAccount: 'A platform account can’t be a location’s main. Use the account of the business’s administrator.',
-  leave: 'Stop being the main',
-  leaveTitle: 'Stop being the main?',
-  leaveBody: 'Another device will be able to be the main one for {{location}}.',
+  logout: {
+    title: 'Log out?',
+    body: 'This is what will happen on this device:',
+    sends: 'Pending sales and changes are sent to the cloud first. If something can’t be sent, we tell you and you stay logged in.',
+    deletes: 'The data saved on this device is deleted. Everything already sent stays safe in the cloud.',
+    frees: 'It stops being the main device for {{location}}: it can no longer sell and its linked devices stop working. Another device can take its place.',
+    signIn: 'To use it again you will have to sign in and download the data again.',
+    needs: 'You need internet, the shift closed and an administrator’s PIN.'
+  },
   wrongBusinessTitle: 'This device belongs to another business',
   wrongBusinessBody: 'It is the main device for {{location}}. Sign in with an account of that business.',
   errors: {
-    openShift: 'A shift is open. Close it before this stops being the main device.',
+    openShift: 'A shift is open. Close it first and try again.',
     unsent_one: 'There is {{count}} unsent change. Connect to the internet to send it before leaving.',
     unsent_other: 'There are {{count}} unsent changes. Connect to the internet to send them before leaving.',
     unreadable: 'This device’s data could not be read, so it may hold unsent sales.',

@@ -4,20 +4,34 @@ import * as SecureStore from 'expo-secure-store'
 import * as SQLite from 'expo-sqlite'
 import { z } from 'zod'
 import { AppError } from '../../../shared/api/errors.ts'
-import { gql } from '../../../shared/api/gql.ts'
+import { answerQueriesHere, gql } from '../../../shared/api/gql.ts'
 import { rest } from '../../../shared/api/rest.ts'
 import { answerHere } from '../../../shared/lan/rpc.ts'
 import { useStaffSession } from '../../../shared/lan/staffSession.ts'
 import { memoryCache } from '../../../shared/query/memoryCache.ts'
-import { bindDevice, closeEngine, engineStatus, openEngine, syncAll, uploadPending, type EngineRequest, type EngineSqlite } from '../../../engine/engine.js'
+import { bindDevice, clearForResync, closeEngine, engineStatus, openEngine, syncAll, uploadPending, type EngineRequest, type EngineSqlite } from '../../../engine/engine.js'
 import { isPairingPinWaiting, linkedDevices, PAIRING_PIN_MS, showToCustomer, startHosting, stopHosting } from '../../../engine/hosting.js'
-import { callPos, forgetPrintProblems, hasOpenShift, onPosChange, onPrintProblems, posState, printProblems, resetForgottenPin, retryPrints, STAFF_SESSION_IDLE_MS } from '../../../engine/pos.js'
+import { answersOperation } from '../../../engine/admin.js'
+import {
+  askAdmin,
+  callPos,
+  forgetPrintProblems,
+  hasOpenShift,
+  keepStaffSession,
+  onPosChange,
+  onPrintProblems,
+  posState,
+  printProblems,
+  resetForgottenPin,
+  retryPrints,
+  STAFF_SESSION_IDLE_MS
+} from '../../../engine/pos.js'
 import { forgetPhotos, onPhotoAvailable, photosEnabled, readPhoto, savePhoto, startPhotos } from '../../../engine/photos.js'
 import { useAuthStore } from '../../auth/store/useAuthStore.ts'
 import { maySync, type ClaimedMain } from '../domain/mainClaim.ts'
 import { engineError } from './engineError.ts'
 import { createListen, type LanServerNative } from './lanServer.ts'
-import { createLocalClient } from './localClient.ts'
+import { createLocalAnswers, createLocalClient } from './localClient.ts'
 import { deviceIdentifier } from './mainService.ts'
 import { showOwnPhotos } from './ownPhotos.ts'
 import { photoFiles } from './photoFiles.ts'
@@ -25,14 +39,22 @@ import { createPhotoServer } from './photoServer.ts'
 import { sendToPrinter } from './printerSocket.ts'
 
 const KEY = 'mmpos.main.dbkey'
-const KEYCHAIN = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY }
+const KEYCHAIN = {
+  keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY
+}
 /** A first download carries the whole catalog and every stock movement. */
 const SYNC_TIMEOUT_MS = 120_000
 
 /** Null on Android and in a build made before the module: that device cannot be other devices' main. */
 const lanServer = requireOptionalNativeModule<LanServerNative>('LanServer')
 
-const localClient = createLocalClient({ callPos, posState, onStaffLocked: () => useStaffSession.getState().end('main') })
+const onStaffLocked = () => useStaffSession.getState().end('main')
+const localClient = createLocalClient({ callPos, posState, onStaffLocked })
+const localAnswers = createLocalAnswers({
+  answers: answersOperation,
+  askAdmin,
+  onStaffLocked
+})
 
 let native: SQLite.SQLiteDatabase | null = null
 let hidePhotos: (() => void) | null = null
@@ -62,7 +84,9 @@ function connection(db: SQLite.SQLiteDatabase): EngineSqlite {
   type Params = SQLite.SQLiteBindParams
   return {
     exec: (sql) => db.execSync(sql),
-    run: (sql, params) => ({ changes: db.runSync(sql, params as Params).changes }),
+    run: (sql, params) => ({
+      changes: db.runSync(sql, params as Params).changes
+    }),
     get: (sql, params) => db.getFirstSync(sql, params as Params),
     all: (sql, params) => db.getAllSync(sql, params as Params)
   }
@@ -71,7 +95,13 @@ function connection(db: SQLite.SQLiteDatabase): EngineSqlite {
 /** The engine reads failures the way the desktop's restClient reports them: the server's code as the message. */
 async function restRequest({ path, method, body }: EngineRequest): Promise<unknown> {
   try {
-    return await rest.request({ path, method, body, timeoutMs: SYNC_TIMEOUT_MS, schema: { safeParse: (data) => ({ success: true, data }) } })
+    return await rest.request({
+      path,
+      method,
+      body,
+      timeoutMs: SYNC_TIMEOUT_MS,
+      schema: { safeParse: (data) => ({ success: true, data }) }
+    })
   } catch (err) {
     throw engineError(err)
   }
@@ -80,6 +110,7 @@ async function restRequest({ path, method, body }: EngineRequest): Promise<unkno
 /** From here on the sales screens read and write this device's database; nothing another main answered stays. */
 function sellHere(here: boolean) {
   answerHere(here ? localClient : null)
+  answerQueriesHere(here ? localAnswers : null)
   useStaffSession.getState().end('user')
   memoryCache.clear()
 }
@@ -140,7 +171,9 @@ export const mainEngine = {
     if (!encrypted && !__DEV__) throw new Error('This build cannot encrypt the database')
     const key = await databaseKey()
     const identifier = await deviceIdentifier(claimed.businessId)
-    const db = SQLite.openDatabaseSync(fileName(claimed, encrypted), { useNewConnection: true })
+    const db = SQLite.openDatabaseSync(fileName(claimed, encrypted), {
+      useNewConnection: true
+    })
     native = db
     const files = photoFiles(claimed)
     try {
@@ -158,10 +191,22 @@ export const mainEngine = {
         // Never asked for without the module: hosting.start() stops before.
         listen: lanServer ? createListen(lanServer) : () => () => {},
         sendToPrinter,
-        photos: { files, server: createPhotoServer({ ...rest, canUpload: () => maySync(claimed, useAuthStore.getState()) }) }
+        photos: {
+          files,
+          server: createPhotoServer({
+            ...rest,
+            canUpload: () => maySync(claimed, useAuthStore.getState())
+          })
+        }
       })
       sellHere(true)
-      hidePhotos = showOwnPhotos({ uriOf: files.uriOf, enabled: photosEnabled, save: savePhoto, read: readPhoto, onAvailable: onPhotoAvailable })
+      hidePhotos = showOwnPhotos({
+        uriOf: files.uriOf,
+        enabled: photosEnabled,
+        save: savePhoto,
+        read: readPhoto,
+        onAvailable: onPhotoAvailable
+      })
       startPhotos()
     } catch (err) {
       close()
@@ -172,7 +217,12 @@ export const mainEngine = {
   onChange: onPosChange,
   hosting,
   /** What did not print: which printers, and printing it again or forgetting it. */
-  printing: { problems: printProblems, onChange: onPrintProblems, retry: retryPrints, forget: forgetPrintProblems },
+  printing: {
+    problems: printProblems,
+    onChange: onPrintProblems,
+    retry: retryPrints,
+    forget: forgetPrintProblems
+  },
   /** Only after the server accepted that administrator's password (useMainPosStore.confirmPassword). */
   async resetForgottenPin(userId: string, pin: string): Promise<void> {
     try {
@@ -182,8 +232,10 @@ export const mainEngine = {
     }
   },
   staffIdleMs: STAFF_SESSION_IDLE_MS,
+  keepStaffSession,
   syncAll,
   uploadPending,
+  clearForResync,
   hasOpenShift: ({ locationId }: ClaimedMain) => hasOpenShift(locationId),
   bind: ({ businessId, locationId, posType }: ClaimedMain) => bindDevice({ businessId, locationId, posType }),
 

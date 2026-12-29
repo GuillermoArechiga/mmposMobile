@@ -1,12 +1,13 @@
 import { serverText } from '@/i18n/serverText'
 import { ListSkeleton } from '@/shared/ui/Skeleton'
-import { Power, RotateCcw, ShieldCheck, Trash2, Plus as PlusIcon, Users as UsersIcon } from 'lucide-react-native'
-import { useState } from 'react'
+import { ArrowLeft, Power, RotateCcw, ShieldCheck, Trash2, Plus as PlusIcon, Users as UsersIcon } from 'lucide-react-native'
+import { useState, type ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
+import { adminRoute } from '@/shared/navigation/adminRoute'
 import { queryKey } from '@/shared/query/queryState'
 import { withOpacity } from '@/shared/theme/color'
 import { theme } from '@/shared/theme/theme'
@@ -22,7 +23,7 @@ import { Tabs } from '@/shared/ui/Tabs'
 import { SheetModal } from '@/shared/ui/SheetModal'
 import { Text } from '@/shared/ui/Text'
 import { toneColors } from '@/shared/ui/tone'
-import { useAuthStore } from '@/features/auth/store/useAuthStore'
+import { useActingUser } from '@/features/auth/hooks/useActingUser'
 import { AppScreen } from '@/features/shell/components/AppScreen'
 import { RolePermissions } from '../components/RolePermissions'
 import { UserForm } from '../components/UserForm'
@@ -31,12 +32,14 @@ import { initialsOf } from '@/features/settings/domain/profile'
 import { userService } from '../services/userService'
 import type { User } from '../schemas'
 
+export type UserFormProps = { target: User | 'new'; onClose: () => void; /** Reads the list again. */ onSaved: () => Promise<unknown> }
+
 type View_ = 'active' | 'deleted' | 'permissions'
 
 /** The web's Users page: staff list with Active / Deleted tabs, add, edit, turn on/off, delete (soft), restore. */
-export function UsersPage() {
+export function UsersPage({ form }: { /** The form of a main POS, in place of the console's: a page of its own, as on the desktop. */ form?: (props: UserFormProps) => ReactNode } = {}) {
   const { t } = useTranslation('user')
-  const me = useAuthStore((s) => s.user)
+  const me = useActingUser()
   const [view, setView] = useState<View_>('active')
   const [target, setTarget] = useState<User | 'new' | null>(null)
   const [actionError, setActionError] = useState<AppError | null>(null)
@@ -59,8 +62,26 @@ export function UsersPage() {
     }
   }
 
+  if (form && target) {
+    const close = () => setTarget(null)
+    return (
+      <AppScreen
+        key="form"
+        icon={UsersIcon}
+        hue="cyan"
+        title={t(target === 'new' ? 'addUser' : 'editUser')}
+        subtitle={t('subtitle')}
+        withLocation={false}
+        backTo={adminRoute('/manager/settings')}
+        actions={[{ label: t('title'), icon: ArrowLeft, onPress: close }]}
+      >
+        {form({ target, onClose: close, onSaved: state.refetch })}
+      </AppScreen>
+    )
+  }
+
   return (
-    <AppScreen icon={UsersIcon} hue="cyan" title={t('title')} subtitle={t('subtitle')} withLocation={false} backTo="/manager/settings" onRefresh={() => state.refetch()} actions={[{ label: t('addUser'), icon: PlusIcon, onPress: () => setTarget('new'), primary: true }]}>
+    <AppScreen icon={UsersIcon} hue="cyan" title={t('title')} subtitle={t('subtitle')} withLocation={false} backTo={adminRoute('/manager/settings')} onRefresh={() => state.refetch()} actions={[{ label: t('addUser'), icon: PlusIcon, onPress: () => setTarget('new'), primary: true }]}>
       <Tabs tabs={[{ value: 'active', label: t('tabs.active') }, { value: 'deleted', label: t('tabs.deleted'), icon: Trash2, count: deletedCount > 0 ? deletedCount : undefined }, { value: 'permissions', label: t('tabs.permissions'), icon: ShieldCheck }]} value={view} onChange={setView} />
       {actionError ? (
         <Text variant="caption" tone="error">

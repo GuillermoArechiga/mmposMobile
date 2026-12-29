@@ -9,6 +9,8 @@ import { CardGridSkeleton } from '@/shared/ui/Skeleton'
 import { ErrorState } from '@/shared/ui/StateViews'
 import { Text } from '@/shared/ui/Text'
 import { theme } from '@/shared/theme/theme'
+import { adminRoute } from '@/shared/navigation/adminRoute'
+import { isAnsweredHere } from '@/shared/lan/rpc'
 import { StyleSheet, View } from 'react-native'
 import { AppScreen } from '@/features/shell/components/AppScreen'
 import { MexicoIntegrations } from '../components/MexicoIntegrations'
@@ -25,7 +27,7 @@ export function IntegrationsPage() {
   const isMexico = countries?.includes('mexico') ?? false
 
   return (
-    <AppScreen icon={PlugIcon} hue="indigo" title={t('title')} subtitle={isMexico ? t('mexico.subtitle') : t('subtitle')} withLocation={false} onRefresh={() => refetch()}>
+    <AppScreen icon={PlugIcon} hue="indigo" title={t('title')} subtitle={isMexico ? t('mexico.subtitle') : t('subtitle')} withLocation={false} backTo={isAnsweredHere() ? '/main/settings' : undefined} onRefresh={() => refetch()}>
       {!countries && error ? <ErrorState error={error} onRetry={() => void refetch()} /> : null}
       {!countries && !error ? <CardGridSkeleton count={2} columns={1} /> : null}
       {isMexico ? <MexicoIntegrations /> : null}
@@ -36,7 +38,7 @@ export function IntegrationsPage() {
             <Text variant="caption" tone="muted">
               {t('empty.body')}
             </Text>
-            <Button label={t('empty.action')} onPress={() => router.navigate('/manager/locations')} />
+            <Button label={t('empty.action')} onPress={() => router.navigate(adminRoute('/manager/locations') as never)} />
           </View>
         </Card>
       ) : null}

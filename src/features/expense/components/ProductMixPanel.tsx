@@ -11,6 +11,7 @@ import { SectionCard } from '@/shared/ui/SectionCard'
 import { Text } from '@/shared/ui/Text'
 import { TextLink } from '@/shared/ui/TextLink'
 import { toneColors } from '@/shared/ui/tone'
+import { adminRoute } from '@/shared/navigation/adminRoute'
 import type { BreakEven } from '../schemas'
 
 const VISIBLE = 6
@@ -47,7 +48,7 @@ export function ProductMixPanel({ data }: { data: BreakEven | null }) {
             <Text variant="caption" style={{ color: warn.fg }}>
               {t('productMix.incomplete', { pct: format.percent(data.costCoverage), count: data.productsMissingCost })}
             </Text>
-            <TextLink label={t('productMix.addCosts')} onPress={() => router.navigate('/manager/items' as never)} />
+            <TextLink label={t('productMix.addCosts')} onPress={() => router.navigate(adminRoute('/manager/items') as never)} />
           </View>
         </View>
       ) : null}

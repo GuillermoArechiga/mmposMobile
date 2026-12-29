@@ -12,7 +12,6 @@ import { confirmAction } from '@/shared/ui/confirm'
 import { EmptyNote } from '@/shared/ui/EmptyNote'
 import { IconButton } from '@/shared/ui/IconButton'
 import { Row } from '@/shared/ui/Row'
-import { SheetModal } from '@/shared/ui/SheetModal'
 import { Text } from '@/shared/ui/Text'
 import { linkedDevicesService, type LinkingPin } from '../services/linkedDevicesService'
 import { mainEngine } from '../services/mainEngine'
@@ -22,19 +21,14 @@ const { hosting } = mainEngine
 const REFRESH_MS = 2000
 const QR_SIZE = 220
 
-const look = () => ({ now: Date.now(), devices: hosting.devices(), pinWaiting: hosting.isPinWaiting() })
+const look = () => ({
+  now: Date.now(),
+  devices: hosting.devices(),
+  pinWaiting: hosting.isPinWaiting()
+})
 
 /** The phones and tablets that work with this main: which are connected, linking another one, and unlinking. */
-export function LinkedDevicesSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  const { t } = useTranslation('mainPos')
-  return (
-    <SheetModal visible={visible} title={t('linked.title')} onClose={onClose}>
-      {visible ? <LinkedDevices /> : null}
-    </SheetModal>
-  )
-}
-
-function LinkedDevices() {
+export function LinkedDevices() {
   const { t } = useTranslation('mainPos')
   const [{ now, devices, pinWaiting }, setSeen] = useState(look)
   const state = useSyncExternalStore(hosting.onChange, hosting.state)
@@ -96,7 +90,9 @@ function LinkedDevices() {
             <Row
               key={device.deviceId}
               title={device.deviceName}
-              subtitle={t(`setup:modes.${device.role}.title`, { defaultValue: '' })}
+              subtitle={t(`setup:modes.${device.role}.title`, {
+                defaultValue: ''
+              })}
               right={
                 <View style={styles.right}>
                   <Badge tone={device.connected ? 'success' : 'neutral'} label={t(device.connected ? 'linked.connected' : 'linked.away')} />
@@ -107,7 +103,9 @@ function LinkedDevices() {
                     disabled={busy}
                     onPress={() =>
                       confirmAction({
-                        title: t('linked.removeTitle', { name: device.deviceName }),
+                        title: t('linked.removeTitle', {
+                          name: device.deviceName
+                        }),
                         body: t('linked.removeBody'),
                         confirmLabel: t('linked.remove'),
                         cancelLabel: t('common:cancel'),
@@ -164,6 +162,11 @@ const styles = StyleSheet.create({
   right: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md },
   pin: { alignItems: 'center', gap: theme.space.xs },
   // Cameras need the light margin around the code, also in the dark theme.
-  qrBox: { alignSelf: 'center', padding: theme.space.lg, borderRadius: theme.radius.box, backgroundColor: 'white' },
+  qrBox: {
+    alignSelf: 'center',
+    padding: theme.space.lg,
+    borderRadius: theme.radius.box,
+    backgroundColor: 'white'
+  },
   qr: { width: QR_SIZE, height: QR_SIZE }
 })

@@ -3,7 +3,8 @@ import { GRAPHQL_URL } from '../config/env.ts'
 import { sessionEvents } from '../session/sessionEvents.ts'
 import { tokenStore } from '../session/tokenStore.ts'
 import { AppError, endsSession } from './errors.ts'
-import { createGqlClient } from './gqlClient.ts'
+import type { Validator } from '../lan/rpcClient.ts'
+import { createGqlClient, type GqlClient } from './gqlClient.ts'
 
 const REFRESH_MUTATION = `
   mutation RefreshSession($input: RefreshSessionInput!) {
@@ -49,10 +50,36 @@ export function refreshAccessToken(): Promise<string | null> {
   return inFlight
 }
 
-/** The app's one authenticated connection to the cloud API. */
-export const gql = createGqlClient({
+const cloud = createGqlClient({
   url: GRAPHQL_URL,
   getAccessToken: () => tokenStore.getAccess(),
   refresh: refreshAccessToken,
   onSessionExpired: () => sessionEvents.emitExpired()
 })
+
+/** Answers some of the admin pages' queries on this device, in the server's shape. */
+export type LocalAnswers = {
+  answers: (operation: string) => boolean
+  ask: (operation: string, variables: Record<string, unknown>) => Promise<unknown>
+}
+let own: LocalAnswers | null = null
+
+/** While this device is itself the main, its own database answers instead of the server (shared/lan/rpc.ts answerHere). */
+export function answerQueriesHere(answers: LocalAnswers | null): void {
+  own = answers
+}
+
+const operationName = (query: string): string => /^\s*(?:query|mutation)\s+(\w+)/.exec(query)?.[1] ?? ''
+
+/** The app's one authenticated connection to the cloud API. */
+export const gql: GqlClient = {
+  async request<T = unknown>(query: string, variables: Record<string, unknown> = {}, options: { schema?: Validator<T>; auth?: boolean } = {}): Promise<T> {
+    const operation = operationName(query)
+    if (!own?.answers(operation)) return cloud.request(query, variables, options)
+    const answer = await own.ask(operation, variables)
+    if (!options.schema) return answer as T
+    const parsed = options.schema.safeParse(answer)
+    if (!parsed.success) throw new AppError('CONTRACT', `${operation}: ${parsed.error.message}`.slice(0, 600))
+    return parsed.data
+  }
+}

@@ -29,7 +29,6 @@ export default {
     body: 'Renuévala en la web para volver a vender. Las ventas sin enviar se quedan en este equipo y se envían al renovarla.',
   },
   thisDevice: 'Este dispositivo',
-  backToSelling: 'Volver a vender',
   cloud: {
     ok: 'todo enviado',
     waiting: 'pendiente de sincronizar, se envía al volver la conexión',
@@ -67,8 +66,10 @@ export default {
     print: 'Imprimir reporte',
     done: 'Listo'
   },
-  managersOnly: 'Tu rol no puede configurar esto: desbloquea primero con el PIN de alguien que sí pueda.',
   pins: {
+    forgotOrLogout: '¿Olvidaste el PIN? Cerrar sesión',
+    needsAdmin: 'Solo la cuenta de un administrador puede elegir un PIN nuevo. Cierra sesión y entra con ella.',
+    logoutBody: 'Tus ventas y datos se quedan en este dispositivo. Entra con la cuenta de un administrador para elegir un PIN nuevo.',
     title: 'PIN del personal',
     body: 'Cada persona desbloquea este dispositivo y los vinculados con su propio PIN, así cada venta muestra quién la hizo.',
     has: 'Con PIN',
@@ -160,13 +161,19 @@ export default {
   discardTitle: '¿Perder los cambios sin enviar?',
   discardBody: 'Las ventas que no se han enviado se borrarán de este dispositivo y no se podrán recuperar.',
   platformAccount: 'Una cuenta de la plataforma no puede ser el principal de una sucursal. Usa la cuenta del administrador del negocio.',
-  leave: 'Dejar de ser el principal',
-  leaveTitle: '¿Dejar de ser el principal?',
-  leaveBody: 'Otro dispositivo podrá ser el principal de {{location}}.',
+  logout: {
+    title: '¿Cerrar sesión?',
+    body: 'Esto es lo que va a pasar en este dispositivo:',
+    sends: 'Primero se envían a la nube las ventas y cambios pendientes. Si algo no se puede enviar, te avisamos y no se cierra la sesión.',
+    deletes: 'Se borran los datos guardados en este dispositivo. Todo lo enviado sigue seguro en la nube.',
+    frees: 'Deja de ser el principal de {{location}}: aquí ya no se podrá vender y los dispositivos vinculados dejarán de funcionar. Otro dispositivo podrá ocupar su lugar.',
+    signIn: 'Para volver a usarlo tendrás que iniciar sesión y descargar los datos de nuevo.',
+    needs: 'Necesitas internet, el turno cerrado y el PIN de un administrador.'
+  },
   wrongBusinessTitle: 'Este dispositivo es de otro negocio',
   wrongBusinessBody: 'Es el principal de {{location}}. Inicia sesión con una cuenta de ese negocio.',
   errors: {
-    openShift: 'Hay un turno abierto. Ciérralo antes de dejar de ser el principal.',
+    openShift: 'Hay un turno abierto. Ciérralo primero e inténtalo de nuevo.',
     unsent_one: 'Hay {{count}} cambio sin enviar. Conéctate a internet para enviarlo antes de salir.',
     unsent_other: 'Hay {{count}} cambios sin enviar. Conéctate a internet para enviarlos antes de salir.',
     unreadable: 'No se pudieron leer los datos de este dispositivo, así que puede haber ventas sin enviar.',

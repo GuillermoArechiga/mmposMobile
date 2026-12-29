@@ -14,6 +14,8 @@ type Props = {
   onRefresh?: () => void
   /** Pinned above the scrolling content (titles, filters). */
   header?: ReactNode
+  /** Pinned at the bottom of the screen, under the scrolling content. */
+  footer?: ReactNode
   /** Safe-area edges to respect; tab screens leave the bottom to the tab bar. */
   edges?: ('top' | 'bottom' | 'left' | 'right')[]
   /** How wide the content grows on a tablet: a form column (default) or a full page. Phones use the full width. */
@@ -21,7 +23,7 @@ type Props = {
 }
 
 /** Page shell: safe areas, page background, the 16px gutter and optional pull-to-refresh. */
-export function Screen({ children, scroll = true, refreshing, onRefresh, header, edges = ['top', 'left', 'right', 'bottom'], max = 'form' }: Props) {
+export function Screen({ children, scroll = true, refreshing, onRefresh, header, footer, edges = ['top', 'left', 'right', 'bottom'], max = 'form' }: Props) {
   const { gutter } = useWindowClass()
   return (
     <SafeAreaView style={styles.safe} edges={edges}>
@@ -53,6 +55,7 @@ export function Screen({ children, scroll = true, refreshing, onRefresh, header,
           </ContentColumn>
         </View>
       )}
+      {footer ? <View style={[styles.footer, { paddingHorizontal: gutter }]}>{footer}</View> : null}
     </SafeAreaView>
   )
 }
@@ -60,6 +63,7 @@ export function Screen({ children, scroll = true, refreshing, onRefresh, header,
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: theme.color.page },
   header: { paddingTop: theme.space.lg },
+  footer: { paddingTop: theme.space.sm, paddingBottom: theme.space.md },
   content: { padding: theme.gutter },
   headerColumn: { gap: theme.space.md },
   column: { gap: theme.space.lg },

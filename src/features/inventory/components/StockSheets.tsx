@@ -9,6 +9,7 @@ import { SelectField } from '@/shared/ui/SelectField'
 import { theme } from '@/shared/theme/theme'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
+import { isAnsweredHere } from '@/shared/lan/rpc'
 import { useEffectiveLocationId, useLocationStore } from '@/features/location/store/useLocationStore'
 import { itemService } from '@/features/item/services/itemService'
 import { parseCost, planQuickSave, quickAmount } from '../domain/quickInventory'
@@ -46,6 +47,8 @@ function useStockAt(entry: StockEntry, locationId: string | null) {
 function LocationSelect({ value, onChange }: { value: string | null; onChange: (id: string) => void }) {
   const { t } = useTranslation('inventory')
   const locations = useLocationStore((s) => s.locations)
+  // A main POS only has the stock of its own location.
+  if (isAnsweredHere()) return null
   return <SelectField label={t('locationLabel')} value={value ?? ''} options={locations.filter((l) => l.isActive).map((l) => ({ value: l.id, label: l.name }))} onChange={onChange} />
 }
 

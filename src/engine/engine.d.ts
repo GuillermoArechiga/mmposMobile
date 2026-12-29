@@ -66,6 +66,7 @@ export type EngineStatus = {
   currency: string | null
   /** Set once the subscription and its grace days are over: the main stops selling. */
   subscriptionEnded: 'expired' | 'canceled' | null
+  subscription: { expiresAt: string | null; daysLeft: number | null; inGracePeriod: boolean } | null
 }
 
 export const HISTORY_DAYS: number
@@ -73,6 +74,8 @@ export function openEngine(input: EnginePlatform & { deviceIdentifier: string })
 export function closeEngine(): void
 export function syncAll(options?: { onTable?: (index: number, total: number) => void }): Promise<string[]>
 export function uploadPending(): Promise<number>
+/** Clears the business's data to download it again; more than 0 = changes not sent yet, so nothing was cleared. */
+export function clearForResync(): Promise<number>
 export function bindDevice(input: { businessId: string | null; locationId: string; posType: 'RETAIL' | 'RESTAURANT' }): Promise<void>
 export function engineStatus(): EngineStatus
 

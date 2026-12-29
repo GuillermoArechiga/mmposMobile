@@ -11,7 +11,6 @@ import { Button } from '@/shared/ui/Button'
 import { confirmAction } from '@/shared/ui/confirm'
 import { Row } from '@/shared/ui/Row'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
-import { SheetModal } from '@/shared/ui/SheetModal'
 import { LinesSkeleton } from '@/shared/ui/Skeleton'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
@@ -19,26 +18,20 @@ import { PAPER_WIDTHS, parsePrinterAddress, printerAddressText } from '../domain
 import type { Printer, PrinterType } from '../schemas'
 import { printerService } from '../services/printerService'
 
-/** The network printers of this main: one for receipts and bills and, in a restaurant, one for the kitchen. */
-export function PrintersSheet({ visible, restaurant, onClose }: { visible: boolean; restaurant: boolean; onClose: () => void }) {
-  const { t } = useTranslation('mainPos')
-  return (
-    <SheetModal visible={visible} title={t('printers.title')} onClose={onClose}>
-      {visible ? <PrintersBody types={restaurant ? ['receipt', 'kitchen'] : ['receipt']} /> : null}
-    </SheetModal>
-  )
-}
-
 function useErrorText() {
   const { t } = useTranslation('mainPos')
   return (error: AppError) => serverText(error.serverMessage) ?? t(userMessageKey(error))
 }
 
-function PrintersBody({ types }: { types: PrinterType[] }) {
+/** The network printers of this main: one for receipts and bills and, in a restaurant, one for the kitchen. */
+export function PrintersBody({ types }: { types: PrinterType[] }) {
   const { t } = useTranslation('mainPos')
   const errorText = useErrorText()
   const [editing, setEditing] = useState<PrinterType | null>(null)
-  const printers = useLiveQuery<Printer[]>({ cacheKey: queryKey('main', 'printers', {}), fetcher: printerService.list })
+  const printers = useLiveQuery<Printer[]>({
+    cacheKey: queryKey('main', 'printers', {}),
+    fetcher: printerService.list
+  })
   const { data } = printers
   if (!data) return printers.error ? <Alert message={errorText(printers.error)} /> : <LinesSkeleton label={t('printers.title')} />
 
@@ -56,7 +49,14 @@ function PrintersBody({ types }: { types: PrinterType[] }) {
       <Row
         key={type}
         title={t(`printers.${type}`)}
-        subtitle={printer ? t('printers.summary', { address: printerAddressText(printer), paper: printer.paperWidth }) : t('printers.notSet')}
+        subtitle={
+          printer
+            ? t('printers.summary', {
+                address: printerAddressText(printer),
+                paper: printer.paperWidth
+              })
+            : t('printers.notSet')
+        }
         onPress={() => setEditing(type)}
       />
     )
@@ -74,7 +74,10 @@ function PrinterForm({ type, saved, onDone, onBack }: { type: PrinterType; saved
   const [found, setFound] = useState<string[] | null>(null)
   const [invalid, setInvalid] = useState(false)
   const [work, setWork] = useState<Work | null>(null)
-  const [notice, setNotice] = useState<{ kind: 'error' | 'success' | 'info'; message: string } | null>(null)
+  const [notice, setNotice] = useState<{
+    kind: 'error' | 'success' | 'info'
+    message: string
+  } | null>(null)
 
   const change = (next: string) => {
     setText(next)
@@ -97,7 +100,11 @@ function PrinterForm({ type, saved, onDone, onBack }: { type: PrinterType; saved
       const answered = await printerService.search()
       setFound(answered)
       if (answered?.length === 1) change(answered[0])
-      if (!answered?.length) setNotice({ kind: 'info', message: t(answered ? 'printers.noneFound' : 'printers.noNetwork') })
+      if (!answered?.length)
+        setNotice({
+          kind: 'info',
+          message: t(answered ? 'printers.noneFound' : 'printers.noNetwork')
+        })
     })
   const withAddress = (kind: Work, action: (at: NonNullable<ReturnType<typeof parsePrinterAddress>>) => Promise<void>) => {
     const at = parsePrinterAddress(text)
@@ -108,7 +115,14 @@ function PrinterForm({ type, saved, onDone, onBack }: { type: PrinterType; saved
   return (
     <>
       <Text variant="heading">{t(`printers.${type}`)}</Text>
-      <Button variant="outline" icon={Search} label={t(work === 'search' ? 'printers.searching' : 'printers.search')} loading={work === 'search'} disabled={work !== null} onPress={() => void search()} />
+      <Button
+        variant="outline"
+        icon={Search}
+        label={t(work === 'search' ? 'printers.searching' : 'printers.search')}
+        loading={work === 'search'}
+        disabled={work !== null}
+        onPress={() => void search()}
+      />
       {found?.length ? (
         <View>
           {found.map((address) => (
@@ -131,7 +145,14 @@ function PrinterForm({ type, saved, onDone, onBack }: { type: PrinterType; saved
         <Text variant="caption" weight="medium">
           {t('printers.paper')}
         </Text>
-        <SegmentedControl options={PAPERS.map((value) => ({ value, label: t('printers.mm', { paper: value }) }))} value={paper} onChange={setPaper} />
+        <SegmentedControl
+          options={PAPERS.map((value) => ({
+            value,
+            label: t('printers.mm', { paper: value })
+          }))}
+          value={paper}
+          onChange={setPaper}
+        />
       </View>
       {notice ? <Alert kind={notice.kind} message={notice.message} /> : null}
       <Button
@@ -152,7 +173,11 @@ function PrinterForm({ type, saved, onDone, onBack }: { type: PrinterType; saved
         disabled={work !== null}
         onPress={() =>
           withAddress('save', async (at) => {
-            await printerService.save({ type, ...at, paperWidth: Number(paper) })
+            await printerService.save({
+              type,
+              ...at,
+              paperWidth: Number(paper)
+            })
             await onDone()
           })
         }

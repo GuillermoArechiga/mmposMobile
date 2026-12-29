@@ -44,11 +44,11 @@ export function UserHero({ values }: { values: UserFormValues }) {
   )
 }
 
-/** One block of the form: what it is about, then its fields. */
-export function FormSection({ icon: Icon, title, description, children }: { icon: LucideIcon; title: string; description: string; children: ReactNode }) {
+/** One block of the form: what it is about, then its fields; `wide` puts them side by side, as on the desktop. */
+export function FormSection({ icon: Icon, title, description, wide = false, children }: { icon: LucideIcon; title: string; description: string; wide?: boolean; children: ReactNode }) {
   return (
-    <View style={styles.section}>
-      <View style={styles.sectionHead}>
+    <View style={[styles.section, wide ? styles.sectionWide : null]}>
+      <View style={[styles.sectionHead, wide ? styles.sectionHeadWide : null]}>
         <View style={styles.sectionIcon}>
           <Icon size={16} color={theme.color.textMuted} />
         </View>
@@ -59,7 +59,7 @@ export function FormSection({ icon: Icon, title, description, children }: { icon
           </Text>
         </View>
       </View>
-      {children}
+      {wide ? <View style={styles.fields}>{children}</View> : children}
     </View>
   )
 }
@@ -112,6 +112,9 @@ const styles = StyleSheet.create({
   heroText: { flex: 1, minWidth: 0, gap: theme.space.xs, alignItems: 'flex-start' },
   section: { gap: theme.space.md, paddingTop: theme.space.lg, borderTopWidth: theme.borderWidth, borderTopColor: theme.color.border },
   sectionHead: { flexDirection: 'row', alignItems: 'flex-start', gap: theme.space.md },
+  sectionWide: { flexDirection: 'row', gap: theme.space.x3 },
+  sectionHeadWide: { width: 240 },
+  fields: { flex: 1, minWidth: 0, gap: theme.space.lg },
   sectionIcon: { width: 32, height: 32, borderRadius: theme.radius.box, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.color.page },
   roles: { gap: theme.space.sm },
   role: { minHeight: theme.touch.minTarget, flexDirection: 'row', alignItems: 'center', gap: theme.space.md, padding: theme.space.md, borderRadius: theme.radius.card, borderWidth: theme.borderWidth, borderColor: theme.color.border },

@@ -5,17 +5,20 @@ import { StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
+import { isAnsweredHere } from '@/shared/lan/rpc'
 import { queryKey } from '@/shared/query/queryState'
 import { theme } from '@/shared/theme/theme'
 import { QueryBoundary } from '@/shared/ui/QueryBoundary'
+import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { Tabs } from '@/shared/ui/Tabs'
+import { Text } from '@/shared/ui/Text'
 import { useLocationStore } from '@/features/location/store/useLocationStore'
 import { AppScreen } from '@/features/shell/components/AppScreen'
 import { ItemsTab } from '../components/ItemsTab'
 import { OperationsTab } from '../components/OperationsTab'
 import { OverviewTab, type ReportTab } from '../components/OverviewTab'
 import { ReportFilters } from '../components/ReportFilters'
-import { defaultFilters, isReady, rangeLabel, type ReportFilters as Filters } from '../domain/reportFilters'
+import { defaultFilters, isReady, MAIN_HISTORY_DAYS, rangeLabel, type ReportFilters as Filters } from '../domain/reportFilters'
 import { reportService } from '../services/reportService'
 import type { Report } from '../schemas'
 
@@ -23,7 +26,10 @@ import type { Report } from '../schemas'
 export function ReportsPage() {
   const { t } = useTranslation('report')
   const format = useFormatters()
-  const locationId = useLocationStore((s) => s.selectedLocationId)
+  const selectedId = useLocationStore((s) => s.selectedLocationId)
+  // On a main POS the choice is the desktop's: its own location, or everything.
+  const [ownScope, setOwnScope] = useState<'current' | 'all'>('current')
+  const locationId = isAnsweredHere() && ownScope === 'all' ? null : selectedId
   const loaded = useLocationStore((s) => s.loaded)
   const [filters, setFilters] = useState<Filters>(defaultFilters)
   const [tab, setTab] = useState<ReportTab>('overview')
@@ -40,6 +46,21 @@ export function ReportsPage() {
 
   return (
     <AppScreen icon={BarChart3Icon} hue="sky" title={t('title')} subtitle={t('subtitle')} onRefresh={() => state.refetch()}>
+      {isAnsweredHere() ? (
+        <View style={styles.scope}>
+          <SegmentedControl
+            options={[
+              { value: 'current', label: t('mainAdmin:reports.current') },
+              { value: 'all', label: t('mainAdmin:reports.all') }
+            ]}
+            value={ownScope}
+            onChange={setOwnScope}
+          />
+          <Text variant="caption" tone="muted">
+            {t('mainAdmin:reports.history', { days: MAIN_HISTORY_DAYS })}
+          </Text>
+        </View>
+      ) : null}
       <ReportFilters filters={filters} summary={range} onChange={setFilters} onReset={() => setFilters(defaultFilters)} />
       <Tabs
         tabs={[
@@ -65,4 +86,4 @@ export function ReportsPage() {
   )
 }
 
-const styles = StyleSheet.create({ content: { gap: theme.space.lg } })
+const styles = StyleSheet.create({ content: { gap: theme.space.lg }, scope: { gap: theme.space.sm } })

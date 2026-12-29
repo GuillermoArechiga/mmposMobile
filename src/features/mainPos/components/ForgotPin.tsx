@@ -1,30 +1,22 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert } from '@/shared/ui/Alert'
 import { Button } from '@/shared/ui/Button'
-import { SheetModal } from '@/shared/ui/SheetModal'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
 import { mainEngine } from '../services/mainEngine'
 import { useMainPosStore } from '../store/useMainPosStore'
 import { NewPin } from '@/features/pos/components/NewPin'
 
-/** The signed-in administrator forgot their PIN: their account's password, checked by the server, gives them a new one. */
-export function ForgotPinSheet({ visible, account, onClose }: { visible: boolean; account: { id: string; name: string }; onClose: () => void }) {
-  const { t } = useTranslation('mainPos')
-  return (
-    <SheetModal visible={visible} title={t('pins.forgot')} onClose={onClose}>
-      {visible ? <ForgotPin account={account} onClose={onClose} /> : null}
-    </SheetModal>
-  )
-}
-
-function ForgotPin({ account, onClose }: { account: { id: string; name: string }; onClose: () => void }) {
+/**
+ * The signed-in administrator forgot their PIN: their account's password, checked by the server, gives them a new one.
+ * Only on the lock screen (`RecoverPin`). `onSaved` gets the new PIN.
+ */
+export function ForgotPin({ account, onSaved }: { account: { id: string; name: string }; onSaved: (pin: string) => void }) {
   const { t } = useTranslation('mainPos')
   const { confirmPassword, busy } = useMainPosStore()
   const [password, setPassword] = useState('')
   const [problem, setProblem] = useState<string | null>(null)
-  const [step, setStep] = useState<'password' | 'pin' | 'done'>('password')
+  const [step, setStep] = useState<'password' | 'pin'>('password')
 
   async function check() {
     const error = await confirmPassword(password)
@@ -33,20 +25,12 @@ function ForgotPin({ account, onClose }: { account: { id: string; name: string }
     if (!error) setStep('pin')
   }
 
-  if (step === 'done') {
-    return (
-      <>
-        <Alert kind="success" message={t('pins.saved', { name: account.name })} />
-        <Button label={t('common:close')} onPress={onClose} />
-      </>
-    )
-  }
   if (step === 'pin') {
     return (
       <NewPin
         onSave={async (pin) => {
           await mainEngine.resetForgottenPin(account.id, pin)
-          setStep('done')
+          onSaved(pin)
         }}
       />
     )

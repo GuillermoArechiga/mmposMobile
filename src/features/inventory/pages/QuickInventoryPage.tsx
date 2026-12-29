@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { ScanBarcode } from 'lucide-react-native'
 import { Alert } from '@/shared/ui/Alert'
+import { adminRoute } from '@/shared/navigation/adminRoute'
 import { itemService } from '@/features/item/services/itemService'
 import { useEffectiveLocationId, useLocationStore } from '@/features/location/store/useLocationStore'
 import { AppScreen } from '@/features/shell/components/AppScreen'
@@ -25,7 +26,7 @@ export function QuickInventoryPage() {
   })
 
   return (
-    <AppScreen icon={ScanBarcode} hue="teal" title={t('quickAddTitle')} subtitle={t('quickAddSubtitle')} backTo="/manager/inventory" onRefresh={quick.refresh}>
+    <AppScreen icon={ScanBarcode} hue="teal" title={t('quickAddTitle')} subtitle={t('quickAddSubtitle')} backTo={adminRoute('/manager/inventory')} onRefresh={quick.refresh}>
       {loaded && locationId === null ? <Alert kind="warning" message={t('quickAddNoLocation')} /> : null}
       {quick.content}
     </AppScreen>

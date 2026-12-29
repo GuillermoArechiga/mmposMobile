@@ -208,3 +208,17 @@ test('the account password is only checked while this is the main, and never tak
   assert.equal(server.main, 'Caja')
   assert.equal(store.getState().conflict?.source, 'startup')
 })
+
+test('changing between shop and restaurant is kept on this device, also without internet', async () => {
+  const { server, store, open } = setup()
+  await store.getState().setPosType('RESTAURANT')
+  assert.equal(store.getState().claimed, null)
+  await store.getState().claim(target)
+  server.online = false
+  await store.getState().setPosType('RESTAURANT')
+  assert.equal(store.getState().claimed?.posType, 'RESTAURANT')
+  const reopened = open()
+  await reopened.getState().hydrate()
+  assert.equal(reopened.getState().claimed?.posType, 'RESTAURANT')
+  assert.equal(reopened.getState().claimed?.deviceId, 'd1')
+})

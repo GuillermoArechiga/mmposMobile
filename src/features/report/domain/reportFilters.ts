@@ -63,3 +63,6 @@ export function bucketLabel(bucket: string, lang: 'es' | 'en'): string {
 
 /** Rank badge tone for the podium (1st, 2nd, 3rd) in ranked lists. */
 export const isPodium = (index: number): boolean => index < 3
+
+/** The sales a main POS downloads when it becomes one. The same number as the engine's HISTORY_DAYS (adminAnswers.test.ts). */
+export const MAIN_HISTORY_DAYS = 90

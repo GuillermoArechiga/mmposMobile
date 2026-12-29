@@ -3,6 +3,7 @@
  * phone (its localNetworkServer.js): a staff PIN opens a session, and who is acting and where is decided here, never
  * by the screen.
  */
+import { ADMIN_CALLS, answerOperation } from './admin.js'
 import { invoke } from './platform/electron.js'
 import { db } from './platform/database.js'
 import { printTest } from './platform/print.js'
@@ -26,7 +27,7 @@ import { OrderService } from './desktop/main/db/services/order.service.js'
 import { PrinterService } from './desktop/main/db/services/printer.service.js'
 import { ShiftService } from './desktop/main/db/services/shift.service.js'
 import { UserService } from './desktop/main/db/services/user.service.js'
-import { onDisplayChange } from './desktop/main/lib/displayChangeEmitter.js'
+import { notifyDisplayChange, onDisplayChange } from './desktop/main/lib/displayChangeEmitter.js'
 import { HANDHELD_STAFF_CHANNELS, handheldStaffView, mayUnlockHandheld, PAIRING_MOBILE, prepareHandheldArgs } from './desktop/main/lib/stationChannels.js'
 
 registerAreaIPC()
@@ -47,6 +48,8 @@ registerUserIPC()
 export const STAFF_SESSION_IDLE_MS = 15 * 60 * 1000
 export const PIN_MAX_FAILURES = 5
 export const PIN_LOCKOUT_MS = 60 * 1000
+/** Shifts per page of the history: the desktop's. */
+const HISTORY_PAGE = 10
 const ACTIVE_STATUSES = `('PENDING', 'IN_PROGRESS', 'SERVED', 'BILLING')`
 
 const devices = new DeviceService()
@@ -204,6 +207,10 @@ const MAIN_CALLS = {
   'delivery:reject': (input) => invoke('deliveryPlatform:rejectOrder', [input]),
   'delivery:link': (input) => invoke('deliveryPlatform:linkItem', [input]),
   'shift:summary': (_, locationId) => shiftSummary(locationId),
+  'shift:history': ({ page, from, to }, locationId) => {
+    if (!['sell', 'shift', 'expenses'].some((permission) => roleMay(staff.role, permission))) throw new Error('FORBIDDEN')
+    return shifts.getHistory(locationId, page, HISTORY_PAGE, { from, to })
+  },
   'shift:printClose': ({ shiftId }) => invoke('shift:printClose', [shiftId]),
   'printer:list': () => PRINTER_TYPES.map(printerFor).filter(Boolean),
   'printer:save': (input) => {
@@ -241,6 +248,33 @@ const MAIN_CALLS = {
   'shiftExpense:remove': ({ id }) => invoke('shiftExpense:remove', [{ id, userId: staff.id, userRole: staff.role }])
 }
 
+/** Someone is touching the screen: filling in a long form does not lock the till, though it asks the engine nothing. */
+export function keepStaffSession() {
+  if (staff && Date.now() - lastActiveAt <= STAFF_SESSION_IDLE_MS) lastActiveAt = Date.now()
+}
+
+/** Throws STAFF_LOCKED without a session, and counts as someone using the till. */
+function touchSession() {
+  if (staff && Date.now() - lastActiveAt > STAFF_SESSION_IDLE_MS) endStaffSession()
+  if (!staff) throw new Error('STAFF_LOCKED')
+  lastActiveAt = Date.now()
+}
+
+/** Products, inventory, reports and settings are the administrators', as on the desktop. */
+async function asAdmin(action) {
+  if (!ADMIN_ROLES.includes(staff.role)) throw new Error('FORBIDDEN')
+  return action({ staff, locationId: devices.getSelf()?.locationId ?? null })
+}
+
+/** Answers one query of the admin pages (admin.js) with this device's own data. */
+export async function askAdmin(operation, variables) {
+  touchSession()
+  const answer = await asAdmin((who) => answerOperation(operation, variables, who))
+  // A new price or table has to reach the sale in progress and the linked devices.
+  if (/^(Create|Update|Delete|Enable|Disable|Archive|Bulk|Link|Adjust|Batch|Init)/.test(operation)) notifyDisplayChange({ kind: 'both' })
+  return answer
+}
+
 /** Answers one call of the sales screens. Throws STAFF_LOCKED without a session. */
 export async function callPos(channel, args = []) {
   if (channel === 'staff:unlock') return unlock(args[0]?.pin)
@@ -252,10 +286,13 @@ export async function callPos(channel, args = []) {
   if (channel === 'staff:replaceDefaultPin') return replaceDefaultPin(args[0] ?? {})
   if (channel === 'staff:checkAdminPin') return checkAdminPin(args[0]?.pin)
 
-  if (staff && Date.now() - lastActiveAt > STAFF_SESSION_IDLE_MS) endStaffSession()
-  if (!staff) throw new Error('STAFF_LOCKED')
-  lastActiveAt = Date.now()
+  touchSession()
   const locationId = devices.getSelf()?.locationId ?? null
+  if (Object.hasOwn(ADMIN_CALLS, channel)) {
+    const answer = await asAdmin((who) => ADMIN_CALLS[channel](args[0] ?? {}, who))
+    if (/^admin:(save|toggle|order|delete)/.test(channel)) notifyDisplayChange({ kind: 'both' })
+    return answer
+  }
   if (Object.hasOwn(MAIN_CALLS, channel)) return MAIN_CALLS[channel](args[0] ?? {}, locationId)
   if (!HANDHELD_STAFF_CHANNELS.includes(channel)) throw new Error('CHANNEL_NOT_ALLOWED')
   return invoke(channel, prepareHandheldArgs(channel, args, staff, { locationId }))

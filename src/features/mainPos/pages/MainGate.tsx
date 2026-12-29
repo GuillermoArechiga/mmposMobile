@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert } from '@/shared/ui/Alert'
 import { Button } from '@/shared/ui/Button'
@@ -16,13 +16,14 @@ import { useMainPosStore } from '../store/useMainPosStore'
 import { ChooseLocationPage } from './ChooseLocationPage'
 import { MainConflictPage } from './MainConflictPage'
 import { MainHomePage } from './MainHomePage'
-import { MainPos } from './MainPos'
+import { MainUnlocked } from './MainUnlocked'
 
 /**
- * This device as a location's main POS (D32): sign in, pick the location, and the server confirms no other device is
+ * Everything under /main passes through here. This device as a location's main POS (D32): sign in, pick the location, and the server confirms no other device is
  * its main. From then on neither the internet nor an expired session closes it: they only stop it from sending.
+ * `children` are its pages, for whoever unlocks it.
  */
-export function MainPosApp() {
+export function MainGate({ children }: { children: ReactNode }) {
   const { t } = useTranslation('mainPos')
   const status = useAuthStore((s) => s.status)
   const user = useAuthStore((s) => s.user)
@@ -45,8 +46,14 @@ export function MainPosApp() {
   if (hydrated && conflict) return <MainConflictPage conflict={conflict} />
   if (hydrated && claimed) {
     if (!isOtherBusiness(claimed, user)) {
-      if (ready && !aboutDevice) return <MainPos claimed={claimed} onDevice={() => setAboutDevice(true)} />
-      return <MainHomePage claimed={claimed} onSell={ready ? () => setAboutDevice(false) : undefined} />
+      if (ready && !aboutDevice) {
+        return (
+          <MainUnlocked claimed={claimed} onDevice={() => setAboutDevice(true)}>
+            {children}
+          </MainUnlocked>
+        )
+      }
+      return <MainHomePage claimed={claimed} onBack={ready ? () => setAboutDevice(false) : undefined} />
     }
     return (
       <AuthShell title={t('wrongBusinessTitle')} subtitle={t('wrongBusinessBody', { location: claimed.locationName })}>

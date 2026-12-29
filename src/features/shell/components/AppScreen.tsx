@@ -10,11 +10,11 @@ import { PageHeader, type HeaderAction, type Hue } from '@/shared/ui/PageHeader'
 import { LocationPicker } from '@/features/location/components/LocationPicker'
 import { TopBar } from './TopBar'
 
-type Props = {
-  title: string
+/** The page's icon and identity hue (same as its sidebar entry on the web). A page with a banner of its own has none. */
+type Header = { title: string; icon: LucideIcon } | { title?: undefined; icon?: undefined }
+
+type Props = Header & {
   subtitle?: string | null
-  /** The page's icon and identity hue (same as its sidebar entry on the web). */
-  icon: LucideIcon
   hue?: Hue
   children: ReactNode
   /**
@@ -31,7 +31,7 @@ type Props = {
 }
 
 /** Every admin page: the top bar, then the scrolling page with the web's PageHeader and the content. */
-export function AppScreen({ title, subtitle, icon, hue = 'primary', children, onRefresh, withLocation = true, backTo, actions }: Props) {
+export function AppScreen({ subtitle, hue = 'primary', children, onRefresh, withLocation = true, backTo, actions, ...header }: Props) {
   const [pulling, setPulling] = useState(false)
   const { gutter } = useWindowClass()
   // Long lists draw in chunks (useProgressiveList); this tells them when the bottom is near.
@@ -64,7 +64,7 @@ export function AppScreen({ title, subtitle, icon, hue = 'primary', children, on
       >
         {/* A readable width, centred, on a tablet; the full width on a phone. */}
         <ContentColumn max="page" style={styles.column}>
-          <PageHeader icon={icon} hue={hue} title={title} subtitle={subtitle} actions={actions} />
+          {header.title !== undefined ? <PageHeader icon={header.icon} hue={hue} title={header.title} subtitle={subtitle} actions={actions} /> : null}
           {withLocation ? <LocationPicker /> : null}
           <ScrollEndContext.Provider value={scrollEnd}>
             <View style={styles.body}>{children}</View>

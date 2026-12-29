@@ -8,6 +8,8 @@ import { useTranslation } from 'react-i18next'
 import { toAppError, userMessageKey } from '@/shared/api/errors'
 import { useAutoSave } from '@/shared/hooks/useAutoSave'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
+import { isAnsweredHere } from '@/shared/lan/rpc'
+import { adminRoute } from '@/shared/navigation/adminRoute'
 import { queryKey } from '@/shared/query/queryState'
 import { theme } from '@/shared/theme/theme'
 import { AutoSaveStatus } from '@/shared/ui/AutoSaveStatus'
@@ -20,6 +22,7 @@ import { SwitchRow } from '@/shared/ui/SwitchRow'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
 import { TaxFields } from '@/shared/ui/TaxFields'
+import { useActingBusinessId } from '@/features/auth/hooks/useActingUser'
 import { useAuthStore } from '@/features/auth/store/useAuthStore'
 import { initialsOf } from '@/features/settings/domain/profile'
 import { AppScreen } from '@/features/shell/components/AppScreen'
@@ -31,11 +34,11 @@ import type { Business } from '../schemas'
 /** The web's Business Info page: name, address, language and currency of the current business. */
 export function BusinessSettingsPage() {
   const { t } = useTranslation('settings')
-  const businessId = useAuthStore((s) => s.user?.business?.id ?? s.user?.businessId ?? null)
+  const businessId = useActingBusinessId()
   const state = useLiveQuery<Business | null>({ cacheKey: queryKey('all', 'business', { id: businessId }), fetcher: () => (businessId ? businessService.get(businessId) : Promise.resolve(null)), enabled: Boolean(businessId) })
 
   return (
-    <AppScreen icon={Building2Icon} hue="lime" title={t('businessInfo.title')} subtitle={t('businessInfo.description')} withLocation={false} backTo="/manager/settings" onRefresh={() => state.refetch()}>
+    <AppScreen icon={Building2Icon} hue="lime" title={t('businessInfo.title')} subtitle={t('businessInfo.description')} withLocation={false} backTo={adminRoute('/manager/settings')} onRefresh={() => state.refetch()}>
       <QueryBoundary state={state} skeleton={<FormSkeleton fields={4} />} onRetry={() => void state.refetch()} isEmpty={(b) => b === null} emptyMessage="—">
         {(business) => (business ? <BusinessForm key={business.id} business={business} /> : null)}
       </QueryBoundary>
@@ -101,15 +104,18 @@ function BusinessForm({ business }: { business: Business }) {
         <SelectField label={t('form.currency')} value={values.currency} options={currencyOptions(i18n.language === 'en' ? 'en' : 'es')} onChange={(currency) => set({ currency })} />
       </SectionCard>
 
-      <SectionCard title={t('sections.taxes')} subtitle={t('sections.taxesHint')} icon={Percent}>
-        <TaxFields values={values} onChange={set} emptyLabel={t('form.taxPerTill')} />
-        <SwitchRow
-          label={t('form.deductTax')}
-          hint={t(values.deductTaxFromProfit ? 'form.deductOnDesc' : 'form.deductOffDesc')}
-          value={values.deductTaxFromProfit}
-          onChange={(deductTaxFromProfit) => set({ deductTaxFromProfit })}
-        />
-      </SectionCard>
+      {/* A main POS has a page of its own for its taxes. */}
+      {isAnsweredHere() ? null : (
+        <SectionCard title={t('sections.taxes')} subtitle={t('sections.taxesHint')} icon={Percent}>
+          <TaxFields values={values} onChange={set} emptyLabel={t('form.taxPerTill')} />
+          <SwitchRow
+            label={t('form.deductTax')}
+            hint={t(values.deductTaxFromProfit ? 'form.deductOnDesc' : 'form.deductOffDesc')}
+            value={values.deductTaxFromProfit}
+            onChange={(deductTaxFromProfit) => set({ deductTaxFromProfit })}
+          />
+        </SectionCard>
+      )}
     </>
   )
 }

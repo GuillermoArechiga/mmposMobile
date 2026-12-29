@@ -9,6 +9,8 @@ export type MainDataDeps = {
   status: () => EngineStatus
   syncAll: (options: { onTable: (index: number, total: number) => void }) => Promise<string[]>
   uploadPending: () => Promise<number>
+  /** Clears the data to download it again; more than 0 = that many changes are not sent, so nothing was cleared. */
+  clearForResync: () => Promise<number>
   bind: (claimed: ClaimedMain) => Promise<void>
   hasOpenShift: (claimed: ClaimedMain) => boolean
   wipe: (claimed: ClaimedMain) => Promise<void>
@@ -26,6 +28,11 @@ export type MainDataState = {
   open: (claimed: ClaimedMain) => Promise<void>
   /** Sends and fetches everything. A call while one is running does nothing. */
   sync: () => Promise<void>
+  /**
+   * Clears this device's copy and downloads it again. Null once it is back, or why nothing was cleared. A download cut
+   * halfway leaves `phase` in 'downloading', and the next sync goes on with it.
+   */
+  resync: () => Promise<SyncProblem | { unsent: number } | null>
   /** There is no way to even try a sync (opened without internet): says so, and counts what is waiting. */
   offline: () => void
   /** Tries to send what is waiting: how many changes only this device has, or null if its data cannot be read. */
@@ -35,7 +42,14 @@ export type MainDataState = {
   wipe: (claimed: ClaimedMain) => Promise<void>
 }
 
-const initial = { phase: 'closed' as const, data: null, syncing: false, progress: null, problem: null, lastSyncAt: null }
+const initial = {
+  phase: 'closed' as const,
+  data: null,
+  syncing: false,
+  progress: null,
+  problem: null,
+  lastSyncAt: null
+}
 
 /** The main POS's own data: opened once, kept in step with the server, wiped when the device stops being the main. */
 export function createMainDataStore(engine: MainDataDeps) {
@@ -59,7 +73,12 @@ export function createMainDataStore(engine: MainDataDeps) {
       refresh()
     }
     const openNow = async (claimed: ClaimedMain) => {
-      if (opened) return
+      if (opened) {
+        if (opened === claimed) return
+        // The same location, sold another way: store or restaurant.
+        opened = claimed
+        return settle(claimed)
+      }
       try {
         await engine.open(claimed)
         opened = claimed
@@ -71,31 +90,49 @@ export function createMainDataStore(engine: MainDataDeps) {
       }
     }
 
+    const syncNow = async () => {
+      if (!opened) return
+      try {
+        const failed = await engine.syncAll({
+          onTable: (done, total) => set({ progress: { done, total } })
+        })
+        await settle(opened)
+        set(failed.length ? { problem: 'partial' } : { problem: null, lastSyncAt: Date.now() })
+      } catch (err) {
+        set({ problem: syncProblem(err) })
+        refresh()
+      }
+    }
+    const busyWhile = async <T>(fn: () => Promise<T>): Promise<T> => {
+      set({ syncing: true })
+      try {
+        return await inTurn(fn)
+      } finally {
+        set({ syncing: false, progress: null })
+      }
+    }
+
     return {
       ...initial,
 
       open: (claimed) => inTurn(() => openNow(claimed)),
 
       async sync() {
-        if (get().syncing) return
-        set({ syncing: true })
-        try {
-          await inTurn(async () => {
-            if (!opened) return
-            const claimed = opened
-            try {
-              const failed = await engine.syncAll({ onTable: (done, total) => set({ progress: { done, total } }) })
-              await settle(claimed)
-              set(failed.length ? { problem: 'partial' } : { problem: null, lastSyncAt: Date.now() })
-            } catch (err) {
-              set({ problem: syncProblem(err) })
-              refresh()
-            }
-          })
-        } finally {
-          set({ syncing: false, progress: null })
-        }
+        if (!get().syncing) await busyWhile(syncNow)
       },
+
+      resync: () =>
+        busyWhile(async () => {
+          try {
+            const unsent = await engine.clearForResync()
+            refresh()
+            if (unsent) return { unsent }
+          } catch (err) {
+            return syncProblem(err)
+          }
+          await syncNow()
+          return null
+        }),
 
       offline() {
         if (!opened || get().syncing) return

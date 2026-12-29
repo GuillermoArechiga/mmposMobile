@@ -7,11 +7,14 @@ const SUPER_ADMIN_ROLES = ['ADMIN', ...BASE_ROLES] as const
 export const assignableRoles = (currentRole: string | null | undefined): readonly string[] => (currentRole === 'SUPER_ADMIN' ? SUPER_ADMIN_ROLES : BASE_ROLES)
 
 /** An administrator's account: only the platform's super admin changes another one. */
-const isAdminRole = (role: string | null | undefined): boolean => role === 'ADMIN' || role === 'SUPER_ADMIN'
+export const isAdminRole = (role: string | null | undefined): boolean => role === 'ADMIN' || role === 'SUPER_ADMIN'
 
 /** Admins delete (soft), restore and turn users on/off, but never their own account or another administrator's. */
 export const canManage = (me: { id: string; role: string } | null | undefined, target: { id: string; role: string }): boolean =>
   isAdminRole(me?.role) && me?.id !== target.id && (me?.role === 'SUPER_ADMIN' || !isAdminRole(target.role))
+
+/** Whose details, PIN and card may be changed: your own, or those of someone who is not an administrator. */
+export const canEditPerson = (me: { id: string; role: string } | null | undefined, target: { id: string; role: string }): boolean => me?.id === target.id || canManage(me, target)
 
 /** The roles to choose from for someone, or null when theirs is locked: your own, or another administrator's. */
 export const rolesFor = (me: { id: string; role: string } | null | undefined, target: { id: string; role: string }): readonly string[] | null =>

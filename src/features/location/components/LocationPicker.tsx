@@ -9,6 +9,7 @@ import { EmptyNote } from '@/shared/ui/EmptyNote'
 import { SheetModal } from '@/shared/ui/SheetModal'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
+import { isAnsweredHere } from '@/shared/lan/rpc'
 import { pickableLocations, showsPicker, showsSearch } from '../domain/pickerFilter'
 import { useLocationStore } from '../store/useLocationStore'
 import type { Location } from '../schemas'
@@ -26,7 +27,8 @@ export function LocationPicker({ allowAll = true }: { allowAll?: boolean }) {
   const selectedId = useLocationStore((s) => s.selectedLocationId)
   const select = useLocationStore((s) => s.setSelectedLocationId)
 
-  if (!showsPicker(locations)) return null
+  // A main POS works for one location: its own.
+  if (isAnsweredHere() || !showsPicker(locations)) return null
   const selected = locations.find((l) => l.id === selectedId) ?? null
   const options = pickableLocations(locations, selectedId, search)
   const activeCount = locations.filter((l) => l.isActive).length

@@ -7,34 +7,41 @@ import { theme } from '@/shared/theme/theme'
 import { useWindowClass } from '@/shared/layout/useWindowClass'
 import { Brand } from '@/shared/ui/Brand'
 import { useMenuStore } from '../store/useMenuStore'
-import { AppLanguageSwitcher } from './AppLanguageSwitcher'
+import { useShellFrame } from '../shellFrame'
 
-/** The web's mobile header: menu (or back) on the left, the brand, and the language flag on the right of the same row. */
+/**
+ * The web's mobile header: menu (or back) on the left, the brand, and on the right of the same row the language flag, or
+ * the buttons of the main POS. What needs attention goes right under it, on every page.
+ */
 export function TopBar({ backTo }: { backTo?: string }) {
   const { t } = useTranslation('nav')
   const router = useRouter()
   const setOpen = useMenuStore((s) => s.setOpen)
   const { sidebar } = useWindowClass()
+  const { barTitle, place, actions, notice, drawer } = useShellFrame()
   const Icon = backTo ? ChevronLeft : Menu
   // With the permanent sidebar there is no menu to open (back arrows stay).
-  const showButton = Boolean(backTo) || !sidebar
+  const showButton = Boolean(backTo) || !sidebar || drawer
   return (
-    <View style={styles.bar}>
-      {showButton ? (
-        <Pressable
-          onPress={() => (backTo ? router.navigate(backTo as never) : setOpen(true))}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel={backTo ? t('common:back') : t('menu')}
-          style={({ pressed }) => [styles.icon, pressed ? styles.pressed : null]}
-        >
-          <Icon size={20} color={theme.color.text} />
-        </Pressable>
-      ) : null}
-      <View style={styles.brand}>
-        <Brand right={<AppLanguageSwitcher />} />
+    <>
+      <View style={styles.bar}>
+        {showButton ? (
+          <Pressable
+            onPress={() => (backTo ? router.navigate(backTo as never) : setOpen(true))}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={backTo ? t('common:back') : t('menu')}
+            style={({ pressed }) => [styles.icon, pressed ? styles.pressed : null]}
+          >
+            <Icon size={20} color={theme.color.text} />
+          </Pressable>
+        ) : null}
+        <View style={styles.brand}>
+          <Brand title={barTitle} subtitle={barTitle ? place : undefined} right={actions} />
+        </View>
       </View>
-    </View>
+      {notice}
+    </>
   )
 }
 
