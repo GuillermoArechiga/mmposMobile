@@ -8,6 +8,8 @@ import { Text } from './Text'
 type Props = {
   title: string
   subtitle?: string | null
+  /** Before the title: a small picture. */
+  left?: ReactNode
   /** Right-aligned value or badge. */
   right?: ReactNode
   /** `right` is a button of its own, not a value. */
@@ -18,9 +20,10 @@ type Props = {
 }
 
 /** A list row: title, optional subtitle, right slot. 48px minimum touch target. */
-export function Row({ title, subtitle, right, rightIsButton = false, onPress, chevron }: Props) {
+export function Row({ title, subtitle, left, right, rightIsButton = false, onPress, chevron }: Props) {
   const content = (
     <View style={styles.row}>
+      {left}
       <View style={styles.text} {...(onPress && rightIsButton ? cardBody(onPress) : null)}>
         <Text weight="medium" numberOfLines={2}>
           {title}

@@ -20,6 +20,9 @@ export function answerHere(client: RpcClient | null) {
   own = client
 }
 
+/** This device is the main right now: what it shows never comes from another one. */
+export const isAnsweredHere = (): boolean => own !== null
+
 /** The app's one connection to the main device (see rpcClient.ts), whichever device that is. */
 export const rpc: RpcClient = {
   call: (channel, args, options) => (own ?? remote).call(channel, args, options),

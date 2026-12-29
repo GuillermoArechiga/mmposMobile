@@ -10,12 +10,13 @@ export const variationSchema = z.object({
   isActive: flag,
   sku: optStr,
   barcode: optStr,
+  photoId: optStr,
   deletedAt: optStr
 })
 export type Variation = z.infer<typeof variationSchema>
 
 /** A business-wide modifier (extra cheese, no onion): shared by every product it is linked to. */
-export const modifierSchema = z.object({ id: z.string(), name: str, price: num, isActive: flag })
+export const modifierSchema = z.object({ id: z.string(), name: str, price: num, isActive: flag, photoId: optStr })
 export type Modifier = z.infer<typeof modifierSchema>
 
 /** The link between one product and a modifier (`id` is the link; deleting it unlinks, the modifier stays). */
@@ -35,6 +36,7 @@ export const itemSchema = z.object({
   taxRate: nullableNum,
   sku: optStr,
   barcode: optStr,
+  photoId: optStr,
   isActive: flag,
   deletedAt: optStr,
   trackInventory: flag,

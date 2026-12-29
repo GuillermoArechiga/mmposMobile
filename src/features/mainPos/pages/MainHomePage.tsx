@@ -19,6 +19,7 @@ import { AuthShell } from '@/features/auth/components/AuthShell'
 import { LoginPage } from '@/features/auth/pages/LoginPage'
 import { useAuthStore } from '@/features/auth/store/useAuthStore'
 import { useChangeMode } from '@/features/setup/hooks/useChangeMode'
+import { MenuPhotosSwitch } from '@/features/pos/components/MenuPhotosSwitch'
 import { posKind } from '@/features/pos/domain/menu'
 import { AdminPinSheet } from '../components/AdminPinSheet'
 import { ForgotPinSheet } from '../components/ForgotPinSheet'
@@ -93,6 +94,11 @@ export function MainHomePage({ claimed, onSell }: { claimed: ClaimedMain; onSell
           <KeyValue label={t('staff')} value={String(data.staff)} />
           <KeyValue label={t('unsentCount')} value={String(data.pending)} />
           <KeyValue label={t('lastSync')} value={lastSyncAt ? dateTime(lastSyncAt) : t('notYet')} />
+        </Card>
+      ) : null}
+      {phase === 'ready' ? (
+        <Card>
+          <MenuPhotosSwitch />
         </Card>
       ) : null}
       {shown ? <Alert kind={shown === 'offline' ? 'info' : 'warning'} message={t(`problems.${shown}`)} /> : null}

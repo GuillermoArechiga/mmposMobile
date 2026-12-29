@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { AppState } from 'react-native'
 import { useAuthStore } from '@/features/auth/store/useAuthStore'
-import { isOtherBusiness, type ClaimedMain } from '../domain/mainClaim'
+import { maySync, type ClaimedMain } from '../domain/mainClaim'
 import { useMainDataStore } from '../store/useMainDataStore'
 import { useMainPosStore } from '../store/useMainPosStore'
 
@@ -13,8 +13,7 @@ const CHECK_EVERY_MS = 10 * 60_000
 async function canReachServer(claimed: ClaimedMain): Promise<boolean> {
   // Opened without internet: pick the session up again once there is a connection.
   if (useAuthStore.getState().status === 'unreachable') await useAuthStore.getState().hydrate()
-  const { status, user } = useAuthStore.getState()
-  return status === 'signedIn' && !isOtherBusiness(claimed, user)
+  return maySync(claimed, useAuthStore.getState())
 }
 
 /**

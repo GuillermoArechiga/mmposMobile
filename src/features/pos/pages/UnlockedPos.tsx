@@ -9,6 +9,7 @@ import { queryKey } from '@/shared/query/queryState'
 import { ErrorState, LoadingState } from '@/shared/ui/StateViews'
 import { IconButton } from '@/shared/ui/IconButton'
 import { MainQuickInventory } from '@/features/inventory/components/MainQuickInventory'
+import { MenuPhotosSwitch } from '../components/MenuPhotosSwitch'
 import { StaffFrame, StaffOptions } from '../components/StaffFrame'
 import type { Shift } from '../schemas'
 import { posService } from '../services/posService'
@@ -55,7 +56,7 @@ export function UnlockedPos({ locationId, offline, actions, idleMs, notice }: Pr
   const buttons = (
     <>
       {receives && sells ? <IconButton icon={receiving ? ArrowLeft : PackagePlus} label={t(receiving ? 'receiveBack' : 'receiveTitle')} onPress={() => setReceiving(!receiving)} /> : null}
-      {actions ?? <StaffOptions />}
+      {actions ?? <StaffOptions extra={() => (sells ? <MenuPhotosSwitch /> : null)} />}
     </>
   )
   return (

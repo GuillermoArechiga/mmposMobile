@@ -1,6 +1,8 @@
 import { StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useFormatters } from '@/shared/hooks/useFormatters'
+import { useFormPhotos } from '@/shared/photo/photos'
+import { PhotoThumb } from '@/shared/photo/ProductPhoto'
 import { theme } from '@/shared/theme/theme'
 import { Badge } from '@/shared/ui/Badge'
 import { Card } from '@/shared/ui/Card'
@@ -15,11 +17,15 @@ export function ItemTable({ items, categoryName, onEdit }: { items: readonly Ite
   const { t } = useTranslation('items')
   const format = useFormatters()
   const priceLabel = usePriceLabel()
+  const photos = useFormPhotos()
+  // With photos every row keeps the space, so names stay aligned.
+  const withPhotos = items.some((item) => item.photoId)
   return (
     <Card>
       {items.map((item) => (
         <View key={item.id}>
           <Row
+            left={withPhotos ? <PhotoThumb source={photos} photoId={item.photoId} /> : undefined}
             title={item.name}
             subtitle={[categoryName(item.categoryId), item.sku, item.barcode].filter(Boolean).join(' · ')}
             right={

@@ -40,7 +40,7 @@ export const modifierLinkSchema = z.object({
   id: z.string(),
   modifierId: optStr,
   isActive: flag,
-  modifier: z.object({ id: z.string(), name: str, price: num, isActive: flag }).nullish()
+  modifier: z.object({ id: z.string(), name: str, price: num, isActive: flag, photoId: optStr }).nullish()
 })
 export const variationSchema = z.object({
   id: z.string(),
@@ -48,7 +48,8 @@ export const variationSchema = z.object({
   price: num,
   isActive: flag,
   sku: optStr,
-  barcode: optStr
+  barcode: optStr,
+  photoId: optStr
 })
 export type MenuVariation = z.infer<typeof variationSchema>
 
@@ -59,6 +60,8 @@ export const menuItemSchema = z.object({
   categoryId: optStr,
   sku: optStr,
   barcode: optStr,
+  // Older mains send none, here and on variations and extras.
+  photoId: optStr,
   isActive: flag,
   deletedAt: optStr,
   productType: optStr,

@@ -238,6 +238,36 @@ export default {
     sku: 'Este SKU ya lo usa “{{name}}”. Cámbialo para continuar.',
     barcode: 'Este código de barras ya lo usa “{{name}}”. Cámbialo o escanea otro para continuar.'
   },
+  photo: {
+    label: 'Foto',
+    empty: 'Sin foto. Es opcional.',
+    ready: 'Foto lista',
+    take: 'Tomar foto',
+    gallery: 'Elegir de la galería',
+    change: 'Cambiar',
+    remove: 'Quitar',
+    converting: 'Preparando la foto…',
+    saving: 'Guardando la foto…',
+    failed: 'La foto no se guardó',
+    retry: 'Reintentar',
+    giveUp: 'Seguir sin este cambio',
+    saveBlocked: 'La foto no se guardó. Arriba puedes reintentar o seguir sin ella.',
+    openSettings: 'Abrir ajustes',
+    variationHint: 'Sin foto propia se muestra la del producto.',
+    usedIn_one: 'Se usa en {{count}} producto: su foto se ve ahí.',
+    usedIn_other: 'Se usa en {{count}} productos: su foto cambia en todos.',
+    problems: {
+      cameraDenied: 'No hay permiso para usar la cámara. Permítelo en los ajustes de tu teléfono, o elige una foto de la galería.',
+      cameraUnavailable: 'No se pudo abrir la cámara. Elige una foto de la galería.',
+      notPicture: 'No se pudo abrir esa imagen. Elige otra.',
+      tooBig: 'La imagen es demasiado grande. Elige una de menos de 20 MB.',
+      noSpace: 'No queda espacio en este dispositivo para guardar la foto.',
+      offline: 'Sin conexión. Revisa tu internet y vuelve a intentarlo.',
+      subscription: 'Tu suscripción no está activa, así que no se pueden guardar fotos.',
+      unavailable: 'Ahora no se pueden guardar fotos. Inténtalo más tarde.',
+      notSaved: 'La foto no se pudo guardar en el producto. Vuelve a intentarlo.'
+    }
+  },
   editPendingVariation: 'Editar variación',
   fixCodesFirst: 'Cambia el SKU o código de barras repetido para continuar.'
 }

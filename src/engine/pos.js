@@ -15,6 +15,7 @@ import { registerInventoryIPC } from './desktop/main/db/ipc/inventory.ipc.js'
 import { registerItemIPC } from './desktop/main/db/ipc/item.ipc.js'
 import { registerOrderIPC } from './desktop/main/db/ipc/order.ipc.js'
 import { registerPaymentMethodIPC } from './desktop/main/db/ipc/paymentMethod.ipc.js'
+import { registerPhotoIPC } from './desktop/main/db/ipc/photo.ipc.js'
 import { registerRestaurantTableIPC } from './desktop/main/db/ipc/restaurantTable.ipc.js'
 import { registerShiftIPC } from './desktop/main/db/ipc/shift.ipc.js'
 import { registerShiftExpenseIPC } from './desktop/main/db/ipc/shiftExpense.ipc.js'
@@ -36,6 +37,7 @@ registerInventoryIPC()
 registerItemIPC()
 registerOrderIPC()
 registerPaymentMethodIPC()
+registerPhotoIPC()
 registerRestaurantTableIPC()
 registerShiftIPC()
 registerShiftExpenseIPC()

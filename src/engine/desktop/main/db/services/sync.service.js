@@ -6,6 +6,13 @@ import { DEFAULT_PIN } from './user.service.js'
 import { FLUSH_TABLES, SYNC_TABLES } from '../../../shared/syncTables.js'
 import { USER_ROLES } from './databaseMaintenance.service.js'
 import {
+  catalogDownloaded,
+  movePhotoChange,
+  photoChangesAccepted,
+  withChangedPhotosOnly,
+  withUnsentPhotos
+} from './photo.service.js'
+import {
   markOutboxInFlight,
   clearOutboxInFlight,
   backfillItemProductTypes
@@ -564,6 +571,7 @@ function mergeLocalRow({ entity, aliasId, canonicalId }) {
     canonicalId
   ])
   if (entity === 'variation') {
+    movePhotoChange('item_variation', aliasId, canonicalId)
     recomputeQuantitiesFromLedger(
       db.all(`SELECT locationId, itemId, variationId FROM inventory_item WHERE variationId = ?`, [
         canonicalId
@@ -1012,6 +1020,8 @@ export const SyncService = {
       const readCreatedAtById = new Map()
       // Retry count as read, so a rejection can tell when a row just crossed the cap.
       const retriesById = new Map()
+      // Products as sent, to know which photo changes the server now has.
+      const sentItems = new Map()
 
       for (const entry of batch) {
         let payload
@@ -1030,6 +1040,10 @@ export const SyncService = {
         if (config.local === 'user') {
           delete payload.language
           delete payload.passwordHash
+        }
+        if (config.local === 'item') {
+          payload = withChangedPhotosOnly(payload)
+          sentItems.set(entry.id, payload)
         }
 
         readCreatedAtById.set(entry.id, entry.createdAt)
@@ -1070,6 +1084,7 @@ export const SyncService = {
               id,
               readCreatedAtById.get(id)
             ])
+            if (sentItems.has(id)) photoChangesAccepted(sentItems.get(id))
           }
         }
 
@@ -1272,7 +1287,11 @@ export const SyncService = {
     db.exec('PRAGMA foreign_keys = OFF')
     try {
       const writableRows =
-        config.local === 'user' ? reconcileDownloadedUsers(rows, res?.credentialTimes) : rows
+        config.local === 'user'
+          ? reconcileDownloadedUsers(rows, res?.credentialTimes)
+          : config.local === 'item'
+            ? withUnsentPhotos('item', rows)
+            : rows
 
       if (config.local === 'user' && !since) {
         pruneUsersMissingFromFullDownload(writableRows)
@@ -1318,6 +1337,7 @@ export const SyncService = {
     }
 
     if (res?.serverTime) setLastPull(config, res.serverTime)
+    if (config.local === 'item') catalogDownloaded()
   },
 
   _writeNestedOrderData(orders) {
@@ -1468,7 +1488,7 @@ export const SyncService = {
     }
 
     if (variations.length) {
-      writeRowsToSQLite('item_variation', variations, {
+      writeRowsToSQLite('item_variation', withUnsentPhotos('item_variation', variations), {
         outboxTables: ['item'],
         payloadIdColumn: 'itemId'
       })
@@ -1560,7 +1580,9 @@ export const SyncService = {
             modifier.name
           ])
           resolvedModId = existingMod?.id ?? modifier.id
-          if (!modifierMap.has(resolvedModId)) {
+          // An extra comes inside every product that uses it: the newest copy counts.
+          const other = modifierMap.get(resolvedModId)
+          if (!other || Number(modifier.version ?? 1) > Number(other.version ?? 1)) {
             modifierMap.set(resolvedModId, { ...modifier, id: resolvedModId })
           }
         }
@@ -1578,7 +1600,9 @@ export const SyncService = {
       }
     }
 
-    if (modifierMap.size) writeRowsToSQLite('modifier', Array.from(modifierMap.values()))
+    if (modifierMap.size) {
+      writeRowsToSQLite('modifier', withUnsentPhotos('modifier', [...modifierMap.values()]))
+    }
     if (itemModifiers.length) {
       writeRowsToSQLite('item_modifier', itemModifiers, {
         outboxTables: ['item'],

@@ -91,9 +91,9 @@ function TopBar({ offline, actions }: { offline: boolean | string; actions: Reac
   )
 }
 
-/** The ⋮ menu of a staff screen: leaving locks first. */
-export function StaffOptions() {
-  return <DeviceOptions onBeforeLeave={() => posService.lock('user')} />
+/** The ⋮ menu of a staff screen: leaving locks first. `extra` adds the screen's own settings. */
+export function StaffOptions({ extra }: { extra?: () => ReactNode }) {
+  return <DeviceOptions extra={extra} onBeforeLeave={() => posService.lock('user')} />
 }
 
 const styles = StyleSheet.create({

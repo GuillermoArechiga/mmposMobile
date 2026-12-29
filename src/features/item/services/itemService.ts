@@ -17,12 +17,12 @@ import {
   type Modifier
 } from '../schemas.ts'
 
-const VARIATION_FIELDS = 'id itemId name price cost isActive sku barcode deletedAt createdAt updatedAt'
+const VARIATION_FIELDS = 'id itemId name price cost isActive sku barcode photoId deletedAt createdAt updatedAt'
 const ITEM_FIELDS = `
-  id name price cost taxRate sku barcode isActive deletedAt trackInventory inventoryMode productType variablePrice soldByWeight
+  id name price cost taxRate sku barcode photoId isActive deletedAt trackInventory inventoryMode productType variablePrice soldByWeight
   locationIds categoryId
   variations { ${VARIATION_FIELDS} }
-  modifiers { id itemId modifierId isActive min max modifier { id name price isActive } }
+  modifiers { id itemId modifierId isActive min max modifier { id name price isActive photoId } }
   recipes { id itemId ingredientId ingredientVariationId quantity ingredientName ingredientVariationName }
   createdAt updatedAt
 `
@@ -39,8 +39,8 @@ const CREATE_VARIATION = `mutation CreateItemVariation($input: CreateItemVariati
 const UPDATE_VARIATION = `mutation UpdateItemVariation($input: UpdateItemVariationInput!) { updateItemVariation(input: $input) { success message variation { ${VARIATION_FIELDS} } } }`
 const DELETE_VARIATION = `mutation DeleteItemVariation($id: ID!) { deleteItemVariation(id: $id) { success message } }`
 const COST_HISTORY = `query ItemCostHistory($itemId: ID!) { itemCostHistory(itemId: $itemId) { id itemId variationId cost previousCost source createdAt } }`
-const MODIFIER_FIELDS = 'id itemId modifierId isActive min max modifier { id name price isActive }'
-const MODIFIERS = `query Modifiers($businessId: ID) { modifiers(businessId: $businessId) { id name price isActive } }`
+const MODIFIER_FIELDS = 'id itemId modifierId isActive min max modifier { id name price isActive photoId }'
+const MODIFIERS = `query Modifiers($businessId: ID) { modifiers(businessId: $businessId) { id name price isActive photoId } }`
 const CREATE_MODIFIER = `mutation CreateItemModifier($input: CreateItemModifierInput!) { createItemModifier(input: $input) { success message itemModifier { ${MODIFIER_FIELDS} } } }`
 const LINK_MODIFIER = `mutation LinkItemModifier($input: LinkItemModifierInput!) { linkItemModifier(input: $input) { success message itemModifier { ${MODIFIER_FIELDS} } } }`
 const UPDATE_MODIFIER = `mutation UpdateItemModifier($input: UpdateItemModifierInput!) { updateItemModifier(input: $input) { success message itemModifier { ${MODIFIER_FIELDS} } } }`
@@ -118,14 +118,14 @@ export const itemService = {
   async modifiers(): Promise<Modifier[]> {
     return (await gql.request(MODIFIERS, {}, { schema: modifiersResponseSchema })).modifiers
   },
-  async createModifier(input: { itemId: string; name: string; price: number }): Promise<void> {
+  async createModifier(input: { itemId: string; name: string; price: number; photoId?: string }): Promise<void> {
     ensure((await gql.request(CREATE_MODIFIER, { input }, { schema: itemModifierResponseSchema('createItemModifier') })).createItemModifier)
   },
   async linkModifier(input: { itemId: string; modifierId: string }): Promise<void> {
     ensure((await gql.request(LINK_MODIFIER, { input }, { schema: itemModifierResponseSchema('linkItemModifier') })).linkItemModifier)
   },
-  /** Renames / reprices the shared modifier: every product linked to it changes too. `id` is the product's link id. */
-  async updateModifier(input: { id: string; name: string; price: number }): Promise<void> {
+  /** Renames / reprices the shared modifier or changes its photo: every product linked to it changes too. `id` is the product's link id. */
+  async updateModifier(input: { id: string; name?: string; price?: number; photoId?: string | null }): Promise<void> {
     ensure((await gql.request(UPDATE_MODIFIER, { input }, { schema: itemModifierResponseSchema('updateItemModifier') })).updateItemModifier)
   },
   /** Unlinks the modifier from this product (`id` is the link id); the modifier itself stays for other products. */

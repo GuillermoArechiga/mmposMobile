@@ -64,6 +64,12 @@ handler error → `VALIDATION` (carries the main's message), answer failing its 
   refused. The main fixes the location and who did it. Nothing else is callable
   (`INVENTORY_*` in `stationChannels.js`).
 
+## Product photos (D38)
+- Version 8. `item:getAll` and `item:findByCode` carry `photoId` on products, variations and extras; an older main sends
+  none and is asked for no photo.
+- `GET /photos/<photoId>/thumb.webp` (or `full.webp`) with `x-local-token` → the picture, or `404` while the main does
+  not have it (asked again a minute later). Kept in memory only.
+
 ## Live state
 - `GET /display/pos-state` (token) → `{orders:[{id,tableId,status,subtotal,tax,total,discount,tableName,itemCount,...}],
   shift}` for the main's location: the tables screen and held sales.

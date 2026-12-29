@@ -38,6 +38,7 @@ import {
   stripSecrets
 } from './stationChannels.js'
 import { decodeArgs } from './stationRpc.js'
+import { readPhoto } from './photos/photoManager.js'
 
 // The ports can be moved so the app tests (e2e/) never meet a real till on the same computer or network.
 export const LOCAL_HTTP_PORT = Number(process.env.MMPOS_LAN_PORT) || 45678
@@ -45,8 +46,9 @@ export const LOCAL_HTTP_PORT = Number(process.env.MMPOS_LAN_PORT) || 45678
 // 2: staff sessions for the handheld. 3: the kitchen role (read-only kitchen display on a phone or tablet).
 // 4: the display role and /display/customer (a phone or tablet as the customer screen or POS summary).
 // 6: a linked phone changes mode without linking again (`/role`). 7: the inventory role (quick inventory on a phone).
+// 8: product photos (`/photos/:id/<thumb|full>.webp`, and `photoId` in the menu).
 // 5: kitchen stations (`/display/kitchen?station=`, `/kitchen/stations`) and taking an order with a PIN (`/kitchen/assign`).
-export const LAN_API_VERSION = 7
+export const LAN_API_VERSION = 8
 const WS_PATH = '/ws'
 const BROADCAST_DEBOUNCE_MS = 200
 
@@ -460,6 +462,17 @@ function send(res, status, data) {
   res.end(JSON.stringify(data))
 }
 
+const PHOTO_PATH = /^\/photos\/([^/]+)\/(thumb|full)\.webp$/
+
+/** A photo's bytes. Never cached by the asking device: linked devices keep photos in memory only. */
+function sendPhoto(res, { bytes, type }) {
+  res.setHeader('Content-Type', type)
+  res.setHeader('Cache-Control', 'no-store')
+  res.setHeader('Access-Control-Allow-Origin', '*')
+  res.writeHead(200)
+  res.end(bytes)
+}
+
 // ── Request router ───────────────────────────────────────────────────────────
 
 export async function handleRequest(req, res) {
@@ -699,6 +712,19 @@ export async function handleRequest(req, res) {
     }
     return
   }
+  // GET /photos/:id/<thumb|full>.webp — a product photo this main has.
+  const photoPath = req.method === 'GET' && PHOTO_PATH.exec(pathname)
+  if (photoPath) {
+    if (!isValidToken(token)) {
+      send(res, 401, { ok: false, error: 'UNAUTHORIZED' })
+      return
+    }
+    const photo = await readPhoto(photoPath[1], photoPath[2])
+    if (photo) sendPhoto(res, photo)
+    else send(res, 404, { ok: false, error: 'NOT_FOUND' })
+    return
+  }
+
   if (req.method === 'GET' && pathname.startsWith('/display/')) {
     if (!isValidToken(token)) {
       send(res, 401, { ok: false, error: 'UNAUTHORIZED' })

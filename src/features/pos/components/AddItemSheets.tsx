@@ -4,6 +4,9 @@ import { Check } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { parseDecimal } from '@/shared/format/parseDecimal'
 import { useFormatters } from '@/shared/hooks/useFormatters'
+import { photoOf, type PhotoSource } from '@/shared/photo/photoPlace'
+import { useMenuPhotos } from '@/shared/photo/photos'
+import { PhotoThumb } from '@/shared/photo/ProductPhoto'
 import { theme } from '@/shared/theme/theme'
 import { Button } from '@/shared/ui/Button'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
@@ -84,6 +87,9 @@ function OptionsForm({ item, preset, onDone }: { item: MenuItem; preset: MenuVar
   const chosen = modifiers.filter((m) => picked.includes(m.id))
   const total = base + chosen.reduce((s, m) => s + (m.modifier?.price ?? 0), 0)
   const missingVariation = variations.length > 0 && !variation
+  const photos = useMenuPhotos()
+  const variationPhotos = photos && variations.some((v) => photoOf(item, v)) ? photos : null
+  const extraPhotos = photos && modifiers.some((m) => m.modifier?.photoId) ? photos : null
 
   return (
     <>
@@ -91,7 +97,7 @@ function OptionsForm({ item, preset, onDone }: { item: MenuItem; preset: MenuVar
         <View style={styles.group}>
           <Text variant="label">{t('options.variation')}</Text>
           {variations.map((v) => (
-            <Option key={v.id} label={v.name} detail={format.money(v.price)} selected={v.id === variationId} onPress={() => setVariationId(v.id)} />
+            <Option key={v.id} photos={variationPhotos} photoId={photoOf(item, v)} label={v.name} detail={format.money(v.price)} selected={v.id === variationId} onPress={() => setVariationId(v.id)} />
           ))}
           {submitted && missingVariation ? (
             <Text variant="caption" tone="error">
@@ -107,6 +113,8 @@ function OptionsForm({ item, preset, onDone }: { item: MenuItem; preset: MenuVar
             <Option
               key={m.id}
               multi
+              photos={extraPhotos}
+              photoId={m.modifier?.photoId ?? null}
               label={m.modifier?.name ?? ''}
               detail={`+${format.money(m.modifier?.price ?? 0)}`}
               selected={picked.includes(m.id)}
@@ -137,7 +145,8 @@ function OptionsForm({ item, preset, onDone }: { item: MenuItem; preset: MenuVar
   )
 }
 
-function Option({ label, detail, selected, onPress, multi }: { label: string; detail: string; selected: boolean; onPress: () => void; multi?: boolean }) {
+/** `photos` is given when any option of the group has one: the others keep the space, so labels stay aligned. */
+function Option({ label, detail, selected, onPress, multi, photos, photoId }: { photos: PhotoSource | null; photoId: string | null; label: string; detail: string; selected: boolean; onPress: () => void; multi?: boolean }) {
   return (
     <Pressable
       onPress={onPress}
@@ -146,6 +155,7 @@ function Option({ label, detail, selected, onPress, multi }: { label: string; de
       style={({ pressed }) => [styles.option, selected ? styles.optionOn : null, pressed ? styles.pressed : null]}
     >
       <View style={[multi ? styles.box : styles.radio, selected ? styles.markOn : null]}>{selected ? <Check size={13} color={theme.color.on.primary} strokeWidth={3} /> : null}</View>
+      {!photos ? null : photoId ? <PhotoThumb source={photos} photoId={photoId} /> : <View style={styles.noPhoto} />}
       <Text weight={selected ? 'semibold' : 'regular'} style={styles.flex}>
         {label}
       </Text>
@@ -247,11 +257,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: theme.space.md,
     minHeight: theme.touch.minTarget,
+    paddingVertical: theme.space.xs,
     paddingHorizontal: theme.space.md,
     borderRadius: theme.radius.field,
     borderWidth: theme.borderWidth,
     borderColor: theme.color.border
   },
+  noPhoto: { width: 40 },
   optionOn: {
     borderColor: theme.color.primary,
     backgroundColor: theme.color.primaryTint

@@ -8,6 +8,7 @@ import { restRequest } from './platform/restClient.js'
 import { endStaffSession } from './pos.js'
 import { stopHosting } from './hosting.js'
 import { forgetPrintProblems } from './platform/print.js'
+import { countWaitingPhotos, sendPhotos, stopPhotos } from './photos.js'
 import schemaSql from './desktop/schema.js'
 import { SYNC_TABLES } from './desktop/shared/syncTables.js'
 import { ConfigService } from './desktop/main/db/services/config.service.js'
@@ -24,6 +25,8 @@ const DOWNLOADED_KEY = 'mobile_first_download_done'
 const HISTORY_TABLES = ['order', 'order_audit_log']
 export const HISTORY_DAYS = 90
 const DAY_MS = 24 * 60 * 60 * 1000
+/** A slow connection must not hold whoever is leaving for long (desktop sync.ipc.js). */
+const SEND_PHOTOS_MS = 30_000
 
 /** Reasons that stop a whole pass: every other table would fail the same way (desktop syncService.js). */
 const GLOBAL_REASONS = ['SYNC_SERVER_UNAVAILABLE', 'SESSION_EXPIRED', 'NO_TOKEN', 'SUBSCRIPTION_REQUIRED', 'APP_UPDATE_REQUIRED']
@@ -70,6 +73,7 @@ export function openEngine({ deviceIdentifier, ...platformParts }) {
 
 export function closeEngine() {
   stopHosting()
+  stopPhotos()
   endStaffSession()
   forgetPrintProblems()
   setPlatform(null)
@@ -98,7 +102,17 @@ export async function syncAll({ onTable } = {}) {
   return failed
 }
 
-/** Sends what is waiting, then says how many changes are still only on this device. */
+/** Changes and photos that only this device has. */
+const countUnsent = () => OutboxService.getPendingCount() + countWaitingPhotos()
+
+async function sendWaitingPhotos() {
+  let timer
+  const enough = new Promise((resolve) => (timer = setTimeout(resolve, SEND_PHOTOS_MS)))
+  await Promise.race([sendPhotos().catch(() => {}), enough])
+  clearTimeout(timer)
+}
+
+/** Sends what is waiting, photos included, then says how many changes are still only on this device. */
 export async function uploadPending() {
   for (const table of SYNC_TABLES) {
     try {
@@ -107,7 +121,8 @@ export async function uploadPending() {
       if (globalReason(err)) break
     }
   }
-  return OutboxService.getPendingCount()
+  await sendWaitingPhotos()
+  return countUnsent()
 }
 
 /** The device row says which location and kind of POS this is; the engine's services read it. */
@@ -127,7 +142,7 @@ export function engineStatus() {
   const business = db.get(`SELECT b.id, b.name, b.currency FROM device d JOIN business b ON b.id = d.businessId LIMIT 1`)
   return {
     downloaded: isDownloaded(),
-    pending,
+    pending: pending + countWaitingPhotos(),
     blocked,
     items: count(`SELECT COUNT(*) AS n FROM item WHERE deletedAt IS NULL AND isActive = 1`),
     staff: count(`SELECT COUNT(*) AS n FROM "user" WHERE deletedAt IS NULL AND isActive = 1`),

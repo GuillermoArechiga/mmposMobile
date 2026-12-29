@@ -9,6 +9,7 @@ import {
   cancelPendingChildCreates
 } from './serviceUtils.js'
 import { InventoryService } from './inventory.service.js'
+import { markPhotoChange, photoIdFrom } from './photo.service.js'
 
 const inventoryService = new InventoryService()
 
@@ -403,7 +404,8 @@ export class ItemService {
         im.version, im.deviceId, im.deletedAt,
         im.createdAt, im.updatedAt,
         m.id AS m_id, m.name AS m_name,
-        m.price AS m_price, m.isActive AS m_isActive
+        m.price AS m_price, m.isActive AS m_isActive,
+        m.photoId AS m_photoId, m.version AS m_version, m.updatedAt AS m_updatedAt
       FROM item_modifier im
       INNER JOIN modifier m ON m.id = im.modifierId
       WHERE im.itemId = ?
@@ -426,7 +428,16 @@ export class ItemService {
       deletedAt: r.deletedAt,
       createdAt: r.createdAt,
       updatedAt: r.updatedAt,
-      modifier: { id: r.m_id, name: r.m_name, price: r.m_price, isActive: Boolean(r.m_isActive) }
+      modifier: {
+        id: r.m_id,
+        name: r.m_name,
+        price: r.m_price,
+        isActive: Boolean(r.m_isActive),
+        photoId: r.m_photoId ?? null,
+        // Without them, saving any product would send this extra as a first version, which the server ignores.
+        version: r.m_version,
+        updatedAt: r.m_updatedAt
+      }
     }))
 
     const recipes = db.all(
@@ -545,6 +556,7 @@ export class ItemService {
       // text only at the actual SQL bind, since SQLite has no array type.
       locationIds: Array.isArray(input.locationIds) ? input.locationIds : [],
       printerId: input.printerId ?? null, // local-only, not synced
+      photoId: photoIdFrom(input),
       version: 1,
       deviceId: ctx.deviceId ?? null,
       deletedAt: null,
@@ -561,6 +573,7 @@ export class ItemService {
       isActive: 1,
       sku: v.sku,
       barcode: v.barcode,
+      photoId: photoIdFrom(v),
       version: 1,
       deviceId: ctx.deviceId ?? null,
       deletedAt: null,
@@ -1189,6 +1202,8 @@ export class ItemService {
   }
 
   _upsertItem(item) {
+    const { photoId, version } = this._changePhoto('item', item.id, item)
+
     db.run(
       `
       INSERT INTO item (
@@ -1200,9 +1215,9 @@ export class ItemService {
         printerId,
         version, deviceId, deletedAt,
         createdAt, updatedAt,
-        archivedAt
+        archivedAt, photoId
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(id) DO UPDATE SET
         categoryId     = excluded.categoryId,
         name           = excluded.name,
@@ -1223,7 +1238,8 @@ export class ItemService {
         deviceId       = excluded.deviceId,
         deletedAt      = excluded.deletedAt,
         updatedAt      = excluded.updatedAt,
-        archivedAt     = excluded.archivedAt
+        archivedAt     = excluded.archivedAt,
+        photoId        = excluded.photoId
     `,
       [
         item.id,
@@ -1242,14 +1258,28 @@ export class ItemService {
         toDbBool(item.soldByWeight, 0),
         JSON.stringify(Array.isArray(item.locationIds) ? item.locationIds : []),
         item.printerId ?? null,
-        Number(item.version),
+        version,
         item.deviceId,
         item.deletedAt,
         item.createdAt,
         item.updatedAt,
-        item.archivedAt ?? null
+        item.archivedAt ?? null,
+        photoId
       ]
     )
+  }
+
+  /**
+   * The photo to store for a record being saved, remembering that it has to be sent when it changes here, and the
+   * version to store: a new photo always makes a new version, or the server would ignore it.
+   */
+  _changePhoto(table, id, input) {
+    const stored = db.get(`SELECT photoId, version FROM ${table} WHERE id = ? LIMIT 1`, [id])
+    const photoId = photoIdFrom(input, stored?.photoId)
+    const version = Number(input.version ?? 1)
+    if (photoId === (stored?.photoId ?? null)) return { photoId, version }
+    markPhotoChange(table, id, photoId)
+    return { photoId, version: Math.max(version, Number(stored?.version ?? 0) + 1) }
   }
 
   _upsertVariation(v) {
@@ -1260,6 +1290,7 @@ export class ItemService {
       [v.itemId, v.name]
     )
     const id = existing?.id ?? v.id
+    const { photoId, version } = this._changePhoto('item_variation', id, v)
 
     db.run(
       `
@@ -1267,9 +1298,9 @@ export class ItemService {
         id, itemId, name, price, cost, isActive,
         barcode, sku,
         version, deviceId, deletedAt,
-        createdAt, updatedAt
+        createdAt, updatedAt, photoId
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(id) DO UPDATE SET
         name = excluded.name,
         price = excluded.price,
@@ -1280,7 +1311,8 @@ export class ItemService {
         version = excluded.version,
         deviceId = excluded.deviceId,
         deletedAt = excluded.deletedAt,
-        updatedAt = excluded.updatedAt
+        updatedAt = excluded.updatedAt,
+        photoId = excluded.photoId
     `,
       [
         id,
@@ -1291,11 +1323,12 @@ export class ItemService {
         toDbBool(v.isActive),
         v.barcode,
         v.sku,
-        Number(v.version),
+        version,
         v.deviceId,
         v.deletedAt,
         v.createdAt,
-        v.updatedAt
+        v.updatedAt,
+        photoId
       ]
     )
 
@@ -1311,15 +1344,22 @@ export class ItemService {
 
   _upsertModifier(modifier) {
     const id = modifier.id
+    // An extra is shared: the product being saved may carry an older copy than the one another product brought.
+    const stored = db.get(`SELECT version, updatedAt FROM modifier WHERE id = ? LIMIT 1`, [id])
+    const isOlder =
+      Number(modifier.version ?? 1) < Number(stored?.version ?? 0) &&
+      Date.parse(modifier.updatedAt) <= Date.parse(stored?.updatedAt)
+    if (isOlder) return id
+    const { photoId, version } = this._changePhoto('modifier', id, modifier)
 
     db.run(
       `
       INSERT INTO modifier (
         id, name, price, isActive,
         version, deviceId, deletedAt,
-        createdAt, updatedAt
+        createdAt, updatedAt, photoId
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(id) DO UPDATE SET
         name = excluded.name,
         price = excluded.price,
@@ -1327,18 +1367,20 @@ export class ItemService {
         version = excluded.version,
         deviceId = excluded.deviceId,
         deletedAt = excluded.deletedAt,
-        updatedAt = excluded.updatedAt
+        updatedAt = excluded.updatedAt,
+        photoId = excluded.photoId
     `,
       [
         id,
         modifier.name,
         modifier.price,
         toDbBool(modifier.isActive),
-        Number(modifier.version ?? 1),
+        Math.max(version, Number(stored?.version ?? 0)),
         modifier.deviceId ?? null,
         modifier.deletedAt ?? null,
         modifier.createdAt,
-        modifier.updatedAt
+        modifier.updatedAt,
+        photoId
       ]
     )
 
@@ -1359,6 +1401,7 @@ export class ItemService {
           name: modifier.modifier.name,
           price: Number(modifier.modifier.price ?? 0),
           isActive: modifier.modifier.isActive ?? 1,
+          photoId: modifier.modifier.photoId,
           version: modifier.modifier.version ?? 1,
           deviceId: deviceId ?? modifier.modifier.deviceId ?? null,
           deletedAt: modifier.modifier.deletedAt ?? null,
@@ -1402,7 +1445,7 @@ export class ItemService {
 
   listModifiers() {
     const rows = db.all(
-      `SELECT id, name, price, isActive, version, createdAt, updatedAt
+      `SELECT id, name, price, isActive, photoId, version, createdAt, updatedAt
        FROM modifier
        WHERE deletedAt IS NULL AND isActive = 1
        ORDER BY name ASC`
@@ -1412,6 +1455,7 @@ export class ItemService {
       name: r.name,
       price: r.price,
       isActive: Boolean(r.isActive),
+      photoId: r.photoId ?? null,
       version: r.version,
       createdAt: r.createdAt,
       updatedAt: r.updatedAt

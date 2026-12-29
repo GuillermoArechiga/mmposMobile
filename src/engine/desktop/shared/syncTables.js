@@ -54,7 +54,8 @@ export const FLUSH_TABLES = [
   'inventory_item',
   'inventory_movement',
   'business',
-  'location'
+  'location',
+  'photo_change'
 ]
 
 // Tables only a logout wipes, on top of the business-data flush: logout wants
@@ -67,6 +68,7 @@ export const LOGOUT_ONLY_FLUSH_TABLES = [
   'two_factor_recovery_code',
   'user',
   'outbox',
+  'photo_upload',
   'sync_metadata'
 ]
 

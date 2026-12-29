@@ -15,6 +15,29 @@ export type LanConnection = {
   onData: (bytes: Uint8Array) => void
   onClose: () => void
 }
+/** The folder of this location's photos. Names are plain file names. */
+export type PhotoFiles = {
+  /** Null when it is not there. */
+  read: (name: string) => Promise<Uint8Array | null>
+  write: (name: string, bytes: Uint8Array) => Promise<void>
+  /** Takes the place of `to` if it exists. */
+  rename: (from: string, to: string) => Promise<void>
+  /** Nothing happens when it is not there. */
+  remove: (name: string) => Promise<void>
+  /** Times in ms. */
+  list: () => Promise<{ name: string; modifiedAt: number }[]>
+  removeAll: () => Promise<void>
+  hasRoomFor: (size: number) => boolean
+}
+export type PhotoServer = {
+  /** Is there a session that may send this location's photos? */
+  canUpload: () => boolean
+  isEnabled: () => Promise<boolean>
+  /** Throws an Error with the answer's `status` and its code as the message; `offline` is true when nobody answered. */
+  upload: (photoId: string, bytes: Uint8Array, type: string) => Promise<void>
+  /** Null when the server does not have it; throws when it cannot be asked. */
+  download: (photoId: string, size: 'thumb' | 'full') => Promise<Uint8Array | null>
+}
 export type EnginePlatform = {
   sqlite: EngineSqlite
   randomUUID: () => string
@@ -27,11 +50,13 @@ export type EnginePlatform = {
   listen: (input: { port: number; onConnection: (connection: LanConnection) => void; onFailed: (reason: string) => void }) => () => void
   /** Resolves once the printer took every byte. */
   sendToPrinter: (input: { address: string; port: number; bytes: Uint8Array }) => Promise<void>
+  /** Only tests that have nothing to do with photos leave it out. */
+  photos?: { files: PhotoFiles; server: PhotoServer }
 }
 export type EngineStatus = {
   /** Everything needed to sell has been downloaded at least once. */
   downloaded: boolean
-  /** Changes only this device has. */
+  /** Changes and photos only this device has. */
   pending: number
   /** Of those, the ones the server keeps rejecting. */
   blocked: number

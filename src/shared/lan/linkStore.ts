@@ -11,7 +11,7 @@ import type { MainLink } from './rpcClient.ts'
 import { relocateMain } from './relocate.ts'
 import { lanAddress } from './lanAddress.ts'
 
-const META = { url: 'lan.url', mainName: 'lan.mainName', deviceName: 'lan.deviceName', deviceId: 'device.id', posType: 'lan.posType', role: 'lan.role' }
+const META = { url: 'lan.url', mainName: 'lan.mainName', deviceName: 'lan.deviceName', deviceId: 'device.id', posType: 'lan.posType', role: 'lan.role', apiVersion: 'lan.apiVersion' }
 // SecureStore keys: alphanumerics, ".", "-" and "_" only. Never leaves this device's backups.
 const TOKEN_KEY = 'mmpos.lan.token'
 const KEYCHAIN = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY }
@@ -26,6 +26,8 @@ type LinkState = {
   posType: string | null
   /** What the main knows this phone as (null: linked before this was remembered). */
   role: PairingKind | null
+  /** The main's LAN API version when last checked (null: not known yet). */
+  apiVersion: number | null
   /** Why we are unlinked, to show the right message. */
   reason: 'never' | 'revoked' | null
   /** True right after linking in this session, so the app can confirm it before moving on (cleared by ackLinked). */
@@ -60,6 +62,12 @@ async function loadToken(): Promise<string | null> {
   return tokenCache
 }
 
+/** The link as it is known right now, for what cannot wait (an image's headers). */
+export function peekLink(): MainLink | null {
+  const { url } = useLinkStore.getState()
+  return url && tokenCache ? { url, token: tokenCache } : null
+}
+
 export const useLinkStore = create<LinkState>((set, get) => ({
   status: 'loading',
   url: null,
@@ -67,6 +75,7 @@ export const useLinkStore = create<LinkState>((set, get) => ({
   deviceName: null,
   posType: null,
   role: null,
+  apiVersion: null,
   reason: null,
   justLinked: false,
 
@@ -76,13 +85,14 @@ export const useLinkStore = create<LinkState>((set, get) => ({
 
   async hydrate() {
     const { meta } = await getLocalDb()
-    const [url, mainName, deviceName, posType, role, token] = await Promise.all([meta.get(META.url), meta.get(META.mainName), meta.get(META.deviceName), meta.get(META.posType), meta.get(META.role), loadToken()])
+    const [url, mainName, deviceName, posType, role, apiVersion, token] = await Promise.all([meta.get(META.url), meta.get(META.mainName), meta.get(META.deviceName), meta.get(META.posType), meta.get(META.role), meta.get(META.apiVersion), loadToken()])
     set({
       url,
       mainName,
       deviceName,
       posType,
       role: role as PairingKind | null,
+      apiVersion: Number(apiVersion) || null,
       status: url && token ? 'linked' : 'unlinked',
       reason: url && token ? null : 'never'
     })
@@ -121,10 +131,11 @@ export const useLinkStore = create<LinkState>((set, get) => ({
       meta.set(META.url, url),
       meta.set(META.mainName, main.name),
       meta.set(META.deviceName, deviceName),
+      meta.set(META.apiVersion, String(main.apiVersion)),
       main.posType ? meta.set(META.posType, main.posType) : meta.delete(META.posType),
       wants ? meta.set(META.role, wants) : meta.delete(META.role)
     ])
-    set({ url, mainName: main.name, deviceName, posType: main.posType, role: wants ?? null, status: 'linked', reason: null, justLinked: true })
+    set({ url, mainName: main.name, deviceName, posType: main.posType, role: wants ?? null, apiVersion: main.apiVersion, status: 'linked', reason: null, justLinked: true })
   },
 
   async refreshHealth() {
@@ -133,10 +144,10 @@ export const useLinkStore = create<LinkState>((set, get) => ({
     const main = await fetchMainHealth(url, fetch, await loadToken())
     const now = get()
     // Unlinked or moved while asking, or nothing new: leave things as they are.
-    if (now.status !== 'linked' || now.url !== url || (now.mainName === main.name && now.posType === main.posType)) return
+    if (now.status !== 'linked' || now.url !== url || (now.mainName === main.name && now.posType === main.posType && now.apiVersion === main.apiVersion)) return
     const { meta } = await getLocalDb()
-    await Promise.all([meta.set(META.mainName, main.name), main.posType ? meta.set(META.posType, main.posType) : meta.delete(META.posType)])
-    set({ mainName: main.name, posType: main.posType })
+    await Promise.all([meta.set(META.mainName, main.name), meta.set(META.apiVersion, String(main.apiVersion)), main.posType ? meta.set(META.posType, main.posType) : meta.delete(META.posType)])
+    set({ mainName: main.name, posType: main.posType, apiVersion: main.apiVersion })
   },
 
   async switchRole(wants, minApiVersion = 1) {
@@ -170,10 +181,10 @@ export const useLinkStore = create<LinkState>((set, get) => ({
     const { meta } = await getLocalDb()
     await SecureStore.deleteItemAsync(TOKEN_KEY, KEYCHAIN)
     tokenCache = null
-    await Promise.all([meta.delete(META.url), meta.delete(META.mainName), meta.delete(META.posType), meta.delete(META.role)])
+    await Promise.all([meta.delete(META.url), meta.delete(META.mainName), meta.delete(META.posType), meta.delete(META.role), meta.delete(META.apiVersion)])
     memoryCache.clear()
     resetAllStores()
-    set({ url: null, mainName: null, posType: null, role: null, status: 'unlinked', reason: 'never' })
+    set({ url: null, mainName: null, posType: null, role: null, apiVersion: null, status: 'unlinked', reason: 'never' })
   },
 
   /** The main rejected our token: it was unlinked there. Keep the address to re-link quickly. */

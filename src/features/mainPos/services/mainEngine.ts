@@ -3,7 +3,7 @@ import * as Crypto from 'expo-crypto'
 import * as SecureStore from 'expo-secure-store'
 import * as SQLite from 'expo-sqlite'
 import { z } from 'zod'
-import { AppError, toAppError } from '../../../shared/api/errors.ts'
+import { AppError } from '../../../shared/api/errors.ts'
 import { gql } from '../../../shared/api/gql.ts'
 import { rest } from '../../../shared/api/rest.ts'
 import { answerHere } from '../../../shared/lan/rpc.ts'
@@ -12,11 +12,16 @@ import { memoryCache } from '../../../shared/query/memoryCache.ts'
 import { bindDevice, closeEngine, engineStatus, openEngine, syncAll, uploadPending, type EngineRequest, type EngineSqlite } from '../../../engine/engine.js'
 import { isPairingPinWaiting, linkedDevices, PAIRING_PIN_MS, showToCustomer, startHosting, stopHosting } from '../../../engine/hosting.js'
 import { callPos, forgetPrintProblems, hasOpenShift, onPosChange, onPrintProblems, posState, printProblems, resetForgottenPin, retryPrints, STAFF_SESSION_IDLE_MS } from '../../../engine/pos.js'
-import { SyncServerUnavailableError } from '../../../engine/platform/restClient.js'
-import type { ClaimedMain } from '../domain/mainClaim.ts'
+import { forgetPhotos, onPhotoAvailable, photosEnabled, readPhoto, savePhoto, startPhotos } from '../../../engine/photos.js'
+import { useAuthStore } from '../../auth/store/useAuthStore.ts'
+import { maySync, type ClaimedMain } from '../domain/mainClaim.ts'
+import { engineError } from './engineError.ts'
 import { createListen, type LanServerNative } from './lanServer.ts'
 import { createLocalClient } from './localClient.ts'
 import { deviceIdentifier } from './mainService.ts'
+import { showOwnPhotos } from './ownPhotos.ts'
+import { photoFiles } from './photoFiles.ts'
+import { createPhotoServer } from './photoServer.ts'
 import { sendToPrinter } from './printerSocket.ts'
 
 const KEY = 'mmpos.main.dbkey'
@@ -30,6 +35,7 @@ const lanServer = requireOptionalNativeModule<LanServerNative>('LanServer')
 const localClient = createLocalClient({ callPos, posState, onStaffLocked: () => useStaffSession.getState().end('main') })
 
 let native: SQLite.SQLiteDatabase | null = null
+let hidePhotos: (() => void) | null = null
 
 /** Is SQLCipher built in? (app.config.js adds it to builds that offer the main POS.) */
 function canEncrypt(): boolean {
@@ -67,11 +73,7 @@ async function restRequest({ path, method, body }: EngineRequest): Promise<unkno
   try {
     return await rest.request({ path, method, body, timeoutMs: SYNC_TIMEOUT_MS, schema: { safeParse: (data) => ({ success: true, data }) } })
   } catch (err) {
-    const error = toAppError(err)
-    // A proxy answering for a server that is restarting is the same as not reaching it.
-    const restarting = error.serverMessage === null && /^HTTP 50[234]$/.test(error.detail ?? '')
-    if (error.isConnectivity || restarting) throw new SyncServerUnavailableError(error.detail ?? undefined)
-    throw new Error(error.serverMessage ?? error.code)
+    throw engineError(err)
   }
 }
 
@@ -121,6 +123,8 @@ const hosting = {
 
 function close() {
   hosting.stop()
+  hidePhotos?.()
+  hidePhotos = null
   sellHere(false)
   closeEngine()
   native?.closeSync()
@@ -138,6 +142,7 @@ export const mainEngine = {
     const identifier = await deviceIdentifier(claimed.businessId)
     const db = SQLite.openDatabaseSync(fileName(claimed, encrypted), { useNewConnection: true })
     native = db
+    const files = photoFiles(claimed)
     try {
       if (encrypted) db.execSync(`PRAGMA key = "x'${key}'"`)
       // FULL: a charged sale is on disk before the screen says so, even if the battery dies right after.
@@ -152,9 +157,12 @@ export const mainEngine = {
         graphql: ({ query, variables }) => gql.request(query, variables, { schema: z.unknown() }),
         // Never asked for without the module: hosting.start() stops before.
         listen: lanServer ? createListen(lanServer) : () => () => {},
-        sendToPrinter
+        sendToPrinter,
+        photos: { files, server: createPhotoServer({ ...rest, canUpload: () => maySync(claimed, useAuthStore.getState()) }) }
       })
       sellHere(true)
+      hidePhotos = showOwnPhotos({ uriOf: files.uriOf, enabled: photosEnabled, save: savePhoto, read: readPhoto, onAvailable: onPhotoAvailable })
+      startPhotos()
     } catch (err) {
       close()
       throw err
@@ -179,9 +187,16 @@ export const mainEngine = {
   hasOpenShift: ({ locationId }: ClaimedMain) => hasOpenShift(locationId),
   bind: ({ businessId, locationId, posType }: ClaimedMain) => bindDevice({ businessId, locationId, posType }),
 
-  /** Removes the location's data and its key from this device. */
+  /** Removes the location's data, its photos and its key from this device. */
   async wipe(claimed: ClaimedMain): Promise<void> {
-    if (native) close()
+    if (native) {
+      await forgetPhotos()
+      close()
+    }
+    // Also when its database could not be opened.
+    await photoFiles(claimed)
+      .removeAll()
+      .catch((err) => console.warn('Could not delete the photos:', err instanceof Error ? err.message : err))
     for (const encrypted of [true, false]) {
       try {
         SQLite.deleteDatabaseSync(fileName(claimed, encrypted))

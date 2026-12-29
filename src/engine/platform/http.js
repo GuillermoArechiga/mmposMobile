@@ -1,6 +1,6 @@
 /**
  * The part of Node's `http` server that the desktop's local network server uses, over the connections the phone
- * accepts (platform().listen). Requests come from other mmPOS devices: small JSON, one at a time per connection.
+ * accepts (platform().listen). Requests come from other mmPOS devices: small JSON, one at a time per connection. Answers are text, or bytes (a product's photo).
  */
 import { platform } from './platform.js'
 
@@ -67,8 +67,8 @@ function response(connection, done) {
     writeHead(status) {
       this.statusCode = status
     },
-    end(text = '') {
-      const body = encoder.encode(text)
+    end(content = '') {
+      const body = typeof content === 'string' ? encoder.encode(content) : content
       const lines = Object.entries({ ...headers, 'Content-Length': body.length }).map(([name, value]) => `${name}: ${value}\r\n`)
       connection.write(joined(encoder.encode(`HTTP/1.1 ${this.statusCode} ${REASONS[this.statusCode] ?? 'Status'}\r\n${lines.join('')}\r\n`), body))
       done()

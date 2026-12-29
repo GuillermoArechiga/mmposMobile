@@ -8,6 +8,8 @@ import { useAutoSave } from '@/shared/hooks/useAutoSave'
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { parseDecimal } from '@/shared/format/parseDecimal'
+import { useFormPhotos } from '@/shared/photo/photos'
+import { PhotoThumb } from '@/shared/photo/ProductPhoto'
 import { queryKey } from '@/shared/query/queryState'
 import { theme } from '@/shared/theme/theme'
 import { AutoSaveStatus } from '@/shared/ui/AutoSaveStatus'
@@ -19,25 +21,33 @@ import { SheetModal } from '@/shared/ui/SheetModal'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
 import { validModifier } from '../../domain/itemForm'
+import { usePhotoUpload } from '../../hooks/usePhotoUpload'
 import { itemService } from '../../services/itemService'
 import type { Modifier } from '../../schemas'
 import { DashedEmpty, FormSection } from './FormSection'
+import { PhotoField } from './PhotoField'
 
-export type ModifierRow = { key: string; modifierId: string | null; name: string; price: number }
+export type ModifierRow = { key: string; modifierId: string | null; name: string; price: number; photoId: string | null }
 
 type Props = {
   rows: ModifierRow[]
-  onAddNew: (name: string, price: number) => Promise<void>
+  /** How many products use a shared modifier. */
+  usedIn: (modifierId: string | null) => number
+  onAddNew: (name: string, price: number, photoId: string | null) => Promise<void>
   onLink: (modifier: Modifier) => Promise<void>
   onRemove: (row: ModifierRow) => Promise<void>
   /** Editing a saved product: tap a modifier to rename / reprice it (autosaves). */
   onEdit?: (row: ModifierRow, name: string, price: number) => Promise<void>
+  /** Its photo, saved as soon as it is uploaded (null removes it). */
+  onPhoto: (row: ModifierRow, photoId: string | null) => Promise<void>
 }
 
 /** The web's Modificadores card: extras a cashier can add to this product, new or picked from the business's list. */
-export function ModifiersSection({ rows, onAddNew, onLink, onRemove, onEdit }: Props) {
+export function ModifiersSection({ rows, usedIn, onAddNew, onLink, onRemove, onEdit, onPhoto }: Props) {
   const { t } = useTranslation('items')
   const format = useFormatters()
+  const photos = useFormPhotos()
+  const withPhotos = rows.some((r) => r.photoId)
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState<ModifierRow | null>(null)
   const [failure, setFailure] = useState<AppError | null>(null)
@@ -58,6 +68,7 @@ export function ModifiersSection({ rows, onAddNew, onLink, onRemove, onEdit }: P
       ) : (
         rows.map((row) => (
           <Pressable key={row.key} onPress={onEdit ? () => setEditing(row) : undefined} disabled={!onEdit} accessibilityRole={onEdit ? 'button' : undefined} style={({ pressed }) => [styles.row, pressed ? styles.pressed : null]}>
+            {withPhotos ? <PhotoThumb source={photos} photoId={row.photoId} /> : null}
             <Text weight="medium" style={styles.flex} numberOfLines={1}>
               {row.name}
             </Text>
@@ -83,8 +94,8 @@ export function ModifiersSection({ rows, onAddNew, onLink, onRemove, onEdit }: P
         {adding ? (
           <AddModifier
             linkedIds={rows.map((r) => r.modifierId).filter((id): id is string => Boolean(id))}
-            onAddNew={async (name, price) => {
-              await onAddNew(name, price)
+            onAddNew={async (name, price, photoId) => {
+              await onAddNew(name, price, photoId)
               setAdding(false)
             }}
             onLink={async (m) => {
@@ -97,14 +108,14 @@ export function ModifiersSection({ rows, onAddNew, onLink, onRemove, onEdit }: P
 
       {onEdit ? (
         <SheetModal visible={editing !== null} title={t('modifiers.editModifier')} onClose={() => setEditing(null)}>
-          {editing ? <EditModifier key={editing.key} row={editing} onSave={(name, price) => onEdit(editing, name, price)} /> : null}
+          {editing ? <EditModifier key={editing.key} row={editing} usedIn={usedIn(editing.modifierId)} onSave={(name, price) => onEdit(editing, name, price)} onPhoto={(photoId) => onPhoto(editing, photoId)} /> : null}
         </SheetModal>
       ) : null}
     </FormSection>
   )
 }
 
-function AddModifier({ linkedIds, onAddNew, onLink }: { linkedIds: string[]; onAddNew: (name: string, price: number) => Promise<void>; onLink: (m: Modifier) => Promise<void> }) {
+function AddModifier({ linkedIds, onAddNew, onLink }: { linkedIds: string[]; onAddNew: (name: string, price: number, photoId: string | null) => Promise<void>; onLink: (m: Modifier) => Promise<void> }) {
   const { t } = useTranslation('items')
   const format = useFormatters()
   const [tab, setTab] = useState<'new' | 'existing'>('new')
@@ -114,6 +125,8 @@ function AddModifier({ linkedIds, onAddNew, onLink }: { linkedIds: string[]; onA
   const [busy, setBusy] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   const [failure, setFailure] = useState<AppError | null>(null)
+  const photo = usePhotoUpload(null)
+  const photos = useFormPhotos()
   const list = useLiveQuery<Modifier[]>({ cacheKey: queryKey('all', 'modifiers'), fetcher: () => itemService.modifiers(), enabled: tab === 'existing' })
   const term = search.trim().toLowerCase()
   const options = (list.data ?? []).filter((m) => !linkedIds.includes(m.id) && (!term || m.name.toLowerCase().includes(term)))
@@ -134,7 +147,10 @@ function AddModifier({ linkedIds, onAddNew, onLink }: { linkedIds: string[]; onA
     setSubmitted(true)
     const value = parseDecimal(price)
     if (!validModifier(name, price) || value === null) return
-    void run(() => onAddNew(name.trim(), value))
+    void run(async () => {
+      const { settled, photoId } = await photo.settle()
+      if (settled) await onAddNew(name.trim(), value, photoId)
+    })
   }
 
   return (
@@ -149,6 +165,7 @@ function AddModifier({ linkedIds, onAddNew, onLink }: { linkedIds: string[]; onA
       />
       {tab === 'new' ? (
         <>
+          <PhotoField photo={photo} size="small" disabled={busy} />
           <TextField label={t('form.nameLabel')} value={name} onChangeText={setName} autoFocus error={submitted && !name.trim() ? t('modifiers.nameRequired') : null} />
           <TextField label={t('form.price')} value={price} onChangeText={setPrice} keyboardType="decimal-pad" error={submitted && parseDecimal(price) === null ? t('form.invalidPrice') : null} />
           <Button label={t('form.add')} icon={Plus} onPress={addNew} loading={busy} />
@@ -163,6 +180,7 @@ function AddModifier({ linkedIds, onAddNew, onLink }: { linkedIds: string[]; onA
           ) : (
             options.map((m) => (
               <Pressable key={m.id} onPress={() => void run(() => onLink(m))} disabled={busy} accessibilityRole="button" accessibilityLabel={m.name} style={({ pressed }) => [styles.option, pressed ? styles.pressed : null]}>
+                {options.some((o) => o.photoId) ? <PhotoThumb source={photos} photoId={m.photoId} /> : null}
                 <Text weight="medium" style={styles.flex} numberOfLines={1}>
                   {m.name}
                 </Text>
@@ -183,7 +201,7 @@ function AddModifier({ linkedIds, onAddNew, onLink }: { linkedIds: string[]; onA
 }
 
 /** Rename / reprice: autosaves. The modifier is shared, so the sheet says every linked product changes. */
-function EditModifier({ row, onSave }: { row: ModifierRow; onSave: (name: string, price: number) => Promise<void> }) {
+function EditModifier({ row, usedIn, onSave, onPhoto }: { row: ModifierRow; usedIn: number; onSave: (name: string, price: number) => Promise<void>; onPhoto: (photoId: string | null) => Promise<void> }) {
   const { t } = useTranslation('items')
   const [values, setValues] = useState({ name: row.name, price: String(row.price) })
   const { saving, invalid, error } = useAutoSave({
@@ -192,11 +210,13 @@ function EditModifier({ row, onSave }: { row: ModifierRow; onSave: (name: string
     onSave: async (v) => onSave(v.name.trim(), parseDecimal(v.price) ?? 0)
   })
   const failure = error ? toAppError(error) : null
+  const photo = usePhotoUpload(row.photoId, onPhoto)
   return (
     <>
       <View style={styles.status}>
         <AutoSaveStatus saving={saving} invalid={invalid} error={failure ? (serverText(failure.serverMessage) ?? t(userMessageKey(failure))) : null} />
       </View>
+      <PhotoField photo={photo} size="small" hint={usedIn > 0 ? t('photo.usedIn', { count: usedIn }) : null} />
       <TextField label={t('form.nameLabel')} value={values.name} onChangeText={(name) => setValues((v) => ({ ...v, name }))} error={!values.name.trim() ? t('modifiers.nameRequired') : null} />
       <TextField label={t('form.price')} value={values.price} onChangeText={(price) => setValues((v) => ({ ...v, price }))} keyboardType="decimal-pad" error={parseDecimal(values.price) === null ? t('form.invalidPrice') : null} />
       <Text variant="caption" tone="muted">

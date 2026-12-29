@@ -238,6 +238,36 @@ export default {
     sku: 'This SKU is already used by “{{name}}”. Change it to continue.',
     barcode: 'This barcode is already used by “{{name}}”. Change it or scan another one to continue.'
   },
+  photo: {
+    label: 'Photo',
+    empty: 'No photo. It is optional.',
+    ready: 'Photo ready',
+    take: 'Take photo',
+    gallery: 'Choose from gallery',
+    change: 'Change',
+    remove: 'Remove',
+    converting: 'Preparing the photo…',
+    saving: 'Saving the photo…',
+    failed: 'The photo was not saved',
+    retry: 'Try again',
+    giveUp: 'Continue without this change',
+    saveBlocked: 'The photo was not saved. Above you can try again or continue without it.',
+    openSettings: 'Open settings',
+    variationHint: 'Without its own photo, the product’s is shown.',
+    usedIn_one: 'Used in {{count}} product: its photo shows there.',
+    usedIn_other: 'Used in {{count}} products: its photo changes in all of them.',
+    problems: {
+      cameraDenied: 'There is no permission to use the camera. Allow it in your phone’s settings, or choose a photo from the gallery.',
+      cameraUnavailable: 'The camera could not be opened. Choose a photo from the gallery.',
+      notPicture: 'That picture could not be opened. Choose another one.',
+      tooBig: 'The picture is too large. Choose one under 20 MB.',
+      noSpace: 'There is no space left on this device to save the photo.',
+      offline: 'No connection. Check your internet and try again.',
+      subscription: 'Your subscription is not active, so photos cannot be saved.',
+      unavailable: 'Photos cannot be saved right now. Try again later.',
+      notSaved: 'The photo could not be saved on the product. Try again.'
+    }
+  },
   editPendingVariation: 'Edit variation',
   fixCodesFirst: 'Change the repeated SKU or barcode to continue.'
 }

@@ -37,6 +37,8 @@ import {
   type StockValues
 } from '../domain/itemForm'
 import { isVariationProduct } from '../domain/itemType'
+import { productsUsing } from '../domain/photoUpload'
+import { usePhotoUpload } from '../hooks/usePhotoUpload'
 import { itemService } from '../services/itemService'
 import type { Item } from '../schemas'
 import { CategoryField } from './form/CategoryField'
@@ -45,6 +47,7 @@ import { FormSection } from './form/FormSection'
 import { InventorySection } from './form/InventorySection'
 import { LocationsSection } from './form/LocationsSection'
 import { ModifiersSection, type ModifierRow } from './form/ModifiersSection'
+import { PhotoField } from './form/PhotoField'
 import { PendingVariationsSection, type PendingVariation } from './form/PendingVariationsSection'
 import { RecipesSection, type RecipeRow } from './form/RecipesSection'
 import { ReactivateForm, type Reactivation } from './ReactivateSheet'
@@ -141,6 +144,18 @@ function ItemForm({ target, categories, onClose, onSaved, onChanged, onOpenExist
   })
   const saveFailure = error ? toAppError(error) : null
 
+  // Editing saves the photo by itself as soon as it is uploaded; adding sends it with the rest.
+  const photo = usePhotoUpload(
+    item?.photoId ?? null,
+    item
+      ? async (photoId) => {
+          await itemService.update({ id: item.id, photoId })
+          setItem((current) => (current ? { ...current, photoId } : current))
+          onChanged()
+        }
+      : undefined
+  )
+
   async function act(action: () => Promise<void>) {
     setBusy(true)
     setFailure(null)
@@ -207,7 +222,10 @@ function ItemForm({ target, categories, onClose, onSaved, onChanged, onOpenExist
     setBusy(true)
     setFailure(null)
     setDuplicate(null)
-    const payload = toCreatePayload({ ...values, trackInventory: values.trackInventory && !isCombo }, createType)
+    // A photo on its way is waited for; one that failed is shown with its ways out (try again or save without it).
+    const { settled, photoId } = await photo.settle()
+    if (!settled) return setBusy(false)
+    const payload = { ...toCreatePayload({ ...values, trackInventory: values.trackInventory && !isCombo }, createType), ...(photoId ? { photoId } : {}) }
 
     // Looked up before saving: the variations are saved one by one after the product, so a taken code would leave the
     // product without them. A failed lookup is not a reason to block — the server checks again.
@@ -249,14 +267,14 @@ function ItemForm({ target, categories, onClose, onSaved, onChanged, onOpenExist
     if (isVariation) {
       for (const p of pendingVariations) {
         await step(p.values.name, async () => {
-          const variationId = await itemService.createVariation(toVariationPayload(p.values, itemId))
+          const variationId = await itemService.createVariation({ ...toVariationPayload(p.values, itemId), ...(p.photoId ? { photoId: p.photoId } : {}) })
           const s = parseStock(p.stock)
           if (tracking && variationId && s) await inventoryService.init({ locationId: stockLocation, itemId, variationId, ...s })
         })
       }
     }
     for (const m of pendingModifiers) {
-      await step(m.name, () => (m.modifierId ? itemService.linkModifier({ itemId, modifierId: m.modifierId }) : itemService.createModifier({ itemId, name: m.name, price: m.price })))
+      await step(m.name, () => (m.modifierId ? itemService.linkModifier({ itemId, modifierId: m.modifierId }) : itemService.createModifier({ itemId, name: m.name, price: m.price, ...(m.photoId ? { photoId: m.photoId } : {}) })))
     }
     if (!isVariation) {
       for (const r of pendingRecipes) {
@@ -302,7 +320,7 @@ function ItemForm({ target, categories, onClose, onSaved, onChanged, onOpenExist
   // ── sections ──────────────────────────────────────────────────────────────
 
   const modifierRows: ModifierRow[] = item
-    ? item.modifiers.filter((m) => m.isActive).map((m) => ({ key: m.id, modifierId: m.modifierId ?? m.modifier?.id ?? null, name: m.modifier?.name ?? '—', price: m.modifier?.price ?? 0 }))
+    ? item.modifiers.filter((m) => m.isActive).map((m) => ({ key: m.id, modifierId: m.modifierId ?? m.modifier?.id ?? null, name: m.modifier?.name ?? '—', price: m.modifier?.price ?? 0, photoId: m.modifier?.photoId ?? null }))
     : pendingModifiers
   const recipeRows: RecipeRow[] = item
     ? item.recipes.map((r) => ({ key: r.id, ingredientId: r.ingredientId, ingredientVariationId: r.ingredientVariationId, name: r.ingredientName ?? '—', variationName: r.ingredientVariationName, quantity: r.quantity }))
@@ -350,6 +368,7 @@ function ItemForm({ target, categories, onClose, onSaved, onChanged, onOpenExist
         <Text variant="caption" tone="muted">
           {!item && isVariation && pendingVariations.length > 0 ? t('removeVariationsToSwitch') : isVariation ? t('hasVariationsHint') : t('singleProductHint')}
         </Text>
+        <PhotoField photo={photo} disabled={busy} />
         <TextField label={t('form.productName')} value={values.name} onChangeText={(v) => set('name', v)} error={fieldError('name')} />
         {isVariation ? (
           <Text variant="caption" tone="muted">
@@ -396,13 +415,14 @@ function ItemForm({ target, categories, onClose, onSaved, onChanged, onOpenExist
 
       <ModifiersSection
         rows={modifierRows}
-        onAddNew={async (name, price) => {
-          if (!item) return setPendingModifiers((list) => [...list, { key: nextKey(), modifierId: null, name, price }])
-          await itemService.createModifier({ itemId: item.id, name, price })
+        usedIn={(modifierId) => productsUsing(catalog, modifierId)}
+        onAddNew={async (name, price, photoId) => {
+          if (!item) return setPendingModifiers((list) => [...list, { key: nextKey(), modifierId: null, name, price, photoId }])
+          await itemService.createModifier({ itemId: item.id, name, price, ...(photoId ? { photoId } : {}) })
           await refreshItem()
         }}
         onLink={async (m) => {
-          if (!item) return setPendingModifiers((list) => [...list, { key: nextKey(), modifierId: m.id, name: m.name, price: m.price }])
+          if (!item) return setPendingModifiers((list) => [...list, { key: nextKey(), modifierId: m.id, name: m.name, price: m.price, photoId: m.photoId }])
           await itemService.linkModifier({ itemId: item.id, modifierId: m.id })
           await refreshItem()
         }}
@@ -419,6 +439,10 @@ function ItemForm({ target, categories, onClose, onSaved, onChanged, onOpenExist
               }
             : undefined
         }
+        onPhoto={async (row, photoId) => {
+          await itemService.updateModifier({ id: row.key, photoId })
+          await refreshItem()
+        }}
       />
 
       {isVariation ? null : (
@@ -448,6 +472,11 @@ function ItemForm({ target, categories, onClose, onSaved, onChanged, onOpenExist
           {failure ? (
             <Text variant="caption" tone="error">
               {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
+            </Text>
+          ) : null}
+          {submitted && photo.state.phase === 'failed' ? (
+            <Text variant="caption" tone="error" accessibilityLiveRegion="polite">
+              {t('photo.saveBlocked')}
             </Text>
           ) : null}
           {duplicate ? (

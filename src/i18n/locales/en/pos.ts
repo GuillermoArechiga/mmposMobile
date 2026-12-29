@@ -185,6 +185,10 @@ export default {
     empty: 'No products added. Scan or search one to start the sale.',
     searchHint: 'Products you search appear here.'
   },
+  photos: {
+    show: 'Show photos in the menu',
+    showHint: 'Only changes this device.'
+  },
   newPin: {
     choose: 'Choose a 4-digit PIN',
     repeat: 'Type it again',

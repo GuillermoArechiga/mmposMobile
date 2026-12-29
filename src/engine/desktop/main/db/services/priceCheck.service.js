@@ -50,9 +50,15 @@ const sellableVariations = (item) =>
 const toResult = (item, options, priceOf) => ({
   id: item.id,
   name: item.name,
+  photoId: item.photoId ?? null,
   price: priceOf(item.price),
   soldByWeight: Boolean(item.soldByWeight),
   // The cashier types the price when selling it, so there is none to show.
   variablePrice: Boolean(item.variablePrice) && options.length === 0,
-  options: options.map((v) => ({ id: v.id, name: v.name, price: priceOf(v.price) }))
+  options: options.map((v) => ({
+    id: v.id,
+    name: v.name,
+    photoId: v.photoId ?? null,
+    price: priceOf(v.price)
+  }))
 })

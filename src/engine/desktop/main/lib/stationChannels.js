@@ -70,6 +70,7 @@ export const STATION_REMOTE_CHANNELS = new Set([
   'item:checkPrice',
   'item:searchMenu',
   'item:listModifiers',
+  'photo:status',
   'category:getAll',
   'category:getById',
   'inventory:getStock',

@@ -310,3 +310,19 @@ screens.
   `/devices/main/transfer`, so that is what is called, after asking that this device is still the main.
 - A cook's 0000 still works: only a kitchen display asks for it, and it has nowhere to choose another.
 - Phones with an older version of this app only say "Wrong PIN" to 0000 until the PIN is replaced somewhere else.
+
+**D38 Product photos are shown and saved through one place.** (2026-12-29)
+The contract is `mmPosBackend/docs/product-photos-contract.md`. `src/shared/photo/photoPlace.ts` says where photos come from:
+the cloud for the manager, the linked main for the selling screens, and `photosHere()` for a device that is itself the main.
+- Forms upload first (`POST /photos/:id`, raw bytes) and then write `photoId`, alone and only when it changed.
+- Linked phones ask the main (LAN API 8) with their token and keep pictures in memory only (`cachePolicy: 'memory'`).
+  Unlinking or signing out clears both image caches.
+- "Show photos in the menu" is this device's own setting and only changes the selling screens.
+- `expo-image` and `expo-file-system` are native parts: they need a new build.
+- A phone that is the main runs the desktop's `photoManager.js` (D33). Ours are the files (`platform/photoStore.js` on
+  `photoFiles.ts`), the connection (`platform/photoApi.js` on `photoServer.ts`) and showing them on its own screens
+  (`ownPhotos.ts`). The files are in one folder per location, deleted with its database when it stops being the main;
+  signing out keeps them, like unsent sales. Photos waiting to be uploaded count as unsent changes.
+- Expo cannot leave a folder out of the iCloud backup, so those files are in it. They are not in the cache folder, which
+  the system may empty before a picture is uploaded.
+- The main has no product forms yet (products are edited in the manager mode, on the server), so nothing adds photos on it.

@@ -2,6 +2,8 @@ import { Pressable, StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Package, Power, PowerOff } from 'lucide-react-native'
 import { useFormatters } from '@/shared/hooks/useFormatters'
+import { useFormPhotos } from '@/shared/photo/photos'
+import { ProductPhoto } from '@/shared/photo/ProductPhoto'
 import { theme } from '@/shared/theme/theme'
 import { Badge } from '@/shared/ui/Badge'
 import { cardBody, cardOutside } from '@/shared/ui/splitAccess'
@@ -28,14 +30,15 @@ type Props = { item: Item; categoryName: string | null; onEdit: () => void; onDe
 export function ItemCard({ item, categoryName, onEdit, onDelete, onEnable }: Props) {
   const { t } = useTranslation('items')
   const priceLabel = usePriceLabel()
+  const photos = useFormPhotos()
   const variations = getActiveVariations(item).length
 
   return (
     <Pressable onPress={onEdit} {...cardOutside} style={[styles.card, item.isActive ? null : styles.off]}>
       <View style={styles.body} {...cardBody(onEdit, [item.name, categoryName, priceLabel(item), item.isActive ? null : t('list.offBadge')].filter(Boolean).join(', '))}>
-        <View style={styles.icon}>
+        <ProductPhoto source={photos} photoId={item.photoId} style={[styles.icon, item.photoId ? styles.photo : null]}>
           <Package size={22} color={theme.color.textFaint} />
-        </View>
+        </ProductPhoto>
         <Text weight="semibold" numberOfLines={1}>
           {item.name}
         </Text>
@@ -67,7 +70,8 @@ const styles = StyleSheet.create({
   card: { flexGrow: 1, gap: theme.space.xs, padding: theme.space.md, borderRadius: theme.radius.card, borderWidth: theme.borderWidth, borderColor: theme.color.border, backgroundColor: theme.color.surface },
   body: { gap: theme.space.xs },
   off: { opacity: 0.55 },
-  icon: { height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius.field, backgroundColor: theme.color.primaryTint, marginBottom: theme.space.sm },
+  icon: { height: 48, marginBottom: theme.space.sm },
+  photo: { height: 96 },
   footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: theme.space.xs },
   offBadge: { position: 'absolute', top: theme.space.sm, right: theme.space.sm }
 })

@@ -10,6 +10,7 @@ import { mainStockSchema, movementsResponseSchema, quickSaveSchema, stockRespons
 import { usersResponseSchema } from './user/schemas.ts'
 import { businessResponseSchema } from './business/schemas.ts'
 import { itemsResponseSchema } from './item/schemas.ts'
+import { menuItemSchema } from './pos/schemas.ts'
 import { facturamaAccountResponseSchema, facturamaConnectionsResponseSchema, integrationCountriesSchema } from './integration/schemas.ts'
 import { widgetTokenSchema } from './widget/schemas.ts'
 import { accountDeletionSchema } from './settings/schemas.ts'
@@ -192,4 +193,14 @@ test('widget key answer, given or refused', () => {
 test('account deletion answer, done or refused', () => {
   assert.equal(accountDeletionSchema.parse({ deleteMyAccount: { success: true, message: 'ACCOUNT_DELETED' } }).deleteMyAccount.success, true)
   assert.equal(accountDeletionSchema.parse({ deleteMyAccount: { success: false, message: 'LAST_ADMIN' } }).deleteMyAccount.message, 'LAST_ADMIN')
+})
+
+test('photos on products, variations and extras, from the cloud and from the main; none from an older main', () => {
+  const photoId = 'a2a5e2f0-5c0e-4f5e-9a39-0c1d2e3f4a5b'
+  const row = { id: 'i', name: 'Playera', price: 0, photoId, variations: [{ id: 'v', name: 'M', price: 99, isActive: true, photoId }], modifiers: [{ id: 'l', modifierId: 'm', isActive: true, modifier: { id: 'm', name: 'Queso', price: 5, isActive: true, photoId } }] }
+  for (const item of [itemsResponseSchema.parse({ items: [row] }).items[0], menuItemSchema.parse(row)]) {
+    assert.deepEqual([item.photoId, item.variations[0].photoId, item.modifiers[0].modifier?.photoId], [photoId, photoId, photoId])
+  }
+  const older = menuItemSchema.parse({ ...row, photoId: undefined, variations: [{ id: 'v', name: 'M' }] })
+  assert.deepEqual([older.photoId, older.variations[0].photoId], [null, null])
 })

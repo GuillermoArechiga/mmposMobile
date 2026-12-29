@@ -53,6 +53,9 @@ export const businessOf = (user: Account | null): string | null => user?.busines
 /** The server sends a platform account every business's data: it must never fill a store's device. */
 export const isPlatformAccount = (user: Pick<Account, 'role'> | null): boolean => user?.role === 'SUPER_ADMIN'
 
+/** Is there a session that may send this device's data? Never one business's with another's. */
+export const maySync = (claimed: ClaimedMain, session: { status: string; user: Account | null }): boolean => session.status === 'signedIn' && !isOtherBusiness(claimed, session.user)
+
 /** Signed in with an account this device must not sync with: another business's, or the platform's. */
 export const isOtherBusiness = (claimed: ClaimedMain, user: Account | null): boolean =>
   Boolean(user && (isPlatformAccount(user) || (claimed.businessId !== null && businessOf(user) !== claimed.businessId)))

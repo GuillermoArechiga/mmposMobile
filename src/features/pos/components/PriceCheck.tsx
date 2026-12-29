@@ -6,6 +6,11 @@ import { serverText } from '@/i18n/serverText'
 import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue'
 import { useFormatters } from '@/shared/hooks/useFormatters'
+import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
+import { photoOf, type PhotoSource } from '@/shared/photo/photoPlace'
+import { useMenuPhotos } from '@/shared/photo/photos'
+import { PhotoThumb } from '@/shared/photo/ProductPhoto'
+import { queryKey } from '@/shared/query/queryState'
 import { theme } from '@/shared/theme/theme'
 import { BarcodeScanner } from '@/shared/ui/BarcodeScanner'
 import { Button } from '@/shared/ui/Button'
@@ -13,7 +18,7 @@ import { EmptyNote } from '@/shared/ui/EmptyNote'
 import { SheetModal } from '@/shared/ui/SheetModal'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
-import type { PriceCheckAnswer, PriceCheckResult } from '../schemas'
+import type { MenuItem, PriceCheckAnswer, PriceCheckResult } from '../schemas'
 import { posService } from '../services/posService'
 import { usePosSession } from '../store/usePosSession'
 import { ToolButton } from './PosToolbar'
@@ -37,6 +42,14 @@ export function PriceCheckButton({ onOpenChange }: { onOpenChange?: (open: boole
       </SheetModal>
     </>
   )
+}
+
+/** The main's answer has prices only: photos come from the menu the selling screens already read. */
+function photoFor(menu: readonly MenuItem[], result: PriceCheckResult): string | null {
+  const item = menu.find((i) => i.id === result.id)
+  if (!item) return null
+  // One option: the variation that was scanned.
+  return photoOf(item, result.options.length === 1 ? item.variations.find((v) => v.id === result.options[0].id) : null)
 }
 
 function PriceCheckBody() {
@@ -69,6 +82,9 @@ function PriceCheckBody() {
   // A main that does not know this yet refuses it: the fix is updating that computer, not a permission.
   const errorKey = error ? (error.code === 'FORBIDDEN' ? 'errors:mainTooOld' : userMessageKey(error)) : null
   const shown = query.trim() ? answer : null
+  const photos = useMenuPhotos()
+  const { data: menu } = useLiveQuery<MenuItem[]>({ cacheKey: queryKey('lan', 'menu'), fetcher: () => posService.menu(), enabled: photos !== null })
+  const withPhotos = photos !== null && menu !== null && (shown?.results.some((result) => photoFor(menu, result)) ?? false)
 
   return (
     <>
@@ -87,7 +103,7 @@ function PriceCheckBody() {
       ) : (
         <View style={styles.list} accessibilityLiveRegion="polite">
           {shown.results.map((result) => (
-            <ResultCard key={result.id} result={result} />
+            <ResultCard key={result.id} result={result} photos={withPhotos ? photos : null} photoId={menu ? photoFor(menu, result) : null} />
           ))}
           {shown.taxAdded ? (
             <Text variant="caption" tone="muted">
@@ -109,13 +125,14 @@ function PriceCheckBody() {
   )
 }
 
-function ResultCard({ result }: { result: PriceCheckResult }) {
+function ResultCard({ result, photos, photoId }: { result: PriceCheckResult; photos: PhotoSource | null; photoId: string | null }) {
   const { t } = useTranslation('pos')
   const format = useFormatters()
   const priceText = (price: number) => (result.soldByWeight ? t('weight.perKg', { price: format.money(price) }) : format.money(price))
   return (
     <View style={styles.card}>
       <View style={styles.row}>
+        {photos ? <PhotoThumb source={photos} photoId={photoId} /> : null}
         <Text weight="semibold" style={styles.fill}>
           {result.name}
         </Text>

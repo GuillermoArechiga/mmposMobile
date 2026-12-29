@@ -9,6 +9,8 @@ import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { queryKey } from '@/shared/query/queryState'
 import { useWindowClass } from '@/shared/layout/useWindowClass'
 import { TICKET_WIDTH } from '@/shared/layout/windowClass'
+import { useMenuPhotos } from '@/shared/photo/photos'
+import { PhotoThumb } from '@/shared/photo/ProductPhoto'
 import { theme } from '@/shared/theme/theme'
 import { BarcodeScanner } from '@/shared/ui/BarcodeScanner'
 import { EmptyNote } from '@/shared/ui/EmptyNote'
@@ -88,6 +90,9 @@ export function RetailPos({ shiftId }: { shiftId: string }) {
         : [],
     [menu.data, locationId, search]
   )
+
+  const photos = useMenuPhotos()
+  const withPhotos = photos !== null && results.some((item) => item.photoId)
 
   // A sale that was paid, canceled or held elsewhere is no longer this phone's open sale.
   const current = order && ['PENDING', 'IN_PROGRESS', 'SERVED', 'BILLING'].includes(order.status) ? order : null
@@ -176,6 +181,7 @@ export function RetailPos({ shiftId }: { shiftId: string }) {
           accessibilityLabel={item.name}
           style={({ pressed }) => [styles.result, pressed ? styles.pressed : null]}
         >
+          {withPhotos ? <PhotoThumb source={photos} photoId={item.photoId} /> : null}
           <Text weight="semibold" style={styles.fill} numberOfLines={1}>
             {item.name}
           </Text>

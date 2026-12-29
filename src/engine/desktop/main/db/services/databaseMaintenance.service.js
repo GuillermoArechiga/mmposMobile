@@ -270,6 +270,7 @@ export const DatabaseMaintenanceService = {
           'soldByWeight',
           'locationIds',
           'printerId',
+          'photoId',
           'version',
           'deviceId',
           'deletedAt',
@@ -305,6 +306,7 @@ export const DatabaseMaintenanceService = {
               soldByWeight INTEGER NOT NULL DEFAULT 0 CHECK(soldByWeight IN (0, 1)),
               locationIds TEXT NOT NULL DEFAULT '[]',
               printerId TEXT,
+              photoId TEXT,
               version INTEGER NOT NULL DEFAULT 1,
               deviceId TEXT,
               deletedAt TEXT,
@@ -456,6 +458,7 @@ export const DatabaseMaintenanceService = {
           'name',
           'price',
           'isActive',
+          'photoId',
           'version',
           'deviceId',
           'deletedAt',
@@ -478,6 +481,7 @@ export const DatabaseMaintenanceService = {
               name TEXT NOT NULL,
               price NUMERIC NOT NULL DEFAULT 0,
               isActive INTEGER NOT NULL DEFAULT 1 CHECK(isActive IN (0, 1)),
+              photoId TEXT,
               version INTEGER NOT NULL DEFAULT 1,
               deviceId TEXT,
               deletedAt TEXT,
@@ -1131,6 +1135,7 @@ export const DatabaseMaintenanceService = {
       console.log(`✅ Migration: assigned unassigned tables to default "Main" area`)
     }
 
+    this._addPhotoColumns()
     this._migrateUserRoleCheck()
     this.repairAreaReferences()
     this.repairShiftCashSessions()
@@ -1141,6 +1146,27 @@ export const DatabaseMaintenanceService = {
     this._reuploadClosedCashSessions()
     this._downloadCatalogAgain()
     this._downloadBusinessSettingsAgain()
+  },
+
+  // Products already here came down without their photos: once per install, ask for them again, and for nothing else.
+  _addPhotoColumns() {
+    for (const table of ['item', 'item_variation', 'modifier']) {
+      const columns = db.all(`PRAGMA table_info("${table}")`).map((col) => col.name)
+      if (!columns.length || columns.includes('photoId')) continue
+      db.exec(`ALTER TABLE ${table} ADD COLUMN photoId TEXT`)
+      console.log(`✅ Migration: added photoId column to ${table}`)
+    }
+
+    const FLAG = 'photos_redownload_v1'
+    const done = db.get(`SELECT value FROM app_config WHERE key = ? LIMIT 1`, [FLAG])
+    if (done?.value === '1') return
+
+    db.run(`DELETE FROM sync_metadata WHERE tableName = 'item'`)
+    db.run(
+      `INSERT INTO app_config (key, value, updatedAt) VALUES (?, '1', ?)
+       ON CONFLICT(key) DO UPDATE SET value = '1', updatedAt = excluded.updatedAt`,
+      [FLAG, now()]
+    )
   },
 
   // Until 2026-11-11 every shift upload silently lost its nested cash session

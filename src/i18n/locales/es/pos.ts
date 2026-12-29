@@ -185,6 +185,10 @@ export default {
     empty: 'No hay productos agregados. Escanea o busca uno para iniciar la venta.',
     searchHint: 'Aquí aparecen los productos que busques.'
   },
+  photos: {
+    show: 'Mostrar fotos en el menú',
+    showHint: 'Solo cambia este dispositivo.'
+  },
   newPin: {
     choose: 'Elige un PIN de 4 dígitos',
     repeat: 'Escríbelo otra vez',

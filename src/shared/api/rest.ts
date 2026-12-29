@@ -5,7 +5,7 @@ import { tokenStore } from '../session/tokenStore.ts'
 import { refreshAccessToken } from './gql.ts'
 import { createRestClient } from './restClient.ts'
 
-/** The app's authenticated connection to the cloud's REST endpoints (main POS only). */
+/** The app's authenticated connection to the cloud's REST endpoints (main POS and product photos). */
 export const rest = createRestClient({
   baseUrl: API_URL,
   appVersion: Constants.expoConfig?.version ?? '0.0.0',

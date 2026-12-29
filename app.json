@@ -136,7 +136,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "mmPOS uses the camera to scan product barcodes and the main POS's linking QR code.",
+          "cameraPermission": "mmPOS uses the camera to take photos of your products and to scan product barcodes and the main POS's linking QR code.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
@@ -144,8 +144,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "mmPOS opens the picture you choose as your ticket logo.",
-          "cameraPermission": "mmPOS uses the camera to scan product barcodes and the main POS's linking QR code.",
+          "photosPermission": "mmPOS opens the picture you choose as your ticket logo or as a product's photo.",
+          "cameraPermission": "mmPOS uses the camera to take photos of your products and to scan product barcodes and the main POS's linking QR code.",
           "microphonePermission": false
         }
       ],

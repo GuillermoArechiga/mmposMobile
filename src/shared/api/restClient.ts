@@ -8,13 +8,13 @@ export type RestDeps = Omit<GqlDeps, 'url'> & {
   appVersion: string
 }
 
-type RestRequest<T> = { path: string; method?: 'GET' | 'POST'; body?: Record<string, unknown>; schema: Validator<T>; timeoutMs?: number }
+type RestRequest<T> = { path: string; method?: 'GET' | 'POST'; body?: Record<string, unknown>; /** A file, sent as it is instead of JSON. */ bytes?: { data: Uint8Array; type: string }; schema: Validator<T>; timeoutMs?: number }
 
 const DEFAULT_TIMEOUT_MS = 30_000
 
 /**
- * The cloud's REST endpoints for a main POS (/devices/main, /sync): the same ones the desktop calls with its
- * restClient.js. Same session and errors as the GraphQL client: one transparent refresh on a 401, and a flaky network
+ * The cloud's REST endpoints: a main POS's (/devices/main, /sync), the same ones the desktop calls with its
+ * restClient.js, and the product photos'. Same session and errors as the GraphQL client: one transparent refresh on a 401, and a flaky network
  * never ends the session.
  */
 export function createRestClient(deps: RestDeps) {
@@ -28,12 +28,13 @@ export function createRestClient(deps: RestDeps) {
         method: input.method ?? 'GET',
         signal: controller.signal,
         headers: {
-          ...(input.body ? { 'Content-Type': 'application/json' } : {}),
+          ...(input.bytes ? { 'Content-Type': input.bytes.type } : input.body ? { 'Content-Type': 'application/json' } : {}),
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
           'X-App-Platform': 'mobile',
           'X-App-Version': deps.appVersion
         },
-        ...(input.body ? { body: JSON.stringify(input.body) } : {})
+        // The app's fetch (Expo's) sends a Uint8Array as it is on iOS and Android, with no file or base64 in between.
+        ...(input.bytes ? { body: input.bytes.data as BodyInit } : input.body ? { body: JSON.stringify(input.body) } : {})
       })
       const text = await res.text()
       let data: unknown = null
@@ -72,5 +73,22 @@ export function createRestClient(deps: RestDeps) {
     return parsed.data
   }
 
-  return { request }
+  /** A public file's bytes, or null when the server does not have it. Sent without the session, so it can never end it. */
+  async function download(path: string, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<Uint8Array | null> {
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), timeoutMs)
+    try {
+      const res = await fetchImpl(`${deps.baseUrl}${path}`, { signal: controller.signal })
+      if (res.status === 404) return null
+      if (!res.ok) throw new AppError('SERVER', `HTTP ${res.status}`)
+      return new Uint8Array(await res.arrayBuffer())
+    } catch (err) {
+      if (err instanceof AppError) throw err
+      throw new AppError(controller.signal.aborted ? 'TIMEOUT' : 'NETWORK', err instanceof Error ? err.message : String(err))
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+
+  return { request, download }
 }

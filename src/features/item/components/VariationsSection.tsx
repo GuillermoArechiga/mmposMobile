@@ -10,17 +10,22 @@ import { theme } from '@/shared/theme/theme'
 import { AutoSaveStatus } from '@/shared/ui/AutoSaveStatus'
 import { Button } from '@/shared/ui/Button'
 import { confirmAction } from '@/shared/ui/confirm'
+import { photoOf } from '@/shared/photo/photoPlace'
+import { useFormPhotos } from '@/shared/photo/photos'
+import { PhotoThumb } from '@/shared/photo/ProductPhoto'
 import { Row } from '@/shared/ui/Row'
 import { SheetModal } from '@/shared/ui/SheetModal'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
 import { findCodeConflicts } from '../domain/duplicates'
 import { useCatalog } from '../hooks/useCatalog'
+import { usePhotoUpload } from '../hooks/usePhotoUpload'
 import { emptyVariationForm, toVariationPayload, validateVariationForm, type VariationFormValues } from '../domain/itemForm'
 import { itemService } from '../services/itemService'
 import type { Item, Variation } from '../schemas'
 import { CostSection } from './form/CostSection'
 import { DashedEmpty, FormSection } from './form/FormSection'
+import { PhotoField } from './form/PhotoField'
 
 /** A product's variations (sizes, flavours): list, add, edit and remove. Each carries its own price and codes. */
 export function VariationsSection({ item, onChanged }: { item: Item; onChanged: () => Promise<void> }) {
@@ -28,6 +33,8 @@ export function VariationsSection({ item, onChanged }: { item: Item; onChanged: 
   const format = useFormatters()
   const [target, setTarget] = useState<Variation | 'new' | null>(null)
   const active = item.variations.filter((v) => v.isActive)
+  const photos = useFormPhotos()
+  const withPhotos = active.some((v) => photoOf(item, v))
   // The sheet's own product is replaced by its live copy, so variations added a moment ago count too.
   const loaded = useCatalog()
   const catalog = loaded.map((i) => (i.id === item.id ? item : i))
@@ -37,7 +44,16 @@ export function VariationsSection({ item, onChanged }: { item: Item; onChanged: 
       {active.length === 0 ? (
         <DashedEmpty>{t('variations.empty')}</DashedEmpty>
       ) : (
-        active.map((v) => <Row key={v.id} title={v.name} subtitle={[v.sku, v.barcode].filter(Boolean).join(' · ')} right={<Text variant="money">{format.money(v.price)}</Text>} onPress={() => setTarget(v)} />)
+        active.map((v) => (
+          <Row
+            key={v.id}
+            left={withPhotos ? <PhotoThumb source={photos} photoId={photoOf(item, v)} /> : undefined}
+            title={v.name}
+            subtitle={[v.sku, v.barcode].filter(Boolean).join(' · ')}
+            right={<Text variant="money">{format.money(v.price)}</Text>}
+            onPress={() => setTarget(v)}
+          />
+        ))
       )}
       <SheetModal visible={target !== null} title={target === 'new' ? t('variations.addVariation') : t('variations.editVariation')} onClose={() => setTarget(null)}>
         {target ? (
@@ -106,12 +122,24 @@ function VariationForm({ itemId, catalog, target, currentCost, onDone, onSaved, 
     }
   })
   const saveFailure = error ? toAppError(error) : null
+  const photo = usePhotoUpload(
+    editing?.photoId ?? null,
+    editing
+      ? async (photoId) => {
+          await itemService.updateVariation({ id: editing.id, photoId })
+          await onSaved()
+        }
+      : undefined
+  )
 
-  function create() {
+  async function create() {
     setSubmitted(true)
     if (Object.keys(found).length > 0 || hasTaken) return
-    void run(async () => {
-      await itemService.createVariation(toVariationPayload(values, itemId))
+    setBusy(true)
+    const { settled, photoId } = await photo.settle()
+    if (!settled) return setBusy(false)
+    await run(async () => {
+      await itemService.createVariation({ ...toVariationPayload(values, itemId), ...(photoId ? { photoId } : {}) })
     })
   }
 
@@ -124,6 +152,7 @@ function VariationForm({ itemId, catalog, target, currentCost, onDone, onSaved, 
           <AutoSaveStatus saving={saving} invalid={invalid} error={saveFailure ? (serverText(saveFailure.serverMessage) ?? t(userMessageKey(saveFailure))) : null} />
         </View>
       ) : null}
+      <PhotoField photo={photo} size="small" hint={t('photo.variationHint')} disabled={busy} />
       <TextField label={t('form.nameLabel')} value={values.name} onChangeText={(v) => set('name', v)} error={err('name')} />
       <TextField label={t('form.price')} value={values.price} onChangeText={(v) => set('price', v)} keyboardType="decimal-pad" error={err('price')} />
       {!editing ? <TextField label={t('form.cost')} value={values.cost} onChangeText={(v) => set('cost', v)} keyboardType="decimal-pad" error={err('cost')} /> : null}
@@ -147,7 +176,7 @@ function VariationForm({ itemId, catalog, target, currentCost, onDone, onSaved, 
           />
         </View>
       ) : null}
-      {editing ? null : <Button label={t('form.save')} onPress={create} loading={busy} disabled={hasTaken} />}
+      {editing ? null : <Button label={t('form.save')} onPress={() => void create()} loading={busy} disabled={hasTaken} />}
       {editing ? (
         <Button
           variant="dangerSoft"

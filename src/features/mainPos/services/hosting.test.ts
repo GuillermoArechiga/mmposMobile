@@ -7,7 +7,7 @@ import net from 'node:net'
 import { DatabaseSync } from 'node:sqlite'
 import bcrypt from 'bcryptjs'
 import { z } from 'zod'
-import { closeEngine, openEngine } from '../../../engine/engine.js'
+import { closeEngine, openEngine, type PhotoFiles, type PhotoServer } from '../../../engine/engine.js'
 import { isPairingPinWaiting, linkedDevices, MAX_WRONG_PAIRINGS, showToCustomer, startHosting, stopHosting } from '../../../engine/hosting.js'
 import { callPos } from '../../../engine/pos.js'
 import { toAppError } from '../../../shared/api/errors.ts'
@@ -24,6 +24,7 @@ let native: DatabaseSync
 let port = 0
 let url = ''
 let tickets = 0
+const photos = new Map<string, Uint8Array>()
 
 /** The native module (modules/lan-server), on Node's sockets. */
 function fakeNative(): LanServerNative {
@@ -86,6 +87,7 @@ beforeEach(async () => {
   native?.close()
   native = new DatabaseSync(':memory:')
   tickets = 0
+  photos.clear()
   type Bind = Parameters<ReturnType<DatabaseSync['prepare']>['run']>
   const bind = (params: unknown) => params as unknown as Bind
   const offline = async () => {
@@ -105,7 +107,8 @@ beforeEach(async () => {
     restRequest: offline,
     graphql: offline,
     listen: createListen(fakeNative()),
-    sendToPrinter: async () => void tickets++
+    sendToPrinter: async () => void tickets++,
+    photos: { files: { read: async (name: string) => photos.get(name) ?? null } as PhotoFiles, server: { download: offline } as unknown as PhotoServer }
   })
   insert('business', { id: 'b1', name: 'Peña Café', currency: 'MXN', language: 'es', isActive: 1 })
   insert('location', { id: 'loc', name: 'Centro', code: 'C1', isActive: 1 })
@@ -173,7 +176,7 @@ function live(token: string, type: string) {
 
 test('a phone finds this main, links with its PIN once, and shows up as linked', async () => {
   assert.equal((await probeMain(url, { timeoutMs: 2000 }))?.name, 'iPad caja')
-  assert.deepEqual(await fetchMainHealth(url), { name: 'iPad caja', posType: 'RESTAURANT', apiVersion: 7 })
+  assert.deepEqual(await fetchMainHealth(url), { name: 'iPad caja', posType: 'RESTAURANT', apiVersion: 8 })
   const pin = await newPin()
   assert.equal(isPairingPinWaiting(), true)
   const input = { url, deviceId: 'tel', deviceName: 'Teléfono de Ana', wants: 'handheld' as const }
@@ -326,6 +329,37 @@ test('a cashier only adds goods that arrived, and the owner decides which roles 
   assert.ok(await callPos('linked:newPin'))
   await assert.rejects(callPos('staff:unlock', [{ pin: '1111' }]), /ROLE_NOT_ALLOWED/)
   assert.equal(quantity(), 16)
+})
+
+test("a linked phone gets a product's photo whole, however large, and only with its token", async () => {
+  const { token } = await link('handheld')
+  const id = randomUUID()
+  const picture = (size: number) => {
+    const bytes = new Uint8Array(randomBytes(size))
+    bytes.set([0x52, 0x49, 0x46, 0x46])
+    bytes.set([0x57, 0x45, 0x42, 0x50], 8)
+    return bytes
+  }
+  const ask = (size: string, headers: Record<string, string> = { 'x-local-token': token }) => fetch(`${url}/photos/${id}/${size}.webp`, { headers })
+  const [thumb, full] = [picture(300_001), picture(5 * 1024 * 1024)]
+  photos.set(`${id}.thumb.webp`, thumb)
+  // A piece of a larger buffer: only that piece is sent.
+  photos.set(`${id}.full.webp`, new Uint8Array([1, 2, 3, ...full.subarray(0, 100_000)]).subarray(3))
+  for (const [size, expected] of [['thumb', thumb], ['full', full.subarray(0, 100_000)]] as const) {
+    const res = await ask(size)
+    assert.deepEqual([res.status, res.headers.get('content-type'), res.headers.get('content-length'), res.headers.get('cache-control')], [200, 'image/webp', String(expected.length), 'no-store'])
+    assert.equal(Buffer.compare(new Uint8Array(await res.arrayBuffer()), expected), 0)
+  }
+  photos.set(`${id}.full.webp`, full)
+  const several = await Promise.all([ask('full'), ask('thumb'), ask('full')].map(async (res) => new Uint8Array(await (await res).arrayBuffer())))
+  assert.deepEqual(several.map((got, i) => Buffer.compare(got, i === 1 ? thumb : full)), [0, 0, 0])
+
+  photos.clear()
+  const missing = await ask('thumb')
+  assert.deepEqual([missing.status, await missing.json()], [404, { ok: false, error: 'NOT_FOUND' }])
+  assert.equal((await ask('full')).status, 404)
+  assert.equal((await ask('thumb', {})).status, 401)
+  assert.equal((await fetchMainHealth(url)).name, 'iPad caja')
 })
 
 test('a phone finds this main again at a new address, and only the real one', async () => {

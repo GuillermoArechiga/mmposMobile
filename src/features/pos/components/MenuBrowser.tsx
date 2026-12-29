@@ -4,6 +4,8 @@ import { Layers, ScanLine, Search } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { columnsFor } from '@/shared/layout/windowClass'
+import { useMenuPhotos } from '@/shared/photo/photos'
+import { ProductPhoto } from '@/shared/photo/ProductPhoto'
 import { theme } from '@/shared/theme/theme'
 import { Chip } from '@/shared/ui/Chip'
 import { EmptyNote } from '@/shared/ui/EmptyNote'
@@ -37,6 +39,7 @@ type Filler = { id: string; filler: true }
 export function MenuBrowser({ items, categories, locationId, inCart = {}, onPick, onScan, disabled }: Props) {
   const { t } = useTranslation('pos')
   const format = useFormatters()
+  const photos = useMenuPhotos()
   const [categoryId, setCategoryId] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   // Product cards in as many columns as fit this pane: two on a phone, three to five on a tablet.
@@ -100,6 +103,8 @@ export function MenuBrowser({ items, categories, locationId, inCart = {}, onPick
           if ('filler' in item) return <View style={styles.filler} />
           const quantity = inCart[item.id] ?? 0
           const hint = hintOf(item)
+          // Known before the picture arrives, so the card never changes size.
+          const withPhoto = photos !== null && item.photoId !== null
           return (
             <Pressable
               onPress={() => onPick(item)}
@@ -108,7 +113,8 @@ export function MenuBrowser({ items, categories, locationId, inCart = {}, onPick
               accessibilityLabel={quantity > 0 ? `${item.name}, ${priceOf(item)}, ${t('menu.onOrder', { count: quantity })}` : `${item.name}, ${priceOf(item)}`}
               style={({ pressed }) => [styles.card, quantity > 0 ? styles.cardOn : null, pressed ? styles.pressed : null, disabled ? styles.disabled : null]}
             >
-              <Text weight="semibold" numberOfLines={2} style={quantity > 0 ? styles.nameOn : null}>
+              {withPhoto ? <ProductPhoto source={photos} photoId={item.photoId} style={styles.photo} /> : null}
+              <Text weight="semibold" numberOfLines={2} style={quantity > 0 && !withPhoto ? styles.nameOn : null}>
                 {item.name}
               </Text>
               <View style={styles.cardFoot}>
@@ -166,6 +172,7 @@ const styles = StyleSheet.create({
     borderWidth: theme.borderWidth,
     borderColor: theme.color.border
   },
+  photo: { height: 88, alignSelf: 'stretch' },
   filler: { flex: 1 },
   cardOn: {
     borderColor: theme.color.primary,

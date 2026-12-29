@@ -8,7 +8,7 @@ import { createRestClient } from './restClient.ts'
 type Answer = { status: number; body: unknown } | Error
 
 function setup(answers: Answer[], refresh: () => Promise<string | null> = async () => 'fresh') {
-  const calls: { url: string; headers: Record<string, string> }[] = []
+  const calls: { url: string; headers: Record<string, string>; body?: unknown }[] = []
   let expired = 0
   const client = createRestClient({
     baseUrl: 'http://api',
@@ -17,14 +17,15 @@ function setup(answers: Answer[], refresh: () => Promise<string | null> = async 
     refresh,
     onSessionExpired: () => void expired++,
     fetchImpl: (async (url: string, init: RequestInit) => {
-      calls.push({ url, headers: init.headers as Record<string, string> })
+      calls.push({ url, headers: init.headers as Record<string, string>, body: init.body })
       const answer = answers.shift()
       if (!answer || answer instanceof Error) throw answer ?? new Error('no answer')
       return new Response(typeof answer.body === 'string' ? answer.body : JSON.stringify(answer.body), { status: answer.status })
     }) as unknown as typeof fetch
   })
   const get = () => client.request({ path: '/x', schema: z.object({ ok: z.boolean() }) })
-  return { get, calls, expired: () => expired }
+  const upload = () => client.request({ path: '/photos/p', method: 'POST', bytes: { data: Uint8Array.of(1, 2, 255), type: 'image/webp' }, schema: z.object({ success: z.literal(true) }) })
+  return { get, upload, calls, expired: () => expired }
 }
 const code = (expected: string) => (err: unknown) => err instanceof AppError && err.code === expected
 
@@ -67,4 +68,13 @@ test('a refusal keeps its message and body; a broken server or proxy page is not
   await assert.rejects(get(), code('SERVER'))
   await assert.rejects(get(), code('CONTRACT'))
   await assert.rejects(get(), code('NETWORK'))
+})
+
+test('a file goes as its own bytes and type, again whole after the token is refreshed', async () => {
+  const { upload, calls } = setup([{ status: 401, body: {} }, { status: 200, body: { success: true } }])
+  await upload()
+  assert.deepEqual(calls.map((c) => [c.headers.Authorization, c.headers['Content-Type'], c.body]), [
+    ['Bearer old', 'image/webp', Uint8Array.of(1, 2, 255)],
+    ['Bearer fresh', 'image/webp', Uint8Array.of(1, 2, 255)]
+  ])
 })
