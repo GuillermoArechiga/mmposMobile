@@ -10,6 +10,8 @@ import { z } from 'zod'
 import { closeEngine, openEngine, type PhotoFiles, type PhotoServer } from '../../../engine/engine.js'
 import { isPairingPinWaiting, linkedDevices, MAX_WRONG_PAIRINGS, showToCustomer, startHosting, stopHosting } from '../../../engine/hosting.js'
 import { callPos } from '../../../engine/pos.js'
+import { invoke } from '../../../engine/platform/electron.js'
+import { STATION_REMOTE_CHANNELS } from '../../../engine/desktop/main/lib/stationChannels.js'
 import { toAppError } from '../../../shared/api/errors.ts'
 import { probeMain } from '../../../shared/lan/discovery.ts'
 import { fetchMainHealth, pairWithMain, requestRole, type PairingKind } from '../../../shared/lan/pairing.ts'
@@ -297,6 +299,73 @@ test('the kitchen and the customer screen follow the sale; quick inventory chang
   await assert.rejects(kitchen.unlock('1111'), (err) => toAppError(err).serverMessage === 'ROLE_NOT_ALLOWED')
   await kitchen.unlock('2222')
   assert.deepEqual(await kitchen.rpc.call('inventory:quickSave', [{ itemId: 'i1', variationId: null, mode: 'set', quantity: 25, cost: null, reason: null }]), { changed: true, quantity: 25 })
+})
+
+/** A computer running the desktop app as a till, asking the way its stationRpc.js does. */
+async function linkComputer() {
+  const { pin } = (await callPos('linked:newPin', [{ computer: true }])) as { pin: string }
+  await assert.rejects(pairWithMain({ url, pin, deviceId: 'tel', deviceName: 'tel', wants: 'handheld' }), code('PIN_FOR_COMPUTER'))
+  const json = { 'Content-Type': 'application/json' }
+  const paired = await fetch(`${url}/pair`, { method: 'POST', headers: json, body: JSON.stringify({ pin, deviceId: 'pc', deviceName: 'Caja 2' }) })
+  const { token } = (await paired.json()) as { token: string }
+  type Answer = { ok: boolean; result?: any; error?: string }
+  const ask = async (channel: string, ...args: unknown[]): Promise<Answer> => {
+    const res = await fetch(`${url}/rpc`, { method: 'POST', headers: { ...json, 'x-local-token': token }, body: JSON.stringify({ channel, args, undefinedIndexes: [] }) })
+    return (await res.json()) as Answer
+  }
+  const call = async (channel: string, ...args: unknown[]) => {
+    const answer = await ask(channel, ...args)
+    assert.equal(answer.ok, true, `${channel}: ${answer.error}`)
+    return answer.result
+  }
+  return { token, ask, call }
+}
+
+test('a computer links as another till: it opens the shift, sells, charges, prints and closes', async () => {
+  insert('subscription', { id: 's1', userId: 'luis', businessId: 'b1', plan: 'ANNUAL', status: 'ACTIVE', startedAt: at, expiresAt: '2099-01-01T00:00:00.000Z' })
+  const pc = await linkComputer()
+  assert.deepEqual(linkedDevices().map((d) => [d.deviceName, d.role]), [['Caja 2', 'terminal']])
+  const context = await pc.call('station:getContext')
+  assert.deepEqual([context.signedIn, context.business.name, context.device.locationId, context.subscription.isActive], [true, 'Peña Café', 'loc', true])
+  assert.equal((await pc.call('db:device:get')).name, 'iPad caja')
+  assert.deepEqual((await pc.call('location:getAll')).map((l: { name: string }) => l.name), ['Centro'])
+  assert.equal((await pc.call('user:validatePin', { pinHash: '2222' })).id, 'luis')
+
+  const shift = await pc.call('shift:open', { locationId: 'loc', openingCash: 100, userId: 'luis' })
+  const screen = live(pc.token, 'pos')
+  await screen.opened
+  const { id } = await pc.call('order:create', { locationId: 'loc', shiftId: shift.id, tableId: 't1', userId: 'luis' })
+  await pc.call('order:addItem', { orderId: id, itemId: 'i1', variationId: null, unitPrice: 20, quantity: 2, modifiers: [], userId: 'luis' })
+  await screen.next()
+  // The bill and the receipt come out of the computer's own printer: this main only says what goes on them.
+  await pc.call('order:requestBill', { orderId: id, userId: 'luis' })
+  await pc.call('order:addPayment', { orderId: id, method: 'CASH', amount: 40, userId: 'luis' })
+  const ticket = await pc.call('print:getCustomerTicketPayload', { kind: 'final', orderId: id, operatorUserId: 'luis' })
+  assert.deepEqual([ticket.kind, ticket.items.length, ticket.business.name, ticket.invoiceUrl], ['final', 1, 'Peña Café', null])
+  assert.equal(((await callPos('order:getById', [id])) as { status: string }).status, 'PAID')
+  assert.equal(Number((native.prepare('SELECT quantity FROM inventory_item').get() as { quantity: number }).quantity), 8)
+
+  // Invoices need the internet; without it, selling goes on.
+  assert.equal(await pc.call('facturama:isActiveForLocation', 'loc'), false)
+  assert.equal((await pc.ask('facturama:getInvoiceForOrder', id)).error, 'offline')
+
+  await pc.call('shift:close', { shiftId: shift.id, closingCash: 140, userId: 'luis' })
+  assert.ok(await pc.call('print:getShiftClosePayload', shift.id))
+  assert.equal(await pc.call('shift:getActive', { locationId: 'loc' }), null)
+  assert.equal(tickets, 0)
+
+  assert.equal((await pc.ask('printer:save', {})).error, 'CHANNEL_NOT_ALLOWED')
+  await callPos('linked:remove', [{ deviceId: 'pc' }])
+  await screen.closed
+  assert.equal((await pc.ask('station:getContext')).error, 'UNAUTHORIZED')
+})
+
+test('everything the desktop lets a linked till ask for has an answer here', async () => {
+  for (const channel of STATION_REMOTE_CHANNELS) {
+    await Promise.resolve()
+      .then(() => invoke(channel, []))
+      .catch((err: Error) => assert.notEqual(err.message, 'CHANNEL_NOT_ALLOWED', channel))
+  }
 })
 
 test('a cashier only adds goods that arrived, and the owner decides which roles may', async () => {

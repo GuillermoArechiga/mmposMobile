@@ -24,8 +24,8 @@ const ENTRY_POINTS = [
   'kitchen', 'outbox', 'paymentMethod', 'priceCheck', 'report', 'restaurantTable', 'shift', 'shiftExpense', 'subscription', 'sync', 'user'
 ].map((name) => `main/db/services/${name}.service.js`)
 
-/** The calls the sales screens make (their checks included), and who may make them from a phone. */
-const CALLS = ['area', 'business', 'category', 'deliveryPlatform', 'inventory', 'item', 'order', 'paymentMethod', 'photo', 'restaurantTable', 'shift', 'shiftExpense', 'user'].map((name) => `main/db/ipc/${name}.ipc.js`)
+/** The calls the sales screens make, here and on linked devices (their checks included), and who may make them. */
+const CALLS = ['area', 'business', 'category', 'deliveryPlatform', 'facturama', 'inventory', 'item', 'location', 'order', 'paymentMethod', 'photo', 'restaurantTable', 'shift', 'shiftExpense', 'station', 'subscription', 'user'].map((name) => `main/db/ipc/${name}.ipc.js`)
 ENTRY_POINTS.push(...CALLS, 'main/lib/stationChannels.js')
 // Every ticket is written by the desktop's own formatter; platform/print.js only changes how it reaches the printer.
 ENTRY_POINTS.push('main/db/services/print.service.js', 'main/db/services/printer.service.js')

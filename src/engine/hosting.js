@@ -1,11 +1,16 @@
 /**
- * Other phones and tablets linked to this main: the desktop's own server (localNetworkServer.js) on this device's
+ * Other devices linked to this main: the desktop's own server (localNetworkServer.js) on this device's
  * connections. Which device may ask for what, the PIN that links it and who is unlocked on it are decided there.
  */
 import http from './platform/http.js'
 import { ipcMain } from './platform/electron.js'
 import { BusinessService } from './desktop/main/db/services/business.service.js'
+import { registerFacturamaIPC } from './desktop/main/db/ipc/facturama.ipc.js'
+import { registerLocationIPC } from './desktop/main/db/ipc/location.ipc.js'
+import { registerStationIPC } from './desktop/main/db/ipc/station.ipc.js'
+import { registerSubscriptionIPC } from './desktop/main/db/ipc/subscription.ipc.js'
 import { DeviceService } from './desktop/main/db/services/device.service.js'
+import { SubscriptionService } from './desktop/main/db/services/subscription.service.js'
 import { setCustomerSnapshot } from './desktop/main/lib/customerSnapshot.js'
 import { notifyDisplayChange } from './desktop/main/lib/displayChangeEmitter.js'
 import { attachWebSocketServer, cancelPairingPin, detachWebSocketServer, getLocalPairingPin, handleRequest, listPairedTerminals, LOCAL_HTTP_PORT } from './desktop/main/lib/localNetworkServer.js'
@@ -16,13 +21,21 @@ export const MAX_WRONG_PAIRINGS = 10
 
 const devices = new DeviceService()
 const businesses = new BusinessService()
+const subscriptions = new SubscriptionService()
+
+// What only a linked computer asks for: phones have no use for these, and this device's screens have their own way.
+registerFacturamaIPC()
+registerLocationIPC()
+registerStationIPC()
+registerSubscriptionIPC()
 
 ipcMain.handle('device:getSelf', () => devices.getSelf())
+ipcMain.handle('db:device:get', () => devices.getSelf())
 ipcMain.handle('station:getContext', async () => {
   const device = devices.getSelf()
   const business = device.businessId ? await businesses.getById(device.businessId).catch(() => null) : null
   // The desktop also says who signed in on it: here that account belongs to the app, not to the location's database.
-  return { signedIn: true, user: null, business: business ?? null, subscription: null, device }
+  return { signedIn: true, user: null, business: business ?? null, subscription: subscriptions.computeStatus(device.businessId), device }
 })
 
 let server = null

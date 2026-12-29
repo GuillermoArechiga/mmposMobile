@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Image, StyleSheet, View } from 'react-native'
-import { Link2, Link2Off, MonitorSmartphone, Pencil, Plus } from 'lucide-react-native'
+import { Link2, Link2Off, Monitor, MonitorSmartphone, Pencil, Plus, Smartphone } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { serverText } from '@/i18n/serverText'
 import { toAppError, userMessageKey } from '@/shared/api/errors'
@@ -12,6 +12,7 @@ import { Button } from '@/shared/ui/Button'
 import { confirmAction } from '@/shared/ui/confirm'
 import { EmptyNote } from '@/shared/ui/EmptyNote'
 import { IconButton } from '@/shared/ui/IconButton'
+import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { SectionCard } from '@/shared/ui/SectionCard'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
@@ -32,12 +33,13 @@ const look = () => ({
   pinWaiting: hosting.isPinWaiting()
 })
 
-/** The phones and tablets that work with this main: which are connected, linking another one, and unlinking. */
+/** The devices that work with this main: which are connected, linking another one, and unlinking. */
 export function LinkedDevices() {
   const { t } = useTranslation('mainPos')
   const [{ now, devices, pinWaiting }, setSeen] = useState(look)
   const state = useSyncExternalStore(hosting.onChange, hosting.state)
   const [linking, setLinking] = useState<LinkingPin | null>(null)
+  const [kind, setKind] = useState<'computer' | 'phone'>('phone')
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
   // Used by the other device, expired, or withdrawn after too many wrong ones.
@@ -65,7 +67,7 @@ export function LinkedDevices() {
       setBusy(false)
     }
   }
-  const newPin = () => run(async () => setLinking(await linkedDevicesService.newPin()))
+  const newPin = () => run(async () => setLinking(await linkedDevicesService.newPin(kind === 'computer')))
 
   if (state === 'unsupported') return <Alert kind="warning" message={t('linked.unsupported')} />
   const justLinked = linking && devices.find((device) => (device.pairedAt ?? 0) > linking.expiresAt - hosting.pinLifeMs)
@@ -100,12 +102,20 @@ export function LinkedDevices() {
             {state === 'failed' ? <Alert message={t('linked.failed')} /> : null}
             {justLinked ? <Alert kind="success" message={t('linked.done', { name: justLinked.deviceName })} /> : null}
             {linking && !justLinked ? <Alert kind="info" message={t('linked.expired')} /> : null}
+            <SegmentedControl
+              value={kind}
+              onChange={setKind}
+              options={[
+                { value: 'computer', label: t('linked.computer'), icon: Monitor },
+                { value: 'phone', label: t('linked.phone'), icon: Smartphone }
+              ]}
+            />
+            <Text variant="caption" tone="muted">
+              {t(kind === 'computer' ? 'linked.computerHint' : 'linked.phoneHint')}
+            </Text>
             <Button icon={Plus} label={t('linked.add')} loading={busy} disabled={state !== 'on'} onPress={() => void newPin()} />
             <Text variant="caption" tone="muted">
               {t('linked.keepOpen')}
-            </Text>
-            <Text variant="caption" tone="muted">
-              {t('linked.noComputers')}
             </Text>
           </>
         )}
@@ -158,7 +168,7 @@ function DeviceLine({ device, busy, onRename, onUnlink }: DeviceLineProps) {
           <Text weight="semibold" style={styles.name}>
             {device.deviceName}
           </Text>
-          <Badge tone={device.connected ? 'success' : 'neutral'} label={t(`setup:modes.${device.role}.title`, { defaultValue: device.role })} />
+          <Badge tone={device.connected ? 'success' : 'neutral'} label={device.role === 'terminal' ? t('linked.computer') : t(`setup:modes.${device.role}.title`, { defaultValue: device.role })} />
         </View>
         <Text variant="caption" tone="muted">
           {[device.pairedAt ? t('linked.pairedAt', { date: dateTime(device.pairedAt) }) : null, seen].filter(Boolean).join(' · ')}
@@ -175,14 +185,19 @@ function LinkingView({ linking, onCancel }: { linking: LinkingPin; onCancel: () 
   const [qr] = useState(() => (linking.qrText ? hosting.qrCode(linking.qrText) : null))
   return (
     <>
-      <Text>{t('linked.steps')}</Text>
+      <Text>{t(linking.computer ? 'linked.computerSteps' : 'linked.steps')}</Text>
       <View style={styles.pin} accessible accessibilityLabel={`${t('linked.pin')}: ${linking.pin.split('').join(' ')}`}>
         <Text variant="caption" tone="muted">
           {t('linked.pin')}
         </Text>
         <Text variant="display">{`${linking.pin.slice(0, 3)} ${linking.pin.slice(3)}`}</Text>
       </View>
-      {linking.qrText ? null : <Alert kind="warning" message={t('linked.noNetwork')} />}
+      {linking.address ? null : <Alert kind="warning" message={t('linked.noNetwork')} />}
+      {linking.computer && linking.address ? (
+        <Text variant="caption" tone="muted" style={styles.address}>
+          {t('linked.address', { address: linking.address })}
+        </Text>
+      ) : null}
       {qr ? (
         <View style={styles.qrBox}>
           <Image source={{ uri: `data:image/png;base64,${qr}` }} style={styles.qr} accessibilityLabel={t('linked.qr')} />
@@ -202,6 +217,7 @@ const styles = StyleSheet.create({
   name: { flexShrink: 1 },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: theme.space.md },
   pin: { alignItems: 'center', gap: theme.space.xs },
+  address: { textAlign: 'center' },
   // Cameras need the light margin around the code, also in the dark theme.
   qrBox: {
     alignSelf: 'center',

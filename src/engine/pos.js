@@ -28,7 +28,7 @@ import { PrinterService } from './desktop/main/db/services/printer.service.js'
 import { ShiftService } from './desktop/main/db/services/shift.service.js'
 import { UserService } from './desktop/main/db/services/user.service.js'
 import { notifyDisplayChange, onDisplayChange } from './desktop/main/lib/displayChangeEmitter.js'
-import { HANDHELD_STAFF_CHANNELS, handheldStaffView, mayUnlockHandheld, PAIRING_MOBILE, prepareHandheldArgs } from './desktop/main/lib/stationChannels.js'
+import { HANDHELD_STAFF_CHANNELS, handheldStaffView, mayUnlockHandheld, PAIRING_MOBILE, prepareHandheldArgs, ROLE_TERMINAL } from './desktop/main/lib/stationChannels.js'
 
 registerAreaIPC()
 registerBusinessIPC()
@@ -255,10 +255,10 @@ const MAIN_CALLS = {
     onlySetup()
     return printTest(input)
   },
-  // Only phones and tablets: a computer finds its main by a broadcast that a phone is not allowed to send.
-  'linked:newPin': () => {
+  // `computer`: another till, kitchen or customer screen running the desktop app. Otherwise a phone or tablet.
+  'linked:newPin': ({ computer }) => {
     onlySetup()
-    return generatePairingPin(PAIRING_MOBILE)
+    return generatePairingPin(computer ? ROLE_TERMINAL : PAIRING_MOBILE)
   },
   'staffPin:list': () => staffPins(),
   'staffPin:set': ({ userId, pin }) => users.setPin({ userId: teamMember(userId).id, pin }),

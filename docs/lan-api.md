@@ -8,7 +8,8 @@ The main POS (Electron, `mmPosApp/src/main/lib/localNetworkServer.js`) is the so
 Contract in code: `src/shared/lan/*`. An iPhone or iPad can be that main too, running the same server code (D36).
 
 ## Finding the main
-The desktop finds the main by listening for its UDP broadcast (port 45679). A phone cannot rely on that: iOS only
+The desktop finds the main by listening for its UDP broadcast (port 45679) and, because a phone or tablet main cannot
+send one, by also probing its /24 as described below (`mmPosApp lib/lanScan.js`); an address can be typed too. A phone cannot rely on that: iOS only
 delivers broadcasts to apps with an Apple-approved multicast entitlement, and Android needs a native UDP module. So
 the phone asks instead (`src/shared/lan/discovery.ts`, `useDiscoverMains`): on Wi-Fi/Ethernet it probes `GET /health`
 on every other address of its own /24 (port 45678, 800 ms each, 64 at a time, a few seconds in total), asking the main

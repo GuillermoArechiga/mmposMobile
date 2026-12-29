@@ -290,8 +290,10 @@ HTTP and WebSocket over them.
   it starts again on coming back, and the linked devices reconnect by themselves.
 - It stops as soon as another device is the location's main, so nobody writes to a database nobody reads.
 - A manager or administrator links and unlinks, under Settings → Link devices. Ten wrong PINs withdraw the one on screen.
-- Computers cannot be linked to it: they find their main by a UDP broadcast, which iOS only allows with a permission
-  granted by Apple. They would need to search the network the way the phones do.
+- Computers link to it too (2026-12-29), with their own kind of PIN. iOS does not let this main send the UDP broadcast
+  they listen for, so the desktop also asks every address of its /24 for `/health` (mmPosApp `lib/lanScan.js`), as the
+  phones do, and a typed address works as well. Their calls run the desktop's own handlers, added in `engine/hosting.js`:
+  they print on their own printer, and their invoices go out through this app's session.
 - A second display shows the sale on this main's own screen (`useCustomerScreen`).
 - Kitchen stations (D23) are set up under Settings → Kitchens (D39).
 

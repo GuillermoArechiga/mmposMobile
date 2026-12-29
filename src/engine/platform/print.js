@@ -87,6 +87,13 @@ export class PrintService {
   printShiftClose(shiftId) {
     return new Job().printShiftClose(shiftId)
   }
+  /** What a linked computer prints on its own printer. */
+  getCustomerTicketPayload(kind, orderId, options) {
+    return new Job().getCustomerTicketPayload(kind, orderId, options)
+  }
+  getShiftClosePayload(shiftId) {
+    return new Job().getShiftClosePayload(shiftId)
+  }
   printInventoryList(rows) {
     return new Job().printInventoryList(rows)
   }
