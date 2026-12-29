@@ -57,7 +57,7 @@
   "main/lib/lanIdentity.js": "1c82663685e06c53fc85e4f2af101f25dfdae9c3fb74ffaf5a9a923ac8ed423a",
   "main/lib/localDay.js": "3d10bc50a3522bf4a73d1a6535115ed6db2f0d1e252be178510b78f160abe916",
   "main/lib/localNetworkServer.js": "5b3d1bf07c6ae0d49547b09ca5e1fb58579305a4212d9aa6385953287cb2a3c6",
-  "main/lib/photos/photoManager.js": "aa0dd6c09c475ede68473c8032bab56d6975c449437f74eb5e239816191ac3ea",
+  "main/lib/photos/photoManager.js": "9bd79053e321e8dffd62c67376736cf85f07165a9961ec30efb824cb8a404148",
   "main/lib/stationChannels.js": "a1a3b0133e4fee42b83168024db739c4372b0a73c1817a4ece445d142a1078d7",
   "main/lib/stationRpc.js": "84bd24c07869dc4d2ee36c30d86e6f5b9d444e310ef9c66a983f5dbb0bcd79dd",
   "renderer/src/app/customerDisplay/customerDisplaySnapshot.js": "958e5a6c43e1697a3a0081b7914a64a7172960fb82ee675692680fb17bd37445",

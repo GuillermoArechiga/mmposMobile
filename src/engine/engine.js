@@ -108,7 +108,7 @@ const countUnsent = () => OutboxService.getPendingCount() + countWaitingPhotos()
 async function sendWaitingPhotos() {
   let timer
   const enough = new Promise((resolve) => (timer = setTimeout(resolve, SEND_PHOTOS_MS)))
-  await Promise.race([sendPhotos().catch(() => {}), enough])
+  await Promise.race([sendPhotos({ leaving: true }).catch(() => {}), enough])
   clearTimeout(timer)
 }
 

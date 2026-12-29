@@ -184,10 +184,12 @@ function downloadFull(photoId) {
 
 // ── Uploading ────────────────────────────────────────────────────────────────
 
-async function sendWaiting() {
+async function sendWaiting(leaving) {
   if (ConfigService.get(ENABLED_KEY) !== '1' || !photoApi.canUpload()) return
   const startedIn = generation
-  const due = waitingUploads(currentBusinessId(), { dueAt: new Date().toISOString() })
+  const due = waitingUploads(currentBusinessId(), {
+    dueAt: leaving ? null : new Date().toISOString()
+  })
   for (const { photoId } of due) {
     const picture = await readFile(originalName(photoId))
     if (startedIn !== generation) return
@@ -209,14 +211,15 @@ async function sendWaiting() {
       if (code === 'PHOTOS_DISABLED') setEnabled(false)
       retryPhotoUploadLater(photoId, code, { offline: Boolean(err?.offline) })
       // Whatever it is will most likely stop the others too; they go in the next round, this one after its wait.
-      return
+      if (!leaving || err?.offline) return
     }
   }
 }
 
-/** Sends what is due. Safe to call at any time: one at a time. */
-export function sendPhotos() {
-  sending ??= sendWaiting().finally(() => {
+/** Sends what is due, or every photo waiting when `leaving` (logout: there is no next round). One at a time. */
+export async function sendPhotos({ leaving = false } = {}) {
+  if (leaving && sending) await sending.catch(() => {})
+  sending ??= sendWaiting(leaving).finally(() => {
     sending = null
   })
   return sending
@@ -308,7 +311,7 @@ async function round() {
   if (!hasOwnProducts()) return
   // Without the server there is nothing to send to or download from.
   if (await worked(checkStatus)) {
-    await worked(sendPhotos)
+    await worked(() => sendPhotos())
     await worked(downloadMissing)
   }
   await worked(cleanFiles)
@@ -344,6 +347,7 @@ export function stopPhotos() {
 /** Logout: the next business must find nothing. The tables are emptied with the rest (shared/syncTables.js). */
 export async function forgetPhotos() {
   generation += 1
+  statusCheckedAt = cleanedAt = 0
   downloadWaits.clear()
   await photoStore
     .removeAll()
