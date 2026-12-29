@@ -223,7 +223,7 @@ export const mainEngine = {
     retry: retryPrints,
     forget: forgetPrintProblems
   },
-  /** Only after the server accepted that administrator's password (useMainPosStore.confirmPassword), or this phone's lock if they turned it on. */
+  /** Only after the server accepted that administrator's password (useMainPosStore.confirmPassword), or their face or fingerprint if they turned it on. */
   async resetForgottenPin(userId: string, pin: string): Promise<void> {
     try {
       await resetForgottenPin(userId, pin)

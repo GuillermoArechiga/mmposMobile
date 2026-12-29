@@ -11,7 +11,7 @@ import { posService } from '@/features/pos/services/posService'
 import { pinRecoveryFor } from '../domain/pinRecovery'
 import type { ClaimedMain } from '../domain/mainClaim'
 import { mainEngine } from '../services/mainEngine'
-import { askPhoneLock } from '../services/phoneLock'
+import { confirmOwner, hasBiometrics } from '../services/biometricOwner'
 import { useMainPosStore } from '../store/useMainPosStore'
 import { usePhoneRecoveryStore } from '../store/usePhoneRecoveryStore'
 import { ForgotPin } from './ForgotPin'
@@ -28,8 +28,10 @@ export function RecoverPin({ claimed, onSignIn, onForgotPassword, onCloseShift, 
   const step = pinRecoveryFor(status, user?.role)
   const clearError = useMainPosStore((s) => s.clearError)
   const { owner, hydrate: loadOwner } = usePhoneRecoveryStore()
-  /** The phone's lock was accepted: only the new PIN is left, with or without internet. */
+  /** Their face or fingerprint was accepted: only the new PIN is left, with or without internet. */
   const [byPhone, setByPhone] = useState(false)
+  const [biometrics] = useState(hasBiometrics)
+  const [refused, setRefused] = useState(false)
   useEffect(() => void loadOwner(), [loadOwner])
   const close = () => {
     clearError()
@@ -39,6 +41,13 @@ export function RecoverPin({ claimed, onSignIn, onForgotPassword, onCloseShift, 
   const asAdmin = async () => {
     await logout()
     onSignIn()
+  }
+
+  const askOwner = async (id: string, prompt: string) => {
+    setRefused(false)
+    const accepted = await confirmOwner(id, prompt)
+    setByPhone(accepted)
+    setRefused(!accepted)
   }
 
   // Straight in with the new PIN; if that fails, the lock screen is there to type it.
@@ -60,13 +69,14 @@ export function RecoverPin({ claimed, onSignIn, onForgotPassword, onCloseShift, 
   }
   return (
     <SheetModal visible title={t('pins.forgot')} onClose={close}>
-      {owner ? (
+      {owner && biometrics ? (
         <Button
           icon={ScanFace}
           label={t('phoneLock.recover', { name: owner.name })}
-          onPress={() => void askPhoneLock({ message: t('phoneLock.recover', { name: owner.name }), cancelLabel: t('common:cancel') }).then(setByPhone)}
+          onPress={() => void askOwner(owner.id, t('phoneLock.recover', { name: owner.name }))}
         />
       ) : null}
+      {refused ? <Alert kind="warning" message={t('phoneLock.refused')} /> : null}
       {step === 'wait' ? <LinesSkeleton label={t('common:loading')} /> : null}
       {step === 'offline' ? (
         <>

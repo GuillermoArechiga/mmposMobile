@@ -6,7 +6,7 @@ import { registerResettableStore } from '../../../shared/store/resettable.ts'
 export const PHONE_RECOVERY_KEY = 'main.phoneRecovery'
 
 const ownerSchema = z.object({ id: z.string(), name: z.string() })
-/** The administrator whose PIN this phone's own lock may replace. */
+/** The administrator whose face or fingerprint on this phone may replace their PIN. */
 export type PhoneRecoveryOwner = z.infer<typeof ownerSchema>
 
 type Meta = { get: (key: string) => Promise<string | null>; set: (key: string, value: string) => Promise<void>; delete: (key: string) => Promise<void> }
@@ -27,7 +27,7 @@ function parse(stored: string | null): PhoneRecoveryOwner | null {
   }
 }
 
-/** "Recover my PIN with this phone's lock": off until an administrator turns it on, and only on this device. */
+/** "Recover my PIN with Face ID or fingerprint": off until an administrator turns it on, and only on this device. */
 export function createPhoneRecoveryStore(meta: () => Promise<Meta>) {
   const store = create<PhoneRecoveryState>((set) => ({
     owner: null,

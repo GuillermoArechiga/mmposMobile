@@ -365,8 +365,8 @@ Whoever makes a phone or tablet the main has no computer to manage the business 
 - Kept different while selling: a scanned code of a product with variations asks which one (the desktop takes the first),
   and extras are also offered on products without variations.
 - What the server saved without its SKU or barcode is told under the top bar (`takeSyncWarnings`) until it is closed.
-- Nobody is ever stuck at the lock screen (`RecoverPin`): the password or, if that administrator turned it on, the phone's
-  own lock gives a new PIN, and a forgotten password is recovered from there; and "Log out of this device"
+- Nobody is ever stuck at the lock screen (`RecoverPin`): the password or, if that administrator turned it on, a face or
+  fingerprint gives a new PIN (`biometricOwner`: never the phone's passcode, nor a face added later), and a forgotten password is recovered from there; and "Log out of this device"
   needs no PIN (the desktop asks for none either). `leave({ force })` is its last resort: offline or with
   another business's account, it deletes what was not sent. An open shift is only a warning, with a link to close it. The phone's lock, if there is one, is asked for first.
 - "Download Excel" is the desktop's own export on a small `platform/exceljs.js`; `saveFile` hands the file to the phone.

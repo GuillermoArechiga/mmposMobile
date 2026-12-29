@@ -170,10 +170,11 @@ export default {
   sessionRefused: 'Esta sesión ya no funciona. Puedes seguir vendiendo, pero no se está enviando nada.',
   phoneLock: {
     title: 'Recuperar el PIN',
-    switch: 'Recuperar mi PIN con el bloqueo del teléfono',
-    hint: 'Si olvidas tu PIN, podrás elegir otro con Face ID, huella o el código del teléfono, sin la contraseña de tu cuenta. No lo actives si tu personal conoce el código de este teléfono.',
+    switch: 'Recuperar mi PIN con Face ID o huella',
+    hint: 'Si olvidas tu PIN, podrás elegir otro con tu cara o tu huella, sin la contraseña de tu cuenta. El código del teléfono no sirve para esto. Cualquier cara o huella guardada ahora en este teléfono podrá hacerlo; si después agregas otra, tendrás que activarlo de nuevo.',
     other: 'Ahora está activado para {{name}}. Si lo activas, quedará solo para ti.',
-    none: 'Este teléfono no tiene Face ID, huella ni código. Actívalo en los ajustes del teléfono.',
+    none: 'Este teléfono no tiene Face ID ni huella guardada, o la app no tiene permiso para usarlos. Revísalo en los ajustes del teléfono.',
+    refused: 'No se pudo confirmar con Face ID o huella. Usa la contraseña de tu cuenta. Si cambiaste las caras o huellas de este teléfono, actívalo de nuevo en Este dispositivo.',
     turnOn: 'Confirma que eres tú',
     recover: 'Elegir un PIN nuevo para {{name}}',
     logout: 'Confirma para cerrar sesión en este dispositivo'

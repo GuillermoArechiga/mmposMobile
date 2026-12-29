@@ -170,10 +170,11 @@ export default {
   sessionRefused: 'This sign-in no longer works. You can keep selling, but nothing is being sent.',
   phoneLock: {
     title: 'Recover the PIN',
-    switch: 'Recover my PIN with the phone’s lock',
-    hint: 'If you forget your PIN, you can choose another with Face ID, fingerprint or the phone’s passcode, without your account password. Do not turn it on if your staff know this phone’s passcode.',
+    switch: 'Recover my PIN with Face ID or fingerprint',
+    hint: 'If you forget your PIN, you can choose another with your face or fingerprint, without your account password. The phone’s passcode does not work for this. Any face or fingerprint saved on this phone now can do it; if you add another later, you will have to turn it on again.',
     other: 'It is on for {{name}} now. If you turn it on, it will be only for you.',
-    none: 'This phone has no Face ID, fingerprint or passcode. Turn one on in the phone’s settings.',
+    none: 'This phone has no Face ID or fingerprint saved, or the app may not use them. Check it in the phone’s settings.',
+    refused: 'Face ID or fingerprint could not confirm it. Use your account password. If the faces or fingerprints on this phone changed, turn it on again in This device.',
     turnOn: 'Confirm it is you',
     recover: 'Choose a new PIN for {{name}}',
     logout: 'Confirm to log out of this device'

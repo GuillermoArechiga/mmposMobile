@@ -5,10 +5,10 @@ import { useStaffSession } from '@/shared/lan/staffSession'
 import { Alert } from '@/shared/ui/Alert'
 import { SectionCard } from '@/shared/ui/SectionCard'
 import { SwitchRow } from '@/shared/ui/SwitchRow'
-import { askPhoneLock, hasPhoneLock } from '../services/phoneLock'
+import { hasBiometrics, rememberOwner } from '../services/biometricOwner'
 import { usePhoneRecoveryStore } from '../store/usePhoneRecoveryStore'
 
-/** Lets the unlocked administrator choose a new PIN later with this phone's lock, without their account's password. */
+/** Lets the unlocked administrator choose a new PIN later with their face or fingerprint, without their account's password. */
 export function PhoneRecoverySwitch() {
   const { t } = useTranslation('mainPos')
   const staff = useStaffSession((s) => s.user)
@@ -20,8 +20,8 @@ export function PhoneRecoverySwitch() {
   const change = async (on: boolean) => {
     setNoLock(false)
     if (!on) return setOwner(null)
-    if (!(await hasPhoneLock())) return setNoLock(true)
-    if (await askPhoneLock({ message: t('phoneLock.turnOn'), cancelLabel: t('common:cancel') })) await setOwner({ id: staff.id, name: staff.name })
+    if (!hasBiometrics()) return setNoLock(true)
+    if (await rememberOwner(staff.id, t('phoneLock.turnOn'))) await setOwner({ id: staff.id, name: staff.name })
   }
   return (
     <SectionCard icon={ScanFace} title={t('phoneLock.title')}>
