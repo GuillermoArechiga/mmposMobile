@@ -2,10 +2,16 @@ export const PRESETS = ['today', 'yesterday', '7d', '30d', 'thisMonth', 'lastMon
 export type Preset = (typeof PRESETS)[number]
 export const ROW_LIMITS = [8, 12, 20, 30] as const
 
-export type ReportFilters = { preset: Preset; startDate: string; endDate: string; limit: number }
+export type GroupBy = 'day' | 'month'
+/** `groupBy` is chosen on a main POS, as on the desktop; elsewhere the period decides. */
+export type ReportFilters = { preset: Preset; startDate: string; endDate: string; limit: number; groupBy?: GroupBy }
 
 /** Reports open on today: the day the business is actually looking at. */
 export const defaultFilters: ReportFilters = { preset: 'today', startDate: '', endDate: '', limit: 12 }
+
+export const mainFilters: ReportFilters = { ...defaultFilters, groupBy: 'day' }
+
+export const isSingleDay = ({ preset }: Pick<ReportFilters, 'preset'>): boolean => preset === 'today' || preset === 'yesterday'
 
 /** A custom range needs both days before anything can be asked. */
 export const isReady = (f: ReportFilters): boolean => f.preset !== 'custom' || Boolean(f.startDate && f.endDate)
@@ -16,6 +22,7 @@ export function buildRangeInput(f: ReportFilters, locationId: string | null, tim
     preset: f.preset,
     timezone,
     locationId: locationId ?? undefined,
+    ...(f.groupBy ? { groupBy: f.groupBy } : {}),
     ...(f.preset === 'custom' ? { startDate: f.startDate, endDate: f.endDate } : {})
   }
 }
@@ -43,9 +50,9 @@ export function rangeLabel(range: { startDate: string | null; endDate: string | 
   return from === to ? from : `${from} – ${to}`
 }
 
-/** The busiest hours first (only hours with sales). */
-export function topHours<T extends { netSales: number }>(rows: readonly T[], count = 8): T[] {
-  return [...rows].filter((r) => r.netSales > 0).sort((a, b) => b.netSales - a.netSales).slice(0, count)
+/** The busiest hours first (only hours with orders). */
+export function topHours<T extends { netSales: number; orderCount?: number }>(rows: readonly T[], count = 8): T[] {
+  return [...rows].filter((r) => r.netSales > 0 || (r.orderCount ?? 0) > 0).sort((a, b) => b.netSales - a.netSales).slice(0, count)
 }
 
 /** Axis label for a trend bucket: "09" → "09:00", "2026-11" → "Nov 2026", "2026-11-16" → "Nov 16". */

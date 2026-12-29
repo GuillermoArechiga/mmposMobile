@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
-import { ArrowLeft, ChevronUp, ShoppingBag } from 'lucide-react-native'
+import { ArrowLeft, ChevronUp, ClipboardList, LayoutGrid, ShoppingBag } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { serverText } from '@/i18n/serverText'
 import { toAppError, userMessageKey } from '@/shared/api/errors'
@@ -27,29 +27,45 @@ import { useAddItem, type NewLine } from '../components/AddItemSheets'
 import { MenuBrowser } from '../components/MenuBrowser'
 import { PriceCheckButton } from '../components/PriceCheck'
 import { ScanReady } from '../components/ScanReady'
-import { OrderPanel, useFlash } from '../components/OrderPanel'
+import { useFlash, type Flash } from '../components/Flash'
+import { OrderPanel } from '../components/OrderPanel'
+import { PendingOrders } from '../components/PendingOrders'
+import { ToolButton } from '../components/PosToolbar'
 import { AreaChips, StatusLine, StatusTiles, TableCard } from '../components/TableCards'
-import { areItemsLocked, tableStatus, type TableStatus } from '../domain/orderRules'
-import { areasOf, buildFloor, countByStatus, elapsedLabel, filterFloor, pickArea } from '../domain/tables'
+import { areItemsLocked, heldTables, tableStatus, type TableStatus } from '../domain/orderRules'
+import { areasOf, buildFloor, busyByArea, countByStatus, elapsedLabel, filterFloor, pickArea } from '../domain/tables'
 import type { Area, Category, MenuItem, Order, PosState, Table } from '../schemas'
+import { createLineQueue } from '../services/lineQueue'
 import { posService } from '../services/posService'
 import { useOrder } from '../store/useOrder'
 import { usePosSession } from '../store/usePosSession'
 
-/** The restaurant POS (the desktop's RestaurantPOS): the floor first, then one table's order. */
-export function RestaurantPos({ shiftId }: { shiftId: string }) {
+/** Told how to leave the open table, or null on the floor. */
+export type OnBackChange = (back: (() => void) | null) => void
+
+/**
+ * The restaurant POS (the desktop's RestaurantPOS): the floor first, then one table's order. A page with a top bar goes
+ * back from the table there (`onBackChange`); without one, the order has its own button.
+ */
+export function RestaurantPos({ shiftId, onBackChange, onTables }: { shiftId: string; onBackChange?: OnBackChange; /** Adding, ordering and naming tables, for who may. */ onTables?: () => void }) {
   const [table, setTable] = useState<{
     table: Table
     orderId: string | null
   } | null>(null)
   const { flash, node } = useFlash()
+  const open = table !== null
+  useEffect(() => {
+    if (!open || !onBackChange) return undefined
+    onBackChange(() => setTable(null))
+    return () => onBackChange(null)
+  }, [open, onBackChange])
   return (
     <View style={styles.fill}>
       {node}
       {table ? (
-        <TableOrder table={table.table} initialOrderId={table.orderId} shiftId={shiftId} onBack={() => setTable(null)} flash={flash} />
+        <TableOrder table={table.table} initialOrderId={table.orderId} shiftId={shiftId} onBack={() => setTable(null)} ownBack={!onBackChange} flash={flash} flashNode={node} />
       ) : (
-        <TablesView onOpen={(t, orderId) => setTable({ table: t, orderId })} />
+        <TablesView onTables={onTables} onOpen={(t, orderId) => setTable({ table: t, orderId })} />
       )}
     </View>
   )
@@ -60,7 +76,7 @@ export function RestaurantPos({ shiftId }: { shiftId: string }) {
  * table as a card with its status, time open and total. Pull down to refresh; it also updates itself when another
  * device changes an order.
  */
-function TablesView({ onOpen }: { onOpen: (table: Table, orderId: string | null) => void }) {
+function TablesView({ onOpen, onTables }: { onTables?: () => void; onOpen: (table: Table, orderId: string | null) => void }) {
   const { t } = useTranslation('pos')
   const locationId = usePosSession((s) => s.locationId) ?? ''
   const liveTick = usePosSession((s) => s.liveTick)
@@ -81,8 +97,11 @@ function TablesView({ onOpen }: { onOpen: (table: Table, orderId: string | null)
   })
   const [chosenArea, setChosenArea] = useState<string | null>(null)
   const [status, setStatus] = useState<TableStatus | null>(null)
+  const [pendingOpen, setPendingOpen] = useState(false)
 
   const floor = useMemo(() => buildFloor(tables.data ?? [], state.data?.orders ?? []), [tables.data, state.data])
+  const busy = useMemo(() => busyByArea(floor), [floor])
+  const pending = useMemo(() => heldTables(state.data?.orders ?? []).filter((order) => floor.some(({ table }) => table.id === order.tableId)), [state.data, floor])
   // In the order arranged on the main POS (area:getAll comes sorted by position); tables without an area last.
   const areas = useMemo(() => {
     const rank = new Map((areaList.data ?? []).map((a, i) => [a.name, i]))
@@ -113,11 +132,14 @@ function TablesView({ onOpen }: { onOpen: (table: Table, orderId: string | null)
             {t('tables.summary', { free: counts.FREE, total: inArea.length })}
           </Text>
         </View>
-        <View style={styles.priceCheck}>
+        {/* Always the same tools, even with nothing pending: they never change place. */}
+        <View style={styles.tools}>
           <PriceCheckButton />
+          <ToolButton icon={ClipboardList} label={t('tables.pending')} count={pending.length} tone={pending.length > 0 ? 'warning' : 'neutral'} active={pendingOpen} onPress={() => setPendingOpen(true)} />
+          {onTables ? <ToolButton icon={LayoutGrid} label={t('tables.manage')} onPress={onTables} /> : null}
         </View>
         <StatusTiles counts={counts} selected={status} onSelect={setStatus} />
-        <AreaChips areas={areas} selected={area} onSelect={setChosenArea} noAreaLabel={t('tables.noArea')} />
+        <AreaChips areas={areas} busy={busy} selected={area} onSelect={setChosenArea} noAreaLabel={t('tables.noArea')} />
         {floor.length === 0 ? (
           <EmptyNote>{t('tables.empty')}</EmptyNote>
         ) : shown.length === 0 ? (
@@ -133,6 +155,17 @@ function TablesView({ onOpen }: { onOpen: (table: Table, orderId: string | null)
           </ResponsiveGrid>
         )}
       </ContentColumn>
+      <PendingOrders
+        visible={pendingOpen}
+        orders={pending}
+        onClose={() => setPendingOpen(false)}
+        onChanged={() => state.refetch()}
+        onOpen={(order) => {
+          const table = floor.find((entry) => entry.table.id === order.tableId)?.table
+          setPendingOpen(false)
+          if (table) onOpen(table, order.id)
+        }}
+      />
     </ScrollView>
   )
 }
@@ -147,7 +180,7 @@ function unitsByItem(order: Order | null): Record<string, number> {
   return units
 }
 
-function TableOrder({ table, initialOrderId, shiftId, onBack, flash }: { table: Table; initialOrderId: string | null; shiftId: string; onBack: () => void; flash: (m: string) => void }) {
+function TableOrder({ table, initialOrderId, shiftId, onBack, ownBack, flash, flashNode }: { table: Table; initialOrderId: string | null; shiftId: string; onBack: () => void; ownBack: boolean; flash: Flash; /** The confirmation on screen, to show it over the order's sheet too. */ flashNode: ReactNode }) {
   const { t } = useTranslation('pos')
   const format = useFormatters()
   const now = useNow()
@@ -175,26 +208,32 @@ function TableOrder({ table, initialOrderId, shiftId, onBack, flash }: { table: 
   }, [closedElsewhere, flash, onBack, t])
 
   /** The first item opens the table's order on the main (as on the desktop: no empty orders). */
-  async function addLine(line: NewLine) {
-    let id = orderId
-    if (!id) {
-      if (!locationId) return
-      const created = await run(() => posService.createOrder({ locationId, shiftId, tableId: table.id }))
-      if (!created) return
-      id = created.id
-      setOrderId(id)
-    }
-    const target = id
-    await run(() => posService.addItem({ orderId: target, ...line }))
-  }
+  const [inTurn] = useState(createLineQueue)
+  const addLine = (line: NewLine) =>
+    inTurn({
+      orderId,
+      open: async () => {
+        if (!locationId) return null
+        const created = await run(() => posService.createOrder({ locationId, shiftId, tableId: table.id }))
+        if (created) setOrderId(created.id)
+        return created?.id ?? null
+      },
+      add: (id) => run(() => posService.addItem({ orderId: id, ...line }))
+    })
   const { start, sheets } = useAddItem((line) => void addLine(line))
+  const addCode = async (code: string) => {
+    const found = await posService.findByCode(code, locationId)
+    if (found?.item) start(found.item, found.variation ?? null)
+    return Boolean(found?.item)
+  }
+
+  /** Not stopped while a line is being saved: the next one waits its turn. */
+  const typedCode = async (code: string) => !locked && (await addCode(code).catch(() => false))
 
   async function scanned(code: string) {
     setScanning(false)
     try {
-      const found = await posService.findByCode(code, locationId)
-      if (found?.item) start(found.item, found.variation ?? null)
-      else flash(t('retail.notFound'))
+      if (!(await addCode(code))) flash(t('retail.notFound'))
     } catch (err) {
       setError(toAppError(err))
     }
@@ -211,6 +250,7 @@ function TableOrder({ table, initialOrderId, shiftId, onBack, flash }: { table: 
       <OrderPanel
         order={order}
         kind="restaurant"
+        tableName={table.name}
         busy={busy}
         error={error}
         run={run}
@@ -228,7 +268,7 @@ function TableOrder({ table, initialOrderId, shiftId, onBack, flash }: { table: 
     return (
       <View style={styles.fill}>
         <View style={styles.header}>
-          <IconButton icon={ArrowLeft} label={t('actions.tables')} onPress={onBack} />
+          {ownBack ? <IconButton icon={ArrowLeft} label={t('actions.tables')} onPress={onBack} /> : null}
           <View style={styles.headerText}>
             <Text variant="heading" numberOfLines={1}>
               {table.name}
@@ -246,6 +286,7 @@ function TableOrder({ table, initialOrderId, shiftId, onBack, flash }: { table: 
               inCart={units}
               onPick={(item) => start(item)}
               onScan={() => setScanning(true)}
+              onCode={typedCode}
               disabled={busy || locked}
             />
           </View>
@@ -275,7 +316,7 @@ function TableOrder({ table, initialOrderId, shiftId, onBack, flash }: { table: 
   return (
     <View style={styles.fill}>
       <View style={styles.header}>
-        <IconButton icon={ArrowLeft} label={t('actions.tables')} onPress={onBack} />
+        {ownBack ? <IconButton icon={ArrowLeft} label={t('actions.tables')} onPress={onBack} /> : null}
         <View style={styles.headerText}>
           <Text variant="heading" numberOfLines={1}>
             {table.name}
@@ -294,6 +335,7 @@ function TableOrder({ table, initialOrderId, shiftId, onBack, flash }: { table: 
           inCart={units}
           onPick={(item) => start(item)}
           onScan={() => setScanning(true)}
+              onCode={typedCode}
           disabled={busy || locked}
         />
       </View>
@@ -337,7 +379,7 @@ function TableOrder({ table, initialOrderId, shiftId, onBack, flash }: { table: 
 
       {sheets}
       <BarcodeScanner visible={scanning} onScan={(c) => void scanned(c)} onClose={() => setScanning(false)} />
-      <SheetModal visible={ticketOpen && Boolean(order)} title={table.name} onClose={() => setTicketOpen(false)}>
+      <SheetModal visible={ticketOpen && Boolean(order)} title={table.name} onClose={() => setTicketOpen(false)} overlay={flashNode}>
         {orderPanel(() => setTicketOpen(false))}
       </SheetModal>
     </View>
@@ -358,7 +400,7 @@ const styles = StyleSheet.create({
     gap: theme.space.md
   },
   column: { gap: theme.space.lg },
-  priceCheck: { flexDirection: 'row' },
+  tools: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm },
   none: { gap: theme.space.md, alignItems: 'center' },
   pressed: { opacity: 0.85 },
   header: {

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { flag, list, optStr, str } from '../../shared/api/schema.ts'
+import { flag, list, nullableNum, optStr, str } from '../../shared/api/schema.ts'
 
 /** One row of the `locations` query (mmPosWeb api/location.gql.js). */
 export const locationSchema = z.object({
@@ -13,6 +13,11 @@ export const locationSchema = z.object({
   state: optStr,
   country: optStr,
   phone: optStr,
+  // Only a main POS answers these.
+  zipCode: optStr,
+  latitude: nullableNum,
+  longitude: nullableNum,
+  timezone: optStr,
   taxRate: z.number().nullish(),
   pricesIncludeTax: z.boolean().nullish(),
   createdAt: optStr,

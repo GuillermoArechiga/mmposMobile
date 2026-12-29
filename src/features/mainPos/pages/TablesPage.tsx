@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import { Clock, LayoutGrid, Plus } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
@@ -14,7 +15,7 @@ import { SheetModal } from '@/shared/ui/SheetModal'
 import { Tabs } from '@/shared/ui/Tabs'
 import { Text } from '@/shared/ui/Text'
 import { SettingsScreen } from '../components/SettingsScreen'
-import { AreaForm, TableForm } from '../components/TableForms'
+import { AreaForm, EditTableForm, NewTableForm } from '../components/TableForms'
 import { AreaLine, TableLine } from '../components/TableLines'
 import { inOrder, moveBy, NO_AREA, tableGroups } from '../domain/tableList'
 import { useWork } from '../hooks/useWork'
@@ -27,6 +28,9 @@ const ALL = 'all'
 /** The restaurant's tables and areas (the desktop's Settings → Tables), without the floor plan. */
 export function TablesPage() {
   const { t } = useTranslation('mainAdmin')
+  const router = useRouter()
+  // From the tables one sells at: back to them, not to Settings.
+  const { from } = useLocalSearchParams<{ from?: string }>()
   const state = useLiveQuery<MainTables>({
     cacheKey: queryKey('main', 'tables', {}),
     fetcher: mainSettingsService.tables
@@ -39,15 +43,11 @@ export function TablesPage() {
   const write = async (action: () => Promise<unknown>) => {
     if (await run(action)) await state.refetch()
   }
-  const close = () => {
-    setTable(null)
-    setArea(null)
-    void state.refetch()
-  }
+  const refresh = () => state.refetch()
 
   const add = tab === 'tables' ? { label: t('tables.addTable'), onPress: () => setTable('new') } : { label: t('tables.addArea'), onPress: () => setArea('new') }
   return (
-    <SettingsScreen screen="tables" actions={[{ ...add, icon: Plus, primary: true }]} onRefresh={() => state.refetch()}>
+    <SettingsScreen screen="tables" backTo={from === 'sell' ? () => router.navigate('/main/sell') : undefined} actions={[{ ...add, icon: Plus, primary: true }]} onRefresh={() => state.refetch()}>
       <QueryBoundary state={state} onRetry={() => void state.refetch()}>
         {({ tables, areas }) => {
           const live = tables.filter((row) => !row.deletedAt)
@@ -57,6 +57,8 @@ export function TablesPage() {
           // The chosen area may have been deleted meanwhile.
           const chosen = groups.some((group) => group.id === filter) ? filter : ALL
           const loose = groups.find((group) => group.id === NO_AREA)
+          const areaIds = ordered.map((one) => one.id)
+          const moveArea = (id: string, delta: -1 | 1) => void write(() => mainSettingsService.orderAreas(moveBy(areaIds, id, delta)))
           return (
             <>
               <Tabs<Tab>
@@ -145,17 +147,7 @@ export function TablesPage() {
                         tables={live.filter((one) => one.areaId === row.id).length}
                         busy={busy}
                         onEdit={() => setArea(row)}
-                        onMove={(delta) =>
-                          void write(() =>
-                            mainSettingsService.orderAreas(
-                              moveBy(
-                                ordered.map((one) => one.id),
-                                row.id,
-                                delta
-                              )
-                            )
-                          )
-                        }
+                        onMove={(delta) => moveArea(row.id, delta)}
                       />
                     ))}
                   </View>
@@ -170,18 +162,24 @@ export function TablesPage() {
                 </SectionCard>
               )}
               <SheetModal visible={table !== null} title={t(table === 'new' ? 'tables.newTable' : 'tables.editTable')} onClose={() => setTable(null)}>
-                {table ? (
-                  <TableForm
-                    table={table === 'new' ? null : table}
-                    tables={live}
-                    areas={ordered}
-                    startArea={chosen === ALL || chosen === NO_AREA ? (ordered[0]?.id ?? null) : chosen}
-                    onSaved={close}
-                  />
+                {table === 'new' ? (
+                  <NewTableForm tables={live} areas={ordered} startArea={chosen === ALL || chosen === NO_AREA ? (ordered[0]?.id ?? null) : chosen} onClose={() => setTable(null)} onSaved={refresh} />
+                ) : table ? (
+                  <EditTableForm table={table} areas={ordered} onClose={() => setTable(null)} onSaved={refresh} />
                 ) : null}
               </SheetModal>
               <SheetModal visible={area !== null} title={t(area === 'new' ? 'tables.addArea' : 'tables.editArea')} onClose={() => setArea(null)}>
-                {area ? <AreaForm area={area === 'new' ? null : area} onSaved={close} /> : null}
+                {area ? (
+                  <AreaForm
+                    area={area === 'new' ? null : area}
+                    position={area === 'new' ? 0 : areaIds.indexOf(area.id) + 1}
+                    total={ordered.length}
+                    moving={busy}
+                    onMove={(delta) => (area === 'new' ? undefined : moveArea(area.id, delta))}
+                    onClose={() => setArea(null)}
+                    onSaved={refresh}
+                  />
+                ) : null}
               </SheetModal>
             </>
           )

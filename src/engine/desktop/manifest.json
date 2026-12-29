@@ -33,7 +33,7 @@
   "main/db/services/permission.service.js": "e8626b21b4348358aca6fe53cdc96bf5fd8cf27c2edfde533538d64f99ef02dd",
   "main/db/services/photo.service.js": "273257980dbeb0b302c4ee50a6588331a96cf3cd5f837d2f06cb753892cf9fc4",
   "main/db/services/priceCheck.service.js": "9acdbfe754237756a83077368954a61f87b4eb19975fe6bff9d335f7da80ba1b",
-  "main/db/services/print.service.js": "7e11e5eaa74e2f8c1e015f0fee3ec874788d829dff34da7920662012f7092b1e",
+  "main/db/services/print.service.js": "ceb87fdf7481caba21cf6a0ef1800bbae587ee91977ce45641a7c4e417daa4c3",
   "main/db/services/printer.service.js": "9025d6fd9fe8f0528cb7609ee5f439cb31e80a25a3933a6ef4ca2707fb486f4b",
   "main/db/services/printerText.js": "44a7b4306247d62b6a4091352e5f634d2f1846cad0ec001eeba801145e994fbd",
   "main/db/services/quickInventory.service.js": "9f562bf1774e546deb4b4cf257fe5e6b48bffc4dd303ced7bd0e969295aa4141",

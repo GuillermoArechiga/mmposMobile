@@ -1,6 +1,5 @@
 import { StyleSheet, Switch, View } from 'react-native'
 import { ArrowRight, Boxes } from 'lucide-react-native'
-import { useTranslation } from 'react-i18next'
 import { theme } from '@/shared/theme/theme'
 import { Button } from '@/shared/ui/Button'
 import { SelectField } from '@/shared/ui/SelectField'
@@ -8,6 +7,7 @@ import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
 import type { StockValues } from '../../domain/itemForm'
 import { FormSection, SubHeading } from './FormSection'
+import { useItemsText } from '../../hooks/useDesktopItems'
 
 type Location = { id: string; name: string }
 
@@ -24,7 +24,7 @@ type Props = {
 
 /** The web's Inventario card: the on/off switch in the header; starting stock when adding, the way to Inventory when editing. */
 export function InventorySection({ tracking, onTracking, isCombo, create, onGoToInventory }: Props) {
-  const { t } = useTranslation('items')
+  const { t } = useItemsText()
   const switchEl = <Switch value={tracking} onValueChange={onTracking} disabled={isCombo} accessibilityLabel={t('form.trackInventory')} trackColor={{ false: theme.color.neutral, true: theme.color.primary }} thumbColor={theme.color.on.primary} />
 
   if (isCombo) {
@@ -68,7 +68,7 @@ export function InventorySection({ tracking, onTracking, isCombo, create, onGoTo
 
 /** Starting quantity · low-stock alert · max, side by side (short labels when `compact`, in variation cards). */
 export function StockFields({ value, onChange, disabled, compact }: { value: StockValues; onChange: (next: StockValues) => void; disabled?: boolean; compact?: boolean }) {
-  const { t } = useTranslation('items')
+  const { t } = useItemsText()
   const set = (patch: Partial<StockValues>) => onChange({ ...value, ...patch })
   return (
     <View style={styles.row}>

@@ -1,5 +1,4 @@
 import { View } from 'react-native'
-import { useTranslation } from 'react-i18next'
 import { DonutChart } from '@/shared/charts/DonutChart'
 import { LineChart, type LineRow } from '@/shared/charts/LineChart'
 import { useFormatters } from '@/shared/hooks/useFormatters'
@@ -11,11 +10,12 @@ import { SectionCard } from '@/shared/ui/SectionCard'
 import { Text } from '@/shared/ui/Text'
 import { methodColor } from '@/features/dashboard/components/TodayBreakdowns'
 import { bucketLabel } from '../domain/reportFilters'
+import { useReportText } from '../hooks/useReportText'
 import type { Report } from '../schemas'
 
 /** Net sales over the period as an area chart (touch a point for its amount and orders). */
 export function SalesTrendChart({ rows, groupBy }: { rows: Report['salesTrend']; groupBy: string }) {
-  const { t } = useTranslation('report')
+  const { t } = useReportText()
   const format = useFormatters()
   const groupLabel = groupBy ? t(`filters.groupBy.${groupBy}`) : t('filters.groupBy.day')
   const data = rows.map((r) => ({ ...r, label: bucketLabel(r.bucket, format.lang) })) as unknown as LineRow[]
@@ -50,7 +50,7 @@ export function SalesTrendChart({ rows, groupBy }: { rows: Report['salesTrend'];
 
 /** How customers paid, as a donut. */
 export function PaymentMethodsChart({ rows, action }: { rows: Report['paymentMethods']; action?: React.ReactNode }) {
-  const { t } = useTranslation('report')
+  const { t } = useReportText()
   const format = useFormatters()
   const label = usePaymentMethodLabel()
   return (
@@ -66,7 +66,7 @@ export function PaymentMethodsChart({ rows, action }: { rows: Report['paymentMet
 
 /** Top sellers by units with rank, units, category and sales. */
 export function TopItemsChart({ rows, limit = 8, subtitle, action }: { rows: { itemId: string; variationId: string | null; name: string; categoryName: string; quantity: number; netSales: number }[]; limit?: number; subtitle?: string | null; action?: React.ReactNode }) {
-  const { t } = useTranslation('report')
+  const { t } = useReportText()
   const format = useFormatters()
   const data = rows.slice(0, limit)
   const max = Math.max(0, ...data.map((r) => r.quantity))
@@ -76,6 +76,7 @@ export function TopItemsChart({ rows, limit = 8, subtitle, action }: { rows: { i
         <EmptyNote>{t('sections.noDataAvailable')}</EmptyNote>
       ) : (
         <RankedList
+          podium
           items={data.map((r, i) => ({
             key: r.variationId ? `${r.itemId}-${r.variationId}` : `${r.itemId}-${i}`,
             name: r.name,
@@ -91,7 +92,7 @@ export function TopItemsChart({ rows, limit = 8, subtitle, action }: { rows: { i
 
 /** Staff by sales as ranked bars. */
 export function StaffSalesChart({ rows, title, subtitle }: { rows: Report['staffSales']; title?: string; subtitle?: string }) {
-  const { t } = useTranslation('report')
+  const { t } = useReportText()
   const format = useFormatters()
   const data = [...rows].sort((a, b) => b.netSales - a.netSales).slice(0, 10)
   const max = Math.max(0, ...data.map((r) => r.netSales))
@@ -116,7 +117,7 @@ export function StaffSalesChart({ rows, title, subtitle }: { rows: Report['staff
 
 /** Generic "label + bar + figure" list (order status, busiest hours, cancellations by user). */
 export function BarList({ title, subtitle, rows, emptyText, totalCount }: { title: string; subtitle?: string; rows: { key: string; name: string; value: number; valueText: string; meta?: string }[]; emptyText?: string; totalCount?: number }) {
-  const { t } = useTranslation('report')
+  const { t } = useReportText()
   const format = useFormatters()
   const max = Math.max(0, ...rows.map((r) => r.value))
   return (

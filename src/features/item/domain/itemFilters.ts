@@ -3,6 +3,9 @@ export type ItemStatus = 'active' | 'off'
 export const ALL_CATEGORIES = ''
 export const NO_CATEGORY = '__none__'
 
+/** A product with no locations of its own is sold in all of them. */
+export const isSoldAt = (item: { locationIds: readonly string[] }, locationId: string | null): boolean => !locationId || item.locationIds.length === 0 || item.locationIds.includes(locationId)
+
 type Filterable = { isActive: boolean; categoryId: string | null }
 
 const inStatus = (item: Filterable, status: ItemStatus) => (status === 'off' ? !item.isActive : item.isActive)

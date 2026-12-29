@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
-import { Layers, Plus, Trash2, X } from 'lucide-react-native'
-import { useTranslation } from 'react-i18next'
+import { Layers, Plus, Search, X } from 'lucide-react-native'
 import { serverText } from '@/i18n/serverText'
 import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue'
@@ -20,14 +19,17 @@ import { isDuplicateIngredient } from '../../domain/itemForm'
 import { getActiveVariations } from '../../domain/itemType'
 import { itemService } from '../../services/itemService'
 import type { Item, Variation } from '../../schemas'
+import { FormActions } from './FormActions'
 import { DashedEmpty, FormSection } from './FormSection'
+import { PartCard, PartGrid } from './PartCard'
+import { useItemsText } from '../../hooks/useDesktopItems'
 
 export type RecipeRow = { key: string; ingredientId: string | null; ingredientVariationId: string | null; name: string; variationName: string | null; quantity: number }
 export type RecipeInput = { ingredient: Item; variation: Variation | null; quantity: number }
 
 /** The web's Receta/Combo card: selling this product takes its ingredients from stock instead of its own. */
 export function RecipesSection({ selfId, rows, onAdd, onRemove }: { selfId: string | null; rows: RecipeRow[]; onAdd: (input: RecipeInput) => Promise<void>; onRemove: (row: RecipeRow) => Promise<void> }) {
-  const { t } = useTranslation('items')
+  const { t } = useItemsText()
   const [adding, setAdding] = useState(false)
   const [failure, setFailure] = useState<AppError | null>(null)
 
@@ -41,31 +43,22 @@ export function RecipesSection({ selfId, rows, onAdd, onRemove }: { selfId: stri
   }
 
   return (
-    <FormSection icon={Layers} title={t('recipes.title')} right={<Button size="sm" icon={Plus} label={t('form.add')} onPress={() => setAdding(true)} block={false} />} footnote={t('recipes.hint')}>
+    <FormSection icon={Layers} title={t('recipes.title')} count={rows.length} right={<Button size="sm" icon={Plus} label={t('form.add')} onPress={() => setAdding(true)} block={false} />} footnote={t('recipes.hint')}>
       {rows.length === 0 ? (
         <DashedEmpty>{t('recipes.empty')}</DashedEmpty>
       ) : (
-        rows.map((row) => (
-          <View key={row.key} style={styles.row}>
-            <View style={styles.flex}>
-              <Text weight="medium" numberOfLines={1}>
-                {row.name}
-              </Text>
-              {row.variationName ? (
-                <Text variant="caption" tone="muted" numberOfLines={1}>
-                  {row.variationName}
-                </Text>
-              ) : null}
-            </View>
-            <Text tone="secondary">{t('recipes.quantityLine', { quantity: row.quantity })}</Text>
-            <IconButton
-              icon={Trash2}
-              tone="error"
-              label={t('recipes.remove')}
-              onPress={() => confirmAction({ title: t('recipes.removeConfirm'), body: row.name, confirmLabel: t('recipes.remove'), cancelLabel: t('form.cancel'), onConfirm: () => remove(row) })}
+        <PartGrid>
+          {rows.map((row) => (
+            <PartCard
+              key={row.key}
+              title={row.name}
+              aside={row.variationName}
+              detail={t('recipes.quantityLine', { quantity: row.quantity })}
+              removeLabel={t('recipes.remove')}
+              onRemove={() => confirmAction({ title: t('recipes.removeConfirm'), body: row.name, confirmLabel: t('recipes.remove'), cancelLabel: t('form.cancel'), onConfirm: () => remove(row) })}
             />
-          </View>
-        ))
+          ))}
+        </PartGrid>
       )}
       {failure ? (
         <Text variant="caption" tone="error">
@@ -78,6 +71,7 @@ export function RecipesSection({ selfId, rows, onAdd, onRemove }: { selfId: stri
           <AddIngredient
             selfId={selfId}
             rows={rows}
+            onCancel={() => setAdding(false)}
             onAdd={async (input) => {
               await onAdd(input)
               setAdding(false)
@@ -89,8 +83,8 @@ export function RecipesSection({ selfId, rows, onAdd, onRemove }: { selfId: stri
   )
 }
 
-function AddIngredient({ selfId, rows, onAdd }: { selfId: string | null; rows: RecipeRow[]; onAdd: (input: RecipeInput) => Promise<void> }) {
-  const { t } = useTranslation('items')
+function AddIngredient({ selfId, rows, onCancel, onAdd }: { selfId: string | null; rows: RecipeRow[]; onCancel: () => void; onAdd: (input: RecipeInput) => Promise<void> }) {
+  const { t } = useItemsText()
   const [search, setSearch] = useState('')
   const term = useDebouncedValue(search.trim(), 300)
   const results = useLiveQuery<Item[]>({ cacheKey: queryKey('all', 'recipeIngredientSearch', { term }), fetcher: () => itemService.list({ search: term }), enabled: term.length > 0 })
@@ -148,14 +142,14 @@ function AddIngredient({ selfId, rows, onAdd }: { selfId: string | null; rows: R
             {error}
           </Text>
         ) : null}
-        <Button label={t('form.add')} icon={Plus} onPress={() => void add()} loading={busy} />
+        <FormActions label={t('form.add')} onConfirm={() => void add()} onCancel={onCancel} loading={busy} />
       </>
     )
   }
 
   return (
     <>
-      <TextField placeholder={t('recipes.searchPlaceholder')} value={search} onChangeText={setSearch} onClear={() => setSearch('')} autoFocus />
+      <TextField icon={Search} placeholder={t('recipes.searchPlaceholder')} value={search} onChangeText={setSearch} onClear={() => setSearch('')} autoFocus />
       {!term ? (
         <Text variant="caption" tone="muted">
           {t('recipes.searchHint')}
@@ -178,7 +172,6 @@ function AddIngredient({ selfId, rows, onAdd }: { selfId: string | null; rows: R
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md, paddingVertical: theme.space.xs },
   picked: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md, padding: theme.space.md, borderRadius: theme.radius.box, backgroundColor: theme.color.primaryTint },
   option: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md, minHeight: theme.touch.minTarget, paddingHorizontal: theme.space.md, borderRadius: theme.radius.field, borderWidth: theme.borderWidth, borderColor: theme.color.border },
   pressed: { opacity: 0.7 }

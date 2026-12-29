@@ -123,6 +123,8 @@ export default {
     showingAll_other: '{{count}} turnos en total'
   },
   tables: {
+    areaOrder: 'Orden',
+    orderOf: '{{position}} de {{total}}',
     tabTables: 'Mesas',
     tabAreas: 'Áreas',
     addTable: 'Agregar Mesa',
@@ -251,8 +253,6 @@ export default {
     warning: 'Lo que todavía no se envía solo está en este dispositivo.'
   },
   reports: {
-    current: 'Esta sucursal',
-    all: 'Todas',
     history: 'Este dispositivo guarda las ventas de los últimos {{days}} días o desde que es el principal. Para fechas anteriores usa la web.'
   }
 }

@@ -18,14 +18,16 @@ import { SheetModal } from '@/shared/ui/SheetModal'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
 import { useAddItem, type NewLine } from '../components/AddItemSheets'
-import { OrderPanel, useFlash } from '../components/OrderPanel'
+import { useFlash } from '../components/Flash'
+import { OrderPanel } from '../components/OrderPanel'
 import { ActivityBar, ToolButton } from '../components/PosToolbar'
 import { PriceCheckButton } from '../components/PriceCheck'
 import { ScanReady } from '../components/ScanReady'
 import { retailActivity } from '../domain/activity'
-import { filterMenu } from '../domain/menu'
-import { heldSales } from '../domain/orderRules'
+import { activeVariations, filterMenu, priceRange } from '../domain/menu'
+import { heldSales, isUnfinished } from '../domain/orderRules'
 import type { MenuItem, PosState } from '../schemas'
+import { createLineQueue } from '../services/lineQueue'
 import { openSale } from '../services/openSale'
 import { posService } from '../services/posService'
 import { useOrder } from '../store/useOrder'
@@ -97,18 +99,18 @@ export function RetailPos({ shiftId }: { shiftId: string }) {
   // A sale that was paid, canceled or held elsewhere is no longer this phone's open sale.
   const current = order && ['PENDING', 'IN_PROGRESS', 'SERVED', 'BILLING'].includes(order.status) ? order : null
 
-  async function addLine(line: NewLine) {
-    let id = current?.id ?? null
-    if (!id) {
-      if (!locationId) return
-      const created = await run(() => posService.createOrder({ locationId, shiftId, tableId: null }))
-      if (!created) return
-      id = created.id
-      setSaleId(id)
-    }
-    const target = id
-    await run(() => posService.addItem({ orderId: target, ...line }))
-  }
+  const [inTurn] = useState(createLineQueue)
+  const addLine = (line: NewLine) =>
+    inTurn({
+      orderId: current?.id ?? null,
+      open: async () => {
+        if (!locationId) return null
+        const created = await run(() => posService.createOrder({ locationId, shiftId, tableId: null }))
+        if (created) setSaleId(created.id)
+        return created?.id ?? null
+      },
+      add: (id) => run(() => posService.addItem({ orderId: id, ...line }))
+    })
   const { start, sheets } = useAddItem((line) => void addLine(line))
 
   async function scanned(code: string) {
@@ -117,6 +119,20 @@ export function RetailPos({ shiftId }: { shiftId: string }) {
       const found = await posService.findByCode(code, locationId)
       if (found?.item) start(found.item, found.variation ?? null)
       else setNotFound(true)
+    } catch (err) {
+      setError(toAppError(err))
+    }
+  }
+
+  /** What a scanner plugged into the device types, ended with Enter: a code is sold and leaves the box ready for the next. */
+  async function submitSearch() {
+    const code = search.trim()
+    if (!code) return
+    try {
+      const found = await posService.findByCode(code, locationId)
+      if (!found?.item) return setNotFound(results.length === 0)
+      setSearch((now) => (now.trim() === code ? '' : now))
+      start(found.item, found.variation ?? null)
     } catch (err) {
       setError(toAppError(err))
     }
@@ -142,7 +158,7 @@ export function RetailPos({ shiftId }: { shiftId: string }) {
   const searchRow = (
     <View style={styles.top}>
       <ActivityBar activity={activity} onScan={openScanner} />
-      <TextField icon={Search} placeholder={t('retail.search')} value={search} onChangeText={changeSearch} onClear={() => changeSearch('')} autoCorrect={false} />
+      <TextField icon={Search} placeholder={t('retail.search')} value={search} onChangeText={changeSearch} onClear={() => changeSearch('')} autoCorrect={false} returnKeyType="search" submitBehavior="submit" onSubmitEditing={() => void submitSearch()} />
       {/* Always the same two tools, even with nothing on hold: the bar never changes shape while selling. */}
       <View style={styles.tools}>
         <View style={styles.fill}>
@@ -163,6 +179,13 @@ export function RetailPos({ shiftId }: { shiftId: string }) {
     </View>
   )
 
+  const priceOf = (item: MenuItem) => {
+    if (item.soldByWeight) return `${format.money(item.price)}/kg`
+    const range = priceRange(item)
+    if (!range) return item.variablePrice ? t('menu.variablePrice') : format.money(item.price)
+    return range.min === range.max ? format.money(range.min) : `${format.money(range.min)} – ${format.money(range.max)}`
+  }
+
   const resultsList =
     results.length === 0 ? (
       <EmptyNote>{t('menu.empty')}</EmptyNote>
@@ -182,10 +205,17 @@ export function RetailPos({ shiftId }: { shiftId: string }) {
           style={({ pressed }) => [styles.result, pressed ? styles.pressed : null]}
         >
           {withPhotos ? <PhotoThumb source={photos} photoId={item.photoId} /> : null}
-          <Text weight="semibold" style={styles.fill} numberOfLines={1}>
-            {item.name}
-          </Text>
-          <Text tone="secondary">{item.variablePrice ? '—' : format.money(item.price)}</Text>
+          <View style={styles.fill}>
+            <Text weight="semibold" numberOfLines={1}>
+              {item.name}
+            </Text>
+            {activeVariations(item).length > 0 ? (
+              <Text variant="caption" tone="muted">
+                {t('menu.optionsCount', { count: activeVariations(item).length })}
+              </Text>
+            ) : null}
+          </View>
+          <Text weight="semibold">{priceOf(item)}</Text>
         </Pressable>
       ))
     )
@@ -202,7 +232,7 @@ export function RetailPos({ shiftId }: { shiftId: string }) {
     <>
       {sheets}
       <BarcodeScanner visible={scanning} onScan={(c) => void scanned(c)} onClose={() => setScanning(false)} />
-      <SheetModal visible={heldOpen} title={t('retail.heldTitle')} onClose={() => setHeldOpen(false)}>
+      <SheetModal visible={heldOpen} title={`${t('retail.heldTitle')} (${held.length})`} onClose={() => setHeldOpen(false)}>
         {held.length === 0 ? (
           <EmptyNote>{t('retail.heldEmpty')}</EmptyNote>
         ) : (
@@ -217,10 +247,15 @@ export function RetailPos({ shiftId }: { shiftId: string }) {
               style={({ pressed }) => [styles.result, pressed ? styles.pressed : null]}
             >
               <View style={styles.fill}>
-                <Text weight="semibold">{t('ticket.items', { count: o.itemCount })}</Text>
+                <Text weight="semibold">{o.createdAt ? format.time(o.createdAt) : '—'}</Text>
                 <Text variant="caption" tone="muted">
-                  {o.createdAt ? format.time(o.createdAt) : ''}
+                  {t('ticket.items', { count: o.itemCount })}
                 </Text>
+                {isUnfinished(o) ? (
+                  <Text variant="caption" style={styles.unfinished}>
+                    {t('retail.unfinished')}
+                  </Text>
+                ) : null}
               </View>
               <Text variant="money">{format.money(o.total)}</Text>
             </Pressable>
@@ -329,6 +364,7 @@ const styles = StyleSheet.create({
     borderWidth: theme.borderWidth,
     borderColor: theme.color.border
   },
+  unfinished: { color: theme.color.warning },
   pressed: {
     borderColor: theme.color.primary,
     backgroundColor: theme.color.primaryTint

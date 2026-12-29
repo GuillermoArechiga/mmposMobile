@@ -2,7 +2,7 @@ import { serverText } from '@/i18n/serverText'
 import { ResponsiveGrid } from '@/shared/ui/ResponsiveGrid'
 import { CardGridSkeleton, ListSkeleton } from '@/shared/ui/Skeleton'
 import { CircleDot, LayoutGrid, List, Search, Tags } from 'lucide-react-native'
-import { useEffect, useMemo, useState, type RefObject } from 'react'
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { toAppError, userMessageKey } from '@/shared/api/errors'
@@ -10,42 +10,51 @@ import type { PageControls } from '@/shared/hooks/pageControls'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { useProgressiveList } from '@/shared/hooks/useProgressiveList'
 import { queryKey } from '@/shared/query/queryState'
+import { useWindowClass } from '@/shared/layout/useWindowClass'
 import { theme } from '@/shared/theme/theme'
 import { ChoicePicker } from '@/shared/ui/ChoicePicker'
 import { EmptyState } from '@/shared/ui/StateViews'
 import { QueryBoundary } from '@/shared/ui/QueryBoundary'
+import { Tabs } from '@/shared/ui/Tabs'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
 import { TextLink } from '@/shared/ui/TextLink'
 import { toneColors } from '@/shared/ui/tone'
 import { categoryApi } from '@/features/category/services/categoryService'
+import { useSectionLocation } from '@/features/location/store/useLocationStore'
 import type { CategoryRow } from '@/features/category/schemas'
-import { ALL_CATEGORIES, categoryCounts, filterItems, NO_CATEGORY, statusCounts, type ItemStatus } from '../domain/itemFilters'
+import { ALL_CATEGORIES, categoryCounts, filterItems, isSoldAt, NO_CATEGORY, statusCounts, type ItemStatus } from '../domain/itemFilters'
 import { itemService } from '../services/itemService'
 import type { Item } from '../schemas'
 import { activationConflicts } from '../domain/reactivation'
+import { useDesktopItems, useItemsText } from '../hooks/useDesktopItems'
 import { DeleteItemSheet } from './DeleteItemSheet'
+import { DesktopItemTable } from './DesktopItemTable'
 import { ItemCard } from './ItemCard'
 import { ItemFormSheet } from './ItemFormSheet'
 import { ItemTable } from './ItemTable'
+import { CategorySidebar, ViewToggle, type ItemsView } from './ListTools'
 import { ReactivateSheet, type Reactivation } from './ReactivateSheet'
 
 const SEARCH_DEBOUNCE_MS = 400
-type View_ = 'cards' | 'list'
+
+export type OpenItem = (target: Item | 'new', variationId: string | null) => void
 
 /**
  * The web's product list. Toolbar: search with a cards/list toggle, then Category and Status pickers (with counts).
  * Search runs on the server; category and status filter the loaded list, so every choice can show its count.
  * "Add product" is the page's header button (registered through `controlsRef`).
  */
-export function ItemList({ controlsRef, onItemsChange }: { controlsRef: RefObject<PageControls | null>; onItemsChange: (count: number) => void }) {
-  const { t } = useTranslation('items')
+export function ItemList({ controlsRef, onItemsChange, onOpen }: { /** A main POS opens the form as a page, in place of the sheet. */ onOpen?: OpenItem; controlsRef: RefObject<PageControls | null>; onItemsChange: (count: number) => void }) {
+  const { t } = useItemsText()
+  const desktop = useDesktopItems() !== null
+  const { isCompact } = useWindowClass()
   const { t: tCommon } = useTranslation('common')
   const [search, setSearch] = useState('')
   const [debounced, setDebounced] = useState('')
   const [categoryId, setCategoryId] = useState<string>(ALL_CATEGORIES)
   const [status, setStatus] = useState<ItemStatus>('active')
-  const [view, setView] = useState<View_>('cards')
+  const [view, setView] = useState<ItemsView>('cards')
   const [target, setTarget] = useState<Item | 'new' | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Item | null>(null)
   const [reactivation, setReactivation] = useState<Reactivation | null>(null)
@@ -63,21 +72,29 @@ export function ItemList({ controlsRef, onItemsChange }: { controlsRef: RefObjec
   const categories = useLiveQuery<CategoryRow[]>({ cacheKey: queryKey('all', 'categoryRows'), fetcher: () => categoryApi.list() })
 
   // The page's pull-to-refresh and header "Add product" reach this list through `controlsRef`.
+  const open: OpenItem = onOpen ?? ((next) => setTarget(next))
+  const openRef = useRef(open)
+  useEffect(() => {
+    openRef.current = open
+  })
   const { refetch } = state
   const refetchCategories = categories.refetch
   useEffect(() => {
-    controlsRef.current = { refresh: () => Promise.all([refetch(), refetchCategories()]), add: () => setTarget('new') }
+    controlsRef.current = { refresh: () => Promise.all([refetch(), refetchCategories()]), add: () => openRef.current('new', null) }
     return () => {
       controlsRef.current = null
     }
   }, [controlsRef, refetch, refetchCategories])
-  useEffect(() => onItemsChange(state.data?.length ?? 0), [state.data, onItemsChange])
 
   const allCategories = categories.data ?? []
   const nameOf = (id: string | null) => allCategories.find((c) => c.id === id)?.name ?? null
-  const items = useMemo(() => state.data ?? [], [state.data])
+  // A main POS manages every product, as the desktop does.
+  const sectionId = useSectionLocation('items')
+  const locationId = desktop ? null : sectionId
+  const items = useMemo(() => (state.data ?? []).filter((i) => isSoldAt(i, locationId)), [state.data, locationId])
+  useEffect(() => onItemsChange(items.length), [items, onItemsChange])
   const visible = useMemo(() => filterItems(items, { status, categoryId }), [items, status, categoryId])
-  const shown = useProgressiveList(visible, `${debounced}|${status}|${categoryId}|${view}`, view === 'cards' ? 20 : 40)
+  const shown = useProgressiveList(visible, `${debounced}|${status}|${categoryId}|${locationId}|${view}`, view === 'cards' ? 20 : 40)
   const byStatus = useMemo(() => statusCounts(items, categoryId), [items, categoryId])
   const byCategory = useMemo(() => categoryCounts(items, status), [items, status])
   const loaded = state.data !== null
@@ -121,29 +138,98 @@ export function ItemList({ controlsRef, onItemsChange }: { controlsRef: RefObjec
     void state.refetch()
   }
 
+  const edit = (id: string, variationId: string | null = null) => {
+    const item = items.find((i) => i.id === id)
+    if (item) open(item, variationId)
+  }
+  const products = (
+    <QueryBoundary state={state} skeleton={view === 'cards' ? <CardGridSkeleton count={6} /> : <ListSkeleton rows={8} />} onRetry={() => void state.refetch()}>
+      {() =>
+        visible.length === 0 ? (
+          <EmptyState message={desktop && (search || categoryId !== ALL_CATEGORIES) ? t('noMatchingProducts') : status === 'off' ? t('list.noOffProducts') : t('list.noProducts')} />
+        ) : view === 'list' ? (
+          desktop ? (
+            <DesktopItemTable items={shown} categoryName={nameOf} onEdit={edit} />
+          ) : (
+            <ItemTable items={shown} categoryName={nameOf} onEdit={(id) => edit(id)} />
+          )
+        ) : (
+          <ResponsiveGrid minItem={desktop ? 150 : 170} max={5}>
+            {shown.map((item) => (
+              <ItemCard key={item.id} item={item} categoryName={nameOf(item.categoryId)} onEdit={() => edit(item.id)} onDelete={() => setDeleteTarget(item)} onEnable={() => void turnOn(item)} />
+            ))}
+          </ResponsiveGrid>
+        )
+      }
+    </QueryBoundary>
+  )
+  const failure = turnOnError ? (
+    <Text variant="caption" tone="error" accessibilityLiveRegion="polite">
+      {turnOnError}
+    </Text>
+  ) : null
+  const searchField = (
+    <View style={styles.flex}>
+      <TextField
+        icon={Search}
+        placeholder={t('list.searchPlaceholder')}
+        value={search}
+        onChangeText={setSearch}
+        onClear={() => setSearch('')}
+        clearLabel={t('list.clearSearch')}
+        onScan={setSearch}
+        autoCapitalize="none"
+        autoCorrect={false}
+        returnKeyType="search"
+      />
+    </View>
+  )
+  const categoryPicker = <ChoicePicker icon={Tags} title={t('list.category')} options={categoryOptions} value={categoryId} onChange={setCategoryId} />
+  const windows = (
+    <>
+      <DeleteItemSheet item={deleteTarget} onClose={() => setDeleteTarget(null)} onDone={changed} />
+      <ReactivateSheet target={reactivation} onClose={() => setReactivation(null)} onActivated={reactivated} onRemoved={reactivated} />
+    </>
+  )
+
+  if (desktop) {
+    return (
+      <View style={isCompact ? styles.list : styles.beside}>
+        <View style={[styles.list, isCompact ? null : styles.main]}>
+          <Tabs
+            tabs={[
+              { value: 'active', label: t('list.tabActive'), count: byStatus.active },
+              { value: 'off', label: t('list.tabOff'), count: byStatus.off }
+            ]}
+            value={status}
+            onChange={setStatus}
+          />
+          <View style={styles.row}>
+            {searchField}
+            <ViewToggle value={view} onChange={setView} />
+          </View>
+          {isCompact ? categoryPicker : null}
+          <Text variant="caption" tone="muted">
+            <Text variant="caption" weight="semibold">
+              {visible.length}
+            </Text>
+            {` ${t(search || categoryId !== ALL_CATEGORIES ? 'list.matching' : 'list.total')} ${t('list.products')}`}
+          </Text>
+          {failure}
+          {products}
+        </View>
+        {isCompact ? null : <CategorySidebar options={categoryOptions} value={categoryId} onChange={setCategoryId} />}
+        {windows}
+      </View>
+    )
+  }
+
   return (
     <>
       <View style={styles.toolbar}>
-        {turnOnError ? (
-          <Text variant="caption" tone="error" accessibilityLiveRegion="polite">
-            {turnOnError}
-          </Text>
-        ) : null}
+        {failure}
         <View style={styles.row}>
-          <View style={styles.flex}>
-            <TextField
-              icon={Search}
-              placeholder={t('list.searchPlaceholder')}
-              value={search}
-              onChangeText={setSearch}
-              onClear={() => setSearch('')}
-              clearLabel={t('list.clearSearch')}
-              onScan={setSearch}
-              autoCapitalize="none"
-              autoCorrect={false}
-              returnKeyType="search"
-            />
-          </View>
+          {searchField}
           <Pressable
             onPress={() => setView((v) => (v === 'cards' ? 'list' : 'cards'))}
             accessibilityRole="button"
@@ -155,7 +241,7 @@ export function ItemList({ controlsRef, onItemsChange }: { controlsRef: RefObjec
         </View>
         <View style={styles.row}>
           <View style={styles.half}>
-            <ChoicePicker icon={Tags} title={t('list.category')} options={categoryOptions} value={categoryId} onChange={setCategoryId} />
+            {categoryPicker}
           </View>
           <View style={styles.half}>
             <ChoicePicker
@@ -181,38 +267,19 @@ export function ItemList({ controlsRef, onItemsChange }: { controlsRef: RefObjec
         ) : null}
       </View>
 
-      <QueryBoundary state={state} skeleton={view === 'cards' ? <CardGridSkeleton count={6} /> : <ListSkeleton rows={8} />} onRetry={() => void state.refetch()}>
-        {() =>
-          visible.length === 0 ? (
-            <EmptyState message={status === 'off' ? t('list.noOffProducts') : t('list.noProducts')} />
-          ) : view === 'list' ? (
-            <ItemTable items={shown} categoryName={nameOf} onEdit={(id) => setTarget(items.find((i) => i.id === id) ?? null)} />
-          ) : (
-            <ResponsiveGrid minItem={170} max={5}>
-              {shown.map((item) => (
-                <ItemCard
-                  key={item.id}
-                  item={item}
-                  categoryName={nameOf(item.categoryId)}
-                  onEdit={() => setTarget(item)}
-                  onDelete={() => setDeleteTarget(item)}
-                  onEnable={() => void turnOn(item)}
-                />
-              ))}
-            </ResponsiveGrid>
-          )
-        }
-      </QueryBoundary>
+      {products}
 
       <ItemFormSheet target={target} categories={allCategories} onClose={() => setTarget(null)} onSaved={changed} onChanged={() => void state.refetch()} onOpenExisting={setTarget} />
-      <DeleteItemSheet item={deleteTarget} onClose={() => setDeleteTarget(null)} onDone={changed} />
-      <ReactivateSheet target={reactivation} onClose={() => setReactivation(null)} onActivated={reactivated} onRemoved={reactivated} />
+      {windows}
     </>
   )
 }
 
 const styles = StyleSheet.create({
   toolbar: { gap: theme.space.sm },
+  list: { gap: theme.space.md },
+  beside: { flexDirection: 'row', alignItems: 'flex-start', gap: theme.space.lg },
+  main: { flex: 1, minWidth: 0 },
   row: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
   flex: { flex: 1 },
   half: { flex: 1, minWidth: 0 },

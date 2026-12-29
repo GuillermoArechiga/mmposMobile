@@ -50,7 +50,7 @@ export function HomePage() {
   }
 
   return (
-    <AppScreen withLocation={false} onRefresh={() => shift.refetch()}>
+    <AppScreen onRefresh={() => shift.refetch()}>
       <Banner now={now} />
       {simple ? (
         <ResponsiveGrid minItem={300} max={2} gap={theme.space.xl}>

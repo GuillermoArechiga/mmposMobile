@@ -60,6 +60,17 @@ export function countByStatus<T extends TableLike, O extends ActiveOrderLike>(fl
   return counts
 }
 
+/** Of each area ("" = none), how many tables are taken and how many it has. */
+export function busyByArea<T extends TableLike, O extends ActiveOrderLike>(floor: readonly FloorTable<T, O>[]): Record<string, { taken: number; total: number }> {
+  const areas: Record<string, { taken: number; total: number }> = {}
+  for (const { table, status } of floor) {
+    const area = (areas[table.areaName ?? ''] ??= { taken: 0, total: 0 })
+    area.total++
+    if (status !== 'FREE') area.taken++
+  }
+  return areas
+}
+
 /** Tables in the chosen area (null = every area) and status (null = every status). */
 export function filterFloor<T extends TableLike, O extends ActiveOrderLike>(floor: readonly FloorTable<T, O>[], filter: { area: string | null; status: TableStatus | null }): FloorTable<T, O>[] {
   return floor.filter((entry) => (filter.area === null || (entry.table.areaName ?? '') === filter.area) && (filter.status === null || entry.status === filter.status))

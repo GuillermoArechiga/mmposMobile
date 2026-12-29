@@ -41,6 +41,8 @@ export default {
     },
   },
   kpi: {
+    keyMetrics: 'Key Metrics',
+    snapshot: 'Snapshot',
     netSales: 'Net Sales',
     paidOrders: 'Paid Orders',
     avgTicket: 'Avg Ticket',
@@ -183,6 +185,41 @@ export default {
     daysLeft: 'Days Left',
     perDay: '/day',
     tiedUpValue: 'Tied-Up Value',
+  },
+  // The desktop's words, on a main device (useReportText)
+  main: {
+    subtitle: 'Business performance',
+    filters: { presets: { lastMonth: 'Last month' } },
+    kpi: {
+      netSales: 'Net Sales',
+      paidOrders: 'Paid Orders',
+      avgTicket: 'Average Ticket',
+      largest: '{{amount}} largest ticket',
+      grossProfit: 'Gross Profit',
+      taxDiscounts: 'Tax / Discounts',
+      discounts: '{{amount}} discounts',
+      pendingOrders: 'Pending Orders',
+      lowStock_one: '{{n}} low stock item',
+      lowStock_other: '{{n}} low stock items',
+      staffLocations: 'Staff / Locations',
+      locations_one: '{{n}} active location',
+      locations_other: '{{n}} active locations',
+      vsPreviousPeriod: 'Previous period'
+    },
+    sections: {
+      productMix: 'Product mix by quantity',
+      cancellationsSummary_one: '{{n}} canceled · {{amount}}',
+      cancellationsSummary_other: '{{n}} canceled · {{amount}}',
+      orderStatus: 'Order Status',
+      operationalState: 'Operational state',
+      staffSales: 'Staff Sales',
+      collectedByUser: 'Collected by user',
+      tableSales: 'Table Sales',
+      restaurantPerformance: 'Restaurant performance',
+      recentOrders: 'Recent Orders',
+      topHours: 'Top Hours',
+      peakSalesTimes: 'Peak sales times'
+    }
   },
   auditActions: {
     ORDER_CREATED: 'Order created',

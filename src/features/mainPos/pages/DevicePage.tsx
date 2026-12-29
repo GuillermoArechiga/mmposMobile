@@ -25,6 +25,7 @@ import { MenuPhotosSwitch } from '@/features/pos/components/MenuPhotosSwitch'
 import { DeviceStatus } from '../components/DeviceStatus'
 import { LogoutMain } from '../components/LogoutMain'
 import { OptionCard } from '../components/OptionCard'
+import { PhoneRecoverySwitch } from '../components/PhoneRecoverySwitch'
 import { SettingsScreen } from '../components/SettingsScreen'
 import type { PosType } from '../domain/mainClaim'
 import { isAdmin, mayOpen } from '../domain/mainMenu'
@@ -38,7 +39,9 @@ import { useMainPosStore } from '../store/useMainPosStore'
 
 /** This device (the desktop's Settings → Device): its name, whether it is a shop or a restaurant, and its data. */
 export function DevicePage() {
-  const admin = isAdmin(useStaffSession((s) => s.user))
+  const router = useRouter()
+  const staff = useStaffSession((s) => s.user)
+  const admin = isAdmin(staff)
   const claimed = useMain()
   const signedOut = useAuthStore((s) => s.status === 'signedOut')
   const [signingIn, setSigningIn] = useState(false)
@@ -51,9 +54,10 @@ export function DevicePage() {
       <SectionCard>
         <MenuPhotosSwitch />
       </SectionCard>
+      {admin ? <PhoneRecoverySwitch /> : null}
       <DeviceStatus onSignIn={() => setSigningIn(true)} />
       {admin ? <ResyncCard /> : null}
-      <LogoutMain claimed={claimed} />
+      <LogoutMain claimed={claimed} onCloseShift={mayOpen(staff, 'shift') ? () => router.navigate('/main/shift') : undefined} />
     </SettingsScreen>
   )
 }
@@ -155,6 +159,7 @@ function PosTypeCard() {
             title={t(name)}
             body={t(`device.posType${value}`)}
             selected={posType === value}
+            tag={t('device.active')}
             disabled={busy}
             onPress={() =>
               confirmAction({

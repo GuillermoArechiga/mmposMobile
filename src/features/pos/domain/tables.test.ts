@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { areasOf, buildFloor, countByStatus, elapsedLabel, filterFloor, pickArea, TABLE_STATUSES } from './tables.ts'
+import { areasOf, buildFloor, busyByArea, countByStatus, elapsedLabel, filterFloor, pickArea, TABLE_STATUSES } from './tables.ts'
 
 const NOW = new Date('2026-12-02T12:00:00Z').getTime()
 const ago = (minutes: number) => new Date(NOW - minutes * 60000).toISOString()
@@ -70,6 +70,10 @@ test('filters by area and status, each optional', () => {
   assert.deepEqual(ids('Patio', 'FREE'), ['t1'])
   assert.deepEqual(ids('', null), ['t4']) // tables without an area
   assert.deepEqual(ids(null, 'HOLD'), [])
+})
+
+test('each area says how many of its tables are taken', () => {
+  assert.deepEqual(busyByArea(buildFloor(tables, orders)), { Patio: { taken: 1, total: 2 }, Interior: { taken: 1, total: 1 }, '': { taken: 0, total: 1 } })
 })
 
 test('areas are alphabetical with "no area" last', () => {

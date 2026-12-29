@@ -14,8 +14,11 @@ import { authService } from '../services/authService'
 
 type Initial = { mode: LoginMode; email: string; prefix: string; phone: string }
 
-/** Reset a forgotten password: ask for a code (email or phone), then choose a new password. Same steps as the web. */
-export function ForgotPasswordPage({ initial, onDone }: { initial: Initial; onDone: () => void }) {
+/**
+ * Reset a forgotten password: ask for a code (email or phone), then choose a new password. Same steps as the web.
+ * `onDone(changed)`: the server closes every session of an account whose password changed. `backLabel`: when it was not opened from the sign-in page.
+ */
+export function ForgotPasswordPage({ initial, backLabel, onDone }: { initial: Initial; backLabel?: string; onDone: (changed: boolean) => void }) {
   const { t, i18n } = useTranslation('auth')
   const [mode, setMode] = useState<LoginMode>(initial.mode)
   const [email, setEmail] = useState(initial.email)
@@ -49,14 +52,14 @@ export function ForgotPasswordPage({ initial, onDone }: { initial: Initial; onDo
   }
 
   const subtitle = step === 'done' ? null : step === 'request' ? t('forgotPasswordDesc') : t('forgotPasswordEnterCode')
-  const back = <TextLink label={`‹ ${t('backToLogin')}`} onPress={onDone} />
+  const back = <TextLink label={`‹ ${backLabel ?? t('backToLogin')}`} onPress={() => onDone(false)} />
 
   return (
     <AuthShell title={t('forgotPasswordTitle')} subtitle={subtitle} below={step === 'done' ? undefined : back}>
       {step === 'done' ? (
         <>
           <Alert kind="success" message={t('forgotPasswordSuccess')} />
-          <Button label={t('backToLogin')} icon={ArrowLeft} onPress={onDone} />
+          <Button label={t('backToLogin')} icon={ArrowLeft} onPress={() => onDone(true)} />
         </>
       ) : step === 'request' ? (
         <>

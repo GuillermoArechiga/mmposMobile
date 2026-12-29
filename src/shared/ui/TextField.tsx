@@ -15,6 +15,10 @@ type Props = Omit<TextInputProps, 'style'> & {
   hint?: string | null
   /** Leading icon inside the field (the web's IconInput). */
   icon?: LucideIcon
+  /** Before what is typed: the currency's symbol. */
+  prefix?: string
+  /** An amount that is the point of the screen. */
+  big?: boolean
   /** Show/hide toggle for passwords and PINs. */
   secret?: boolean
   showLabel?: string
@@ -30,7 +34,7 @@ type Props = Omit<TextInputProps, 'style'> & {
  * The web's form field: label row (with an optional aside), a 44px bordered input with an optional leading icon,
  * a primary border + soft ring on focus, and the error below in words.
  */
-export function TextField({ label, labelAside, error, hint, icon: Icon, secret, showLabel, hideLabel, onClear, clearLabel, onScan, onFocus, onBlur, ...input }: Props) {
+export function TextField({ label, labelAside, error, hint, icon: Icon, prefix, big, secret, showLabel, hideLabel, onClear, clearLabel, onScan, onFocus, onBlur, ...input }: Props) {
   const [hidden, setHidden] = useState(Boolean(secret))
   const [focused, setFocused] = useState(false)
   return (
@@ -49,6 +53,11 @@ export function TextField({ label, labelAside, error, hint, icon: Icon, secret, 
       ) : null}
       <View style={[styles.box, focused ? styles.focused : null, error ? styles.invalid : null, input.editable === false ? styles.disabled : null]}>
         {Icon ? <Icon size={16} color={theme.color.textFaint} /> : null}
+        {prefix ? (
+          <Text tone="muted" style={big ? styles.bigPrefix : null}>
+            {prefix}
+          </Text>
+        ) : null}
         <TextInput
           {...input}
           onFocus={(e) => {
@@ -62,7 +71,7 @@ export function TextField({ label, labelAside, error, hint, icon: Icon, secret, 
           secureTextEntry={secret ? hidden : input.secureTextEntry}
           placeholderTextColor={withOpacity(theme.color.text, 0.3)}
           selectionColor={theme.color.primary}
-          style={styles.input}
+          style={[styles.input, big ? styles.big : null]}
           accessibilityLabel={label ?? input.placeholder}
         />
         {onClear && input.value ? (
@@ -117,5 +126,7 @@ const styles = StyleSheet.create({
   invalid: { borderColor: theme.color.error },
   disabled: { opacity: theme.opacity.disabled },
   clear: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: withOpacity(theme.color.text, 0.08) },
+  big: { fontFamily: theme.font.bold, fontSize: 24 },
+  bigPrefix: { fontSize: 24, lineHeight: 32 },
   input: { flex: 1, minWidth: 0, paddingVertical: theme.space.md, color: theme.color.text, fontFamily: theme.font.regular, fontSize: 15 }
 })

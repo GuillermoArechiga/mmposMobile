@@ -1,6 +1,7 @@
 import { AppError } from '../../../shared/api/errors.ts'
 import { gql } from '../../../shared/api/gql.ts'
 import type { LocationInput } from '../domain/locationForm.ts'
+import type { MainLocationInput } from '../domain/mainLocationForm.ts'
 import {
   createLocationResponseSchema,
   disableLocationResponseSchema,
@@ -26,10 +27,10 @@ export const locationService = {
   async list(): Promise<Location[]> {
     return (await gql.request(LOCATIONS, {}, { schema: locationsResponseSchema })).locations
   },
-  async create(input: LocationInput): Promise<void> {
+  async create(input: LocationInput | MainLocationInput): Promise<void> {
     ensure((await gql.request(CREATE, { input }, { schema: createLocationResponseSchema })).createLocation)
   },
-  async update(input: { id: string } & LocationInput): Promise<void> {
+  async update(input: { id: string } & (LocationInput | MainLocationInput)): Promise<void> {
     ensure((await gql.request(UPDATE, { input }, { schema: updateLocationResponseSchema })).updateLocation)
   },
   async setActive(id: string, active: boolean): Promise<void> {

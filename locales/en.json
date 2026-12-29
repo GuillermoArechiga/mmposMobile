@@ -1,6 +1,7 @@
 {
   "ios": {
     "NSCameraUsageDescription": "mmPOS uses the camera to take photos of your products and to scan product barcodes and the main POS's linking QR code.",
+    "NSFaceIDUsageDescription": "mmPOS uses Face ID so an administrator can recover their PIN or log out of this device.",
     "NSLocalNetworkUsageDescription": "mmPOS connects to your main POS on this Wi-Fi network to sell and take orders, and to your ticket printers.",
     "NSPhotoLibraryUsageDescription": "mmPOS opens the picture you choose as your ticket logo or as a product's photo."
   }

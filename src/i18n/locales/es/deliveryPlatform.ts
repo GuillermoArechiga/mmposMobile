@@ -12,6 +12,7 @@ export default {
     linkHint: 'Elige cuál de tus productos es. Se recuerda para los siguientes pedidos.',
     searchProduct: 'Busca en tus productos',
     noProducts: 'No se encontraron productos',
+    openPos: 'Ir al POS',
     nextStep: 'Después de aceptar, abre la venta para mandarla a cocina.',
     keepOpen: 'Los pedidos solo llegan mientras esta app está abierta y en pantalla.',
     rejectReason: { CANNOT_PREPARE: 'No podemos prepararlo', CLOSED: 'Ya cerramos' },

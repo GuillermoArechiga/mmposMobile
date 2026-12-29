@@ -3,6 +3,7 @@ import { toAppError } from '../../../shared/api/errors.ts'
 import { registerResettableStore } from '../../../shared/store/resettable.ts'
 import { conflictFrom, mainErrorKey, parseClaimed, type ClaimedMain, type MainErrorKey, type MainTarget, type PosType } from '../domain/mainClaim.ts'
 import type { MainInfo } from '../schemas.ts'
+import { PHONE_RECOVERY_KEY } from './createPhoneRecoveryStore.ts'
 
 const CLAIM_KEY = 'main.claim'
 
@@ -14,7 +15,7 @@ export type MainStoreDeps = {
     release: (target: MainTarget) => Promise<unknown>
   }
   /** The location's data on this device (createMainDataStore). */
-  data: { hasOpenShift: (claimed: ClaimedMain) => Promise<boolean>; unsent: (claimed: ClaimedMain) => Promise<number | null>; wipe: (claimed: ClaimedMain) => Promise<void> }
+  data: { unsent: (claimed: ClaimedMain) => Promise<number | null>; wipe: (claimed: ClaimedMain) => Promise<void> }
   meta: () => Promise<{ get: (key: string) => Promise<string | null>; set: (key: string, value: string) => Promise<void>; delete: (key: string) => Promise<void> }>
 }
 
@@ -41,9 +42,12 @@ export type MainState = {
   /**
    * Stops being the main and removes the location's data from this device. Refused while there are sales the server
    * does not have (error 'unsent', or 'unreadable' when that cannot be known) unless the person chose to `discard`
-   * them, and while its shift is open (error 'openShift'), unless another device already took over. True once the location is free, or already belongs to another device.
+   * them. An open shift does not stop it (the person is told first): it stays open on the server and comes back with the
+   * next sign-in. True once the location is free, or already belongs to another device.
+   * `force` is the way out when none of that can be done: nothing is sent, and a location that could not be freed is
+   * taken over later with an administrator's password.
    */
-  leave: (options?: { discard?: boolean }) => Promise<boolean>
+  leave: (options?: { discard?: boolean; force?: boolean }) => Promise<boolean>
   /** Is this the signed-in administrator's password? Null when it is, or why not. Needs internet. */
   confirmPassword: (password: string) => Promise<MainErrorKey | null>
   dismissConflict: () => void
@@ -118,16 +122,12 @@ export function createMainStore({ service, meta, data }: MainStoreDeps) {
             if (main) set({ conflict: { main, target: claimed, source: 'startup' } })
           }
         }),
-      leave: ({ discard = false } = {}) =>
+      leave: ({ discard = false, force = false } = {}) =>
         inTurn(async () => {
           const { claimed, conflict } = get()
           set({ busy: true, error: null })
           try {
-            if (claimed && conflict?.source !== 'startup' && (await data.hasOpenShift(claimed))) {
-              set({ error: 'openShift' })
-              return false
-            }
-            if (claimed && !discard) {
+            if (claimed && !discard && !force) {
               const unsent = await data.unsent(claimed)
               if (unsent !== 0) {
                 set(unsent === null ? { error: 'unreadable' } : { error: 'unsent', unsent })
@@ -135,9 +135,15 @@ export function createMainStore({ service, meta, data }: MainStoreDeps) {
               }
             }
             // Replaced by another device: the location is already not ours, so there is nothing to free.
-            if (claimed && conflict?.source !== 'startup') await service.release(claimed)
+            if (claimed && conflict?.source !== 'startup') {
+              await service.release(claimed).catch((err) => {
+                if (!force) throw err
+              })
+            }
             if (claimed) await data.wipe(claimed)
-            await (await meta()).delete(CLAIM_KEY)
+            const saved = await meta()
+            await saved.delete(CLAIM_KEY)
+            await saved.delete(PHONE_RECOVERY_KEY)
             set({ claimed: null, conflict: null })
             return true
           } catch (err) {

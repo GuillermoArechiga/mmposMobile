@@ -22,6 +22,7 @@ import { RestaurantTableService } from './desktop/main/db/services/restaurantTab
 import { newId, nextVersion, now } from './desktop/main/db/services/serviceUtils.js'
 import { DEFAULT_PIN, UserService } from './desktop/main/db/services/user.service.js'
 import { resolveTax } from './desktop/shared/tax.js'
+import { PrintService } from './platform/print.js'
 
 const areas = new AreaService()
 const businesses = new BusinessService()
@@ -31,6 +32,7 @@ const inventory = new InventoryService()
 const items = new ItemService()
 const locations = new LocationService()
 const paymentMethods = new PaymentMethodService()
+const print = new PrintService()
 const reports = new ReportService()
 const tables = new RestaurantTableService()
 const users = new UserService()
@@ -61,12 +63,21 @@ function listItems({ search, categoryId } = {}) {
   return all.filter((item) => (!categoryId || item.categoryId === categoryId) && (!text || matches(item)))
 }
 
+/** A product that starts tracking stock needs its counters: without them it is not in Inventory and its sales take nothing. */
+function startStock(id, { staff, locationId }) {
+  const item = items.getById(id)
+  if (item.recipes.length > 0) return
+  const units = item.productType === 'VARIATION' ? item.variations.filter((variation) => variation.isActive).map((variation) => variation.id) : [null]
+  for (const variationId of units) inventory.initStock({ itemId: id, locationId, variationId, quantity: 0, userId: staff.id })
+}
+
 /** Changing the type goes through applyChange, which keeps the stock of both types; everything else is a plain edit. */
-function updateItem({ id, productType, ...fields }) {
+function updateItem({ id, productType, ...fields }, who) {
   const existing = existingItem(id)
   db.transaction(() => {
     if (productType && productType !== existing.productType) items.applyChange({ ...existing, ...pick(fields, ['variablePrice', 'soldByWeight']), productType })
     if (Object.keys(fields).length) items.update({ id, ...fields })
+    if (fields.trackInventory && !existing.trackInventory) startStock(id, who)
   })()
   return { ...done, item: items.getById(id) }
 }
@@ -169,6 +180,18 @@ function stock(locationId) {
     cost: row.variationId ? (variationCost ?? itemCost) : itemCost,
     price: row.variationId ? (variationPrice ?? itemPrice) : itemPrice
   }))
+}
+
+/** The rows on screen, as the desktop's ticket and spreadsheet want them. */
+function stockRows(ids, locationId) {
+  const rows = new Map(inventory.getStock({ locationId }).map((row) => [row.id, row]))
+  return ids.map((id) => rows.get(id)).filter(Boolean)
+}
+
+/** With the version the count was made on: if it was sold meanwhile the difference is wrong, and nothing is saved. */
+function adjustStock(input, { staff, locationId }) {
+  const saved = inventory.adjust({ ...input, locationId, userId: staff.id })
+  return saved?.conflict ? { success: false, message: 'STOCK_CHANGED' } : done
 }
 
 // ── people ──────────────────────────────────────────────────────────────────
@@ -274,18 +297,25 @@ async function updateBusiness(input) {
 }
 
 const locationView = (location) => ({ ...location, businessId: ownBusiness()?.id ?? null, pricesIncludeTax: yesNo(location.pricesIncludeTax) })
-const LOCATION_FIELDS = ['name', 'code', 'country']
+const LOCATION_DETAILS = ['code', 'address', 'city', 'state', 'zipCode', 'country', 'phone', 'latitude', 'longitude', 'timezone']
+const LOCATION_FIELDS = ['name', 'isActive', ...LOCATION_DETAILS]
 
 function assertLocation(input, id = null) {
   const taken = (column) => input[column] && db.get(`SELECT id FROM location WHERE LOWER(${column}) = LOWER(?) AND id IS NOT ?`, [input[column], id])
   if (taken('name') || taken('code')) throw new Error('Location already exists')
 }
 
-async function updateLocation(input) {
+/** It would stop selling here, with nobody able to tell why. */
+function assertNotOwn(id, ownLocationId) {
+  if (id === ownLocationId) throw new Error('MAIN_LOCATION_IN_USE')
+}
+
+async function updateLocation(input, ownLocationId) {
   const { id } = input
+  if (input.isActive === false) assertNotOwn(id, ownLocationId)
   if (!(await locations.getById(id))) throw new Error('Location not found')
   assertLocation(input, id)
-  clear('location', id, input, ['code', 'country'])
+  clear('location', id, input, LOCATION_DETAILS)
   return { ...done, location: locationView(await locations.updateLocal({ id, ...pick(input, LOCATION_FIELDS) })) }
 }
 
@@ -312,7 +342,7 @@ const OPERATIONS = {
     return { item: item && !item.archivedAt ? item : null }
   },
   CreateItem: ({ input }, { staff }) => ({ createItem: { ...done, item: items.getById(items.create({ ...input, userId: staff.id }).id) } }),
-  UpdateItem: ({ input }) => ({ updateItem: updateItem(input) }),
+  UpdateItem: ({ input }, who) => ({ updateItem: updateItem(input, who) }),
   EnableItem: ({ id }) => ({ enableItem: items.activate({ id }) && done }),
   DisableItem: ({ id }) => ({ disableItem: items.delete(id) && done }),
   ArchiveItem: ({ id }) => ({ archiveItem: items.archive(id) && done }),
@@ -337,7 +367,7 @@ const OPERATIONS = {
 
   InventoryStock: (_, { locationId }) => ({ inventoryStock: stock(locationId) }),
   InventoryMovements: (filters, { locationId }) => ({ inventoryMovements: inventory.listMovements({ ...filters, locationId }) }),
-  AdjustInventory: ({ input }, { staff, locationId }) => ({ adjustInventory: inventory.adjust({ ...input, locationId, userId: staff.id }) && done }),
+  AdjustInventory: ({ input }, who) => ({ adjustInventory: adjustStock(input, who) }),
   BatchRestockInventory: ({ input }, { staff, locationId }) => {
     const lines = input.items.map((line) => ({ ...line, type: 'RESTOCK' }))
     return { batchRestockInventory: { ...done, count: inventory.adjustMany({ items: lines, reason: input.reason, locationId, userId: staff.id }).length } }
@@ -358,11 +388,10 @@ const OPERATIONS = {
     assertLocation(input)
     return { createLocation: { ...done, location: locationView(await locations.createLocal(pick(input, LOCATION_FIELDS))) } }
   },
-  UpdateLocation: async ({ input }) => ({ updateLocation: await updateLocation(input) }),
+  UpdateLocation: async ({ input }, { locationId }) => ({ updateLocation: await updateLocation(input, locationId) }),
   EnableLocation: async ({ id }) => ({ enableLocation: { ...done, location: locationView(await locations.toggleLocal({ id, enabled: true })) } }),
   DisableLocation: async ({ id }, { locationId }) => {
-    // It would stop selling here, with nobody able to tell why.
-    if (id === locationId) throw new Error('MAIN_LOCATION_IN_USE')
+    assertNotOwn(id, locationId)
     return { disableLocation: { ...done, location: locationView(await locations.toggleLocal({ id, enabled: false })) } }
   },
 
@@ -371,9 +400,10 @@ const OPERATIONS = {
   UpdateBusiness: async ({ input }) => ({ updateBusiness: await updateBusiness(input) }),
   Devices: () => ({ devices: [devices.getSelf()].filter(Boolean) }),
 
-  Report: async ({ filters }) => ({ report: await report(filters) }),
-  RecentOrders: async ({ filters, page, limit }) => ({ recentOrders: paged(await reports.getOrders({ ...filters, page, pageSize: limit })) }),
-  Products: async ({ filters, page, limit, search }) => ({ products: paged(await reports.getProducts({ ...filters, page, pageSize: limit, search })) })
+  // Its own location only, whatever is asked: this database also holds the others' sales.
+  Report: async ({ filters }, { locationId }) => ({ report: await report({ ...filters, locationId }) }),
+  RecentOrders: async ({ filters, page, limit }, { locationId }) => ({ recentOrders: paged(await reports.getOrders({ ...filters, locationId, page, pageSize: limit })) }),
+  Products: async ({ filters, page, limit, search }, { locationId }) => ({ products: paged(await reports.getProducts({ ...filters, locationId, page, pageSize: limit, search })) })
 }
 
 /** What the server is not asked for while this device is the main. */
@@ -410,6 +440,9 @@ async function taxes(locationId) {
 }
 
 export const ADMIN_CALLS = {
+  'admin:printStock': ({ ids }, { locationId }) => print.printInventoryList(stockRows(ids, locationId)),
+  'admin:stockSheet': ({ ids }, { locationId }) => print.exportInventoryExcel(stockRows(ids, locationId)),
+
   'admin:tables': async (_, { locationId }) => ({ tables: await tables.getAll({ locationId }), areas: areas.getAll({ locationId }) }),
   'admin:saveTable': async ({ id, name, seats, areaId = null }, { locationId }) => {
     if (!name?.trim()) throw new Error('Table name is required')

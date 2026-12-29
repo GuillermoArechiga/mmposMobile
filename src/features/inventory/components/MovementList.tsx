@@ -14,7 +14,7 @@ import { Pager } from '@/shared/ui/Pager'
 import { QueryBoundary } from '@/shared/ui/QueryBoundary'
 import { Text } from '@/shared/ui/Text'
 import { toneColors } from '@/shared/ui/tone'
-import { useLocationStore } from '@/features/location/store/useLocationStore'
+import { useSectionLocation } from '@/features/location/store/useLocationStore'
 import { localDay } from '@/features/order/domain/orderFilters'
 import { MOVEMENTS_PAGE_SIZE, MOVEMENT_TYPES, TYPE_LABEL_KEY, TYPE_TONE, formatMovementQty, groupByDay, movementDirection, movementsPage, movementsPages, systemReasonKey } from '../domain/movements'
 import type { Movement } from '../schemas'
@@ -30,7 +30,7 @@ export function MovementList() {
   const { t } = useTranslation('inventory')
   const { t: tCommon } = useTranslation('common')
   const format = useFormatters()
-  const locationId = useLocationStore((s) => s.selectedLocationId)
+  const locationId = useSectionLocation('inventory')
   const [type, setType] = useState<TypeFilter>(ALL)
   const [offset, setOffset] = useState(0)
   const typeParam = type === ALL ? null : type

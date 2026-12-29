@@ -1,33 +1,72 @@
-import { LogOut } from 'lucide-react-native'
+import { useEffect, useState } from 'react'
+import { LogIn, ScanFace } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { Alert } from '@/shared/ui/Alert'
 import { Button } from '@/shared/ui/Button'
-import { confirmAction } from '@/shared/ui/confirm'
 import { SheetModal } from '@/shared/ui/SheetModal'
 import { LinesSkeleton } from '@/shared/ui/Skeleton'
 import { useAuthStore } from '@/features/auth/store/useAuthStore'
+import { NewPin } from '@/features/pos/components/NewPin'
 import { posService } from '@/features/pos/services/posService'
 import { pinRecoveryFor } from '../domain/pinRecovery'
+import type { ClaimedMain } from '../domain/mainClaim'
+import { mainEngine } from '../services/mainEngine'
+import { askPhoneLock } from '../services/phoneLock'
+import { useMainPosStore } from '../store/useMainPosStore'
+import { usePhoneRecoveryStore } from '../store/usePhoneRecoveryStore'
 import { ForgotPin } from './ForgotPin'
+import { LogoutMain } from './LogoutMain'
 
 /**
  * "Forgot the PIN? Log out" of the lock screen (the desktop's): the administrator's password gives them a new PIN, or
- * they sign out to use another account. Signing out keeps this device's sales.
+ * recover it. An account that is not an administrator's gives way to one, which keeps this device's sales. Whoever has
+ * neither, or wants another business here, closes the session of the device.
  */
-export function RecoverPin({ onClose }: { onClose: () => void }) {
+export function RecoverPin({ claimed, onSignIn, onForgotPassword, onCloseShift, onClose }: { onForgotPassword: () => void; claimed: ClaimedMain; onSignIn: () => void; /** The Shift page, once someone unlocks it. */ onCloseShift: () => void; onClose: () => void }) {
   const { t } = useTranslation('mainPos')
   const { status, user, hydrate, logout } = useAuthStore()
   const step = pinRecoveryFor(status, user?.role)
+  const clearError = useMainPosStore((s) => s.clearError)
+  const { owner, hydrate: loadOwner } = usePhoneRecoveryStore()
+  /** The phone's lock was accepted: only the new PIN is left, with or without internet. */
+  const [byPhone, setByPhone] = useState(false)
+  useEffect(() => void loadOwner(), [loadOwner])
+  const close = () => {
+    clearError()
+    onClose()
+  }
   // Signing in needs the whole screen: MainUnlocked shows it, and this again once signed in.
-  if (step === 'login') return null
+  const asAdmin = async () => {
+    await logout()
+    onSignIn()
+  }
 
   // Straight in with the new PIN; if that fails, the lock screen is there to type it.
   const enter = (pin: string) => {
     onClose()
     void posService.unlock(pin).catch(() => {})
   }
+  if (byPhone && owner) {
+    return (
+      <SheetModal visible title={t('pins.forgot')} onClose={close}>
+        <NewPin
+          onSave={async (pin) => {
+            await mainEngine.resetForgottenPin(owner.id, pin)
+            enter(pin)
+          }}
+        />
+      </SheetModal>
+    )
+  }
   return (
-    <SheetModal visible title={t('pins.forgot')} onClose={onClose}>
+    <SheetModal visible title={t('pins.forgot')} onClose={close}>
+      {owner ? (
+        <Button
+          icon={ScanFace}
+          label={t('phoneLock.recover', { name: owner.name })}
+          onPress={() => void askPhoneLock({ message: t('phoneLock.recover', { name: owner.name }), cancelLabel: t('common:cancel') }).then(setByPhone)}
+        />
+      ) : null}
       {step === 'wait' ? <LinesSkeleton label={t('common:loading')} /> : null}
       {step === 'offline' ? (
         <>
@@ -36,22 +75,21 @@ export function RecoverPin({ onClose }: { onClose: () => void }) {
         </>
       ) : null}
       {step === 'notAdmin' ? <Alert kind="info" message={t('pins.needsAdmin')} /> : null}
-      {step === 'reset' && user ? <ForgotPin account={{ id: user.id, name: user.name ?? '' }} onSaved={enter} /> : null}
+      {step === 'reset' && user ? <ForgotPin account={{ id: user.id, name: user.name ?? '' }} onForgotPassword={onForgotPassword} onSaved={enter} /> : null}
+      {step === 'login' ? <Alert kind="info" message={t('pins.signInFirst')} /> : null}
       {step === 'wait' ? null : (
-        <Button
-          variant="dangerSoft"
-          icon={LogOut}
-          label={t('nav:logout')}
-          onPress={() =>
-            confirmAction({
-              title: t('nav:logout'),
-              body: t('pins.logoutBody'),
-              confirmLabel: t('nav:logout'),
-              cancelLabel: t('common:cancel'),
-              onConfirm: () => logout()
-            })
-          }
-        />
+        <>
+          {step === 'login' ? <Button icon={LogIn} label={t('signIn')} onPress={onSignIn} /> : null}
+          {step === 'notAdmin' ? <Button icon={LogIn} label={t('pins.asAdmin')} onPress={() => void asAdmin()} /> : null}
+          <LogoutMain
+            claimed={claimed}
+            locked
+            onCloseShift={() => {
+              close()
+              onCloseShift()
+            }}
+          />
+        </>
       )}
     </SheetModal>
   )

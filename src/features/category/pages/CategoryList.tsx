@@ -1,6 +1,6 @@
 import { serverText } from '@/i18n/serverText'
 import { ListSkeleton } from '@/shared/ui/Skeleton'
-import { useEffect, useState, type RefObject } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
 import type { PageControls } from '@/shared/hooks/pageControls'
@@ -14,17 +14,23 @@ import { Row } from '@/shared/ui/Row'
 import { SheetModal } from '@/shared/ui/SheetModal'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
+import { DesktopCategoryList } from '../components/DesktopCategoryList'
 import { categoryApi } from '../services/categoryService'
 import type { CategoryRow } from '../schemas'
 
 /** The web's category list: name and status, tap to rename, turn off / on. "Add category" is the page's header button. */
-export function CategoryList({ controlsRef }: { controlsRef: RefObject<PageControls | null> }) {
+export function CategoryList({ controlsRef, onOpen }: { controlsRef: RefObject<PageControls | null>; /** A main POS has the desktop's table, and opens the form as a page. */ onOpen?: (target: CategoryRow | 'new') => void }) {
   const { t } = useTranslation('items')
   const [target, setTarget] = useState<CategoryRow | 'new' | null>(null)
   const state = useLiveQuery<CategoryRow[]>({ cacheKey: queryKey('all', 'categoryRows'), fetcher: () => categoryApi.list() })
   const { refetch } = state
+  const open = onOpen ?? ((next: CategoryRow | 'new') => setTarget(next))
+  const openRef = useRef(open)
   useEffect(() => {
-    controlsRef.current = { refresh: refetch, add: () => setTarget('new') }
+    openRef.current = open
+  })
+  useEffect(() => {
+    controlsRef.current = { refresh: refetch, add: () => openRef.current('new') }
     return () => {
       controlsRef.current = null
     }
@@ -38,7 +44,7 @@ export function CategoryList({ controlsRef }: { controlsRef: RefObject<PageContr
   return (
     <>
       <QueryBoundary state={state} skeleton={<ListSkeleton rows={6} />} onRetry={() => void state.refetch()} isEmpty={(rows) => rows.length === 0} emptyMessage={t('categoryNoneYet')}>
-        {(rows) => (
+        {(rows) => onOpen ? <DesktopCategoryList rows={rows} onEdit={onOpen} onChanged={refetch} /> : (
           <Card>
             {rows.map((category, index) => (
               <Row

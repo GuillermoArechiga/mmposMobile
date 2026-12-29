@@ -1,6 +1,6 @@
 import { countDelta } from './stock.ts'
 import type { RestockEntry } from './restock.ts'
-import { formatKgAs, toKg, type WeightUnit } from './weightUnits.ts'
+import { formatKgAs, toKg, typedNumber, type WeightUnit } from './weightUnits.ts'
 
 export type QuickMode = 'add' | 'adjust'
 
@@ -36,13 +36,13 @@ export function startingAmount(mode: QuickMode, current: number | null, weight: 
 /** What was typed, in the unit stock is kept in (kg for weighed items). NaN when it is empty or not a number. */
 export function quickAmount(raw: string, weight: boolean, unit: WeightUnit): number {
   if (raw.trim() === '') return Number.NaN
-  return weight ? toKg(raw, unit) : Number(raw)
+  return weight ? toKg(raw, unit) : typedNumber(raw)
 }
 
 /** A new cost to apply after saving: empty, not a number or negative means "leave the cost alone" (null). */
 export function parseCost(raw: string): number | null {
   if (raw.trim() === '') return null
-  const n = Number(raw)
+  const n = typedNumber(raw)
   return Number.isFinite(n) && n >= 0 ? n : null
 }
 

@@ -117,14 +117,21 @@ test('a whole day at the till: catalog, a sale, an expense, and a drawer that ad
   await rpc.call('order:printReceipt', [{ orderId: sale.id }])
 
   await rpc.call('shiftExpense:add', [{ shiftId: shift.id, amount: 25, note: 'Hielo' }])
-  const summary = await rpc.call('shift:summary', [], { schema: shiftSummarySchema.nullish() })
-  assert.equal(summary?.openedBy, 'Ana')
+  const summary = await rpc.call('shift:summary', [], { schema: shiftSummarySchema })
+  assert.deepEqual([summary.openedBy?.name, summary.activeShift?.id, summary.activeShift?.cashSession?.openingCash], ['Ana', shift.id, 100])
+  assert.deepEqual(
+    summary.orders.map((one) => [one.status, one.userName, one.paidAmount, one.paymentMethods, one.items.map((item) => [item.itemName, item.quantity, item.unitPrice])]),
+    [['PAID', 'Ana', 60, ['CASH'], [['Coca Cola', 3, 20]]]]
+  )
+  assert.ok(summary.orders[0].auditLogs.length > 0)
+  assert.ok(summary.staff.some((member) => member.name === 'Ana'))
   assert.deepEqual([summary?.totals.cash, summary?.totals.paidOrderCount, summary?.expenses.total, summary?.pendingOrders], [60, 1, 25, 0])
 
   const closed = await rpc.call('shift:close', [{ shiftId: shift.id, closingCash: 135 }], { schema: closedShiftSchema })
   assert.deepEqual(closed.cashSession, { closingCash: 135, expectedCash: 135 })
   assert.equal(hasOpenShift('loc'), false)
-  assert.equal(await rpc.call('shift:summary', [], { schema: shiftSummarySchema.nullish() }), null)
+  const after = await rpc.call('shift:summary', [], { schema: shiftSummarySchema })
+  assert.deepEqual([after.activeShift, after.orders, after.totals.total, after.pendingOrders], [null, [], 0, 0])
 })
 
 test('nothing answers without a PIN, and writes carry whoever is unlocked, never who the screen names', async () => {

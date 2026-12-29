@@ -177,7 +177,7 @@ async function serve(phone: Phone, shiftId: string, tableId: string, lines: numb
 const refusedWith = (reason: RegExp) => (err: unknown) => reason.test((err as AppError).serverMessage ?? '')
 const charge = (phone: Phone, sale: Order, method = 'CASH') => phone.rpc.call('order:addPayment', [{ orderId: sale.id, method, amount: sale.total }], order)
 const setPrinters = async () => {
-  for (const type of ['receipt', 'kitchen']) await callPos('printer:save', [{ type, address: '10.0.0.9', port: 9100, paperWidth: 80 }])
+  for (const type of ['receipt', 'kitchen']) await callPos('printer:save', [{ name: type, type, address: '10.0.0.9', port: 9100, paperWidth: 80 }])
 }
 
 test('a day without internet, with two linked phones, a printer that fails and the app closed halfway', async () => {

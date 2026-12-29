@@ -67,7 +67,6 @@ export function ExpensesPage() {
     <AppScreen icon={WalletIcon} hue="pink"
       title={t('title')}
       subtitle={t('subtitle')}
-      withLocation={false}
       onRefresh={() => state.refetch()}
       actions={[
         { label: t('history.button'), icon: HistoryIcon, onPress: () => setHistory('all') },

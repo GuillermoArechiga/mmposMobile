@@ -1,5 +1,5 @@
 import { Plus as PlusIcon , MapPin as MapPinIcon } from 'lucide-react-native'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { serverText } from '@/i18n/serverText'
 import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
@@ -20,8 +20,10 @@ import { useLocationStore } from '../store/useLocationStore'
 import { LocationCard } from '../components/LocationCard'
 import type { Location } from '../schemas'
 
+export type LocationFormProps = { target: Location | 'new'; onClose: () => void; /** Reads the list again. */ onSaved: () => Promise<unknown> }
+
 /** The web's Locations page: every branch as a card; add, edit, enable/disable. */
-export function LocationsPage() {
+export function LocationsPage({ form, ownLocationId }: { /** The form of a main POS, in place of the console's: a page of its own, as on the desktop. */ form?: (props: LocationFormProps) => ReactNode; /** Where a main POS sells. */ ownLocationId?: string } = {}) {
   const { t } = useTranslation('location')
   const locations = useLocationStore((s) => s.locations)
   const loaded = useLocationStore((s) => s.loaded)
@@ -42,11 +44,19 @@ export function LocationsPage() {
     }
   }
 
+  if (form && target) {
+    const close = () => setTarget(null)
+    return (
+      <AppScreen key="form" icon={MapPinIcon} hue="rose" title={t(target === 'new' ? 'addLocation' : 'main.editLocation')} subtitle={target === 'new' ? null : target.name} backTo={close}>
+        {form({ target, onClose: close, onSaved: refresh })}
+      </AppScreen>
+    )
+  }
+
   return (
     <AppScreen icon={MapPinIcon} hue="rose"
       title={t('title')}
       subtitle={t('subtitle', { count: locations.length })}
-      withLocation={false}
       backTo={isAnsweredHere() ? '/main/settings' : undefined}
       onRefresh={() => refresh()}
       actions={[{ label: t('addLocation'), icon: PlusIcon, onPress: () => setTarget('new'), primary: true }]}
@@ -58,7 +68,7 @@ export function LocationsPage() {
       {!loaded && !error ? <CardGridSkeleton count={3} height={170} columns={1} /> : null}
       {loaded && locations.length === 0 ? <EmptyState message={t('list.noLocations')} /> : null}
       {locations.map((location) => (
-        <LocationCard key={location.id} location={location} onEdit={() => setTarget(location)} onToggle={() => void toggle(location)} />
+        <LocationCard key={location.id} location={location} here={location.id === ownLocationId} onEdit={() => setTarget(location)} onToggle={() => void toggle(location)} />
       ))}
 
       <SheetModal visible={target !== null} title={target === 'new' ? t('addLocation') : t('form.updateLocation')} onClose={() => setTarget(null)}>
@@ -115,8 +125,7 @@ function LocationForm({ target, onDone, onCancel }: { target: Location | 'new'; 
       />
       <TextField label={t('form.code')} placeholder={t('form.placeholderCode')} value={values.code} onChangeText={(code) => setValues({ ...values, code })} autoCapitalize="characters" />
       <SelectField label={t('form.country')} placeholder={t('form.noCountry')} value={countryCode(values.country) || null} options={countryOptions(i18n.language, values.country)} onChange={(country) => setValues({ ...values, country })} />
-      {/* A main POS has a page of its own for its taxes. */}
-      {isAnsweredHere() ? null : <TaxFields values={values} onChange={(patch) => setValues({ ...values, ...patch })} emptyLabel={t('form.taxSameAsBusiness')} />}
+      <TaxFields values={values} onChange={(patch) => setValues({ ...values, ...patch })} emptyLabel={t('form.taxSameAsBusiness')} />
       {failure ? (
         <Text variant="caption" tone="error">
           {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}

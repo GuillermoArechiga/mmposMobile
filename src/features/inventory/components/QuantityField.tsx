@@ -1,12 +1,12 @@
 import { StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { theme } from '@/shared/theme/theme'
-import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
 import { toneColors } from '@/shared/ui/tone'
 import { formatDelta } from '../domain/stock'
 import type { WeightUnit } from '../domain/weightUnits'
+import { UnitToggle } from './UnitToggle'
 
 type Props = {
   label: string
@@ -28,16 +28,16 @@ export function QuantityField({ label, value, onChange, weight, unit, onUnitChan
   const { t } = useTranslation('inventory')
   return (
     <View style={styles.wrap}>
-      <TextField label={label} value={value} onChangeText={onChange} keyboardType="decimal-pad" placeholder={placeholder} error={error} editable={!loading} />
-      {weight ? (
-        <SegmentedControl
-          options={[
-            { value: 'kg', label: 'kg' },
-            { value: 'g', label: 'g' }
-          ]}
-          value={unit}
-          onChange={onUnitChange}
-        />
+      <View style={styles.row}>
+        <View style={styles.fill}>
+          <TextField label={label} value={value} onChangeText={onChange} keyboardType="decimal-pad" placeholder={placeholder} error={weight ? null : error} editable={!loading} />
+        </View>
+        {weight ? <UnitToggle unit={unit} onChange={onUnitChange} /> : null}
+      </View>
+      {weight && error ? (
+        <Text variant="caption" tone="error">
+          {error}
+        </Text>
       ) : null}
       {loading ? (
         <Text variant="caption" tone="muted">
@@ -52,4 +52,8 @@ export function QuantityField({ label, value, onChange, weight, unit, onUnitChan
   )
 }
 
-const styles = StyleSheet.create({ wrap: { gap: theme.space.sm } })
+const styles = StyleSheet.create({
+  wrap: { gap: theme.space.sm },
+  row: { flexDirection: 'row', alignItems: 'flex-end', gap: theme.space.sm },
+  fill: { flex: 1 }
+})

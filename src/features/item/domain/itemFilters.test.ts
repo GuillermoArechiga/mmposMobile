@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { ALL_CATEGORIES, categoryCounts, filterItems, NO_CATEGORY, statusCounts } from './itemFilters.ts'
+import { ALL_CATEGORIES, categoryCounts, filterItems, NO_CATEGORY, statusCounts, isSoldAt } from './itemFilters.ts'
 
 const items = [
   { id: 'a', isActive: true, categoryId: 'drinks' },
@@ -24,4 +24,9 @@ test('each picker counts what it would show given the other filter', () => {
   const active = categoryCounts(items, 'active')
   assert.deepEqual([active[ALL_CATEGORIES], active.drinks, active.food, active[NO_CATEGORY]], [3, 1, 1, 1])
   assert.equal(categoryCounts(items, 'off').food, undefined)
+})
+
+test('a location sells its own products and the ones of every location', () => {
+  const sold = (locationIds: string[], locationId: string | null) => isSoldAt({ locationIds }, locationId)
+  assert.deepEqual([sold([], 'a'), sold(['a'], 'a'), sold(['b'], 'a'), sold(['b'], null)], [true, true, false, true])
 })

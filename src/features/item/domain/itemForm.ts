@@ -14,6 +14,8 @@ export type ItemFormValues = {
   soldByWeight: boolean
   /** Where the product is sold; empty = every location. */
   locationIds: string[]
+  /** Only on a main POS (see `printer` below). */
+  printerId: string | null
 }
 
 export const emptyItemForm = (): ItemFormValues => ({
@@ -26,7 +28,8 @@ export const emptyItemForm = (): ItemFormValues => ({
   trackInventory: false,
   variablePrice: false,
   soldByWeight: false,
-  locationIds: []
+  locationIds: [],
+  printerId: null
 })
 
 type ItemLike = {
@@ -40,6 +43,7 @@ type ItemLike = {
   variablePrice: boolean
   soldByWeight: boolean
   locationIds?: readonly string[]
+  printerId?: string | null
 }
 
 export const formFromItem = (item: ItemLike): ItemFormValues => ({
@@ -52,7 +56,8 @@ export const formFromItem = (item: ItemLike): ItemFormValues => ({
   trackInventory: item.trackInventory,
   variablePrice: item.variablePrice,
   soldByWeight: item.soldByWeight,
-  locationIds: [...(item.locationIds ?? [])]
+  locationIds: [...(item.locationIds ?? [])],
+  printerId: item.printerId ?? null
 })
 
 /** Variable price (typed at the till) and sold-by-weight cannot be on together; turning one on turns the other off. */
@@ -78,9 +83,9 @@ const textOrNull = (text: string): string | null => text.trim() || null
 
 /**
  * A new product. A VARIATION one carries no price, cost or codes of its own (each variation has them) and can never be
- * variable-price or sold by weight (the server rejects that combination).
+ * variable-price or sold by weight (the server rejects that combination). `printer`: on a main POS, the only place that knows a product's printer.
  */
-export function toCreatePayload(values: ItemFormValues, productType: ProductType = 'SINGLE'): Record<string, unknown> {
+export function toCreatePayload(values: ItemFormValues, productType: ProductType = 'SINGLE', { printer = false }: { printer?: boolean } = {}): Record<string, unknown> {
   const variation = productType === 'VARIATION'
   return {
     name: values.name.trim(),
@@ -93,7 +98,8 @@ export function toCreatePayload(values: ItemFormValues, productType: ProductType
     productType,
     variablePrice: variation ? false : values.variablePrice,
     soldByWeight: variation ? false : values.soldByWeight,
-    locationIds: [...values.locationIds]
+    locationIds: [...values.locationIds],
+    ...(printer ? { printerId: values.printerId } : {})
   }
 }
 
@@ -101,7 +107,7 @@ export function toCreatePayload(values: ItemFormValues, productType: ProductType
  * What the edit form autosaves (cost has its own panel with a history, so it is not part of this). A variation
  * product never sends a price: its stored single price is kept, so switching back to "single" finds it intact.
  */
-export function toUpdatePayload(id: string, values: ItemFormValues, options: { variation: boolean }): Record<string, unknown> {
+export function toUpdatePayload(id: string, values: ItemFormValues, options: { variation: boolean; printer?: boolean }): Record<string, unknown> {
   return {
     id,
     name: values.name.trim(),
@@ -112,7 +118,8 @@ export function toUpdatePayload(id: string, values: ItemFormValues, options: { v
     trackInventory: values.trackInventory,
     variablePrice: values.variablePrice,
     soldByWeight: values.soldByWeight,
-    locationIds: [...values.locationIds]
+    locationIds: [...values.locationIds],
+    ...(options.printer ? { printerId: values.printerId } : {})
   }
 }
 

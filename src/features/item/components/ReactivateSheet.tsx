@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { useTranslation } from 'react-i18next'
 import { serverText } from '@/i18n/serverText'
 import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
 import { Button } from '@/shared/ui/Button'
@@ -9,6 +8,7 @@ import { TextField } from '@/shared/ui/TextField'
 import { activationConflicts, type Conflict, type Edits } from '../domain/reactivation'
 import { itemService } from '../services/itemService'
 import type { Item } from '../schemas'
+import { useItemsText } from '../hooks/useDesktopItems'
 
 /** An off product that cannot be turned on as it is, with every product to compare it with. */
 export type Reactivation = { item: Item; items: Item[] }
@@ -21,7 +21,7 @@ type Props = {
 }
 
 export function ReactivateSheet({ target, onClose, onActivated, onRemoved }: Props) {
-  const { t } = useTranslation('items')
+  const { t } = useItemsText()
   return (
     <SheetModal visible={target !== null} title={t('reactivate.title')} onClose={onClose}>
       {target ? <ReactivateForm key={target.item.id} {...target} onClose={onClose} onActivated={onActivated} onRemoved={onRemoved} /> : null}
@@ -33,7 +33,7 @@ export function ReactivateSheet({ target, onClose, onActivated, onRemoved }: Pro
  * The user changes the repeated data and turns the product on, leaves it off, or deletes it for good.
  */
 export function ReactivateForm({ item, items, onClose, onActivated, onRemoved }: Reactivation & Omit<Props, 'target'>) {
-  const { t } = useTranslation('items')
+  const { t } = useItemsText()
   // Every field that clashed on opening stays on screen, so an input does not vanish while it is being typed in.
   const [initial] = useState<Conflict[]>(() => activationConflicts(items, item))
   const [edits, setEdits] = useState<Edits>({})

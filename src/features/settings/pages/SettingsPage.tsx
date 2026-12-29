@@ -31,7 +31,7 @@ export function SettingsPage() {
   const [deleting, setDeleting] = useState(false)
 
   return (
-    <AppScreen icon={SettingsIcon} hue="primary" title={t('title')} subtitle={t('subtitle')} withLocation={false}>
+    <AppScreen icon={SettingsIcon} hue="primary" title={t('title')} subtitle={t('subtitle')}>
       <Card>
         <View style={styles.hero}>
           <View style={styles.avatar}>

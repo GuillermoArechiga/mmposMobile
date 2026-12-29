@@ -46,6 +46,8 @@ export const itemSchema = z.object({
   soldByWeight: flag,
   locationIds: list(z.string()),
   categoryId: optStr,
+  /** The printer its kitchen ticket goes to: only a main has it, it is never sent to the server. */
+  printerId: optStr,
   variations: list(variationSchema),
   modifiers: list(itemModifierSchema),
   recipes: list(recipeSchema),

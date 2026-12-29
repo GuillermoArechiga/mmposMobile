@@ -28,7 +28,7 @@ import { stockText } from './stockText'
  */
 export function StockList({ state, onChanged }: { state: QueryState<StockEntry[]> & { refetch: () => Promise<void> }; onChanged: () => void }) {
   const { t } = useTranslation('inventory')
-  const selectedLocationId = useEffectiveLocationId()
+  const selectedLocationId = useEffectiveLocationId('inventory')
   const locations = useLocationStore((s) => s.locations)
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState<StatusFilter>('all')

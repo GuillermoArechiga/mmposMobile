@@ -1,329 +1,237 @@
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
-import { Printer, Trash2 } from 'lucide-react-native'
+import { useRouter } from 'expo-router'
+import { CircleDollarSign, CircleStop, Clock, History, Play, type LucideIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
-import { serverText } from '@/i18n/serverText'
-import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
-import { parseDecimal } from '@/shared/format/parseDecimal'
+import { buildPaymentTiles } from '@/engine/paymentTiles'
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { staffMay } from '@/shared/lan/staffPermissions'
 import { useStaffSession } from '@/shared/lan/staffSession'
+import { useWindowClass } from '@/shared/layout/useWindowClass'
 import { queryKey } from '@/shared/query/queryState'
 import { theme } from '@/shared/theme/theme'
 import { Alert } from '@/shared/ui/Alert'
 import { Button } from '@/shared/ui/Button'
-import { Chip } from '@/shared/ui/Chip'
-import { ContentColumn } from '@/shared/ui/ContentColumn'
-import { confirmAction } from '@/shared/ui/confirm'
-import { IconButton } from '@/shared/ui/IconButton'
-import { KeyValue } from '@/shared/ui/KeyValue'
-import { Row } from '@/shared/ui/Row'
+import { Card } from '@/shared/ui/Card'
 import { ResponsiveGrid } from '@/shared/ui/ResponsiveGrid'
-import { SectionCard } from '@/shared/ui/SectionCard'
-import { LinesSkeleton } from '@/shared/ui/Skeleton'
+import { SheetModal } from '@/shared/ui/SheetModal'
 import { Text } from '@/shared/ui/Text'
-import { TextField } from '@/shared/ui/TextField'
-import { OpenShiftPage } from '@/features/pos/pages/OpenShiftPage'
-import { usePosSession } from '@/features/pos/store/usePosSession'
-import { canRemoveExpense, cashDifference, EXPENSE_NOTES, expectedCash, isExpenseAmount, type Difference } from '../domain/shiftClose'
-import type { ClosedShift, ShiftSummary } from '../schemas'
+import { OpeningCashPad } from '@/features/pos/components/OpeningCashPad'
+import { CancelSheet } from '@/features/pos/components/OrderSheets'
+import type { PaymentMethod } from '@/features/pos/schemas'
+import { posService } from '@/features/pos/services/posService'
+import { canRemoveExpense } from '../domain/shiftClose'
+import { fullName } from '../domain/shiftTeam'
+import { useMain } from '../hooks/useMain'
+import { useWork } from '../hooks/useWork'
+import type { ShiftOrder, ShiftSummary } from '../schemas'
 import { mainShiftService } from '../services/mainShiftService'
+import { CloseShiftForm, PrintReport } from './CloseShift'
+import { paymentTileStyle } from '@/shared/theme/paymentTileStyle'
+import { ExpensesCard, ExpensesForm } from './ShiftExpenses'
+import { ShiftOrders } from './ShiftOrders'
+import { ShiftStaffCard } from './ShiftStaffCard'
 
-type ShiftView = 'summary' | 'expense' | 'close'
-const DIFFERENCE_COLOR: Record<Difference['kind'], string> = {
-  exact: theme.color.primary,
-  short: theme.color.error,
-  over: theme.color.warning
-}
+/** One window at a time: its content changes instead of opening another on top, which iOS does badly. */
+type Window = { view: 'open' } | { view: 'close' } | { view: 'expenses'; closing: boolean } | { view: 'print'; shiftId: string }
+const TITLES = { open: 'pos:shift.openTitle', close: 'shift.closeShift', expenses: 'mainAdmin:history.expensesTitle', print: 'shift.printTitle' } as const
 
-/**
- * The open shift (the desktop's Shift page): what it has sold, the cash taken from the drawer, and counting the drawer
- * to close it. Without one, opening it.
- */
-export function ShiftBody({ locationId }: { locationId: string }) {
-  const { t } = useTranslation('mainPos')
-  const liveTick = usePosSession((s) => s.liveTick)
-  const [view, setView] = useState<ShiftView>('summary')
-  const [closed, setClosed] = useState<ClosedShift | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [failure, setFailure] = useState<AppError | null>(null)
-  const summary = useLiveQuery<ShiftSummary | null>({
-    cacheKey: queryKey('main', 'shiftSummary', { liveTick }),
-    fetcher: async () => (await mainShiftService.summary()) ?? null
-  })
+/** The width the orders need to have the team beside them. */
+const SIDE_BY_SIDE_MIN = 960
+const NO_METHODS: PaymentMethod[] = []
 
-  const go = (next: ShiftView) => {
-    setFailure(null)
-    setView(next)
-  }
-  async function run<T>(write: () => Promise<T>, done: (answer: T) => void) {
-    setBusy(true)
-    setFailure(null)
-    try {
-      done(await write())
-      await summary.refetch()
-    } catch (err) {
-      setFailure(toAppError(err))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const backToStart = () => {
-    setClosed(null)
-    setView('summary')
-  }
-  if (closed) return <ClosedView closed={closed} onDone={backToStart} />
-  const error = failure ?? summary.error
-  const problem = error ? <Alert message={serverText(error.serverMessage) ?? t(userMessageKey(error))} /> : null
-  const data = summary.data
-  if (!data) return problem ?? (summary.status === 'loading' ? <LinesSkeleton label={t('shift.title')} /> : <OpenShiftPage inPage locationId={locationId} onOpened={() => void summary.refetch()} />)
-
-  return (
-    <>
-      {view === 'summary' ? (
-        <SummaryView
-          data={data}
-          busy={busy}
-          onRemove={(id) =>
-            void run(
-              () => mainShiftService.removeExpense(id),
-              () => undefined
-            )
-          }
-          onExpense={() => go('expense')}
-          onClosing={() => go('close')}
-        />
-      ) : null}
-      {view === 'expense' ? (
-        <ExpenseView
-          busy={busy}
-          onSave={(amount, note) =>
-            void run(
-              () => mainShiftService.addExpense(data.shift.id, amount, note),
-              () => setView('summary')
-            )
-          }
-          onBack={() => go('summary')}
-        />
-      ) : null}
-      {view === 'close' ? <CloseView data={data} busy={busy} onConfirm={(counted) => void run(() => mainShiftService.close(data.shift.id, counted), setClosed)} onBack={() => go('summary')} /> : null}
-      {problem}
-    </>
-  )
-}
-
-const drawerOf = (data: ShiftSummary) => ({
-  openingCash: data.shift.cashSession?.openingCash ?? 0,
-  cashSales: data.totals.cash,
-  expenses: data.expenses.total
-})
-
-/** Starting cash + cash sales − expenses = what should be in the drawer. */
-function DrawerLines({ data }: { data: ShiftSummary }) {
+/** The Shift page of the desktop (Shift.jsx): the shift, what it took by way of paying, its orders, expenses and team. */
+export function ShiftBody({ data, onChanged }: { data: ShiftSummary; /** Reads the shift again. */ onChanged: () => Promise<unknown> }) {
   const { t } = useTranslation('mainPos')
   const { money } = useFormatters()
-  const drawer = drawerOf(data)
+  const { locationId, posType } = useMain()
+  const staff = useStaffSession((s) => s.user)
+  const [width, setWidth] = useState(0)
+  const [window, setWindow] = useState<Window | null>(null)
+  const [counted, setCounted] = useState('')
+  const [canceling, setCanceling] = useState<ShiftOrder | null>(null)
+  const { busy, failure, run, clear } = useWork()
+  const methods = useLiveQuery<PaymentMethod[]>({ cacheKey: queryKey('lan', 'paymentMethods'), fetcher: () => posService.paymentMethods() })
+
+  const { activeShift, expenses, totals, orders } = data
+  const mayExpense = staffMay(staff, 'expenses')
+  const show = (next: Window | null) => {
+    clear()
+    setWindow(next)
+  }
+  /** `next`: the window that follows, shown before the page changes under it. */
+  const write = async (action: () => Promise<unknown>, next = window) => {
+    if (!(await run(action))) return false
+    setWindow(next)
+    await onChanged()
+    return true
+  }
+
+  const open = (openingCash: number) => write(() => posService.openShift(locationId, openingCash), null)
+  const close = (cash: number) => activeShift && write(() => mainShiftService.close(activeShift.id, cash), { view: 'print', shiftId: activeShift.id })
+  const cancel = async (reason: string) => {
+    if (canceling && (await write(() => posService.setStatus(canceling.id, 'CANCELED', reason)))) setCanceling(null)
+  }
+  // The expenses go back to the count they were opened from.
+  const back = () => show(window?.view === 'expenses' && window.closing ? { view: 'close' } : null)
+
+  const tiles = buildPaymentTiles(totals, methods.data ?? NO_METHODS, {
+    labelOf: (code) => t(`pos:pay.methods.${code}`, { defaultValue: code }),
+    othersLabel: t('mainAdmin:history.otherPayments')
+  })
+  const beside = width >= SIDE_BY_SIDE_MIN
   return (
-    <View>
-      <KeyValue label={t('pos:shift.openingCash')} value={money(drawer.openingCash)} />
-      <KeyValue label={t('shift.cashSales')} value={`+ ${money(drawer.cashSales)}`} />
-      {drawer.expenses > 0 ? <KeyValue label={t('shift.expenses')} value={`− ${money(drawer.expenses)}`} /> : null}
-      <KeyValue total label={t('shift.expected')} value={money(expectedCash(drawer))} />
+    <View style={styles.page} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
+      <ShiftHeader
+        data={data}
+        onOpen={() => show({ view: 'open' })}
+        onClose={() => {
+          setCounted('')
+          show({ view: 'close' })
+        }}
+      />
+      <ResponsiveGrid minItem={150} max={4} gap={theme.space.lg}>
+        {tiles.map((tile) => (
+          <TotalCard key={tile.code} {...paymentTileStyle(tile.code)} title={tile.label} value={money(tile.amount)} hint={tile.includes?.join(' · ')} />
+        ))}
+        <TotalCard icon={CircleDollarSign} color={theme.color.secondary} title={t('shift.columns.total')} value={money(totals.total)} />
+      </ResponsiveGrid>
+      <View style={[styles.page, beside ? styles.beside : null]}>
+        <View style={beside ? styles.orders : null}>
+          <ShiftOrders orders={orders} withTables={posType === 'RESTAURANT'} onCancel={staffMay(staff, 'cancelOrder') ? setCanceling : undefined} />
+        </View>
+        <View style={[styles.page, beside ? styles.team : null]}>
+          {activeShift && mayExpense ? <ExpensesCard expenses={expenses} onOpen={() => show({ view: 'expenses', closing: false })} /> : null}
+          <ShiftStaffCard staff={data.staff} orders={orders} totals={totals} />
+        </View>
+      </View>
+
+      <SheetModal visible={window !== null} wide={window?.view === 'open'} title={window ? t(TITLES[window.view]) : ''} onClose={() => (busy ? undefined : back())}>
+        {window?.view === 'open' ? <OpeningCashPad userName={fullName(staff)} busy={busy} error={failure} onConfirm={(cash) => void open(cash)} onCancel={back} /> : null}
+        {window?.view === 'close' ? (
+          <CloseShiftForm
+            data={data}
+            counted={counted}
+            onCounted={setCounted}
+            busy={busy}
+            failure={failure}
+            onExpenses={mayExpense ? () => show({ view: 'expenses', closing: true }) : undefined}
+            onConfirm={(cash) => void close(cash)}
+            onCancel={back}
+          />
+        ) : null}
+        {window?.view === 'expenses' && activeShift ? (
+          <ExpensesForm
+            expenses={expenses}
+            busy={busy}
+            failure={failure}
+            onAdd={(amount, note) => write(() => mainShiftService.addExpense(activeShift.id, amount, note))}
+            onRemove={(id) => void write(() => mainShiftService.removeExpense(id))}
+            canRemove={(expense) => canRemoveExpense(expense, staff)}
+            onDone={back}
+          />
+        ) : null}
+        {window?.view === 'print' ? <PrintReport shiftId={window.shiftId} onDone={back} /> : null}
+      </SheetModal>
+      {canceling ? (
+        <CancelSheet
+          visible
+          order={{ number: String(canceling.displayNumber ?? ''), tableName: canceling.tableName, itemCount: canceling.items.length, total: canceling.total }}
+          failure={failure}
+          busy={busy}
+          onClose={() => {
+            clear()
+            setCanceling(null)
+          }}
+          onConfirm={(reason) => void cancel(reason)}
+        />
+      ) : null}
     </View>
   )
 }
 
-function SummaryView({ data, busy, onRemove, onExpense, onClosing }: { data: ShiftSummary; busy: boolean; onRemove: (id: string) => void; onExpense: () => void; onClosing: () => void }) {
+/** Whose shift it is, and opening or closing it. */
+function ShiftHeader({ data, onOpen, onClose }: { data: ShiftSummary; onOpen: () => void; onClose: () => void }) {
   const { t } = useTranslation('mainPos')
-  const { money, dateTime } = useFormatters()
-  const staff = useStaffSession((s) => s.user)
-  const mayExpense = staffMay(staff, 'expenses')
-  const mayClose = staffMay(staff, 'shift')
-  const { shift, openedBy, totals, expenses, pendingOrders } = data
-  return (
+  const { time } = useFormatters()
+  const router = useRouter()
+  const { isCompact } = useWindowClass()
+  const mayRun = staffMay(
+    useStaffSession((s) => s.user),
+    'shift'
+  )
+  const { activeShift, openedBy, pendingOrders } = data
+  const buttons = (
     <>
-      <Text variant="caption" tone="muted">
-        {t('shift.openedBy', {
-          name: openedBy ?? '—',
-          time: shift.openedAt ? dateTime(shift.openedAt) : '—'
-        })}
-      </Text>
-      <ResponsiveGrid minItem={300} max={2} gap={theme.space.lg}>
-        <SectionCard title={t('shift.sales')}>
-          <View>
-            {Object.entries(totals.byMethod).map(([code, amount]) => (
-              <KeyValue key={code} label={t(`pos:pay.methods.${code}`, { defaultValue: code })} value={money(amount)} />
-            ))}
-            <KeyValue total label={t('shift.salesTotal', { count: totals.paidOrderCount })} value={money(totals.total)} />
-          </View>
-        </SectionCard>
-        <SectionCard title={t('shift.drawer')}>
-          <DrawerLines data={data} />
-        </SectionCard>
-      </ResponsiveGrid>
-      <SectionCard title={t('shift.expenses')}>
-        {expenses.items.length === 0 ? (
-          <Text variant="caption" tone="muted">
-            {t('shift.noExpenses')}
-          </Text>
-        ) : (
-          expenses.items.map((expense) => (
-            <Row
-              key={expense.id}
-              title={expense.note ?? t('shift.noNote')}
-              subtitle={expense.userName}
-              right={
-                <View style={styles.amount}>
-                  <Text variant="money">{money(expense.amount)}</Text>
-                  {mayExpense && canRemoveExpense(expense, staff) ? (
-                    <IconButton
-                      icon={Trash2}
-                      tone="error"
-                      label={t('shift.removeExpense')}
-                      disabled={busy}
-                      onPress={() =>
-                        confirmAction({
-                          title: t('shift.removeExpenseTitle'),
-                          body: `${expense.note ?? t('shift.noNote')} · ${money(expense.amount)}`,
-                          confirmLabel: t('shift.removeExpense'),
-                          cancelLabel: t('common:cancel'),
-                          onConfirm: () => onRemove(expense.id)
-                        })
-                      }
-                    />
-                  ) : null}
-                </View>
-              }
-            />
-          ))
-        )}
-        {mayExpense ? <Button variant="outline" label={t('shift.addExpense')} onPress={onExpense} disabled={busy} /> : null}
-      </SectionCard>
-      {mayClose && pendingOrders > 0 ? <Alert kind="warning" message={t('shift.pending', { count: pendingOrders })} /> : null}
-      {mayClose ? <Button label={t('shift.close')} onPress={onClosing} disabled={busy || pendingOrders > 0} /> : null}
+      <View style={isCompact ? styles.button : null}>
+        <Button variant="outline" block={isCompact} icon={History} label={t('mainAdmin:history.history')} onPress={() => router.navigate('/main/shift-history')} />
+      </View>
+      {mayRun ? (
+        <View style={isCompact ? styles.button : null}>
+          {activeShift ? (
+            <Button variant="danger" block={isCompact} icon={CircleStop} label={t('shift.closeShift')} disabled={pendingOrders > 0} onPress={onClose} />
+          ) : (
+            <Button block={isCompact} icon={Play} label={t('pos:shift.openTitle')} onPress={onOpen} />
+          )}
+        </View>
+      ) : null}
     </>
   )
-}
-
-function ExpenseView({ busy, onSave, onBack }: { busy: boolean; onSave: (amount: number, note: string) => void; onBack: () => void }) {
-  const { t } = useTranslation('mainPos')
-  const [amountText, setAmountText] = useState('')
-  const [note, setNote] = useState('')
-  const [submitted, setSubmitted] = useState(false)
-  const amount = parseDecimal(amountText)
   return (
-    <ContentColumn max="form">
-      <SectionCard title={t('shift.addExpense')}>
-        <Text tone="secondary">{t('shift.expenseHint')}</Text>
-        <TextField
-          label={t('shift.amount')}
-          value={amountText}
-          onChangeText={setAmountText}
-          keyboardType="decimal-pad"
-          placeholder="0.00"
-          error={submitted && !isExpenseAmount(amount) ? t('pos:shift.invalid') : null}
-        />
-        <TextField label={t('shift.note')} value={note} onChangeText={setNote} />
-        <View style={styles.chips}>
-          {EXPENSE_NOTES.map((key) => (
-            <Chip key={key} label={t(`shift.notes.${key}`)} selected={note === t(`shift.notes.${key}`)} onPress={() => setNote(t(`shift.notes.${key}`))} />
-          ))}
+    <Card large style={styles.header}>
+      <View style={isCompact ? styles.headStack : styles.headRow}>
+        <View style={isCompact ? null : styles.fill}>
+          <View style={styles.title}>
+            <Clock size={22} color={theme.color.text} />
+            <Text variant="title" style={styles.fill}>
+              {[t('mainAdmin:menu.shifts'), data.location?.name].filter(Boolean).join(' - ')}
+            </Text>
+          </View>
+          <Text style={{ color: activeShift ? theme.color.success : theme.color.warning }}>
+            {activeShift ? t('shift.openedBy', { name: fullName(openedBy) || t('mainAdmin:history.unknownUser'), time: time(activeShift.openedAt) }) : t('shift.none')}
+          </Text>
         </View>
-        <Button
-          label={t('shift.addExpense')}
-          loading={busy}
-          onPress={() => {
-            setSubmitted(true)
-            if (isExpenseAmount(amount)) onSave(amount, note.trim())
-          }}
-        />
-        <Button variant="ghost" label={t('common:cancel')} onPress={onBack} disabled={busy} />
-      </SectionCard>
-    </ContentColumn>
+        <View style={styles.buttons}>{buttons}</View>
+      </View>
+      {mayRun && activeShift && pendingOrders > 0 ? <Alert kind="info" message={t('shift.pending', { count: pendingOrders })} /> : null}
+    </Card>
   )
 }
 
-function DifferenceLine({ difference }: { difference: Difference }) {
-  const { t } = useTranslation('mainPos')
-  const { money } = useFormatters()
-  return <KeyValue total label={t(`shift.${difference.kind}`)} value={money(difference.amount)} valueColor={DIFFERENCE_COLOR[difference.kind]} />
-}
-
-function CloseView({ data, busy, onConfirm, onBack }: { data: ShiftSummary; busy: boolean; onConfirm: (counted: number) => void; onBack: () => void }) {
-  const { t } = useTranslation('mainPos')
-  const [text, setText] = useState('')
-  const [submitted, setSubmitted] = useState(false)
-  const counted = parseDecimal(text)
-  const valid = counted !== null && counted >= 0
+function TotalCard({ icon: Icon, color, title, value, hint }: { icon: LucideIcon; color: string; title: string; value: string; hint?: string }) {
   return (
-    <ContentColumn max="form">
-      <SectionCard title={t('shift.close')}>
-        <TextField
-          label={t('shift.counted')}
-          hint={t('shift.countedHint')}
-          value={text}
-          onChangeText={setText}
-          keyboardType="decimal-pad"
-          placeholder="0.00"
-          autoFocus
-          error={submitted && !valid ? t('pos:shift.invalid') : null}
-        />
-        <View>
-          <DrawerLines data={data} />
-          {valid ? <DifferenceLine difference={cashDifference(counted, expectedCash(drawerOf(data)))} /> : null}
-        </View>
-        <Button
-          label={t('shift.close')}
-          loading={busy}
-          onPress={() => {
-            setSubmitted(true)
-            if (valid) onConfirm(counted)
-          }}
-        />
-        <Button variant="ghost" label={t('common:cancel')} onPress={onBack} disabled={busy} />
-      </SectionCard>
-    </ContentColumn>
-  )
-}
-
-function ClosedView({ closed, onDone }: { closed: ClosedShift; onDone: () => void }) {
-  const { t } = useTranslation('mainPos')
-  const { money } = useFormatters()
-  const expected = closed.cashSession.expectedCash ?? 0
-  const counted = closed.cashSession.closingCash ?? 0
-  const [printing, setPrinting] = useState(false)
-  const [failure, setFailure] = useState<AppError | null>(null)
-  const print = async () => {
-    setPrinting(true)
-    setFailure(null)
-    try {
-      await mainShiftService.print(closed.id)
-    } catch (err) {
-      setFailure(toAppError(err))
-    } finally {
-      setPrinting(false)
-    }
-  }
-  return (
-    <ContentColumn max="form">
-      <SectionCard>
-        <Alert kind="success" message={t('shift.closed')} />
-        <View>
-          <KeyValue label={t('shift.expected')} value={money(expected)} />
-          <KeyValue label={t('shift.counted')} value={money(counted)} />
-          <DifferenceLine difference={cashDifference(counted, expected)} />
-        </View>
-        {failure ? <Alert message={serverText(failure.serverMessage) ?? t(userMessageKey(failure))} /> : null}
-        <Button variant="outline" icon={Printer} label={t('shift.print')} loading={printing} onPress={() => void print()} />
-        <Button label={t('shift.done')} onPress={onDone} />
-      </SectionCard>
-    </ContentColumn>
+    <Card large style={styles.total}>
+      <View style={styles.title}>
+        <Icon size={22} color={color} />
+        <Text tone="secondary" numberOfLines={1} style={styles.fill}>
+          {title}
+        </Text>
+      </View>
+      <Text variant="title" numberOfLines={1} adjustsFontSizeToFit style={styles.number}>
+        {value}
+      </Text>
+      {hint ? (
+        <Text variant="label" numberOfLines={1}>
+          {hint}
+        </Text>
+      ) : null}
+    </Card>
   )
 }
 
 const styles = StyleSheet.create({
-  amount: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm }
+  fill: { flex: 1, minWidth: 0 },
+  page: { gap: theme.space.xl },
+  beside: { flexDirection: 'row', alignItems: 'flex-start' },
+  orders: { flex: 3, minWidth: 0 },
+  team: { flex: 1, minWidth: 0 },
+  header: { gap: theme.space.lg },
+  headRow: { flexDirection: 'row', alignItems: 'center', gap: theme.space.lg },
+  headStack: { gap: theme.space.lg },
+  title: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md },
+  buttons: { flexDirection: 'row', gap: theme.space.md },
+  button: { flex: 1 },
+  total: { flexGrow: 1, gap: theme.space.sm },
+  number: { fontVariant: ['tabular-nums'] }
 })

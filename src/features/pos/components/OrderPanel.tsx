@@ -1,19 +1,25 @@
-import { useEffect, useRef, useState } from 'react'
-import { StyleSheet, View } from 'react-native'
-import { Ban, CheckCircle2, ChefHat, CreditCard, PauseCircle, Percent, Printer, Receipt } from 'lucide-react-native'
+import { useEffect, useState } from 'react'
+import { Pressable, StyleSheet, View } from 'react-native'
+import { Ban, CheckCircle2, Clock, CreditCard, Lock, Printer, Receipt, Scissors, Tag, UtensilsCrossed, type LucideIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { serverText } from '@/i18n/serverText'
 import { userMessageKey, type AppError } from '@/shared/api/errors'
+import { useFormatters } from '@/shared/hooks/useFormatters'
 import { staffMay } from '@/shared/lan/staffPermissions'
 import { useStaffSession } from '@/shared/lan/staffSession'
+import { withOpacity } from '@/shared/theme/color'
 import { theme } from '@/shared/theme/theme'
 import { Button } from '@/shared/ui/Button'
+import { SheetModal } from '@/shared/ui/SheetModal'
 import { Text } from '@/shared/ui/Text'
-import { areItemsLocked, remainingDue } from '../domain/orderRules'
+import { toneColors, type Tone } from '@/shared/ui/tone'
+import { areItemsLocked, orderNumber, remainingDue } from '../domain/orderRules'
 import type { Order, OrderItem } from '../schemas'
 import { posService } from '../services/posService'
 import { useCustomerView } from '../store/useCustomerView'
-import { CancelSheet, DiscountSheet, PaymentSheet } from './OrderSheets'
+import type { Flash } from './Flash'
+import { CancelSheet, DiscountSheet } from './OrderSheets'
+import { PaymentSheet, type Pay } from './PaymentSheet'
 import { TicketLines, TicketTotals } from './Ticket'
 
 type Run = (write: () => Promise<Order>) => Promise<Order | null>
@@ -21,39 +27,46 @@ type Run = (write: () => Promise<Order>) => Promise<Order | null>
 type Props = {
   order: Order
   kind: 'restaurant' | 'retail'
+  tableName?: string
   busy: boolean
   error: AppError | null
   run: Run
   /** The order left this screen: paid, held or canceled (the page goes back to tables / a new sale). */
   onDone: (why: 'paid' | 'held' | 'canceled') => void
-  flash: (message: string) => void
+  flash: Flash
   /** The payment sheet opened or closed. */
   onPaying?: (open: boolean) => void
 }
 
 /**
- * An order's ticket and everything that can happen to it, for both POS types: change lines, send to the kitchen,
- * hold, request / reprint the bill (restaurant), discount and cancel (managers), and charge. Receipts and pre-tickets
+ * An order's ticket and everything that can happen to it (the desktop's OrderSummary and the retail footer): change
+ * lines, hold, send to the kitchen, split, discount, request or reprint the bill, charge and cancel. Receipts and bills
  * print on the main's printers (D19).
  */
-export function OrderPanel({ order, kind, busy, error, run, onDone, flash, onPaying }: Props) {
+export function OrderPanel({ order, kind, tableName, busy, error, run, onDone, flash, onPaying }: Props) {
   const { t } = useTranslation('pos')
-  const [sheet, setSheet] = useState<'pay' | 'discount' | 'cancel' | null>(null)
+  const format = useFormatters()
+  const [sheet, setSheet] = useState<'pay' | 'split' | 'discount' | 'bill' | 'cancel' | null>(null)
   const openSheet = (next: typeof sheet) => {
     setSheet(next)
-    onPaying?.(next === 'pay')
+    onPaying?.(next === 'pay' || next === 'split')
   }
   const staff = useStaffSession((s) => s.user)
-  const mayDiscount = kind === 'restaurant' && staffMay(staff, 'discount')
-  const mayCancel = staffMay(staff, 'cancelOrder')
-  const locked = areItemsLocked(order.status, staffMay(staff, 'editBilled'))
-  const hasLines = order.items.some((l) => l.isActive)
   const restaurant = kind === 'restaurant'
+  const mayCharge = staffMay(staff, 'charge')
+  const mayDiscount = restaurant && staffMay(staff, 'discount')
+  const mayCancel = staffMay(staff, 'cancelOrder')
+  const mayEditBilled = staffMay(staff, 'editBilled')
+  const locked = areItemsLocked(order.status, mayEditBilled)
+  const lines = order.items.filter((l) => l.isActive)
   const billing = order.status === 'BILLING'
+  const paying = sheet === 'pay' || sheet === 'split'
+  const failure = error ? (serverText(error.serverMessage) ?? t(userMessageKey(error))) : null
+  const due = remainingDue(order)
 
   // A store's customer follows the sale; a table only sees its bill once it is asked for.
   const setCustomerOrder = useCustomerView((s) => s.setOrder)
-  const customerSees = !restaurant || billing || sheet === 'pay'
+  const customerSees = !restaurant || billing || paying
   useEffect(() => setCustomerOrder(customerSees ? order : null), [setCustomerOrder, customerSees, order])
   useEffect(() => () => setCustomerOrder(null), [setCustomerOrder])
 
@@ -64,28 +77,37 @@ export function OrderPanel({ order, kind, busy, error, run, onDone, flash, onPay
     const next = await run(() => posService.setStatus(order.id, 'IN_PROGRESS'))
     if (!next) return
     void posService.printKitchen(order.id).catch(() => {})
-    flash(t('toast.kitchen'))
+    flash(t('toast.kitchen'), 'kitchen')
   }
   async function hold() {
     if (await run(() => posService.setStatus(order.id, 'SERVED'))) {
-      flash(t('toast.held'))
+      flash(t('toast.held'), 'held')
       onDone('held')
     }
   }
   async function bill() {
-    if (await run(() => posService.requestBill(order.id))) flash(t('toast.bill'))
+    const asked = await run(() => posService.requestBill(order.id))
+    openSheet(null)
+    if (asked) flash(t('toast.bill'), 'bill')
   }
-  async function pay(method: string, amount: number) {
-    const given = useCustomerView.getState().payment
+  async function reprint() {
+    try {
+      await posService.printPreTicket(order.id)
+      flash(t('toast.reprinted'), 'bill')
+    } catch {
+      // What did not print says so itself (PrintNotice).
+    }
+  }
+  const pay: Pay = async (method, amount, given) => {
     const next = await run(() => posService.addPayment(order.id, method, amount))
-    if (!next) return
-    if (next.status === 'PAID' || remainingDue(next) <= 0) {
+    if (next && (next.status === 'PAID' || remainingDue(next) <= 0)) {
       openSheet(null)
-      useCustomerView.getState().markPaid({ total: amount, received: given?.received ?? null, change: given?.change ?? 0 })
+      useCustomerView.getState().markPaid(given ?? { total: amount, received: null, change: 0 })
       void posService.printReceipt(order.id).catch(() => {})
-      flash(t('toast.paid'))
+      flash(t('toast.paid'), 'paid')
       onDone('paid')
     }
+    return next
   }
   async function discount(amount: number) {
     if (await run(() => posService.applyDiscount(order.id, amount))) openSheet(null)
@@ -100,119 +122,131 @@ export function OrderPanel({ order, kind, busy, error, run, onDone, flash, onPay
 
   return (
     <View style={styles.wrap}>
-      {locked ? (
-        <View style={styles.banner}>
-          <Text variant="caption" tone="error">
-            {t('ticket.locked')}
-          </Text>
-        </View>
-      ) : null}
-      <TicketLines order={order} locked={locked} busy={busy} onQuantity={quantity} onRemove={remove} />
-      {hasLines ? <TicketTotals order={order} /> : null}
-      {error ? (
+      {billing ? <BillBanner mayEdit={mayEditBilled} /> : null}
+      <TicketLines order={order} locked={locked} busy={busy} withStock={!restaurant} onQuantity={quantity} onRemove={remove} />
+      {failure && sheet === null ? (
         <Text variant="caption" tone="error">
-          {serverText(error.serverMessage) ?? t(userMessageKey(error))}
+          {failure}
         </Text>
       ) : null}
 
-      {hasLines ? (
-        <View style={styles.actions}>
-          {/* Nothing is owed (a full discount): a payment of nothing closes it, as on the computer. */}
-          {!staffMay(staff, 'charge') ? null : remainingDue(order) > 0 ? (
-            <Button icon={CreditCard} label={t('actions.charge')} onPress={() => openSheet('pay')} disabled={busy} />
-          ) : (
-            <Button icon={CheckCircle2} label={t('actions.closeOrder')} onPress={() => void pay('CASH', 0)} disabled={busy} />
-          )}
-          <View style={styles.row}>
-            {restaurant && !billing ? (
-              <View style={styles.cell}>
-                <Button variant="outline" size="sm" icon={ChefHat} label={t('actions.kitchen')} onPress={() => void kitchen()} disabled={busy} />
-              </View>
-            ) : null}
-            {!billing ? (
-              <View style={styles.cell}>
-                <Button variant="outline" size="sm" icon={PauseCircle} label={t('actions.hold')} onPress={() => void hold()} disabled={busy} />
-              </View>
-            ) : null}
-            {restaurant ? (
-              <View style={styles.cell}>
-                {billing ? (
-                  <Button variant="outline" size="sm" icon={Printer} label={t('actions.reprintBill')} onPress={() => void posService.printPreTicket(order.id).catch(() => {})} disabled={busy} />
-                ) : (
-                  <Button variant="outline" size="sm" icon={Receipt} label={t('actions.bill')} onPress={() => void bill()} disabled={busy} />
-                )}
-              </View>
-            ) : null}
-          </View>
-          {mayDiscount || mayCancel ? (
+      {lines.length ? (
+        <>
+          {restaurant && !billing ? (
             <View style={styles.row}>
-              {mayDiscount ? (
-                <View style={styles.cell}>
-                  <Button variant="ghost" size="sm" icon={Percent} label={t('actions.discount')} onPress={() => openSheet('discount')} disabled={busy} />
-                </View>
-              ) : null}
-              {mayCancel ? (
-                <View style={styles.cell}>
-                  <Button variant="ghost" size="sm" icon={Ban} label={t('actions.cancel')} onPress={() => openSheet('cancel')} disabled={busy} />
-                </View>
-              ) : null}
+              <Tool icon={Clock} tone="warning" label={t('actions.hold')} disabled={busy} onPress={() => void hold()} />
+              <Tool icon={UtensilsCrossed} tone="primary" label={t('actions.kitchen')} disabled={busy} onPress={() => void kitchen()} />
+              <Tool icon={Scissors} label={t('actions.split')} disabled={busy || !mayCharge || due <= 0} onPress={() => openSheet('split')} />
+              {mayDiscount ? <Tool icon={Tag} tone={order.discount > 0 ? 'success' : 'neutral'} label={t('actions.discount')} disabled={busy} onPress={() => openSheet('discount')} /> : null}
             </View>
           ) : null}
-        </View>
+
+          <TicketTotals order={order} />
+
+          <View style={styles.actions}>
+            {/* Nothing is owed (a full discount): a payment of nothing closes it, as on the computer. */}
+            {due > 0 ? (
+              <Button icon={CreditCard} label={t(billing ? 'actions.payAmount' : 'actions.chargeAmount', { amount: format.money(due) })} onPress={() => openSheet('pay')} disabled={busy || !mayCharge} />
+            ) : (
+              <Button icon={CheckCircle2} label={t('actions.closeOrder')} onPress={() => void pay('CASH', 0)} disabled={busy || !mayCharge} />
+            )}
+            {mayCharge ? null : (
+              <Text variant="caption" tone="muted" style={styles.center}>
+                {t('actions.cannotCharge')}
+              </Text>
+            )}
+            {!restaurant ? (
+              <Button variant="outline" icon={Clock} label={t('actions.hold')} onPress={() => void hold()} disabled={busy} />
+            ) : billing ? (
+              <Button variant="outline" icon={Printer} label={t('actions.reprintBill')} onPress={() => void reprint()} disabled={busy} />
+            ) : (
+              <Button variant="outline" icon={Receipt} label={t('actions.bill')} onPress={() => openSheet('bill')} disabled={busy} />
+            )}
+            {mayCancel ? <Button variant="dangerSoft" icon={Ban} label={t('actions.cancel')} onPress={() => openSheet('cancel')} disabled={busy} /> : null}
+          </View>
+        </>
       ) : null}
 
-      <PaymentSheet order={order} visible={sheet === 'pay'} onClose={() => openSheet(null)} onPay={(m, a) => void pay(m, a)} busy={busy} />
-      <DiscountSheet order={order} visible={sheet === 'discount'} onClose={() => openSheet(null)} onApply={(a) => void discount(a)} busy={busy} />
-      <CancelSheet visible={sheet === 'cancel'} onClose={() => openSheet(null)} onConfirm={(r) => void cancel(r)} busy={busy} />
+      <PaymentSheet order={order} visible={paying} splits={restaurant} start={sheet === 'split' ? 'split' : 'methods'} onClose={() => openSheet(null)} onPay={pay} busy={busy} failure={failure} />
+      <DiscountSheet order={order} visible={sheet === 'discount'} onClose={() => openSheet(null)} onApply={(a) => void discount(a)} busy={busy} failure={failure} />
+      <CancelSheet
+        order={{ number: orderNumber(order), tableName: tableName ?? null, itemCount: lines.length, total: order.total }}
+        visible={sheet === 'cancel'}
+        failure={failure}
+        onClose={() => openSheet(null)}
+        onConfirm={(r) => void cancel(r)}
+        busy={busy}
+      />
+      <SheetModal visible={sheet === 'bill'} title={t('bill.title')} onClose={() => openSheet(null)}>
+        <Text tone="secondary">{t('bill.body')}</Text>
+        <View style={styles.row}>
+          <View style={styles.fill}>
+            <Button variant="ghost" label={t('common:cancel')} disabled={busy} onPress={() => openSheet(null)} />
+          </View>
+          <View style={styles.fill}>
+            <Button icon={Receipt} label={t('actions.bill')} loading={busy} onPress={() => void bill()} />
+          </View>
+        </View>
+      </SheetModal>
     </View>
   )
 }
 
-/** A short confirmation line at the top of the POS ("Sent to the kitchen", "Paid"). */
-export function useFlash(ms = 2200) {
-  const [message, setMessage] = useState<string | null>(null)
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current)
-    },
-    []
-  )
-  const flash = (text: string) => {
-    if (timer.current) clearTimeout(timer.current)
-    setMessage(text)
-    timer.current = setTimeout(() => setMessage(null), ms)
-  }
-  const node = message ? (
-    <View style={styles.flashWrap} pointerEvents="none">
-      <View style={styles.flash} accessibilityLiveRegion="polite">
-        <Text weight="semibold" style={styles.flashText}>
-          {message}
+/** The bill is on the table: only who may change it still can. */
+function BillBanner({ mayEdit }: { mayEdit: boolean }) {
+  const { t } = useTranslation('pos')
+  const { fg, bg } = toneColors(mayEdit ? 'warning' : 'error')
+  return (
+    <View style={[styles.banner, { backgroundColor: bg, borderColor: withOpacity(fg, 0.2) }]}>
+      <Lock size={16} color={fg} />
+      <View style={styles.fill}>
+        <Text variant="caption" weight="semibold" style={{ color: fg }}>
+          {t('ticket.readyToPay')}
         </Text>
+        {mayEdit ? null : (
+          <Text variant="caption" style={{ color: fg }}>
+            {t('ticket.locked')}
+          </Text>
+        )}
       </View>
     </View>
-  ) : null
-  return { flash, node }
+  )
+}
+
+/** One of the four things to do with an open table: an icon as on the desktop, with its name under it (no hover here). */
+function Tool({ icon: Icon, label, tone = 'neutral', disabled, onPress }: { icon: LucideIcon; label: string; tone?: Tone; disabled: boolean; onPress: () => void }) {
+  const { fg, bg } = toneColors(tone)
+  const plain = tone === 'neutral'
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      style={({ pressed }) => [
+        styles.tool,
+        plain ? { borderColor: withOpacity(theme.color.text, 0.2) } : { backgroundColor: bg, borderColor: withOpacity(fg, 0.3) },
+        pressed ? styles.pressed : null,
+        disabled ? styles.disabled : null
+      ]}
+    >
+      <Icon size={20} color={plain ? theme.color.text : fg} />
+      <Text variant="label" numberOfLines={1} adjustsFontSizeToFit style={{ color: plain ? theme.color.text : fg }}>
+        {label}
+      </Text>
+    </Pressable>
+  )
 }
 
 const styles = StyleSheet.create({
   wrap: { gap: theme.space.lg },
-  banner: {
-    padding: theme.space.md,
-    borderRadius: theme.radius.box,
-    backgroundColor: theme.color.errorTint
-  },
+  fill: { flex: 1, minWidth: 0 },
+  center: { textAlign: 'center' },
+  banner: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md, padding: theme.space.md, borderRadius: theme.radius.box, borderWidth: theme.borderWidth },
   actions: { gap: theme.space.sm },
   row: { flexDirection: 'row', gap: theme.space.sm },
-  cell: { flex: 1 },
-  // Full width on a phone; on a tablet a centred, readable banner instead of one stretched across the screen.
-  flashWrap: { position: 'absolute', top: theme.space.sm, left: 0, right: 0, zIndex: 10, alignItems: 'center', paddingHorizontal: theme.gutter },
-  flash: {
-    width: '100%',
-    maxWidth: 520,
-    padding: theme.space.md,
-    borderRadius: theme.radius.box,
-    backgroundColor: theme.color.primary
-  },
-  flashText: { color: theme.color.on.primary, textAlign: 'center' }
+  tool: { flex: 1, minWidth: 0, minHeight: 60, alignItems: 'center', justifyContent: 'center', gap: theme.space.xs, paddingHorizontal: theme.space.xs, borderRadius: theme.radius.box, borderWidth: theme.borderWidth },
+  pressed: { opacity: 0.7 },
+  disabled: { opacity: theme.opacity.disabled }
 })

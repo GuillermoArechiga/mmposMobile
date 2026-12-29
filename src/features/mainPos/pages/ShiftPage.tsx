@@ -1,31 +1,24 @@
-import { useRouter } from 'expo-router'
-import { History, WalletCards } from 'lucide-react-native'
+import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
+import { queryKey } from '@/shared/query/queryState'
+import { QueryBoundary } from '@/shared/ui/QueryBoundary'
+import { ListSkeleton } from '@/shared/ui/Skeleton'
 import { useTranslation } from 'react-i18next'
+import { usePosSession } from '@/features/pos/store/usePosSession'
 import { AppScreen } from '@/features/shell/components/AppScreen'
 import { ShiftBody } from '../components/ShiftBody'
-import { useMain } from '../hooks/useMain'
+import type { ShiftSummary } from '../schemas'
+import { mainShiftService } from '../services/mainShiftService'
 
-/** The till's shift, and the way to the ones before it. */
+/** The till's shift, open or not. Its own card says whose it is, in place of the page's title. */
 export function ShiftPage() {
   const { t } = useTranslation('mainAdmin')
-  const router = useRouter()
-  const { locationId } = useMain()
+  const liveTick = usePosSession((s) => s.liveTick)
+  const summary = useLiveQuery<ShiftSummary>({ cacheKey: queryKey('main', 'shiftSummary', { liveTick }), fetcher: mainShiftService.summary })
   return (
-    <AppScreen
-      icon={WalletCards}
-      hue="sky"
-      title={t('menu.shifts')}
-      subtitle={t('desc.shifts')}
-      withLocation={false}
-      actions={[
-        {
-          label: t('history.history'),
-          icon: History,
-          onPress: () => router.navigate('/main/shift-history')
-        }
-      ]}
-    >
-      <ShiftBody locationId={locationId} />
+    <AppScreen onRefresh={() => summary.refetch()}>
+      <QueryBoundary state={summary} onRetry={() => void summary.refetch()} skeleton={<ListSkeleton rows={5} label={t('menu.shifts')} />}>
+        {(data) => <ShiftBody data={data} onChanged={() => summary.refetch()} />}
+      </QueryBoundary>
     </AppScreen>
   )
 }

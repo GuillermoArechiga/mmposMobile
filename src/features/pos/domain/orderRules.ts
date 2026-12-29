@@ -40,6 +40,20 @@ export function tableStatus(order: { status: string } | null): TableStatus {
 export const heldSales = <T extends ActiveOrderLike>(orders: readonly T[], { unfinished = false } = {}): T[] =>
   orders.filter((o) => !o.tableId && (o.status === 'SERVED' || (unfinished && (ACTIVE_STATUSES as readonly string[]).includes(o.status)))).sort((a, b) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? '')))
 
+/** Tables on hold, the last one touched first (the desktop's "Pending orders"). */
+export const heldTables = <T extends ActiveOrderLike & { updatedAt: string | null }>(orders: readonly T[]): T[] =>
+  orders.filter((o) => o.tableId && o.status === 'SERVED').sort((a, b) => String(b.updatedAt ?? '').localeCompare(String(a.updatedAt ?? '')))
+
+/** How people call an order: its number, or the end of its id while it has none (the desktop's). */
+export const orderNumber = (order: { id: string; displayNumber?: string | null }): string => order.displayNumber ?? order.id.slice(-6).toUpperCase()
+
+/** Something put on hold on purpose, or left halfway on another device? */
+export const isUnfinished = (order: { status: string }): boolean => order.status !== 'SERVED'
+
+/** Units on an order; a weighed line counts as the kilos it has, so it is rounded to grams (the desktop's). */
+export const unitCount = (lines: readonly { isActive: boolean; quantity: number }[]): number =>
+  Math.round(lines.reduce((n, line) => n + (line.isActive ? line.quantity : 0), 0) * 1000) / 1000
+
 const cents = (n: number) => Math.round(n * 100) / 100
 
 export const paidSoFar = (order: { payments: readonly { amount: number }[] }): number => cents(order.payments.reduce((sum, p) => sum + p.amount, 0))

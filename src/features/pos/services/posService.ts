@@ -15,6 +15,7 @@ import {
   posStateSchema,
   priceCheckSchema,
   shiftSchema,
+  stockLeftSchema,
   tableSchema,
   unlockSchema,
   type Order
@@ -84,6 +85,9 @@ export const posService = {
     }),
   /** Prices for a scanned code or typed text. Only reads: no order is opened. */
   checkPrice: (query: string, locationId: string | null) => rpc.call('item:checkPrice', [{ query, locationId }], { schema: priceCheckSchema }),
+
+  stockLeft: (itemId: string, variationId: string | null, locationId: string) =>
+    rpc.call('inventory:getStockForItem', [{ itemId, variationId, locationId }], { schema: stockLeftSchema }),
 
   // ── shift + live state ──────────────────────────────────────────────────
   activeShift: (locationId: string) =>

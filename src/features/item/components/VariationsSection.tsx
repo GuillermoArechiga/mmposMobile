@@ -1,19 +1,11 @@
-import { useState } from 'react'
-import { StyleSheet, View } from 'react-native'
-import { Plus, Shirt, Trash2 } from 'lucide-react-native'
-import { useTranslation } from 'react-i18next'
+import { useState, type ReactNode } from 'react'
+import { Plus, Shapes } from 'lucide-react-native'
 import { serverText } from '@/i18n/serverText'
 import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
 import { useAutoSave } from '@/shared/hooks/useAutoSave'
 import { useFormatters } from '@/shared/hooks/useFormatters'
-import { theme } from '@/shared/theme/theme'
-import { AutoSaveStatus } from '@/shared/ui/AutoSaveStatus'
 import { Button } from '@/shared/ui/Button'
 import { confirmAction } from '@/shared/ui/confirm'
-import { photoOf } from '@/shared/photo/photoPlace'
-import { useFormPhotos } from '@/shared/photo/photos'
-import { PhotoThumb } from '@/shared/photo/ProductPhoto'
-import { Row } from '@/shared/ui/Row'
 import { SheetModal } from '@/shared/ui/SheetModal'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
@@ -24,37 +16,72 @@ import { emptyVariationForm, toVariationPayload, validateVariationForm, type Var
 import { itemService } from '../services/itemService'
 import type { Item, Variation } from '../schemas'
 import { CostSection } from './form/CostSection'
+import { AutoSaveBar, FormActions } from './form/FormActions'
 import { DashedEmpty, FormSection } from './form/FormSection'
+import { PartCard, PartGrid } from './form/PartCard'
+import { PriceField, VariationFields } from './form/VariationFields'
 import { PhotoField } from './form/PhotoField'
+import { useItemsText } from '../hooks/useDesktopItems'
 
 /** A product's variations (sizes, flavours): list, add, edit and remove. Each carries its own price and codes. */
-export function VariationsSection({ item, onChanged }: { item: Item; onChanged: () => Promise<void> }) {
-  const { t } = useTranslation('items')
+export function VariationsSection({ item, onChanged, initialId = null, trackSwitch, note }: {
+  item: Item
+  onChanged: () => Promise<void>
+  /** Opened from its row in the list. */
+  initialId?: string | null
+  /** The desktop has it here: there is no Inventory card then. */
+  trackSwitch?: ReactNode
+  note?: string | null
+}) {
+  const { t } = useItemsText()
   const format = useFormatters()
-  const [target, setTarget] = useState<Variation | 'new' | null>(null)
+  const [target, setTarget] = useState<Variation | 'new' | null>(() => item.variations.find((v) => v.id === initialId) ?? null)
+  const [failure, setFailure] = useState<AppError | null>(null)
   const active = item.variations.filter((v) => v.isActive)
-  const photos = useFormPhotos()
-  const withPhotos = active.some((v) => photoOf(item, v))
   // The sheet's own product is replaced by its live copy, so variations added a moment ago count too.
   const loaded = useCatalog()
   const catalog = loaded.map((i) => (i.id === item.id ? item : i))
 
+  async function remove(id: string) {
+    setFailure(null)
+    try {
+      await itemService.deleteVariation(id)
+      await onChanged()
+    } catch (err) {
+      setFailure(toAppError(err))
+    }
+  }
+
   return (
-    <FormSection icon={Shirt} title={t('variations.title')} right={<Button size="sm" icon={Plus} label={t('form.add')} onPress={() => setTarget('new')} block={false} />}>
+    <FormSection icon={Shapes} title={t('variations.title')} count={active.length} right={<Button size="sm" icon={Plus} label={t('form.add')} onPress={() => setTarget('new')} block={false} />}>
+      {trackSwitch}
       {active.length === 0 ? (
         <DashedEmpty>{t('variations.empty')}</DashedEmpty>
       ) : (
-        active.map((v) => (
-          <Row
-            key={v.id}
-            left={withPhotos ? <PhotoThumb source={photos} photoId={photoOf(item, v)} /> : undefined}
-            title={v.name}
-            subtitle={[v.sku, v.barcode].filter(Boolean).join(' · ')}
-            right={<Text variant="money">{format.money(v.price)}</Text>}
-            onPress={() => setTarget(v)}
-          />
-        ))
+        <PartGrid>
+          {active.map((v) => (
+            <PartCard
+              key={v.id}
+              title={v.name}
+              detail={format.money(v.price)}
+              photoId={v.photoId}
+              onPress={() => setTarget(v)}
+              removeLabel={t('removeVariation')}
+              onRemove={() => confirmAction({ title: t('removeVariationConfirm'), body: v.name, confirmLabel: t('removeVariation'), cancelLabel: t('form.cancel'), onConfirm: () => remove(v.id) })}
+            />
+          ))}
+        </PartGrid>
       )}
+      {failure ? (
+        <Text variant="caption" tone="error">
+          {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
+        </Text>
+      ) : null}
+      {note ? (
+        <Text variant="caption" tone="muted">
+          {note}
+        </Text>
+      ) : null}
       <SheetModal visible={target !== null} title={target === 'new' ? t('variations.addVariation') : t('variations.editVariation')} onClose={() => setTarget(null)}>
         {target ? (
           <VariationForm
@@ -79,7 +106,7 @@ export function VariationsSection({ item, onChanged }: { item: Item; onChanged: 
 
 /** Adding saves with a button; editing autosaves (no button, a status line instead). Removing stays a confirmed action. */
 function VariationForm({ itemId, catalog, target, currentCost, onDone, onSaved, onCancel }: { itemId: string; catalog: Item[]; target: Variation | 'new'; currentCost: number | null; onDone: () => Promise<void>; onSaved: () => Promise<void>; onCancel: () => void }) {
-  const { t } = useTranslation('items')
+  const { t } = useItemsText()
   const editing = target === 'new' ? null : target
   const [values, setValues] = useState<VariationFormValues>(() =>
     editing ? { name: editing.name, price: String(editing.price), cost: editing.cost === null ? '' : String(editing.cost), sku: editing.sku ?? '', barcode: editing.barcode ?? '' } : emptyVariationForm()
@@ -148,58 +175,32 @@ function VariationForm({ itemId, catalog, target, currentCost, onDone, onSaved, 
   return (
     <>
       {editing ? (
-        <View style={styles.status}>
-          <AutoSaveStatus saving={saving} invalid={invalid} error={saveFailure ? (serverText(saveFailure.serverMessage) ?? t(userMessageKey(saveFailure))) : null} />
-        </View>
-      ) : null}
+        <VariationFields values={values} set={set} errorOf={err} codeError={codeError} withPrice={false}>
+          <CostSection
+            itemId={itemId}
+            variationId={editing.id}
+            currentCost={currentCost}
+            beside={<PriceField value={values.price} onChange={(v) => set('price', v)} error={err('price')} />}
+            onSave={(cost) => itemService.updateVariation({ id: editing.id, cost })}
+            onSaved={() => void onSaved()}
+          />
+        </VariationFields>
+      ) : (
+        <VariationFields values={values} set={set} errorOf={err} codeError={codeError}>
+          <TextField label={t('form.cost')} placeholder="0.00" value={values.cost} onChangeText={(v) => set('cost', v)} keyboardType="decimal-pad" error={err('cost')} />
+        </VariationFields>
+      )}
       <PhotoField photo={photo} size="small" hint={t('photo.variationHint')} disabled={busy} />
-      <TextField label={t('form.nameLabel')} value={values.name} onChangeText={(v) => set('name', v)} error={err('name')} />
-      <TextField label={t('form.price')} value={values.price} onChangeText={(v) => set('price', v)} keyboardType="decimal-pad" error={err('price')} />
-      {!editing ? <TextField label={t('form.cost')} value={values.cost} onChangeText={(v) => set('cost', v)} keyboardType="decimal-pad" error={err('cost')} /> : null}
-      <TextField label={t('form.sku')} value={values.sku} onChangeText={(v) => set('sku', v)} onScan={(code) => set('sku', code)} autoCapitalize="characters" error={codeError('sku')} />
-      <TextField label={t('form.barcode')} value={values.barcode} onChangeText={(v) => set('barcode', v)} onScan={(code) => set('barcode', code)} keyboardType="number-pad" error={codeError('barcode')} />
       {failure ? (
         <Text variant="caption" tone="error">
           {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
         </Text>
       ) : null}
       {editing ? (
-        <View style={styles.costBlock}>
-          <Text weight="semibold">{t('form.cost')}</Text>
-          <CostSection
-            framed={false}
-            itemId={itemId}
-            variationId={editing.id}
-            currentCost={currentCost}
-            onSave={(cost) => itemService.updateVariation({ id: editing.id, cost })}
-            onSaved={() => void onSaved()}
-          />
-        </View>
-      ) : null}
-      {editing ? null : <Button label={t('form.save')} onPress={() => void create()} loading={busy} disabled={hasTaken} />}
-      {editing ? (
-        <Button
-          variant="dangerSoft"
-          icon={Trash2}
-          label={t('removeVariation')}
-          disabled={busy}
-          onPress={() =>
-            confirmAction({
-              title: t('removeVariationConfirm'),
-              body: editing.name,
-              confirmLabel: t('removeVariation'),
-              cancelLabel: t('form.cancel'),
-              onConfirm: () => run(() => itemService.deleteVariation(editing.id))
-            })
-          }
-        />
-      ) : null}
-      {editing ? null : <Button variant="ghost" label={t('form.cancel')} onPress={onCancel} disabled={busy} />}
+        <AutoSaveBar saving={saving} invalid={invalid} error={saveFailure ? (serverText(saveFailure.serverMessage) ?? t(userMessageKey(saveFailure))) : null} onClose={onCancel} />
+      ) : (
+        <FormActions label={t('form.save')} onConfirm={() => void create()} onCancel={onCancel} loading={busy} disabled={hasTaken} />
+      )}
     </>
   )
 }
-
-const styles = StyleSheet.create({
-  costBlock: { gap: theme.space.sm, paddingTop: theme.space.sm, borderTopWidth: theme.borderWidth, borderTopColor: theme.color.border },
-  status: { paddingHorizontal: theme.space.md, paddingVertical: theme.space.sm, borderRadius: theme.radius.box, backgroundColor: theme.color.page }
-})

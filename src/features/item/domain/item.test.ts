@@ -105,6 +105,14 @@ test('cost history: previous → current for the product never picks up a variat
   assert.deepEqual(costChange([], null, 7), { previous: null, current: 7 })
 })
 
+test('the printer of a product is only sent by a main POS', () => {
+  const values = { ...emptyItemForm(), name: 'Taco', price: '20', printerId: 'p1' }
+  assert.equal('printerId' in toCreatePayload(values), false)
+  assert.equal('printerId' in toUpdatePayload('i1', values, { variation: false }), false)
+  assert.equal(toCreatePayload(values, 'SINGLE', { printer: true }).printerId, 'p1')
+  assert.equal(toUpdatePayload('i1', { ...values, printerId: null }, { variation: false, printer: true }).printerId, null)
+})
+
 test('recipes reject the same ingredient + variation twice', () => {
   const rows = [{ ingredientId: 'i1', ingredientVariationId: null }, { ingredientId: 'i2', ingredientVariationId: 'v1' }]
   assert.equal(isDuplicateIngredient(rows, 'i1', null), true)

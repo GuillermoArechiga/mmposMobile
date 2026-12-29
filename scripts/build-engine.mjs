@@ -52,7 +52,7 @@ const REPLACED = {
   ws: 'ws.js',
   'main/lib/ipcRouter.js': 'ipcRouter.js',
   'main/lib/mainLocator.js': 'desktopOnly.js',
-  exceljs: 'desktopOnly.js',
+  exceljs: 'exceljs.js',
   qrcode: 'desktopOnly.js',
   'main/lib/graphqlClient.js': 'graphqlClient.js',
   'main/db/services/print.service.js': 'print.js',

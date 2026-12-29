@@ -23,12 +23,12 @@ export default {
   status: {
     ALL:         'Todas',
     PENDING:     'Pendiente',
-    IN_PROGRESS: 'En progreso',
-    SERVED:      'Servido',
+    IN_PROGRESS: 'En proceso',
+    SERVED:      'Servida',
     BILLING:     'Por cobrar',
-    PAID:        'Pagado',
-    COMPLETED:   'Completado',
-    CANCELED:    'Cancelado',
+    PAID:        'Pagada',
+    COMPLETED:   'Completada',
+    CANCELED:    'Cancelada',
   },
   col: {
     id:      'ID',

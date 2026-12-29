@@ -24,7 +24,7 @@ function send({ address, port }, bytes) {
   return sent
 }
 
-/** One ticket being printed: which printer ('receipt' or 'kitchen') it failed on, if it did. */
+/** One ticket being printed: which kind of ticket ('receipt' or 'kitchen') did not come out, if any. */
 class Job extends DesktopPrintService {
   failedOn = null
 
@@ -33,7 +33,8 @@ class Job extends DesktopPrintService {
       if (printer.connection !== 'network' || !printer.address) throw new Error('NO_PRINTER')
       await send({ address: printer.address, port: Number(printer.port ?? 9100) }, toPrinterText(applyEscPosStyle(ticket, style)))
     } catch (err) {
-      this.failedOn = printer.type
+      // Without a receipt printer the desktop prints receipts on whichever there is.
+      this.failedOn = printer.type === 'kitchen' ? 'kitchen' : 'receipt'
       throw err
     }
   }
@@ -70,7 +71,7 @@ export async function retryPrints() {
 }
 
 export class PrintService {
-  /** The desktop prints a product as it is added when it has its own printer. Here none does: see `printerFor` in pos.js. */
+  /** The desktop prints a product as it is added when it has its own printer. Here the kitchen gets the order when it is sent. */
   async printOrderItem() {}
   /** What fails is not marked as sent, so printing again sends that and nothing else. */
   printKitchenOrder(orderId) {
@@ -86,7 +87,16 @@ export class PrintService {
   printShiftClose(shiftId) {
     return new Job().printShiftClose(shiftId)
   }
+  printInventoryList(rows) {
+    return new Job().printInventoryList(rows)
+  }
+  exportInventoryExcel(rows) {
+    return new Job().exportInventoryExcel(rows)
+  }
 }
+
+/** What the ticket designer shows: always a thermal ticket, the only kind a phone can print. */
+export const previewTicket = (input) => new Job().previewTicket({ ...input, mode: 'thermal' })
 
 /** A few lines to see that the printer answers, writes accents and cuts. */
 export function printTest({ address, port, lines: text }) {

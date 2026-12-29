@@ -9,7 +9,7 @@ import { rest } from '../../../shared/api/rest.ts'
 import { answerHere } from '../../../shared/lan/rpc.ts'
 import { useStaffSession } from '../../../shared/lan/staffSession.ts'
 import { memoryCache } from '../../../shared/query/memoryCache.ts'
-import { bindDevice, clearForResync, closeEngine, engineStatus, openEngine, syncAll, uploadPending, type EngineRequest, type EngineSqlite } from '../../../engine/engine.js'
+import { bindDevice, clearForResync, closeEngine, engineStatus, openEngine, syncAll, takeSyncWarnings, uploadPending, type EngineRequest, type EngineSqlite } from '../../../engine/engine.js'
 import { isPairingPinWaiting, linkedDevices, PAIRING_PIN_MS, showToCustomer, startHosting, stopHosting } from '../../../engine/hosting.js'
 import { answersOperation } from '../../../engine/admin.js'
 import {
@@ -223,7 +223,7 @@ export const mainEngine = {
     retry: retryPrints,
     forget: forgetPrintProblems
   },
-  /** Only after the server accepted that administrator's password (useMainPosStore.confirmPassword). */
+  /** Only after the server accepted that administrator's password (useMainPosStore.confirmPassword), or this phone's lock if they turned it on. */
   async resetForgottenPin(userId: string, pin: string): Promise<void> {
     try {
       await resetForgottenPin(userId, pin)
@@ -234,6 +234,7 @@ export const mainEngine = {
   staffIdleMs: STAFF_SESSION_IDLE_MS,
   keepStaffSession,
   syncAll,
+  takeSyncWarnings,
   uploadPending,
   clearForResync,
   hasOpenShift: ({ locationId }: ClaimedMain) => hasOpenShift(locationId),

@@ -8,6 +8,7 @@ import { useWindowClass } from '@/shared/layout/useWindowClass'
 import { ContentColumn } from '@/shared/ui/ContentColumn'
 import { PageHeader, type HeaderAction, type Hue } from '@/shared/ui/PageHeader'
 import { LocationPicker } from '@/features/location/components/LocationPicker'
+import type { LocationSection } from '@/features/location/domain/sectionLocation'
 import { TopBar } from './TopBar'
 
 /** The page's icon and identity hue (same as its sidebar entry on the web). A page with a banner of its own has none. */
@@ -22,16 +23,16 @@ type Props = Header & {
    * (focus, polling) never show it: pages load with skeletons.
    */
   onRefresh?: () => unknown
-  /** The location scope bar under the header (hidden when the business has a single location). */
-  withLocation?: boolean
-  /** Sub-pages (Users, Business, Profile, Mexico) go back instead of opening the menu. */
-  backTo?: string
+  /** Shows this section's location bar under the header (hidden when the business has a single location). */
+  location?: LocationSection
+  /** Sub-pages (Users, Business, Profile, Mexico) go back instead of opening the menu: the only back button a page has. */
+  backTo?: string | (() => void)
   /** Header actions (add, history...): one full-width row under the title. */
   actions?: readonly HeaderAction[]
 }
 
 /** Every admin page: the top bar, then the scrolling page with the web's PageHeader and the content. */
-export function AppScreen({ subtitle, hue = 'primary', children, onRefresh, withLocation = true, backTo, actions, ...header }: Props) {
+export function AppScreen({ subtitle, hue = 'primary', children, onRefresh, location, backTo, actions, ...header }: Props) {
   const [pulling, setPulling] = useState(false)
   const { gutter } = useWindowClass()
   // Long lists draw in chunks (useProgressiveList); this tells them when the bottom is near.
@@ -65,7 +66,7 @@ export function AppScreen({ subtitle, hue = 'primary', children, onRefresh, with
         {/* A readable width, centred, on a tablet; the full width on a phone. */}
         <ContentColumn max="page" style={styles.column}>
           {header.title !== undefined ? <PageHeader icon={header.icon} hue={hue} title={header.title} subtitle={subtitle} actions={actions} /> : null}
-          {withLocation ? <LocationPicker /> : null}
+          {location ? <LocationPicker section={location} /> : null}
           <ScrollEndContext.Provider value={scrollEnd}>
             <View style={styles.body}>{children}</View>
           </ScrollEndContext.Provider>

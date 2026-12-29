@@ -27,7 +27,7 @@ export function IntegrationsPage() {
   const isMexico = countries?.includes('mexico') ?? false
 
   return (
-    <AppScreen icon={PlugIcon} hue="indigo" title={t('title')} subtitle={isMexico ? t('mexico.subtitle') : t('subtitle')} withLocation={false} backTo={isAnsweredHere() ? '/main/settings' : undefined} onRefresh={() => refetch()}>
+    <AppScreen icon={PlugIcon} hue="indigo" title={t('title')} subtitle={isMexico ? t('mexico.subtitle') : t('subtitle')} backTo={isAnsweredHere() ? '/main/settings' : undefined} onRefresh={() => refetch()}>
       {!countries && error ? <ErrorState error={error} onRetry={() => void refetch()} /> : null}
       {!countries && !error ? <CardGridSkeleton count={2} columns={1} /> : null}
       {isMexico ? <MexicoIntegrations /> : null}

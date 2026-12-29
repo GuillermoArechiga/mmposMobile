@@ -6,8 +6,8 @@
 import { ADMIN_CALLS, answerOperation } from './admin.js'
 import { invoke } from './platform/electron.js'
 import { db } from './platform/database.js'
-import { printTest } from './platform/print.js'
-import { cancelPairingPin, generatePairingPin, revokePairedTerminal } from './desktop/main/lib/localNetworkServer.js'
+import { getTicketStyle, previewTicket, printTest, saveTicketStyle } from './platform/print.js'
+import { cancelPairingPin, generatePairingPin, renamePairedTerminal, revokePairedTerminal } from './desktop/main/lib/localNetworkServer.js'
 import { registerAreaIPC } from './desktop/main/db/ipc/area.ipc.js'
 import { registerBusinessIPC } from './desktop/main/db/ipc/business.ipc.js'
 import { registerCategoryIPC } from './desktop/main/db/ipc/category.ipc.js'
@@ -131,18 +131,16 @@ async function unlock(pin) {
   return { session: 'this-device', user: staff, idleMs: STAFF_SESSION_IDLE_MS }
 }
 
-/** The shift as the closing screen needs it: what the drawer should hold, and what still stops it from closing. */
+/** The Shift pages show the sales of everybody. */
+function onlyShiftStaff() {
+  if (!['sell', 'shift', 'expenses'].some((permission) => roleMay(staff.role, permission))) throw new Error('FORBIDDEN')
+}
+
+/** The desktop's Shift page, with or without an open shift, and what still stops it from closing. */
 async function shiftSummary(locationId) {
-  const shift = await shifts.getActive({ locationId })
-  if (!shift) return null
-  const openedBy = db.get(`SELECT name, lastName FROM "user" WHERE id = ?`, [shift.userId])
-  return {
-    shift,
-    openedBy: openedBy ? [openedBy.name, openedBy.lastName].filter(Boolean).join(' ') : null,
-    totals: await shifts.getPaymentTotals(shift.id),
-    expenses: shifts.getExpenses(shift.id),
-    pendingOrders: await shifts.getPendingOrderCount(shift.id)
-  }
+  onlyShiftStaff()
+  const summary = await shifts.getSummary({ locationId })
+  return { ...summary, pendingOrders: await shifts.getPendingOrderCount(summary.activeShift?.id) }
 }
 
 /** Choosing the printers, linking other devices and the staff's PINs. */
@@ -173,18 +171,22 @@ function staffPins() {
   })
 }
 
-/** The printer in use for 'receipt' or 'kitchen': products are not assigned to printers here, so there is one of each. */
-const printerFor = (type) =>
-  db.get(`SELECT * FROM printer WHERE type = ? AND isActive = 1 AND deletedAt IS NULL ORDER BY isDefault DESC, createdAt DESC LIMIT 1`, [type]) ?? null
+const PRINTER_TYPES = ['receipt', 'kitchen', 'label']
+const DESIGN_KINDS = ['kitchen', 'bar', 'product', 'final', 'pre_check', 'shift_close']
 
-const PRINTER_TYPES = ['receipt', 'kitchen']
-
-function savePrinter({ type, address, port, paperWidth }) {
-  if (!PRINTER_TYPES.includes(type)) throw new Error('INVALID_REQUEST')
-  const existing = printerFor(type)
-  const printer = { type, name: address, address, port, paperWidth, connection: 'network', isDefault: type === 'receipt' }
-  return existing ? printers.updateLocal({ ...printer, id: existing.id }) : printers.createLocal(printer)
+/** Without an `id` it is a new one. A phone only reaches printers of its network, not USB, Bluetooth or the system's. */
+function savePrinter({ id, name, station, type, address, port, paperWidth, copies, isDefault }) {
+  if (!PRINTER_TYPES.includes(type) || !address) throw new Error('INVALID_REQUEST')
+  const printer = { name, station, type, address, port, paperWidth, copies, isDefault, connection: 'network' }
+  return id ? printers.updateLocal({ ...printer, id }) : printers.createLocal(printer)
 }
+
+const posType = () => devices.getSelf()?.posType ?? 'RETAIL'
+function designKind(kind) {
+  if (!DESIGN_KINDS.includes(kind)) throw new Error('INVALID_REQUEST')
+  return kind
+}
+
 
 /** The open orders of Rappi and the other platforms, with their products. Shown even while the till is locked. */
 async function deliveryOrders() {
@@ -208,19 +210,46 @@ const MAIN_CALLS = {
   'delivery:link': (input) => invoke('deliveryPlatform:linkItem', [input]),
   'shift:summary': (_, locationId) => shiftSummary(locationId),
   'shift:history': ({ page, from, to }, locationId) => {
-    if (!['sell', 'shift', 'expenses'].some((permission) => roleMay(staff.role, permission))) throw new Error('FORBIDDEN')
+    onlyShiftStaff()
     return shifts.getHistory(locationId, page, HISTORY_PAGE, { from, to })
   },
+  // The desktop's `receive`: it only adds, and asks for that permission.
+  'stock:receive': ({ items, note }, locationId) => invoke('inventory:receive', [{ items, locationId, note, userId: staff.id }]),
   'shift:printClose': ({ shiftId }) => invoke('shift:printClose', [shiftId]),
-  'printer:list': () => PRINTER_TYPES.map(printerFor).filter(Boolean),
+  'printer:list': () => printers.getAll(),
   'printer:save': (input) => {
     onlySetup()
     return savePrinter(input)
   },
-  'printer:remove': ({ type }) => {
+  'printer:remove': ({ id }) => {
     onlySetup()
-    const printer = printerFor(type)
-    return printer && printers.deleteLocal(printer.id)
+    return printers.deleteLocal(id)
+  },
+  'printer:toggle': ({ id, enabled }) => {
+    onlySetup()
+    return printers.toggle({ id, enabled })
+  },
+  'printer:setDefault': ({ id }) => {
+    onlySetup()
+    return printers.setDefault(id)
+  },
+  'printer:design': ({ kind }) => {
+    onlySetup()
+    return printers.getDesign(designKind(kind), posType())
+  },
+  'printer:saveDesign': ({ kind, design }) => {
+    onlySetup()
+    return printers.saveDesign(designKind(kind), posType(), design)
+  },
+  'printer:style': () => getTicketStyle(),
+  'printer:saveStyle': (style) => {
+    onlySetup()
+    return saveTicketStyle(style)
+  },
+  // The ticket as it would print, with a design that is not saved yet.
+  'printer:preview': ({ kind, design, style }) => {
+    onlySetup()
+    return previewTicket({ kind: designKind(kind), design, style, posType: posType(), operatorUserId: staff.id })
   },
   'printer:test': (input) => {
     onlySetup()
@@ -242,6 +271,10 @@ const MAIN_CALLS = {
   'linked:remove': ({ deviceId }) => {
     onlySetup()
     return revokePairedTerminal(deviceId)
+  },
+  'linked:rename': ({ deviceId, name }) => {
+    onlySetup()
+    return renamePairedTerminal(deviceId, name)
   },
   'shift:close': ({ shiftId, closingCash }) => invoke('shift:close', [{ shiftId, closingCash, userId: staff.id }]),
   'shiftExpense:add': ({ shiftId, amount, note }) => invoke('shiftExpense:add', [{ shiftId, amount, note, userId: staff.id }]),

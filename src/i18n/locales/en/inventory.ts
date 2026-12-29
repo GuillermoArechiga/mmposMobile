@@ -184,6 +184,19 @@ export default {
   quickInvQrTitle: 'Quick Inventory on your phone',
   quickInvQrHint: 'Scan this with your phone’s camera to open the quick-scan page — then add it to your home screen for one-tap access.',
   quickInvQrCopied: 'Link copied!',
+  // The desktop's words, on a main device (useInventoryText)
+  printTicket: 'Print Ticket',
+  lowStockBanner_one: '{{count}} item at or below minimum stock: {{items}}',
+  lowStockBanner_other: '{{count}} items at or below minimum stock: {{items}}',
+  stockChangedConflict: 'Stock changed while you were editing — now {{qty}}. Review and save again.',
+  main: {
+    noLocation: 'No location configured for this device.',
+    searchPlaceholder: 'Search by name, SKU or barcode…',
+    noTrackedItems: 'No items have inventory tracking enabled. Enable tracking on an item to see it here.',
+    exactQtyPlaceholderReason: 'e.g. fixed a typo, recount',
+    restockEmptyState: 'Search for products and add them here.',
+    receiveSubtitle: 'Register products that arrived. The quantity is added to the stock.'
+  },
   systemReasons: {
     orderItemRemoved: 'Product removed from an order',
     orderQuantityReduced: 'Quantity reduced on an order',

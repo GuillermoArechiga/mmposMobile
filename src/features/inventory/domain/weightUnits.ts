@@ -4,8 +4,11 @@
 
 export type WeightUnit = 'kg' | 'g'
 
+/** What was typed, as a number: some keyboards only have a decimal comma. NaN when it is not one. */
+export const typedNumber = (raw: string | number): number => (typeof raw === 'number' ? raw : raw.trim() === '' ? Number.NaN : Number(raw.trim().replace(',', '.')))
+
 export function toKg(raw: string | number, unit: WeightUnit): number {
-  const n = Number(raw)
+  const n = typedNumber(raw)
   if (!Number.isFinite(n)) return Number.NaN
   return unit === 'g' ? n / 1000 : n
 }

@@ -123,6 +123,12 @@
         }
       ],
       "expo-secure-store",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "mmPOS uses Face ID so an administrator can recover their PIN or log out of this device."
+        }
+      ],
       "expo-sqlite",
       [
         "expo-audio",

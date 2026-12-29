@@ -104,6 +104,9 @@ export async function syncAll({ onTable } = {}) {
   return failed
 }
 
+/** What the server saved differently from what this device sent (a SKU or barcode taken), told once. */
+export const takeSyncWarnings = () => SyncService.takeWarnings()
+
 /** Changes and photos that only this device has. */
 const countUnsent = () => OutboxService.getPendingCount() + countWaitingPhotos()
 

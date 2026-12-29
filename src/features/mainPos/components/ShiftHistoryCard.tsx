@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
-import { Banknote, ChevronDown, ChevronRight, CreditCard, FileCheck, Layers, Users, type LucideIcon } from 'lucide-react-native'
+import { Banknote, ChevronDown, ChevronRight, FileCheck, Users, type LucideIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { buildPaymentTiles } from '@/engine/paymentTiles'
 import { useFormatters } from '@/shared/hooks/useFormatters'
@@ -19,7 +19,10 @@ import { OrderStatusBadge } from '@/features/order/components/OrderStatusBadge'
 import type { PaymentMethod } from '@/features/pos/schemas'
 import { OrderAuditTrail } from '@/features/report/components/OrderAuditTrail'
 import { cashCountOf, countResult, type CashCount } from '../domain/shiftHistory'
+import { fullName, sellerOf } from '../domain/shiftTeam'
 import type { PastShift, ShiftOrder } from '../schemas'
+import { paymentTileStyle } from '@/shared/theme/paymentTileStyle'
+import { ExpenseLines } from './ShiftExpenses'
 
 const RESULT = {
   exact: {
@@ -38,12 +41,6 @@ const RESULT = {
     color: theme.color.warning
   }
 } as const
-const TILE: Record<string, { icon: LucideIcon; color: string }> = {
-  CASH: { icon: Banknote, color: theme.color.success },
-  CARD: { icon: CreditCard, color: theme.color.info },
-  OTHERS: { icon: Layers, color: theme.color.secondary }
-}
-
 type Props = {
   shift: PastShift
   methods: PaymentMethod[]
@@ -60,7 +57,7 @@ export function ShiftHistoryCard({ shift, methods, canInvoice, invoicedHere, onI
   const [expanded, setExpanded] = useState(false)
   const open = shift.status === 'OPEN'
   const count = cashCountOf(shift)
-  const who = fullName(shift.openedBy?.name, shift.openedBy?.lastName) ?? t('history.unknownUser')
+  const who = fullName(shift.openedBy) || t('history.unknownUser')
   const tiles = buildPaymentTiles(shift.totals, methods, {
     labelOf: (code) => t(`pos:pay.methods.${code}`, { defaultValue: code }),
     othersLabel: t('history.otherPayments')
@@ -97,7 +94,7 @@ export function ShiftHistoryCard({ shift, methods, canInvoice, invoicedHere, onI
       <View style={styles.block}>
         <ResponsiveGrid minItem={140} max={5}>
           {tiles.map((tile) => (
-            <Tile key={tile.code} {...(TILE[tile.code] ?? TILE.OTHERS)} label={tile.includes ? `${tile.label} (${tile.includes.join(', ')})` : tile.label} value={money(tile.amount)} />
+            <Tile key={tile.code} {...paymentTileStyle(tile.code)} label={tile.includes ? `${tile.label} (${tile.includes.join(', ')})` : tile.label} value={money(tile.amount)} />
           ))}
           <Tile icon={Banknote} color={theme.color.error} label={t('history.expensesTitle')} value={count.expenses > 0 ? `−${money(count.expenses)}` : money(0)} />
           <Tile icon={Users} color={theme.color.textMuted} label={t('history.orders')} value={String(shift.totals.orderCount)} />
@@ -115,8 +112,6 @@ export function ShiftHistoryCard({ shift, methods, canInvoice, invoicedHere, onI
     </View>
   )
 }
-
-const fullName = (...names: (string | null | undefined)[]): string | null => names.filter(Boolean).join(' ') || null
 
 function Chevron({ expanded }: { expanded: boolean }) {
   const Icon = expanded ? ChevronDown : ChevronRight
@@ -190,9 +185,7 @@ function ExpensesBox({ expenses }: { expenses: PastShift['expenses'] }) {
         </Text>
       ) : (
         <View>
-          {expenses.items.map((item) => (
-            <KeyValue key={item.id} label={[item.note || t('history.expenseNoNote'), item.userName].filter(Boolean).join(' · ')} value={`−${money(item.amount)}`} />
-          ))}
+          <ExpenseLines items={expenses.items} />
           <KeyValue total label={t('history.expenseTotal')} value={`−${money(expenses.total)}`} />
         </View>
       )}
@@ -230,7 +223,7 @@ function OrderRow({ order, canInvoice, invoiced, onInvoice }: { order: ShiftOrde
         <Chevron expanded={expanded} />
         <View style={styles.fill}>
           <Text weight="medium">{label}</Text>
-          <Text variant="label">{`${fullName(order.userName, order.userLastName) ?? t('history.unknownUser')} · ${time(order.paidAt ?? order.updatedAt ?? order.createdAt)}`}</Text>
+          <Text variant="label">{`${sellerOf(order) || t('history.unknownUser')} · ${time(order.paidAt ?? order.updatedAt ?? order.createdAt)}`}</Text>
           <View style={styles.badges}>
             <OrderStatusBadge status={order.status} />
             {invoiced ? <Badge tone="info" label={t('facturama:invoice.invoiced')} /> : null}

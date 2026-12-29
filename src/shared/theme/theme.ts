@@ -51,6 +51,7 @@ export const theme = {
     hue: { ...c.pageTone, orange: '#fb923c', cyan: '#22d3ee', lime: '#a3e635' },
     // Ticket paper is white in any theme.
     paper: c.print.paper,
+    ink: c.print.ink,
     // Dim layer behind sheets and dialogs.
     scrim: withOpacity(c.base300, 0.7),
     primaryTint: withOpacity(c.primary, tokens.opacity.tintBackground),

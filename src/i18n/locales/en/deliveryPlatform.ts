@@ -12,6 +12,7 @@ export default {
     linkHint: 'Choose which of your products this is. It is remembered for the next orders.',
     searchProduct: 'Search your products',
     noProducts: 'No products found',
+    openPos: 'Go to the POS',
     nextStep: 'After accepting, open the sale to send it to the kitchen.',
     keepOpen: 'Orders only arrive while this app is open and on screen.',
     rejectReason: { CANNOT_PREPARE: 'We cannot prepare it', CLOSED: 'We are closed' },

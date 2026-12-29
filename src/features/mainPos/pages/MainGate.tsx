@@ -8,6 +8,7 @@ import { AuthShell } from '@/features/auth/components/AuthShell'
 import { LoginPage } from '@/features/auth/pages/LoginPage'
 import { useAuthStore } from '@/features/auth/store/useAuthStore'
 import { useChangeMode } from '@/features/setup/hooks/useChangeMode'
+import { LogoutMain } from '../components/LogoutMain'
 import { isOtherBusiness, isPlatformAccount } from '../domain/mainClaim'
 import { useHosting } from '../hooks/useHosting'
 import { useMainUpkeep } from '../hooks/useMainUpkeep'
@@ -57,7 +58,8 @@ export function MainGate({ children }: { children: ReactNode }) {
     }
     return (
       <AuthShell title={t('wrongBusinessTitle')} subtitle={t('wrongBusinessBody', { location: claimed.locationName })}>
-        <Button label={t('nav:logout')} onPress={() => void logout()} />
+        <Button label={t('otherAccount')} onPress={() => void logout()} />
+        <LogoutMain claimed={claimed} locked />
       </AuthShell>
     )
   }

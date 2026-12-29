@@ -118,6 +118,8 @@ export const orderItemSchema = z.object({
   variationName: optStr,
   soldByWeight: flag,
   isActive: flag,
+  notes: optStr,
+  trackInventory: flag,
   modifiers: list(orderModifierSchema)
 })
 export type OrderItem = z.infer<typeof orderItemSchema>
@@ -167,6 +169,10 @@ export const posStateSchema = z.object({
 })
 export type PosState = z.infer<typeof posStateSchema>
 export type ActiveOrder = PosState['orders'][number]
+
+/** What is left of a product here. None when nothing was ever received. */
+export const stockLeftSchema = z.object({ quantity: num, minStock: nullableNum }).nullish()
+export type StockLeft = z.infer<typeof stockLeftSchema>
 
 export const findByCodeSchema = z
   .object({

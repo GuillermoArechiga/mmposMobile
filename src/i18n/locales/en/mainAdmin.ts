@@ -123,6 +123,8 @@ export default {
     showingAll_other: '{{count}} shifts in total'
   },
   tables: {
+    areaOrder: 'Order',
+    orderOf: '{{position}} of {{total}}',
     tabTables: 'Tables',
     tabAreas: 'Areas',
     addTable: 'Add Table',
@@ -251,8 +253,6 @@ export default {
     warning: 'What has not been sent yet is only on this device.'
   },
   reports: {
-    current: 'This location',
-    all: 'All',
     history: 'This device keeps the sales of the last {{days}} days, or since it became the main. For earlier dates use the web.'
   }
 }

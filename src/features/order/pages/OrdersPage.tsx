@@ -21,7 +21,7 @@ import { InvoiceSheet } from '@/features/integration/components/InvoiceSheet'
 import { invoiceConfigured, isInvoiceable } from '@/features/integration/domain/invoice'
 import { integrationService } from '@/features/integration/services/integrationService'
 import type { FacturamaConnection } from '@/features/integration/schemas'
-import { useLocationStore } from '@/features/location/store/useLocationStore'
+import { useLocationStore, useSectionLocation } from '@/features/location/store/useLocationStore'
 import { AppScreen } from '@/features/shell/components/AppScreen'
 import { CancelOrderSheet } from '../components/CancelOrderSheet'
 import { DateFilter } from '../components/DateFilter'
@@ -36,7 +36,7 @@ import type { Order, OrdersPage as OrdersPageData } from '../schemas'
 /** The web's Orders page: orders grouped by shift, filters, expandable lines, cancel, shift detail, pagination. */
 export function OrdersPage() {
   const { t } = useTranslation('orders')
-  const locationId = useLocationStore((s) => s.selectedLocationId)
+  const locationId = useSectionLocation('orders')
   const loaded = useLocationStore((s) => s.loaded)
 
   const [search, setSearch] = useState('')
@@ -90,7 +90,7 @@ export function OrdersPage() {
   const subtitle = `${t('subtitle', { count: totalFiltered })}${totalOrders > 0 && totalOrders !== totalFiltered ? ` · ${t('pagination.ofTotal', { total: totalOrders })}` : ''}`
 
   return (
-    <AppScreen icon={ClipboardListIcon} hue="violet" title={t('title')} subtitle={subtitle} onRefresh={async () => void (await Promise.all([state.refetch(), invoiced.refetch()]))}>
+    <AppScreen location="orders" icon={ClipboardListIcon} hue="violet" title={t('title')} subtitle={subtitle} onRefresh={async () => void (await Promise.all([state.refetch(), invoiced.refetch()]))}>
       <View style={styles.filters}>
         <TextField
           icon={SearchIcon}

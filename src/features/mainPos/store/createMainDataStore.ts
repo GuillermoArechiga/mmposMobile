@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { EngineStatus } from '../../../engine/engine.js'
+import type { EngineStatus, SyncWarning } from '../../../engine/engine.js'
 import { registerResettableStore } from '../../../shared/store/resettable.ts'
 import type { ClaimedMain } from '../domain/mainClaim.ts'
 import { syncProblem, type SyncProblem } from '../domain/syncProblem.ts'
@@ -8,6 +8,7 @@ export type MainDataDeps = {
   open: (claimed: ClaimedMain) => Promise<void>
   status: () => EngineStatus
   syncAll: (options: { onTable: (index: number, total: number) => void }) => Promise<string[]>
+  takeSyncWarnings: () => SyncWarning[]
   uploadPending: () => Promise<number>
   /** Clears the data to download it again; more than 0 = that many changes are not sent, so nothing was cleared. */
   clearForResync: () => Promise<number>
@@ -25,6 +26,9 @@ export type MainDataState = {
   progress: { done: number; total: number } | null
   problem: SyncProblem | null
   lastSyncAt: number | null
+  /** What the server could not save as it was sent, until someone closes it. */
+  warnings: SyncWarning[]
+  dismissWarnings: () => void
   open: (claimed: ClaimedMain) => Promise<void>
   /** Sends and fetches everything. A call while one is running does nothing. */
   sync: () => Promise<void>
@@ -48,7 +52,8 @@ const initial = {
   syncing: false,
   progress: null,
   problem: null,
-  lastSyncAt: null
+  lastSyncAt: null,
+  warnings: []
 }
 
 /** The main POS's own data: opened once, kept in step with the server, wiped when the device stops being the main. */
@@ -102,6 +107,8 @@ export function createMainDataStore(engine: MainDataDeps) {
         set({ problem: syncProblem(err) })
         refresh()
       }
+      const warnings = engine.takeSyncWarnings()
+      if (warnings.length) set({ warnings: [...get().warnings, ...warnings] })
     }
     const busyWhile = async <T>(fn: () => Promise<T>): Promise<T> => {
       set({ syncing: true })
@@ -114,6 +121,8 @@ export function createMainDataStore(engine: MainDataDeps) {
 
     return {
       ...initial,
+
+      dismissWarnings: () => set({ warnings: [] }),
 
       open: (claimed) => inTurn(() => openNow(claimed)),
 

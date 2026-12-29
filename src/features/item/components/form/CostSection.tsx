@@ -1,7 +1,6 @@
-import { useState } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { useState, type ReactNode } from 'react'
+import { Pressable, StyleSheet, View } from 'react-native'
 import { ArrowRight, Check, History } from 'lucide-react-native'
-import { useTranslation } from 'react-i18next'
 import { serverText } from '@/i18n/serverText'
 import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
 import { useFormatters } from '@/shared/hooks/useFormatters'
@@ -15,22 +14,23 @@ import { costChange, costToConfirm } from '../../domain/itemForm'
 import { itemService } from '../../services/itemService'
 import type { CostHistoryEntry } from '../../schemas'
 import { FormSection } from './FormSection'
+import { useItemsText } from '../../hooks/useDesktopItems'
 
 /**
  * The web's CostPanel: the current cost, a "new cost" field with an explicit Update (cost is never autosaved, every
  * saved value goes to the history), and previous → current. For the product itself (variationId null) or a variation.
  */
-export function CostSection({ itemId, variationId = null, currentCost, perKg, onSave, onSaved, framed = true }: {
+export function CostSection({ itemId, variationId = null, currentCost, perKg, onSave, onSaved, beside }: {
   itemId: string
   variationId?: string | null
   currentCost: number | null
   perKg?: boolean
   onSave: (cost: number) => Promise<void>
   onSaved: () => void
-  /** false inside another card (a variation sheet): no section frame. */
-  framed?: boolean
+  /** The field it shares its row with, inside a variation's form: no frame, and a check instead of the button's words. */
+  beside?: ReactNode
 }) {
-  const { t } = useTranslation('items')
+  const { t } = useItemsText()
   const format = useFormatters()
   const history = useLiveQuery<CostHistoryEntry[]>({ cacheKey: queryKey('all', 'itemCostHistory', { id: itemId }), fetcher: () => itemService.costHistory(itemId) })
   const [text, setText] = useState('')
@@ -57,11 +57,15 @@ export function CostSection({ itemId, variationId = null, currentCost, perKg, on
     }
   }
 
+  const costLabel = perKg ? t('form.costPerKg') : t('form.cost')
+  const inactive = next === null || busy
   const body = (
     <>
       <View style={styles.row}>
+        {beside ? <View style={styles.flex}>{beside}</View> : null}
         <View style={styles.flex}>
           <TextField
+            label={beside ? costLabel : undefined}
             placeholder={t('costPanel.newCostPlaceholder')}
             value={text}
             onChangeText={(v) => {
@@ -69,10 +73,16 @@ export function CostSection({ itemId, variationId = null, currentCost, perKg, on
               setText(v)
             }}
             keyboardType="decimal-pad"
-            accessibilityLabel={perKg ? t('form.costPerKg') : t('form.cost')}
+            accessibilityLabel={costLabel}
           />
         </View>
-        <Button label={t('costPanel.updateCost')} icon={Check} onPress={() => void confirm()} disabled={next === null} loading={busy} block={false} />
+        {beside ? (
+          <Pressable onPress={() => void confirm()} disabled={inactive} accessibilityRole="button" accessibilityLabel={t('costPanel.updateCost')} accessibilityState={{ disabled: inactive, busy }} style={[styles.check, inactive ? styles.inactive : null]}>
+            <Check size={18} color={theme.color.on.primary} />
+          </Pressable>
+        ) : (
+          <Button label={t('costPanel.updateCost')} icon={Check} onPress={() => void confirm()} disabled={next === null} loading={busy} block={false} />
+        )}
       </View>
       {next !== null ? (
         <Text variant="caption" tone="secondary">
@@ -97,33 +107,41 @@ export function CostSection({ itemId, variationId = null, currentCost, perKg, on
         <History size={15} color={theme.color.textMuted} />
         <Text weight="medium">{t('costHistory.title')}</Text>
       </View>
-      <View style={styles.historyBox}>
-        <View style={styles.flex}>
-          <Text variant="caption" tone="muted">
-            {t('costHistory.previousCost')}
-          </Text>
-          <Text variant="money">{change.previous === null ? '—' : format.money(change.previous)}</Text>
+      {change.previous === null && change.current === null ? (
+        <Text variant="caption" tone="muted">
+          {t('costHistory.empty')}
+        </Text>
+      ) : (
+        <View style={styles.historyBox}>
+          <View style={styles.flex}>
+            <Text variant="caption" tone="muted">
+              {t('costHistory.previousCost')}
+            </Text>
+            <Text variant="money">{change.previous === null ? '—' : format.money(change.previous)}</Text>
+          </View>
+          <ArrowRight size={16} color={theme.color.textFaint} />
+          <View style={[styles.flex, styles.end]}>
+            <Text variant="caption" tone="muted">
+              {t('costHistory.currentCost')}
+            </Text>
+            <Text variant="money">{change.current === null ? '—' : format.money(change.current)}</Text>
+          </View>
         </View>
-        <ArrowRight size={16} color={theme.color.textFaint} />
-        <View style={[styles.flex, styles.end]}>
-          <Text variant="caption" tone="muted">
-            {t('costHistory.currentCost')}
-          </Text>
-          <Text variant="money">{change.current === null ? '—' : format.money(change.current)}</Text>
-        </View>
-      </View>
+      )}
     </>
   )
 
-  if (!framed) return <View style={styles.bare}>{body}</View>
+  if (beside) return <View style={styles.bare}>{body}</View>
   return (
-    <FormSection title={perKg ? t('form.costPerKg') : t('form.cost')} right={<Text variant="money">{currentCost === null ? '—' : format.money(currentCost)}</Text>}>
+    <FormSection title={costLabel} right={<Text variant="money">{currentCost === null ? '—' : format.money(currentCost)}</Text>}>
       {body}
     </FormSection>
   )
 }
 
 const styles = StyleSheet.create({
+  check: { width: theme.touch.minTarget, height: theme.touch.minTarget, borderRadius: theme.radius.field, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.color.primary },
+  inactive: { opacity: theme.opacity.disabled },
   bare: { gap: theme.space.md },
   row: { flexDirection: 'row', alignItems: 'flex-end', gap: theme.space.sm },
   flex: { flex: 1, gap: theme.space.xs },

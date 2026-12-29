@@ -1,14 +1,8 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
-import * as Crypto from 'expo-crypto'
 import { useTranslation } from 'react-i18next'
 import { ArrowRight, Check, ChevronDown, Plus, Search, Trash2, Truck } from 'lucide-react-native'
-import { serverText } from '@/i18n/serverText'
-import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
-import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue'
 import { useFormatters } from '@/shared/hooks/useFormatters'
-import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
-import { queryKey } from '@/shared/query/queryState'
 import { withOpacity } from '@/shared/theme/color'
 import { theme } from '@/shared/theme/theme'
 import { Alert } from '@/shared/ui/Alert'
@@ -23,16 +17,18 @@ import { TextField } from '@/shared/ui/TextField'
 import { TextLink } from '@/shared/ui/TextLink'
 import { toneColors } from '@/shared/ui/tone'
 import { itemService } from '@/features/item/services/itemService'
-import type { Item } from '@/features/item/schemas'
 import { useEffectiveLocationId } from '@/features/location/store/useLocationStore'
-import { resolveScannedEntry } from '../domain/quickInventory'
-import { costLines, entryTitle, resultingQty, restockEntries, sameUnit, toBatchItems, validLines, type RestockEntry, type RestockLine } from '../domain/restock'
-import { formatKgAs, toKg, type WeightUnit } from '../domain/weightUnits'
+import { entryTitle, resultingQty, restockEntries } from '../domain/restock'
+import { useRestock, type RestockSource } from '../hooks/useRestock'
 import { inventoryService } from '../services/inventoryService'
 import type { StockEntry } from '../schemas'
 import { QuantityField } from './QuantityField'
 import { stockText } from './stockText'
 
+const CLOUD: RestockSource = {
+  search: async (text) => restockEntries(await itemService.list({ search: text })),
+  save: (input) => inventoryService.batchRestock(input)
+}
 
 /**
  * "Restock": find products (typing or scanning — a scan adds the product straight away), give each an amount, and
@@ -41,54 +37,18 @@ import { stockText } from './stockText'
 export function RestockPage({ stock, onDone }: { stock: StockEntry[]; onDone: () => void }) {
   const { t } = useTranslation('inventory')
   const format = useFormatters()
-  const locationId = useEffectiveLocationId()
-  const [query, setQuery] = useState('')
-  const debounced = useDebouncedValue(query.trim(), 350)
-  const [lines, setLines] = useState<RestockLine[]>([])
+  const locationId = useEffectiveLocationId('inventory')
   const [extras, setExtras] = useState<ReadonlySet<string>>(new Set())
-  const [note, setNote] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState<string | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
-  const [failure, setFailure] = useState<AppError | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  // Kept until the confirmation is finished, so pressing again never adds the stock twice.
-  const requestIdRef = useRef<string | null>(null)
-  // Set once the stock is in: from then on only the costs are left to send.
-  const [savedCount, setSavedCount] = useState<number | null>(null)
-  const locked = savedCount !== null
-
-  function finishConfirmation() {
-    requestIdRef.current = null
-    setSavedCount(null)
-    setLines([])
-    setError(null)
-    setFailure(null)
-  }
-
-  const search = useLiveQuery<Item[]>({
-    cacheKey: queryKey('all', 'restockSearch', { q: debounced }),
-    fetcher: () => itemService.list({ search: debounced }),
-    enabled: debounced !== ''
+  const restock = useRestock({
+    stock,
+    locationId,
+    source: CLOUD,
+    onDone: () => {
+      setExtras(new Set())
+      onDone()
+    }
   })
-
-  const currentOf = (entry: RestockEntry) => stock.find((s) => sameUnit(s, entry))?.quantity ?? null
-  const isAdded = (entry: RestockEntry) => lines.some((l) => sameUnit(l, entry))
-  const pending = validLines(lines).length
-
-  function add(entry: RestockEntry) {
-    if (locked) return
-    setMessage(null)
-    setNotice(null)
-    if (isAdded(entry)) return
-    setLines((prev) => [...prev, { ...entry, lineId: `${entry.key}-${Date.now()}`, currentQty: currentOf(entry), qty: '', qtyUnit: 'kg', cost: '', date: todayDay() }])
-  }
-  const remove = (lineId: string) => setLines((prev) => prev.filter((l) => l.lineId !== lineId))
-  const patch = (lineId: string, change: Partial<RestockLine>) => setLines((prev) => prev.map((l) => (l.lineId === lineId ? { ...l, ...change } : l)))
-  const changeUnit = (line: RestockLine, unit: WeightUnit) => {
-    if (line.qtyUnit === unit) return
-    patch(line.lineId, { qtyUnit: unit, qty: line.qty === '' ? '' : formatKgAs(toKg(line.qty, line.qtyUnit), unit) })
-  }
+  const { query, setQuery, search, lines, pending, note, setNote, busy, locked, message, notice, error, currentOf, isAdded, add, remove, patch, changeUnit, scan, confirm, clear } = restock
   const toggleExtras = (lineId: string) =>
     setExtras((prev) => {
       const next = new Set(prev)
@@ -96,54 +56,6 @@ export function RestockPage({ stock, onDone }: { stock: StockEntry[]; onDone: ()
       else next.add(lineId)
       return next
     })
-
-  // A scanned code is exact: add that product to the delivery at once; only an ambiguous code lists candidates.
-  async function scan(code: string) {
-    setNotice(null)
-    try {
-      const entries = restockEntries(await itemService.list({ search: code }))
-      const found = resolveScannedEntry(code, entries)
-      if (found) {
-        add(found)
-        setQuery('')
-      } else if (entries.length === 0) setNotice(t('scanNotFound', { code }))
-      else setQuery(code)
-    } catch (err) {
-      setFailure(toAppError(err))
-    }
-  }
-
-  async function confirm() {
-    setMessage(null)
-    if (pending === 0) return setError(t('restockEnterQty'))
-    if (!locationId) return setError(t('noLocation'))
-    setError(null)
-    setBusy(true)
-    setFailure(null)
-    try {
-      let count = savedCount
-      if (count === null) {
-        requestIdRef.current ??= Crypto.randomUUID()
-        count = await inventoryService.batchRestock({ locationId, items: toBatchItems(lines), reason: note.trim() || null, requestId: requestIdRef.current })
-        setSavedCount(count)
-      }
-      // New costs apply after the restock succeeds (item-level and variation-level each have their own update).
-      for (const l of costLines(lines)) {
-        if (l.variationId) await itemService.updateVariation({ id: l.variationId, cost: Number(l.cost) })
-        else await itemService.update({ id: l.itemId, cost: Number(l.cost) })
-      }
-      setMessage(t('restockSuccess', { count }))
-      finishConfirmation()
-      setExtras(new Set())
-      setNote('')
-      setQuery('')
-      onDone()
-    } catch (err) {
-      setFailure(toAppError(err))
-    } finally {
-      setBusy(false)
-    }
-  }
 
   return (
     <>
@@ -164,11 +76,11 @@ export function RestockPage({ stock, onDone }: { stock: StockEntry[]; onDone: ()
         returnKeyType="search"
       />
 
-      {debounced ? (
-        <QueryBoundary state={search} skeleton={<ListSkeleton rows={3} />} onRetry={() => void search.refetch()} isEmpty={(items) => restockEntries(items).length === 0} emptyMessage={t('restockNoResults')}>
-          {(items) => (
+      {restock.searching ? (
+        <QueryBoundary state={search} skeleton={<ListSkeleton rows={3} />} onRetry={() => void search.refetch()} isEmpty={(entries) => entries.length === 0} emptyMessage={t('restockNoResults')}>
+          {(entries) => (
             <Card style={styles.flush}>
-              {restockEntries(items).map((entry, index) => {
+              {entries.map((entry, index) => {
                 const added = isAdded(entry)
                 const current = currentOf(entry)
                 return (
@@ -214,7 +126,7 @@ export function RestockPage({ stock, onDone }: { stock: StockEntry[]; onDone: ()
           {t('restockPendingTitle')}
           {lines.length > 0 ? <Text tone="muted">{`  ${lines.length}`}</Text> : null}
         </Text>
-        {lines.length > 0 ? <TextLink label={t('restockClearAll')} onPress={finishConfirmation} /> : null}
+        {lines.length > 0 ? <TextLink label={t('restockClearAll')} onPress={clear} /> : null}
       </View>
 
       <View style={locked ? styles.locked : styles.lines} pointerEvents={locked ? 'none' : 'auto'}>
@@ -275,11 +187,10 @@ export function RestockPage({ stock, onDone }: { stock: StockEntry[]; onDone: ()
         <>
           <TextField label={t('restockNotePlaceholder')} value={note} onChangeText={setNote} placeholder={t('quickAddNotePlaceholder')} />
           {error ? <Alert message={error} /> : null}
-          {failure ? <Alert message={serverText(failure.serverMessage) ?? t(userMessageKey(failure))} /> : null}
           <Button icon={Check} label={busy ? t('restockProcessing') : t('restockConfirmCount', { count: pending })} onPress={() => void confirm()} loading={busy} disabled={!locationId} />
         </>
-      ) : failure ? (
-        <Alert message={serverText(failure.serverMessage) ?? t(userMessageKey(failure))} />
+      ) : error ? (
+        <Alert message={error} />
       ) : null}
     </>
   )

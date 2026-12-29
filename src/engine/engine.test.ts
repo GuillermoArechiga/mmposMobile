@@ -26,6 +26,7 @@ function fakeServer() {
     inventoryMovement: [row('m1', { locationId: 'loc', itemId: 'i1', variationId: null, type: 'RESTOCK', quantity: '10' })]
   }
   const server = {
+    tables,
     online: true,
     refuse: null as string | null,
     uploads: [] as Upload[],
@@ -198,6 +199,29 @@ test('the shift closes with the cash the desktop would expect', async () => {
   await shifts.closeShift({ shiftId: shift.id, userId: 'u1', closingCash: 140 })
   const session = one('SELECT expectedCash, difference FROM shift_cash_session')
   assert.deepEqual([Number(session.expectedCash), Number(session.difference)], [140, 0])
+})
+
+test('a shift left open comes back open after logging out, with its opening cash and its sales', async () => {
+  await firstDownload()
+  const { shift, order } = await sell(2)
+  await syncAll()
+  assert.equal(engineStatus().pending, 0)
+
+  // Another sign-in: an empty database, and the server with the last it was sent of each row.
+  for (const table of ['shift', 'order']) {
+    const last = new Map(server.uploads.filter((u) => u.table === table).map((u) => [u.payload.id, u.payload]))
+    server.tables[table] = [...last.values()]
+  }
+  file = join(dir, `${randomUUID()}.db`)
+  open()
+  await firstDownload()
+
+  const back = await shifts.getActive({ locationId: 'loc' })
+  assert.equal(back?.id, shift.id)
+  assert.equal((await orders.getById(order.id)).status, 'PAID')
+  await shifts.closeShift({ shiftId: shift.id, userId: 'u1', closingCash: 140 })
+  const session = one('SELECT openingCash, expectedCash, difference FROM shift_cash_session')
+  assert.deepEqual([Number(session.openingCash), Number(session.expectedCash), Number(session.difference)], [100, 140, 0])
 })
 
 test('downloading everything again clears nothing until all is sent and the server answers', async () => {

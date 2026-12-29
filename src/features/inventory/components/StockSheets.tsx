@@ -1,20 +1,21 @@
-import { useEffect, useState, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import * as Crypto from 'expo-crypto'
 import { useTranslation } from 'react-i18next'
 import { serverText } from '@/i18n/serverText'
 import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
-import { Button } from '@/shared/ui/Button'
 import { SelectField } from '@/shared/ui/SelectField'
 import { theme } from '@/shared/theme/theme'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
 import { isAnsweredHere } from '@/shared/lan/rpc'
 import { useEffectiveLocationId, useLocationStore } from '@/features/location/store/useLocationStore'
+import { FormActions } from '@/features/item/components/form/FormActions'
 import { itemService } from '@/features/item/services/itemService'
 import { parseCost, planQuickSave, quickAmount } from '../domain/quickInventory'
 import { countDelta, parseCount, parseThreshold } from '../domain/stock'
 import { defaultWeightUnit, formatKgAs, toKg, type WeightUnit } from '../domain/weightUnits'
+import { useInventoryText } from '../hooks/useInventoryText'
 import { inventoryService } from '../services/inventoryService'
 import type { StockEntry } from '../schemas'
 import { QuantityField } from './QuantityField'
@@ -28,37 +29,46 @@ const show = (kg: number | null | undefined, weight: boolean, unit: WeightUnit) 
 function useStockAt(entry: StockEntry, locationId: string | null) {
   const [record, setRecord] = useState<StockEntry | null>(entry)
   const [loading, setLoading] = useState(false)
+  const read = useCallback(() => inventoryService.stockForItem({ locationId, itemId: entry.itemId, variationId: entry.variationId }), [entry.itemId, entry.variationId, locationId])
   useEffect(() => {
     let active = true
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoading(true)
-    inventoryService
-      .stockForItem({ locationId, itemId: entry.itemId, variationId: entry.variationId })
+    read()
       .then((rec) => active && setRecord(rec))
       .catch(() => active && setRecord(null))
       .finally(() => active && setLoading(false))
     return () => {
       active = false
     }
-  }, [entry.itemId, entry.variationId, locationId])
-  return { record, loading }
+  }, [read])
+  /** Reads it again; answers what there is now. */
+  const reload = async () => {
+    const now = await read().catch(() => null)
+    if (now) setRecord(now)
+    return now
+  }
+  return { record, loading, reload }
 }
+
+/** Sold or received by someone else while it was being counted (engine/admin.js). */
+const stockMoved = (error: AppError) => error.serverMessage === 'STOCK_CHANGED'
 
 function LocationSelect({ value, onChange }: { value: string | null; onChange: (id: string) => void }) {
   const { t } = useTranslation('inventory')
   const locations = useLocationStore((s) => s.locations)
-  // A main POS only has the stock of its own location.
+  // A main POS only has, and only changes, the stock of its own location.
   if (isAnsweredHere()) return null
   return <SelectField label={t('locationLabel')} value={value ?? ''} options={locations.filter((l) => l.isActive).map((l) => ({ value: l.id, label: l.name }))} onChange={onChange} />
 }
 
 /** Correct stock by typing the real count: the change is computed and saved as an ADJUSTMENT with a mandatory reason. */
 export function AdjustForm({ entry, onClose, onDone }: { entry: StockEntry; onClose: () => void; onDone: () => void }) {
-  const { t } = useTranslation('inventory')
-  const globalLocation = useEffectiveLocationId()
+  const { t } = useInventoryText()
+  const globalLocation = useEffectiveLocationId('inventory')
   const weight = entry.soldByWeight
   const [locationId, setLocationId] = useState<string | null>(entry.locationId ?? globalLocation)
-  const { record, loading } = useStockAt(entry, locationId)
+  const { record, loading, reload } = useStockAt(entry, locationId)
   const [unit, setUnit] = useState<WeightUnit>(weight ? defaultWeightUnit(entry.quantity) : 'kg')
   // Empty, with today's quantity as the hint: typed over a filled-in 19, "15" became 1915.
   const [typed, setTyped] = useState('')
@@ -90,10 +100,13 @@ export function AdjustForm({ entry, onClose, onDone }: { entry: StockEntry; onCl
     setBusy(true)
     setFailure(null)
     try {
-      await inventoryService.adjust({ locationId, itemId: entry.itemId, variationId: entry.variationId, type: 'ADJUSTMENT', quantity: delta, reason: reason.trim() })
+      await inventoryService.adjust({ locationId, itemId: entry.itemId, variationId: entry.variationId, type: 'ADJUSTMENT', quantity: delta, reason: reason.trim(), expectedVersion: record?.version ?? undefined })
       onDone()
     } catch (err) {
-      setFailure(toAppError(err))
+      const failed = toAppError(err)
+      const now = stockMoved(failed) ? await reload() : null
+      if (now) setError(t('stockChangedConflict', { qty: weight ? `${formatKgAs(now.quantity, unit)} ${unit}` : now.quantity }))
+      else setFailure(failed)
     } finally {
       setBusy(false)
     }
@@ -109,8 +122,7 @@ export function AdjustForm({ entry, onClose, onDone }: { entry: StockEntry; onCl
           {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
         </Text>
       ) : null}
-      <Button label={t('save')} onPress={() => void save()} loading={busy} disabled={loading || delta === null || delta === 0} />
-      <Button variant="ghost" label={t('cancel')} onPress={onClose} disabled={busy} />
+      <FormActions label={t('save')} onConfirm={() => void save()} onCancel={onClose} loading={busy} disabled={loading || delta === null || delta === 0} />
     </>
   )
 }
@@ -118,10 +130,10 @@ export function AdjustForm({ entry, onClose, onDone }: { entry: StockEntry; onCl
 /** Fix the starting stock and the min / max alert thresholds; a new location just initializes a row. */
 export function ThresholdsForm({ entry, onClose, onDone }: { entry: StockEntry; onClose: () => void; onDone: () => void }) {
   const { t } = useTranslation('inventory')
-  const globalLocation = useEffectiveLocationId()
+  const globalLocation = useEffectiveLocationId('inventory')
   const weight = entry.soldByWeight
   const [locationId, setLocationId] = useState<string | null>(entry.locationId ?? globalLocation)
-  const { record, loading } = useStockAt(entry, locationId)
+  const { record, loading, reload } = useStockAt(entry, locationId)
   const [unit, setUnit] = useState<WeightUnit>(weight ? defaultWeightUnit(entry.quantity) : 'kg')
   const [qty, setQty] = useState(show(entry.quantity, weight, unit))
   const [min, setMin] = useState(show(entry.minStock, weight, unit))
@@ -160,12 +172,14 @@ export function ThresholdsForm({ entry, onClose, onDone }: { entry: StockEntry; 
       if (!record?.id) {
         await inventoryService.init({ locationId, itemId: entry.itemId, variationId: entry.variationId, quantity: counted, minStock, maxStock })
       } else {
-        if (delta) await inventoryService.adjust({ locationId, itemId: entry.itemId, variationId: entry.variationId, type: 'ADJUSTMENT', quantity: delta, reason: t('stockCorrectionReason') })
+        if (delta) await inventoryService.adjust({ locationId, itemId: entry.itemId, variationId: entry.variationId, type: 'ADJUSTMENT', quantity: delta, reason: t('stockCorrectionReason'), expectedVersion: record.version ?? undefined })
         await inventoryService.updateThresholds({ inventoryItemId: record.id, minStock, maxStock })
       }
       onDone()
     } catch (err) {
-      setFailure(toAppError(err))
+      const failed = toAppError(err)
+      setFailure(failed)
+      if (stockMoved(failed)) await reload()
     } finally {
       setBusy(false)
     }
@@ -185,8 +199,7 @@ export function ThresholdsForm({ entry, onClose, onDone }: { entry: StockEntry; 
           {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
         </Text>
       ) : null}
-      <Button label={t('save')} onPress={() => void save()} loading={busy} disabled={loading || !Number.isFinite(counted)} />
-      <Button variant="ghost" label={t('cancel')} onPress={onClose} disabled={busy} />
+      <FormActions label={t('save')} onConfirm={() => void save()} onCancel={onClose} loading={busy} disabled={loading || !Number.isFinite(counted)} />
     </>
   )
 }
@@ -194,7 +207,7 @@ export function ThresholdsForm({ entry, onClose, onDone }: { entry: StockEntry; 
 /** Goods arrived for this product: the amount (g / kg for weighed items), an optional new cost and a note; one restock. */
 export function AddStockForm({ entry, onClose, onDone }: { entry: StockEntry; onClose: () => void; onDone: () => void }) {
   const { t } = useTranslation('inventory')
-  const globalLocation = useEffectiveLocationId()
+  const globalLocation = useEffectiveLocationId('inventory')
   const weight = entry.soldByWeight
   const [locationId, setLocationId] = useState<string | null>(entry.locationId ?? globalLocation)
   const { record, loading } = useStockAt(entry, locationId)
@@ -272,8 +285,7 @@ export function AddStockForm({ entry, onClose, onDone }: { entry: StockEntry; on
           {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
         </Text>
       ) : null}
-      <Button label={t('save')} onPress={() => void save()} loading={busy} disabled={loading} />
-      <Button variant="ghost" label={t('cancel')} onPress={onClose} disabled={busy} />
+      <FormActions label={t('save')} onConfirm={() => void save()} onCancel={onClose} loading={busy} disabled={loading} />
     </>
   )
 }

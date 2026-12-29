@@ -5,6 +5,7 @@ import esLink from './locales/es/link.ts'
 import esPos from './locales/es/pos.ts'
 import esMainPos from './locales/es/mainPos.ts'
 import esMainAdmin from './locales/es/mainAdmin.ts'
+import esPrinter from './locales/es/printer.ts'
 import esKitchen from './locales/es/kitchen.ts'
 import esDisplay from './locales/es/display.ts'
 import esNav from './locales/es/nav.ts'
@@ -35,6 +36,7 @@ import enLink from './locales/en/link.ts'
 import enPos from './locales/en/pos.ts'
 import enMainPos from './locales/en/mainPos.ts'
 import enMainAdmin from './locales/en/mainAdmin.ts'
+import enPrinter from './locales/en/printer.ts'
 import enKitchen from './locales/en/kitchen.ts'
 import enDisplay from './locales/en/display.ts'
 import enNav from './locales/en/nav.ts'
@@ -69,6 +71,7 @@ export const resources = {
     pos: esPos,
     mainPos: esMainPos,
     mainAdmin: esMainAdmin,
+    printer: esPrinter,
     kitchen: esKitchen,
     display: esDisplay,
     nav: esNav,
@@ -101,6 +104,7 @@ export const resources = {
     pos: enPos,
     mainPos: enMainPos,
     mainAdmin: enMainAdmin,
+    printer: enPrinter,
     kitchen: enKitchen,
     display: enDisplay,
     nav: enNav,

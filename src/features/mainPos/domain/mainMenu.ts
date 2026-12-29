@@ -14,7 +14,6 @@ export const MAIN_SCREENS = [
   'receive',
   'items',
   'inventory',
-  'quick-inventory',
   'reports',
   'settings',
   'users',
@@ -140,7 +139,6 @@ const MENU: readonly MenuSection<MainMenuEntry>[] = [
         screen: 'inventory',
         label: 'mainAdmin:menu.inventory',
         route: '/main/inventory',
-        activeRoutes: ['/main/inventory', '/main/quick-inventory'],
         hue: 'teal',
         card: { description: 'inventory', colors: 'inventory' }
       },

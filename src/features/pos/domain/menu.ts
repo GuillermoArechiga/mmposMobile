@@ -34,6 +34,12 @@ type ItemLike = {
 export const activeVariations = <V extends VariationLike>(item: { productType: string | null; variations: readonly V[] }): V[] =>
   item.productType === 'SINGLE' ? [] : item.variations.filter((v) => v.isActive)
 
+/** From the cheapest to the dearest variation; null without any. */
+export function priceRange<V extends VariationLike>(item: { productType: string | null; variations: readonly V[] }): { min: number; max: number } | null {
+  const prices = activeVariations(item).map((v) => v.price)
+  return prices.length ? { min: Math.min(...prices), max: Math.max(...prices) } : null
+}
+
 export const activeModifiers = <M extends ModifierLinkLike>(item: { modifiers: readonly M[] }): M[] => item.modifiers.filter((m) => m.isActive && m.modifier && m.modifier.isActive)
 
 /** Can this product be sold here: active, not deleted, sold at this location (no locations = everywhere). */
@@ -77,7 +83,8 @@ export function addActionFor(item: ItemLike): 'weight' | 'price' | 'options' | '
 /** Weighed sale: grams → kg, or an amount of money → kg at the price per kg. Null when it is not a usable quantity. */
 export function weightToQuantity(input: { mode: 'grams' | 'amount'; value: number; pricePerKg: number }): number | null {
   if (!Number.isFinite(input.value) || input.value <= 0) return null
+  // Exact: rounding the weight here would charge 19.98 to who asked for 20.00.
   const kg = input.mode === 'grams' ? input.value / 1000 : input.pricePerKg > 0 ? input.value / input.pricePerKg : NaN
   if (!Number.isFinite(kg) || kg <= 0 || kg > MAX_QUANTITY) return null
-  return Math.round(kg * 1000) / 1000
+  return kg
 }

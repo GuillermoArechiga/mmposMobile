@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
-import { Link2 } from 'lucide-react-native'
+import { Check, Link2, X } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { serverText } from '@/i18n/serverText'
 import { toAppError, userMessageKey } from '@/shared/api/errors'
@@ -22,7 +22,7 @@ const REASONS = ['CANNOT_PREPARE', 'CLOSED'] as const
 const RESULTS = 8
 
 /** Every open delivery order: answer it, and say which product each unknown one is (the desktop's modal). */
-export function DeliverySheet({ visible, onClose, delivery }: { visible: boolean; onClose: () => void; delivery: DeliveryOrders }) {
+export function DeliverySheet({ visible, onClose, onOpenPos, delivery }: { visible: boolean; onClose: () => void; /** For who may sell. */ onOpenPos?: () => void; delivery: DeliveryOrders }) {
   const { t } = useTranslation('deliveryPlatform')
   const [unlinked, setUnlinked] = useState<UnlinkedItem[]>([])
   const [round, setRound] = useState(0)
@@ -48,9 +48,12 @@ export function DeliverySheet({ visible, onClose, delivery }: { visible: boolean
         />
       ))}
       {delivery.orders.length ? (
-        <Text variant="caption" tone="muted">
-          {t('orders.nextStep')}
-        </Text>
+        <>
+          <Text variant="caption" tone="muted">
+            {t('orders.nextStep')}
+          </Text>
+          {onOpenPos ? <Button label={t('orders.openPos')} onPress={onOpenPos} /> : null}
+        </>
       ) : null}
       <Text variant="caption" tone="muted">
         {t('orders.keepOpen')}
@@ -108,6 +111,11 @@ function OrderCard({ order, unlinked, onChanged }: { order: DeliveryOrder; unlin
                 {format.number(item.quantity)} × {item.name}
                 {item.variationName ? ` · ${item.variationName}` : ''}
               </Text>
+              {item.notes ? (
+                <Text variant="caption" tone="secondary">
+                  {item.notes}
+                </Text>
+              ) : null}
               {pending ? (
                 <Button variant="outline" size="sm" icon={Link2} label={t('orders.notLinked')} onPress={() => setLinking(linking === pending.id ? null : pending.id)} />
               ) : null}
@@ -123,10 +131,10 @@ function OrderCard({ order, unlinked, onChanged }: { order: DeliveryOrder; unlin
       {waiting && !rejecting ? (
         <View style={styles.row}>
           <View style={styles.grow}>
-            <Button variant="outline" label={t('orders.reject')} disabled={busy} onPress={() => setRejecting(true)} />
+            <Button variant="dangerSoft" icon={X} label={t('orders.reject')} disabled={busy} onPress={() => setRejecting(true)} />
           </View>
           <View style={styles.grow}>
-            <Button label={t('orders.accept')} loading={busy} onPress={() => void run(() => deliveryService.accept(order.id))} />
+            <Button icon={Check} label={t('orders.accept')} loading={busy} onPress={() => void run(() => deliveryService.accept(order.id))} />
           </View>
         </View>
       ) : null}

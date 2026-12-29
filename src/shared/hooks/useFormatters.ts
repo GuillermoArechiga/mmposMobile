@@ -27,6 +27,8 @@ export function useFormatters() {
       lang,
       money: (value: number | null | undefined) => formatMoney(value, lang, currency),
       moneyWhole: (value: number | null | undefined) => formatMoneyWhole(value, lang, currency),
+      /** "$", for a field where an amount is typed. */
+      moneySymbol: formatMoneyWhole(0, lang, currency).replace(/[\d.,\s]/g, ''),
       moneyCompact: (value: number) => formatMoneyCompact(value, lang, currency),
       number: (value: number | null | undefined, maxDecimals?: number) => formatNumber(value, lang, maxDecimals),
       /** For a text with a count: its number picks singular or plural, and `n` is what is shown. */

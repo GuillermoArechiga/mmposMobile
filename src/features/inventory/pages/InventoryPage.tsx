@@ -19,7 +19,7 @@ type Tab = 'stock' | 'restock' | 'movements'
 /** The web's Inventory page: stock levels, add stock (batch restock) and the movement history. */
 export function InventoryPage() {
   const { t } = useTranslation('inventory')
-  const locationId = useEffectiveLocationId()
+  const locationId = useEffectiveLocationId('inventory')
   const loaded = useLocationStore((s) => s.loaded)
   const router = useRouter()
   const [tab, setTab] = useState<Tab>('stock')
@@ -32,7 +32,7 @@ export function InventoryPage() {
   })
 
   return (
-    <AppScreen icon={WarehouseIcon} hue="teal" title={t('pageTitle')} subtitle={t('trackedCount', { count: stock.data?.length ?? 0 })} onRefresh={() => stock.refetch()} actions={[{ label: t('quickInvOpenDirect'), icon: ScanBarcode, primary: true, onPress: () => router.navigate(adminRoute('/manager/quick-inventory') as never) }]}>
+    <AppScreen location="inventory" icon={WarehouseIcon} hue="teal" title={t('pageTitle')} subtitle={t('trackedCount', { count: stock.data?.length ?? 0 })} onRefresh={() => stock.refetch()} actions={[{ label: t('quickInvOpenDirect'), icon: ScanBarcode, primary: true, onPress: () => router.navigate(adminRoute('/manager/quick-inventory') as never) }]}>
       <Tabs
         tabs={[
           { value: 'stock', label: t('tabStock'), icon: PackageIcon },

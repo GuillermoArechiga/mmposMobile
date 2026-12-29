@@ -19,7 +19,12 @@ export const stockEntrySchema = z.object({
   itemActive: flag,
   soldByWeight: flag,
   categoryId: optStr,
-  categoryName: optStr
+  categoryName: optStr,
+  updatedAt: optStr,
+  // Only a main POS answers these.
+  sku: optStr,
+  barcode: optStr,
+  version: nullableNum
 })
 export type StockEntry = z.infer<typeof stockEntrySchema>
 export const stockResponseSchema = z.object({ inventoryStock: list(stockEntrySchema) })
@@ -66,4 +71,5 @@ export const mainItemSchema = z.object({
   recipes: list(z.unknown())
 })
 export const mainStockSchema = z.object({ quantity: num }).nullish()
+export const mainStockListSchema = list(z.object({ itemId: z.string(), variationId: optStr, quantity: num }))
 export const quickSaveSchema = z.object({ changed: z.boolean() })

@@ -6,9 +6,12 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import net from 'node:net'
 import { DatabaseSync } from 'node:sqlite'
 import bcrypt from 'bcryptjs'
+import { z } from 'zod'
 import { closeEngine, openEngine } from '../../../engine/engine.js'
 import { callPos, forgetPrintProblems, onPrintProblems, printProblems, retryPrints } from '../../../engine/pos.js'
 import { toPrinterText } from '../../../engine/platform/printerText.js'
+import { TICKET_KINDS } from '../domain/ticketDesign.ts'
+import { printerSchema, ticketDesignSchema, ticketPreviewSchema, ticketStyleSchema } from '../schemas.ts'
 
 const at = '2026-12-01T10:00:00.000Z'
 let native: DatabaseSync
@@ -90,7 +93,12 @@ after(() => {
 })
 
 const unlock = (pin: string) => callPos('staff:unlock', [{ pin }])
-const save = (type: string, to = port) => callPos('printer:save', [{ type, address: '127.0.0.1', port: to, paperWidth: 80 }])
+const printers = async () => z.array(printerSchema).parse(await callPos('printer:list'))
+/** Saving a type again changes its printer. */
+async function save(type: string, to = port) {
+  const known = (await printers().catch(() => [])).find((one) => one.type === type)
+  return callPos('printer:save', [{ id: known?.id, name: type, station: '', type, address: '127.0.0.1', port: to, paperWidth: 80, copies: 1, isDefault: known?.isDefault ?? false }])
+}
 const cp850 = (text: string) => Buffer.from(toPrinterText(new TextEncoder().encode(text)))
 const has = (ticket: Buffer | undefined, text: string) => assert.ok(ticket?.includes(cp850(text)), `the ticket has no "${text}": ${ticket?.toString('latin1')}`)
 async function openSale() {
@@ -144,7 +152,7 @@ test('what did not print is remembered until it is printed again', async () => {
 
   await save('receipt')
   await save('kitchen')
-  assert.equal(((await callPos('printer:list')) as unknown[]).length, 2, 'saving again changes the printer, it does not add one')
+  assert.equal((await printers()).length, 2, 'saving with its id changes the printer, it does not add one')
   await retryPrints()
   assert.deepEqual(printProblems(), [])
   assert.equal(tickets.length, 2)
@@ -172,8 +180,55 @@ test('without a printer nothing fails; only a manager sets one up', async () => 
   await callPos('printer:test', [{ address: '127.0.0.1', port, lines: ['Prueba', 'ñ'] }])
   has(tickets[0], 'Prueba\nñ')
   await save('receipt')
-  await callPos('printer:remove', [{ type: 'receipt' }])
+  await callPos('printer:remove', [{ id: (await printers())[0].id }])
   assert.deepEqual(await callPos('printer:list'), [])
+})
+
+test('several printers: one default per type, turned off, copies, and only what a phone reaches', async () => {
+  await unlock('2222')
+  const add = (more: object) => callPos('printer:save', [{ name: 'Cocina', station: '', type: 'kitchen', address: '127.0.0.1', port, paperWidth: 80, copies: 1, isDefault: false, ...more }])
+  await add({ name: 'Uno', isDefault: true })
+  await add({ name: 'Dos', port: 1 })
+  await add({ name: 'Caja', type: 'receipt', copies: 2, station: 'Barra', paperWidth: 58 })
+  const named = async (name: string) => (await printers()).find((one) => one.name === name)!
+  assert.deepEqual([(await named('Uno')).isDefault, (await named('Dos')).isDefault], [true, false])
+  const till = await named('Caja')
+  assert.deepEqual([till.connection, till.station, till.paperWidth, till.copies, till.isActive], ['network', 'Barra', 58, 2, true])
+
+  const { orderId } = await openSale()
+  await callPos('order:printKitchen', [orderId])
+  assert.equal(tickets.length, 1, 'the default one prints')
+
+  await callPos('printer:setDefault', [{ id: (await named('Dos')).id }])
+  assert.deepEqual([(await named('Uno')).isDefault, (await named('Dos')).isDefault], [false, true])
+  await callPos('printer:toggle', [{ id: till.id, enabled: false }])
+  assert.equal((await named('Caja')).isActive, false)
+
+  await assert.rejects(add({ address: '' }), /INVALID_REQUEST/)
+  await assert.rejects(add({ type: 'usb' }), /INVALID_REQUEST/)
+})
+
+test('the design of each ticket: read, previewed before saving, and saved', async () => {
+  await unlock('2222')
+  await openSale()
+  const style = ticketStyleSchema.parse(await callPos('printer:style'))
+  for (const kind of TICKET_KINDS) {
+    const design = { ...ticketDesignSchema.parse(await callPos('printer:design', [{ kind }])), headerText: `Hola ${kind}` }
+    const preview = ticketPreviewSchema.parse(await callPos('printer:preview', [{ kind, design, style }]))
+    if ('lines' in preview) assert.ok(preview.lines.some((line) => line.text.toLowerCase().includes(`hola ${kind}`)), kind)
+    else assert.equal(preview.headerText, `Hola ${kind}`)
+    assert.notEqual(ticketDesignSchema.parse(await callPos('printer:design', [{ kind }])).headerText, `Hola ${kind}`, 'a preview saves nothing')
+    await callPos('printer:saveDesign', [{ kind, design }])
+    assert.deepEqual(ticketDesignSchema.parse(await callPos('printer:design', [{ kind }])), design)
+  }
+  await callPos('printer:saveStyle', [{ ...style, spacing: 'loose', size: 'large' }])
+  assert.deepEqual(await callPos('printer:style'), { ...style, spacing: 'loose', size: 'large' })
+  await assert.rejects(callPos('printer:design', [{ kind: 'other' }]), /INVALID_REQUEST/)
+
+  await callPos('staff:lock')
+  await unlock('1111')
+  for (const [channel, input] of Object.entries({ 'printer:saveDesign': { kind: 'final', design: {} }, 'printer:saveStyle': style, 'printer:setDefault': { id: 'x' }, 'printer:toggle': { id: 'x', enabled: false } }))
+    await assert.rejects(callPos(channel, [input]), /FORBIDDEN/)
 })
 
 test('text becomes one byte per letter; commands, pictures and QR data are left alone', () => {
@@ -185,4 +240,19 @@ test('text becomes one byte per letter; commands, pictures and QR data are left 
   const picture = [0x1d, 0x76, 0x30, 0, 2, 0, 1, 0, 0xc3, 0xb1]
   const qr = [0x1d, 0x28, 0x6b, 5, 0, 0x31, 0x50, 0x30, 0xc3, 0xb1]
   assert.deepEqual(convert(picture, 'ñ', qr, 'ñ'), [...picture, 0xa4, ...qr, 0xa4])
+})
+
+test('the stock list prints the rows on screen, and says so when it cannot', async () => {
+  insert('user', { id: 'rosa', name: 'Rosa', role: 'ADMIN', pinHash: bcrypt.hashSync('9999', 4), businessId: 'b1', locationId: 'loc', isActive: 1 })
+  insert('item', { id: 'i2', name: 'Jamón', price: 9, trackInventory: 1, productType: 'SINGLE', inventoryMode: 'ITEM', isActive: 1 })
+  insert('item', { id: 'i3', name: 'Queso', price: 9, trackInventory: 1, productType: 'SINGLE', inventoryMode: 'ITEM', isActive: 1 })
+  insert('inventory_item', { id: 's2', itemId: 'i2', locationId: 'loc', quantity: 7 })
+  insert('inventory_item', { id: 's3', itemId: 'i3', locationId: 'loc', quantity: 3 })
+  await unlock('9999')
+  await assert.rejects(callPos('admin:printStock', [{ ids: ['s2'] }]), /No printer configured/)
+  await save('receipt')
+  await callPos('admin:printStock', [{ ids: ['s2'] }])
+  assert.equal(tickets.length, 1)
+  has(tickets[0], 'Jamón')
+  assert.equal(tickets[0].includes(cp850('Queso')), false)
 })

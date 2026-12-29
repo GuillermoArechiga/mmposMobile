@@ -3,7 +3,7 @@ import { AppState } from 'react-native'
 import { useLanguageStore } from '@/i18n/languageStore'
 import { widgetStore } from '@/shared/widget/widgetStore'
 import { useAuthStore } from '@/features/auth/store/useAuthStore'
-import { useLocationStore } from '@/features/location/store/useLocationStore'
+import { useLocationStore, useSectionLocation } from '@/features/location/store/useLocationStore'
 import { widgetService } from '../services/widgetService'
 
 /**
@@ -12,7 +12,7 @@ import { widgetService } from '../services/widgetService'
  */
 export function useSalesWidget(): void {
   const user = useAuthStore((s) => (s.status === 'signedIn' ? s.user : null))
-  const locationId = useLocationStore((s) => s.selectedLocationId)
+  const locationId = useSectionLocation('dashboard')
   const loaded = useLocationStore((s) => s.loaded)
   const lang = useLanguageStore((s) => s.language)
   const businessId = user?.businessId ?? user?.business?.id

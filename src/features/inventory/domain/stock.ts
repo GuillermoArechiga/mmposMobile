@@ -1,4 +1,4 @@
-import { defaultWeightUnit, formatKgAs, toKg, type WeightUnit } from './weightUnits.ts'
+import { defaultWeightUnit, formatKgAs, toKg, typedNumber, type WeightUnit } from './weightUnits.ts'
 
 export type StockLike = { quantity: number; minStock: number | null }
 export type StatusFilter = 'all' | 'low' | 'out'
@@ -9,10 +9,14 @@ export const isLowStock = (e: StockLike): boolean => !isOutOfStock(e) && e.minSt
 export type StockStatus = 'out' | 'low' | 'ok'
 export const stockStatus = (e: StockLike): StockStatus => (isOutOfStock(e) ? 'out' : isLowStock(e) ? 'low' : 'ok')
 
-type Filterable = StockLike & { itemName: string; variationName: string | null; locationId: string | null }
+/** The products at or below their minimum, the emptiest first, as the desktop's `getLowStock`. */
+export const lowStockItems = <T extends StockLike & { itemActive: boolean }>(stock: readonly T[]): T[] =>
+  stock.filter((e) => e.itemActive && e.minStock !== null && e.quantity <= e.minStock).sort((a, b) => a.quantity - b.quantity)
+
+type Filterable = StockLike & { itemName: string; variationName: string | null; locationId: string | null; sku?: string | null; barcode?: string | null }
 
 /**
- * The stock list's filters: name search (case-insensitive) and the Low / Out toggle. With "all locations" the same
+ * The stock list's filters: a search by name, variation or code (case-insensitive) and the Low / Out toggle. With "all locations" the same
  * product appears once per location, so those rows are kept together and sorted by product, variation, location.
  */
 export function filterStock<T extends Filterable>(
@@ -23,7 +27,7 @@ export function filterStock<T extends Filterable>(
   const q = input.search.trim().toLowerCase()
   const rows: Row[] = stock
     .filter((e) => {
-      if (q && !e.itemName.toLowerCase().includes(q)) return false
+      if (q && ![e.itemName, e.variationName, e.sku, e.barcode].some((text) => text?.toLowerCase().includes(q))) return false
       if (input.status === 'low') return isLowStock(e)
       if (input.status === 'out') return isOutOfStock(e)
       return true
@@ -46,7 +50,7 @@ export const countOut = (stock: readonly StockLike[]): number => stock.filter(is
 /** What was typed into a quantity field, in kilograms for weighed items (NaN when it is not a valid count). */
 export function parseCount(text: string, weight: boolean, unit: WeightUnit): number {
   if (text.trim() === '') return Number.NaN
-  const kg = weight ? toKg(text, unit) : Number(text)
+  const kg = weight ? toKg(text, unit) : typedNumber(text)
   return Number.isFinite(kg) && kg >= 0 ? kg : Number.NaN
 }
 
@@ -65,7 +69,7 @@ export function formatDelta(delta: number, weight: boolean, unit: WeightUnit): s
 /** Thresholds as typed → numbers to save (kilograms for weighed items, null when empty). */
 export function parseThreshold(text: string, weight: boolean, unit: WeightUnit): number | null {
   if (text.trim() === '') return null
-  return weight ? toKg(text, unit) : Number(text)
+  return weight ? toKg(text, unit) : typedNumber(text)
 }
 
 /**

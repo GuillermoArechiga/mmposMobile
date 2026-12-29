@@ -9,8 +9,10 @@ import { DatabaseSync } from 'node:sqlite'
 import bcrypt from 'bcryptjs'
 import { answersOperation } from '../../../engine/admin.js'
 import { closeEngine, HISTORY_DAYS, openEngine, type EngineSqlite } from '../../../engine/engine.js'
+import { strFromU8, unzipSync } from 'fflate'
 import { askAdmin, callPos, posState } from '../../../engine/pos.js'
 import { toAppError } from '../../../shared/api/errors.ts'
+import { mainLocationInput, mainLocationValues } from '../../location/domain/mainLocationForm.ts'
 import { createLocalAnswers, createLocalClient } from './localClient.ts'
 
 // The services reach the server through native modules; here nothing may get that far.
@@ -28,6 +30,7 @@ const { answerQueriesHere } = await import('../../../shared/api/gql.ts')
 const { itemService } = await import('../../item/services/itemService.ts')
 const { categoryApi } = await import('../../category/services/categoryService.ts')
 const { inventoryService } = await import('../../inventory/services/inventoryService.ts')
+const { mainInventoryService } = await import('../../inventory/services/mainInventoryService.ts')
 const { userService } = await import('../../user/services/userService.ts')
 const { locationService } = await import('../../location/services/locationService.ts')
 const { businessService } = await import('../../business/services/businessService.ts')
@@ -201,6 +204,38 @@ test('sizes: added, renamed, deleted and brought back as the same row; two never
   assert.equal(await itemService.createVariation({ itemId, name: 'Grande', price: 40 }), big)
 })
 
+test('a product that starts tracking stock is in Inventory at once, and a combo never is', async () => {
+  const { id } = await soda({ trackInventory: false })
+  assert.deepEqual(await inventoryService.stock('loc'), [])
+  await itemService.update({ id, trackInventory: true })
+  assert.deepEqual(
+    (await inventoryService.stock('loc')).map((entry) => [entry.itemId, entry.quantity]),
+    [[id, 0]]
+  )
+
+  const { id: shirt } = await soda({ name: 'Playera', barcode: null, productType: 'VARIATION', trackInventory: false })
+  for (const name of ['Chica', 'Grande']) await itemService.createVariation({ itemId: shirt, name, price: 10 })
+  await itemService.update({ id: shirt, trackInventory: true })
+  assert.equal((await inventoryService.stock('loc')).filter((entry) => entry.itemId === shirt).length, 2)
+
+  const { id: combo } = await soda({ name: 'Paquete', barcode: null, trackInventory: false })
+  await itemService.createRecipe({ itemId: combo, ingredientId: id, ingredientVariationId: null, quantity: 1 })
+  await itemService.update({ id: combo, trackInventory: true })
+  assert.equal((await inventoryService.stock('loc')).some((entry) => entry.itemId === combo), false)
+})
+
+test("a product's printer stays on this device", async () => {
+  const { id } = await soda({ printerId: 'p1' })
+  assert.equal((await itemService.get(id))?.printerId, 'p1')
+  await itemService.update({ id, price: 22 })
+  assert.equal((await itemService.get(id))?.printerId, 'p1', 'another edit keeps it')
+  await itemService.update({ id, printerId: null })
+  assert.equal((await itemService.get(id))?.printerId, null)
+  const queued = (text: string) => Number(row(`SELECT COUNT(*) AS n FROM outbox WHERE payload LIKE ?`, `%${text}%`).n)
+  assert.ok(queued('Coca Cola') > 0)
+  assert.equal(queued('printerId'), 0, 'the server never hears of it')
+})
+
 test('extras are shared between products and taken off one at a time', async () => {
   const [a, b] = [await soda(), await soda({ name: 'Agua', barcode: '752' })]
   await itemService.createModifier({ itemId: a.id, name: 'Limón', price: 3 })
@@ -267,6 +302,48 @@ test('stock is only ever moved, never written, and stays at this location', asyn
     maxStock: 9
   })
   assert.equal((await inventoryService.stock('loc'))[0].minStock, 3)
+})
+
+test('a count made on old stock is refused, and nothing is written', async () => {
+  const { id } = await soda()
+  const count = { locationId: 'loc', itemId: id, variationId: null, type: 'ADJUSTMENT', reason: 'conteo' }
+  await inventoryService.adjust({ ...count, quantity: 10 })
+  const seen = (await inventoryService.stockForItem(count))!
+  await inventoryService.adjust({ ...count, quantity: -1 })
+  await assert.rejects(inventoryService.adjust({ ...count, quantity: 5, expectedVersion: seen.version! }), refused('VALIDATION', 'STOCK_CHANGED'))
+  const now = (await inventoryService.stockForItem(count))!
+  assert.equal(now.quantity, 9)
+  await inventoryService.adjust({ ...count, quantity: 1, expectedVersion: now.version! })
+  assert.equal((await inventoryService.stockForItem(count))!.quantity, 10)
+})
+
+test('the stock list goes to a spreadsheet: the rows shown, in their order', async () => {
+  const cola = await soda({ name: 'Té & <limón>' })
+  const water = await soda({ name: 'Agua', barcode: '752', cost: null })
+  for (const [itemId, quantity] of [[cola.id, 2.5], [water.id, 4]] as const) await inventoryService.batchRestock({ locationId: 'loc', items: [{ itemId, variationId: null, quantity, movementDate: null }], reason: null })
+  const ids = [cola.id, water.id].map((itemId) => row(`SELECT id FROM inventory_item WHERE itemId = ?`, itemId).id as string)
+  const files = unzipSync(await mainInventoryService.stockSheet(ids))
+  const sheet = strFromU8(files['xl/worksheets/sheet1.xml'])
+  const rows = sheet.split('<row ').slice(1)
+  assert.equal(rows.length, 3)
+  assert.match(rows[0], /Artículo/)
+  assert.match(rows[1], /Té &amp; &lt;limón&gt;.*Bebidas.*<v>2\.5<\/v>/)
+  assert.match(rows[2], /Agua.*<v>4<\/v>/)
+  assert.equal((strFromU8(unzipSync(await mainInventoryService.stockSheet([ids[1]]))['xl/worksheets/sheet1.xml']).match(/<row /g) ?? []).length, 2)
+})
+
+test('a cashier who may receive goods only adds them; the list and its spreadsheet are the administrator’s', async () => {
+  const { id } = await soda()
+  await call('staff:unlock', { pin: '1111' })
+  assert.equal((await mainInventoryService.receive([{ itemId: id, variationId: null, quantity: 6 }], 'Proveedor')).length, 1)
+  assert.deepEqual(
+    (await mainInventoryService.stock('loc')).map((entry) => [entry.itemId, entry.quantity]),
+    [[id, 6]]
+  )
+  assert.deepEqual({ ...row(`SELECT type, reason, createdById, locationId FROM inventory_movement`) }, { type: 'RESTOCK', reason: 'Proveedor', createdById: 'ana', locationId: 'loc' })
+  await assert.rejects(mainInventoryService.receive([{ itemId: id, variationId: null, quantity: -1 }], null), refused('VALIDATION', 'Invalid quantity'))
+  await assert.rejects(mainInventoryService.stockSheet([]), refused('VALIDATION', 'FORBIDDEN'))
+  await assert.rejects(mainInventoryService.printStock([]), refused('VALIDATION', 'FORBIDDEN'))
 })
 
 test('categories and staff: created, edited, cleared, turned off, deleted and restored', async () => {
@@ -357,6 +434,13 @@ test('the business and its locations; the location that sells here cannot be tur
   } as never)
   await assert.rejects(locationService.create({ name: 'sur' } as never), refused('VALIDATION', 'Location already exists'))
   await assert.rejects(locationService.setActive('loc', false), refused('VALIDATION', 'MAIN_LOCATION_IN_USE'))
+  const north = async () => (await locationService.list()).find((one) => one.id === 'norte')
+  const details = { ...mainLocationInput(mainLocationValues((await north()) ?? null)), address: 'Calle 1', zipCode: '64000', timezone: 'America/Monterrey', latitude: 25.67, longitude: -100.31 }
+  await locationService.update({ id: 'norte', ...details })
+  assert.deepEqual(mainLocationInput(mainLocationValues((await north()) ?? null)), details)
+  await locationService.update({ id: 'norte', ...details, address: null, latitude: null })
+  assert.deepEqual([(await north())?.address, (await north())?.latitude, (await north())?.zipCode], [null, null, '64000'])
+  await assert.rejects(locationService.update({ id: 'loc', ...details, name: 'Centro', code: 'C1', isActive: false }), refused('VALIDATION', 'MAIN_LOCATION_IN_USE'))
   await locationService.setActive('norte', false)
   assert.deepEqual(
     (await locationService.list())
@@ -399,6 +483,13 @@ test('a paid sale reaches the reports and the shift history', async () => {
   const report = await reportService.report(scope)
   assert.match(report.range.startDate ?? '', /^\d{4}-\d\d-\d\d$/)
   assert.ok(JSON.stringify(report).includes('Coca Cola'))
+  const grouped = async (preset: string, groupBy: string) => (await reportService.report({ ...(scope as object), filters: { preset, startDate: '', endDate: '', limit: 20, groupBy } } as never)).range.groupBy
+  assert.deepEqual([await grouped('30d', 'month'), await grouped('30d', 'day'), await grouped('today', 'month')], ['month', 'day', 'hour'])
+  // This till's location only, whatever is asked.
+  for (const locationId of [null, 'other']) assert.equal((await reportService.report({ ...(scope as object), locationId } as never)).totals.netSales, 40)
+  native.exec(`UPDATE "order" SET locationId = NULL`)
+  assert.equal((await reportService.report({ ...(scope as object), locationId: null } as never)).totals.netSales, 0)
+  native.exec(`UPDATE "order" SET locationId = 'loc'`)
   const history = await call<{
     total: number
     items: { totals: { total: number }; orders: unknown[] }[]

@@ -15,7 +15,7 @@ export function QuickInventoryPage() {
   const { t } = useTranslation('inventory')
   const loaded = useLocationStore((s) => s.loaded)
   // One active location is the common case: nothing to pick. Several: the scope bar under the header chooses one.
-  const locationId = useEffectiveLocationId()
+  const locationId = useEffectiveLocationId('inventory')
 
   const quick = useQuickInventory({
     scope: 'cloud',
@@ -26,7 +26,7 @@ export function QuickInventoryPage() {
   })
 
   return (
-    <AppScreen icon={ScanBarcode} hue="teal" title={t('quickAddTitle')} subtitle={t('quickAddSubtitle')} backTo={adminRoute('/manager/inventory')} onRefresh={quick.refresh}>
+    <AppScreen location="inventory" icon={ScanBarcode} hue="teal" title={t('quickAddTitle')} subtitle={t('quickAddSubtitle')} backTo={adminRoute('/manager/inventory')} onRefresh={quick.refresh}>
       {loaded && locationId === null ? <Alert kind="warning" message={t('quickAddNoLocation')} /> : null}
       {quick.content}
     </AppScreen>

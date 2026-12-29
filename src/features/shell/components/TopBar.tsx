@@ -13,7 +13,7 @@ import { useShellFrame } from '../shellFrame'
  * The web's mobile header: menu (or back) on the left, the brand, and on the right of the same row the language flag, or
  * the buttons of the main POS. What needs attention goes right under it, on every page.
  */
-export function TopBar({ backTo }: { backTo?: string }) {
+export function TopBar({ backTo }: { /** A page, or how to leave what this one has open. */ backTo?: string | (() => void) }) {
   const { t } = useTranslation('nav')
   const router = useRouter()
   const setOpen = useMenuStore((s) => s.setOpen)
@@ -21,13 +21,18 @@ export function TopBar({ backTo }: { backTo?: string }) {
   const { barTitle, place, actions, notice, drawer } = useShellFrame()
   const Icon = backTo ? ChevronLeft : Menu
   // With the permanent sidebar there is no menu to open (back arrows stay).
+  const press = () => {
+    if (typeof backTo === 'function') backTo()
+    else if (backTo) router.navigate(backTo as never)
+    else setOpen(true)
+  }
   const showButton = Boolean(backTo) || !sidebar || drawer
   return (
     <>
       <View style={styles.bar}>
         {showButton ? (
           <Pressable
-            onPress={() => (backTo ? router.navigate(backTo as never) : setOpen(true))}
+            onPress={press}
             hitSlop={8}
             accessibilityRole="button"
             accessibilityLabel={backTo ? t('common:back') : t('menu')}

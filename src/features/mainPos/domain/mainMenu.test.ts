@@ -96,7 +96,7 @@ test('links between admin pages stay inside the main, where each of them exists'
   answerHere({} as never)
   assert.equal(adminRoute('/manager/users'), '/main/users')
   answerHere(null)
-  for (const name of ['users', 'business', 'locations', 'items', 'inventory', 'quick-inventory', 'settings'] as const) {
+  for (const name of ['users', 'business', 'locations', 'items', 'inventory', 'settings'] as const) {
     assert.ok((MAIN_SCREENS as readonly string[]).includes(name) && (MANAGER_SCREENS as readonly string[]).includes(name), name)
   }
 })

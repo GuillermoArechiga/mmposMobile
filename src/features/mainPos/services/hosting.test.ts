@@ -222,8 +222,8 @@ test('on a linked phone too, whoever has the PIN every administrator starts with
 })
 
 test('a linked phone sells on this main: its own PIN session, the same shift, stock and printers', async () => {
-  await callPos('printer:save', [{ type: 'kitchen', address: '10.0.0.9', port: 9100, paperWidth: 80 }])
-  await callPos('printer:save', [{ type: 'receipt', address: '10.0.0.9', port: 9100, paperWidth: 80 }])
+  await callPos('printer:save', [{ name: 'Cocina', type: 'kitchen', address: '10.0.0.9', port: 9100, paperWidth: 80 }])
+  await callPos('printer:save', [{ name: 'Caja', type: 'receipt', address: '10.0.0.9', port: 9100, paperWidth: 80 }])
   const shift = (await callPos('shift:open', [{ locationId: 'loc', openingCash: 100 }])) as { id: string }
   const phone = await link('handheld')
   const context = await phone.rpc.call('station:getContext', [], { schema: contextSchema })
@@ -256,6 +256,9 @@ test('a linked phone sells on this main: its own PIN session, the same shift, st
   const { user: known } = (await callPos('staff:unlock', [{ pin: '2222' }])) as { user: object }
   assert.equal('pinHash' in known, false)
 
+  await callPos('linked:rename', [{ deviceId: 'handheld', name: ' Barra ' }])
+  assert.ok(linkedDevices().some((device) => device.deviceId === 'handheld' && device.deviceName === 'Barra'))
+  await assert.rejects(callPos('linked:rename', [{ deviceId: 'handheld', name: ' ' }]), /NAME_REQUIRED/)
   await callPos('linked:remove', [{ deviceId: 'handheld' }])
   await screen.closed
   await assert.rejects(phone.rpc.call('order:getById', [id]), code('UNLINKED'))

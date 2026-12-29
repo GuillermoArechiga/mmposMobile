@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
-import { Clock } from 'lucide-react-native'
+import { Clock, X } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { FEATURES } from '@/shared/config/features'
 import { queryKey } from '@/shared/query/queryState'
 import { theme } from '@/shared/theme/theme'
-import { Chip } from '@/shared/ui/Chip'
+import { Button } from '@/shared/ui/Button'
+import { Card } from '@/shared/ui/Card'
 import { DateField, todayDay } from '@/shared/ui/DateField'
 import { Pager } from '@/shared/ui/Pager'
 import { QueryBoundary } from '@/shared/ui/QueryBoundary'
@@ -67,22 +68,24 @@ export function ShiftHistoryPage() {
   }
   const total = history.data?.total ?? 0
   return (
-    <AppScreen icon={Clock} hue="sky" title={t('history.historyTitle')} withLocation={false} backTo="/main/shift" onRefresh={() => history.refetch()}>
-      <View style={styles.filters}>
-        <DateField label={t('history.historyDay')} value={day ?? ''} maxDay={todayDay()} onChange={showDay} closeLabel={t('common:close')} />
-        <Chip label={t('history.historyToday')} selected={day === todayDay()} onPress={() => showDay(todayDay())} />
-        <Chip label={t('history.historyAllDays')} selected={day === null} onPress={() => showDay(null)} />
-      </View>
-      {history.data ? (
-        <Text variant="caption" tone="subtle">
-          {day
-            ? t('history.showingDay', {
-                count: total,
-                day: format.date(new Date(dayBounds(day).from))
-              })
-            : t('history.showingAll', { count: total })}
-        </Text>
-      ) : null}
+    <AppScreen icon={Clock} hue="sky" title={t('history.historyTitle')} backTo="/main/shift" onRefresh={() => history.refetch()}>
+      <Card style={styles.filters}>
+        <View style={styles.day}>
+          <DateField label={t('history.historyDay')} value={day ?? ''} maxDay={todayDay()} onChange={showDay} closeLabel={t('common:close')} />
+        </View>
+        <Button variant="outline" block={false} label={t('history.historyToday')} onPress={() => showDay(todayDay())} />
+        {day ? <Button variant="ghost" block={false} icon={X} label={t('history.historyAllDays')} onPress={() => showDay(null)} /> : null}
+        {history.data ? (
+          <Text variant="caption" tone="subtle" style={styles.count}>
+            {day
+              ? t('history.showingDay', {
+                  count: total,
+                  day: format.longDate(new Date(dayBounds(day).from))
+                })
+              : t('history.showingAll', { count: total })}
+          </Text>
+        ) : null}
+      </Card>
       <QueryBoundary
         state={history}
         onRetry={() => void history.refetch()}
@@ -118,6 +121,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'flex-end',
-    gap: theme.space.sm
-  }
+    gap: theme.space.md
+  },
+  day: { minWidth: 160, flexGrow: 1, maxWidth: 260 },
+  count: { flexGrow: 1, alignSelf: 'center', textAlign: 'right' }
 })

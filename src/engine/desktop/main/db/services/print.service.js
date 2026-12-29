@@ -2,7 +2,7 @@
 import { Buffer } from '../../../../platform/buffer.js'
 import net from '../../../../platform/desktopOnly.js'
 import { BrowserWindow } from '../../../../platform/electron.js'
-import ExcelJS from '../../../../platform/desktopOnly.js'
+import ExcelJS from '../../../../platform/exceljs.js'
 import QRCode from '../../../../platform/desktopOnly.js'
 import { db } from '../../../../platform/database.js'
 import { getTaxConfig } from './saleAmounts.js'

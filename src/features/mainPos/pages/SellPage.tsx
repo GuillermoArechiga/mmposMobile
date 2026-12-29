@@ -1,17 +1,19 @@
-import type { ReactNode } from 'react'
+import { useCallback, useState, type ReactNode } from 'react'
 import { StyleSheet } from 'react-native'
+import { useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { useStaffSession } from '@/shared/lan/staffSession'
 import { theme } from '@/shared/theme/theme'
-import { MainQuickInventory } from '@/features/inventory/components/MainQuickInventory'
 import { SellContent } from '@/features/pos/pages/SellContent'
 import { TopBar } from '@/features/shell/components/TopBar'
+import { mayOpen } from '../domain/mainMenu'
 import { useMain } from '../hooks/useMain'
 
 /** A till screen fills the page under the top bar and scrolls on its own. */
-function TillScreen({ children }: { children: ReactNode }) {
+function TillScreen({ back, children }: { back?: (() => void) | null; children: ReactNode }) {
   return (
     <SafeAreaView style={styles.fill}>
-      <TopBar />
+      <TopBar backTo={back ?? undefined} />
       {children}
     </SafeAreaView>
   )
@@ -20,19 +22,13 @@ function TillScreen({ children }: { children: ReactNode }) {
 /** Point of sale: the restaurant's or the shop's. */
 export function SellPage() {
   const { locationId } = useMain()
+  const router = useRouter()
+  const staff = useStaffSession((s) => s.user)
+  const [back, setBack] = useState<(() => void) | null>(null)
+  const onBackChange = useCallback((next: (() => void) | null) => setBack(() => next), [])
   return (
-    <TillScreen>
-      <SellContent locationId={locationId} />
-    </TillScreen>
-  )
-}
-
-/** Goods that arrived, for whoever may receive them without being an administrator. */
-export function ReceivePage() {
-  const { locationId } = useMain()
-  return (
-    <TillScreen>
-      <MainQuickInventory locationId={locationId} />
+    <TillScreen back={back}>
+      <SellContent locationId={locationId} onBackChange={onBackChange} onTables={mayOpen(staff, 'tables') ? () => router.navigate('/main/tables?from=sell') : undefined} />
     </TillScreen>
   )
 }

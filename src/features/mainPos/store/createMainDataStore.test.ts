@@ -2,6 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { ClaimedMain } from '../domain/mainClaim.ts'
+import type { SyncWarning } from '../../../engine/engine'
 import { createMainDataStore } from './createMainDataStore.ts'
 
 const claimed: ClaimedMain = {
@@ -21,6 +22,7 @@ function setup() {
     fail: null as string | null,
     readable: true,
     failedTables: [] as string[],
+    warnings: [] as SyncWarning[],
     slow: null as Promise<void> | null
   }
   const store = createMainDataStore({
@@ -48,6 +50,7 @@ function setup() {
       log.push('synced')
       return engine.failedTables
     },
+    takeSyncWarnings: () => engine.warnings.splice(0),
     async uploadPending() {
       log.push('upload')
       return engine.pending
@@ -116,6 +119,23 @@ test('no internet or an expired session leaves it ready to sell and says what is
     assert.equal(state().phase, 'ready')
     assert.equal(state().syncing, false)
   }
+})
+
+test('what the server saved without its code is told until someone closes it, also when the sync fails', async () => {
+  const { engine, state } = setup()
+  engine.downloaded = true
+  await state().open(claimed)
+  engine.warnings = [{ field: 'sku', code: 'A1', ownerName: 'Taco', itemName: 'Burrito' }]
+  await state().sync()
+  engine.warnings = [{ field: 'barcode', code: '750', ownerName: 'Taco', itemName: 'Torta' }]
+  engine.fail = 'boom'
+  await state().sync()
+  assert.deepEqual(
+    state().warnings.map((w) => w.code),
+    ['A1', '750']
+  )
+  state().dismissWarnings()
+  assert.deepEqual(state().warnings, [])
 })
 
 test('opened without internet it says it is offline and keeps counting what is waiting', async () => {

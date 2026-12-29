@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import { withOpacity } from '@/shared/theme/color'
 import { theme } from '@/shared/theme/theme'
+import { Badge } from '@/shared/ui/Badge'
 import { Text } from '@/shared/ui/Text'
 
 type Props = {
@@ -12,10 +13,12 @@ type Props = {
   disabled?: boolean
   icon?: LucideIcon
   color?: string
+  /** Said on the chosen one. */
+  tag?: string
 }
 
 /** One of a few choices that need a sentence each (the desktop's radio cards). */
-export function OptionCard({ title, body, selected, onPress, disabled, icon: Icon, color = theme.color.primary }: Props) {
+export function OptionCard({ title, body, selected, onPress, disabled, icon: Icon, color = theme.color.primary, tag }: Props) {
   return (
     <Pressable
       onPress={selected ? undefined : onPress}
@@ -43,9 +46,12 @@ export function OptionCard({ title, body, selected, onPress, disabled, icon: Ico
         <View style={[styles.radio, selected ? { borderColor: color } : null]}>{selected ? <View style={[styles.dot, { backgroundColor: color }]} /> : null}</View>
       )}
       <View style={styles.words}>
-        <Text weight="semibold" style={selected && Icon ? { color } : null}>
-          {title}
-        </Text>
+        <View style={styles.title}>
+          <Text weight="semibold" style={selected && Icon ? { color } : null}>
+            {title}
+          </Text>
+          {selected && tag ? <Badge tone="primary" label={tag} /> : null}
+        </View>
         <Text variant="caption" tone="subtle">
           {body}
         </Text>
@@ -86,5 +92,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center'
   },
   dot: { width: 10, height: 10, borderRadius: 5 },
+  title: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: theme.space.sm },
   words: { flex: 1, gap: theme.space.xs }
 })

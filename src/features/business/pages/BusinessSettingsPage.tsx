@@ -16,6 +16,7 @@ import { AutoSaveStatus } from '@/shared/ui/AutoSaveStatus'
 import { Badge } from '@/shared/ui/Badge'
 import { Card } from '@/shared/ui/Card'
 import { QueryBoundary } from '@/shared/ui/QueryBoundary'
+import { ResponsiveGrid } from '@/shared/ui/ResponsiveGrid'
 import { SectionCard } from '@/shared/ui/SectionCard'
 import { SelectField } from '@/shared/ui/SelectField'
 import { SwitchRow } from '@/shared/ui/SwitchRow'
@@ -38,7 +39,7 @@ export function BusinessSettingsPage() {
   const state = useLiveQuery<Business | null>({ cacheKey: queryKey('all', 'business', { id: businessId }), fetcher: () => (businessId ? businessService.get(businessId) : Promise.resolve(null)), enabled: Boolean(businessId) })
 
   return (
-    <AppScreen icon={Building2Icon} hue="lime" title={t('businessInfo.title')} subtitle={t('businessInfo.description')} withLocation={false} backTo={adminRoute('/manager/settings')} onRefresh={() => state.refetch()}>
+    <AppScreen icon={Building2Icon} hue="lime" title={t('businessInfo.title')} subtitle={t('businessInfo.description')} backTo={adminRoute('/manager/settings')} onRefresh={() => state.refetch()}>
       <QueryBoundary state={state} skeleton={<FormSkeleton fields={4} />} onRetry={() => void state.refetch()} isEmpty={(b) => b === null} emptyMessage="—">
         {(business) => (business ? <BusinessForm key={business.id} business={business} /> : null)}
       </QueryBoundary>
@@ -65,6 +66,31 @@ function BusinessForm({ business }: { business: Business }) {
   const failure = error ? toAppError(error) : null
   const name = values.name.trim() || '—'
 
+  const status = <AutoSaveStatus saving={saving} invalid={invalid} error={failure ? (serverText(failure.serverMessage) ?? t(userMessageKey(failure))) : null} />
+  const nameField = <TextField label={t('form.businessName')} value={values.name} onChangeText={(next) => set({ name: next })} autoCapitalize="words" error={errors.name ? t(errors.name) : null} />
+  const addressField = <TextField label={t('form.address')} icon={MapPin} value={values.address} onChangeText={(address) => set({ address })} autoCapitalize="sentences" />
+  const languageField = <SelectField label={t('form.language')} value={values.language} options={LANGUAGES} onChange={(language) => set({ language })} />
+  const currencyField = <SelectField label={t('form.currency')} value={values.currency} options={currencyOptions(i18n.language === 'en' ? 'en' : 'es')} onChange={(currency) => set({ currency })} />
+  const logo = { value: values.ticketLogo === undefined ? (business.ticketLogo ?? null) : values.ticketLogo, onChange: (ticketLogo: string | null) => set({ ticketLogo }) }
+
+  // A main POS has the desktop's page: one card, and a page of its own for its taxes.
+  if (isAnsweredHere()) {
+    return (
+      <Card style={styles.single}>
+        <ResponsiveGrid minItem={FIELD_WIDTH} max={2} gap={theme.space.lg}>
+          {nameField}
+          {addressField}
+        </ResponsiveGrid>
+        <TicketLogoField {...logo} plain />
+        <ResponsiveGrid minItem={FIELD_WIDTH} max={2} gap={theme.space.lg}>
+          {languageField}
+          {currencyField}
+        </ResponsiveGrid>
+        <View style={styles.singleBar}>{status}</View>
+      </Card>
+    )
+  }
+
   return (
     <>
       <Card style={styles.heroCard}>
@@ -85,40 +111,36 @@ function BusinessForm({ business }: { business: Business }) {
           </View>
         </View>
         <View style={styles.statusBar}>
-          <AutoSaveStatus saving={saving} invalid={invalid} error={failure ? (serverText(failure.serverMessage) ?? t(userMessageKey(failure))) : null} />
+          {status}
         </View>
       </Card>
 
       <SectionCard title={t('sections.info')} subtitle={t('sections.infoHint')} icon={Building2Icon}>
-        <TextField label={t('form.businessName')} value={values.name} onChangeText={(next) => set({ name: next })} autoCapitalize="words" error={errors.name ? t(errors.name) : null} />
-        <TextField label={t('form.address')} icon={MapPin} value={values.address} onChangeText={(address) => set({ address })} autoCapitalize="sentences" />
+        {nameField}
+        {addressField}
       </SectionCard>
 
-      <TicketLogoField
-        value={values.ticketLogo === undefined ? (business.ticketLogo ?? null) : values.ticketLogo}
-        onChange={(ticketLogo) => set({ ticketLogo })}
-      />
+      <TicketLogoField {...logo} />
 
       <SectionCard title={t('sections.regional')} subtitle={t('sections.regionalHint')} icon={Globe}>
-        <SelectField label={t('form.language')} value={values.language} options={LANGUAGES} onChange={(language) => set({ language })} />
-        <SelectField label={t('form.currency')} value={values.currency} options={currencyOptions(i18n.language === 'en' ? 'en' : 'es')} onChange={(currency) => set({ currency })} />
+        {languageField}
+        {currencyField}
       </SectionCard>
 
-      {/* A main POS has a page of its own for its taxes. */}
-      {isAnsweredHere() ? null : (
-        <SectionCard title={t('sections.taxes')} subtitle={t('sections.taxesHint')} icon={Percent}>
-          <TaxFields values={values} onChange={set} emptyLabel={t('form.taxPerTill')} />
-          <SwitchRow
-            label={t('form.deductTax')}
-            hint={t(values.deductTaxFromProfit ? 'form.deductOnDesc' : 'form.deductOffDesc')}
-            value={values.deductTaxFromProfit}
-            onChange={(deductTaxFromProfit) => set({ deductTaxFromProfit })}
-          />
-        </SectionCard>
-      )}
+      <SectionCard title={t('sections.taxes')} subtitle={t('sections.taxesHint')} icon={Percent}>
+        <TaxFields values={values} onChange={set} emptyLabel={t('form.taxPerTill')} />
+        <SwitchRow
+          label={t('form.deductTax')}
+          hint={t(values.deductTaxFromProfit ? 'form.deductOnDesc' : 'form.deductOffDesc')}
+          value={values.deductTaxFromProfit}
+          onChange={(deductTaxFromProfit) => set({ deductTaxFromProfit })}
+        />
+      </SectionCard>
     </>
   )
 }
+
+const FIELD_WIDTH = 220
 
 const LANGUAGES = [
   { value: 'es', label: 'Español' },
@@ -126,6 +148,8 @@ const LANGUAGES = [
 ]
 
 const styles = StyleSheet.create({
+  single: { gap: theme.space.xl, borderRadius: theme.radius.hero },
+  singleBar: { paddingTop: theme.space.lg, borderTopWidth: theme.borderWidth, borderTopColor: theme.color.border },
   heroCard: { padding: 0, borderRadius: theme.radius.hero, overflow: 'hidden' },
   hero: { flexDirection: 'row', alignItems: 'center', gap: theme.space.lg, padding: theme.cardPadding },
   avatar: { width: 56, height: 56, borderRadius: theme.radius.box, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.color.primary },

@@ -18,7 +18,7 @@ export function SettingsPage() {
   const router = useRouter()
   const cards = settingsCards(useMain().posType === 'RESTAURANT').filter((card) => card.screen !== 'integrations' || FEATURES.integrations)
   return (
-    <AppScreen icon={Settings} hue="orange" title={t('settings.title')} subtitle={t('settings.managePosConfig')} withLocation={false}>
+    <AppScreen icon={Settings} hue="orange" title={t('settings.title')} subtitle={t('settings.managePosConfig')}>
       <ResponsiveGrid minItem={220} max={4} gap={theme.space.lg}>
         {cards.map(({ screen, words }) => {
           const Icon = SETTINGS_ICONS[screen]

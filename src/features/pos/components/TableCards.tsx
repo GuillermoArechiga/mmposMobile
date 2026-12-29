@@ -66,13 +66,14 @@ export function StatusTiles({ counts, selected, onSelect }: { counts: Record<Tab
  * Area filter chips. The strip has a fixed height: a horizontal ScrollView alone takes whatever height the layout
  * leaves it and clipped the chips.
  */
-export function AreaChips({ areas, selected, onSelect, noAreaLabel }: { areas: string[]; selected: string | null; onSelect: (area: string) => void; noAreaLabel: string }) {
-  if (areas.length < 2) return null
+export function AreaChips({ areas, busy, selected, onSelect, noAreaLabel }: { areas: string[]; /** Tables taken of all the area has. */ busy: Record<string, { taken: number; total: number }>; selected: string | null; onSelect: (area: string) => void; noAreaLabel: string }) {
+  // Only tables without an area: there is nothing to choose.
+  if (areas.length === 0 || (areas.length === 1 && areas[0] === '')) return null
   return (
     <View style={styles.chipStrip}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
         {areas.map((area) => (
-          <Chip key={area || '-'} label={area || noAreaLabel} selected={selected === area} onPress={() => onSelect(area)} />
+          <Chip key={area || '-'} label={area || noAreaLabel} note={busy[area] ? `${busy[area].taken}/${busy[area].total}` : undefined} alert={(busy[area]?.taken ?? 0) > 0} selected={selected === area} onPress={() => onSelect(area)} />
         ))}
       </ScrollView>
     </View>

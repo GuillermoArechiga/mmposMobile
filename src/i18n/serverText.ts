@@ -35,6 +35,7 @@ export const SERVER_MESSAGE_KEYS: Readonly<Record<string, string>> = {
   'quantity must be non-zero': 'invalidQuantity',
   rfidAlreadyAssigned: 'rfidAlreadyAssigned',
   'RFID code is required': 'rfidRequired',
+  STOCK_CHANGED: 'stockChanged',
   'Stock changed while the batch was being saved — reload and try again': 'stockChanged',
   'This item tracks stock per variation — an item-level stock row is invalid': 'stockNeedsVariation',
   'Variation name already exists': 'variationExists',

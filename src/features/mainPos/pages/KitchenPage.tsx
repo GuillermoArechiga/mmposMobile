@@ -105,6 +105,7 @@ export function KitchenPage() {
                   station={editing === 'new' ? null : editing}
                   stations={stations}
                   categories={categories.filter((category) => !category.deletedAt)}
+                  onClose={() => setEditing(null)}
                   onSaved={() => {
                     setEditing(null)
                     void kitchens.refetch()
@@ -123,7 +124,7 @@ export function KitchenPage() {
 }
 
 /** A category belongs to one station: choosing one that another has moves it (the list says where it is now). */
-function StationForm({ station, stations, categories, onSaved }: { station: KitchenStation | null; stations: KitchenStation[]; categories: Kitchens['categories']; onSaved: () => void }) {
+function StationForm({ station, stations, categories, onClose, onSaved }: { station: KitchenStation | null; stations: KitchenStation[]; categories: Kitchens['categories']; onClose: () => void; onSaved: () => void }) {
   const { t } = useTranslation('mainAdmin')
   const { busy, failure, run } = useWork()
   const [name, setName] = useState(station?.name ?? '')
@@ -165,12 +166,16 @@ function StationForm({ station, stations, categories, onSaved }: { station: Kitc
           )
         })}
       </View>
-      <Button label={t('common:save')} loading={busy} disabled={!name.trim()} onPress={() => void save()} />
+      <View style={styles.bar}>
+        <Button variant="ghost" block={false} label={t('common:cancel')} disabled={busy} onPress={onClose} />
+        <Button block={false} label={t('common:save')} loading={busy} disabled={!name.trim()} onPress={() => void save()} />
+      </View>
     </>
   )
 }
 
 const styles = StyleSheet.create({
+  bar: { flexDirection: 'row', justifyContent: 'flex-end', gap: theme.space.md },
   single: {
     alignItems: 'center',
     gap: theme.space.md,

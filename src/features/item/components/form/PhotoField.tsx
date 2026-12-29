@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Linking, StyleSheet, View } from 'react-native'
 import { Camera, CircleAlert, ImageUp, Images, RefreshCw, RotateCcw, Trash2 } from 'lucide-react-native'
-import { useTranslation } from 'react-i18next'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { useFormPhotos } from '@/shared/photo/photos'
 import type { PhotoSource } from '@/shared/photo/photoPlace'
@@ -11,6 +10,7 @@ import { theme } from '@/shared/theme/theme'
 import { Button } from '@/shared/ui/Button'
 import { Text } from '@/shared/ui/Text'
 import type { PhotoUpload } from '../../hooks/usePhotoUpload'
+import { useItemsText } from '../../hooks/useDesktopItems'
 
 type Props = {
   photo: PhotoUpload
@@ -29,7 +29,7 @@ export function PhotoField(props: Props) {
 }
 
 function Field({ photo, size = 'normal', hint, disabled = false, source }: Props & { source: PhotoSource }) {
-  const { t } = useTranslation('items')
+  const { t } = useItemsText()
   const [changing, setChanging] = useState(false)
   const { photoId, preview, phase, problem } = photo.state
   const working = phase === 'converting' || phase === 'uploading'

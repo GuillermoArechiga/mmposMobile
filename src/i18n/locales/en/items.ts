@@ -1,4 +1,35 @@
 export default {
+  // The desktop app's words, where they are not the web's. `Combo` at the end: in a store (useItemsText).
+  main: {
+    title: 'Items',
+    addProduct: 'Add Item',
+    editProduct: 'Edit Item',
+    addCategory: 'Add Category',
+    categoryEditTitle: 'Edit Category',
+    form: { saveProduct: 'Save', productName: 'Item Name', noCategory: '— No Category —', soldByWeight: 'Sold by weight (kg)', barcode: 'Barcode', trackInventory: 'Track Inventory' },
+    variations: { empty: 'No variations added yet.' },
+    modifiers: { empty: 'No modifiers added yet.' },
+    recipes: {
+      title: 'Recipe',
+      titleCombo: 'Combo',
+      hint: 'Add ingredients to make this a recipe item: selling it deducts stock from its ingredients instead of its own — it should not track its own inventory.',
+      hintCombo: 'Add ingredients to make this a combo item: selling it deducts stock from its ingredients instead of its own — it should not track its own inventory.',
+      comboNoOwnStock: 'This item is a recipe — it tracks stock through its ingredients instead of its own.',
+      comboNoOwnStockCombo: 'This item is a combo — it tracks stock through its ingredients instead of its own.'
+    },
+    errors: { nameRequired: 'Item name is required' },
+    list: { noProducts: 'No products found', deleteTitle: 'Delete this product?', deleteConfirm: 'Yes, delete' }
+  },
+  printTo: 'Print To',
+  printToHint: 'When the order is sent to the kitchen, this item prints on the selected printer.',
+  noPrinter: '— No Printer —',
+  noMatchingProducts: 'No products match your search',
+  variationName: 'Variation Name',
+  variationPlaceholder: 'Small, Medium, Large',
+  modifierName: 'Modifier Name',
+  modifierPlaceholder: 'Extra Cheese',
+  categoryPlaceholder: 'Burgers',
+  categoryDelete: 'Delete',
   title: 'Products',
   subtitle_one: '{{count}} product',
   subtitle_other: '{{count}} products',
@@ -239,6 +270,7 @@ export default {
     barcode: 'This barcode is already used by “{{name}}”. Change it or scan another one to continue.'
   },
   photo: {
+    savedWithProduct: 'It is added to the product when you save.',
     label: 'Photo',
     empty: 'No photo. It is optional.',
     ready: 'Photo ready',

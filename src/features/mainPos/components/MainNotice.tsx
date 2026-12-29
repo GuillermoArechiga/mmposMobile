@@ -1,7 +1,9 @@
 import { StyleSheet, View } from 'react-native'
-import { TriangleAlert, WifiOff, type LucideIcon } from 'lucide-react-native'
+import { useRouter } from 'expo-router'
+import { LogIn, TriangleAlert, WifiOff, type LucideIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { theme } from '@/shared/theme/theme'
+import { Button } from '@/shared/ui/Button'
 import { Text } from '@/shared/ui/Text'
 import { useAuthStore } from '@/features/auth/store/useAuthStore'
 import type { DeliveryOrders } from '../hooks/useDeliveryOrders'
@@ -16,8 +18,12 @@ export function MainNotice({ delivery, onDelivery }: { delivery: DeliveryOrders;
   const problem = useMainDataStore((s) => s.problem)
   const data = useMainDataStore((s) => s.data)
   const licence = data?.subscription
+  const router = useRouter()
+  const warnings = useMainDataStore((s) => s.warnings)
+  const dismissWarnings = useMainDataStore((s) => s.dismissWarnings)
   return (
     <View>
+      {signedOut ? <Strip icon={LogIn} text={t('sessionRefused')} action={t('signIn')} onAction={() => router.navigate('/main/device')} /> : null}
       {problem === 'offline' && !signedOut ? <Strip icon={WifiOff} text={t('offlinePending', { count: data?.pending ?? 0 })} /> : null}
       {licence?.inGracePeriod ? (
         <Strip
@@ -27,19 +33,28 @@ export function MainNotice({ delivery, onDelivery }: { delivery: DeliveryOrders;
           })}
         />
       ) : null}
+      {warnings.length ? (
+        <Strip
+          icon={TriangleAlert}
+          text={warnings.map((w) => t(w.field === 'sku' ? 'codeTaken.sku' : 'codeTaken.barcode', { code: w.code, owner: w.ownerName ?? '?', product: w.itemName ?? '?' })).join('\n')}
+          action={t('common:close')}
+          onAction={dismissWarnings}
+        />
+      ) : null}
       <DeliveryNotice delivery={delivery} onOpen={onDelivery} />
       <PrintNotice />
     </View>
   )
 }
 
-function Strip({ icon: Icon, text }: { icon: LucideIcon; text: string }) {
+function Strip({ icon: Icon, text, action, onAction }: { icon: LucideIcon; text: string; action?: string; onAction?: () => void }) {
   return (
     <View style={styles.strip} accessibilityLiveRegion="polite">
       <Icon size={14} color={theme.color.warning} />
       <Text variant="caption" style={styles.text}>
         {text}
       </Text>
+      {action && onAction ? <Button block={false} variant="outline" size="sm" label={action} onPress={onAction} /> : null}
     </View>
   )
 }

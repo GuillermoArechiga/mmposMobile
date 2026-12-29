@@ -38,10 +38,9 @@ export default {
     closedTitle: 'Turno cerrado',
     cannotOpen: 'Tu rol no puede abrir turno. Pide a un administrador o gerente que lo abra.',
     openTitle: 'Abrir turno',
-    openBody: 'No hay turno abierto en esta sucursal. Cuenta el efectivo inicial de la caja.',
     openingCash: 'Efectivo inicial',
-    open: 'Abrir turno',
-    invalid: 'Escribe un monto válido.'
+    openingCashHint: 'Cuenta el efectivo con el que inicia la caja.',
+    start: 'Abrir'
   },
   tables: {
     title: 'Mesas',
@@ -50,6 +49,9 @@ export default {
     summary: '{{free}} libres de {{total}}',
     none: 'Ninguna mesa con este estado.',
     showAll: 'Ver todas',
+    pending: 'Órdenes pendientes',
+    noPending: 'Sin órdenes pendientes.',
+    manage: 'Editar mesas',
     status: {
       FREE: 'Libre',
       OCCUPIED: 'Ocupada',
@@ -65,6 +67,7 @@ export default {
     optionsCount_one: '{{count}} opción',
     optionsCount_other: '{{count}} opciones',
     extras: 'Extras',
+    variablePrice: 'Precio variable',
     onOrder_one: '{{count}} en la orden',
     onOrder_other: '{{count}} en la orden'
   },
@@ -81,7 +84,8 @@ export default {
     perKg: '{{price}} por kg',
     result: '{{kg}} kg · {{total}}',
     add: 'Agregar',
-    invalid: 'Escribe una cantidad válida.'
+    invalid: 'Escribe una cantidad válida.',
+    scanned: 'Ese valor parece un código de barras escaneado. Revisa el dato e inténtalo de nuevo.'
   },
   price: {
     title: 'Precio',
@@ -101,7 +105,10 @@ export default {
     paid: 'Pagado',
     due: 'Por cobrar',
     viewOrder: 'Ver orden',
-    locked: 'Cuenta solicitada: solo un gerente puede cambiar la orden.',
+    locked: 'Orden bloqueada. Solo gerentes o administradores pueden hacer cambios.',
+    readyToPay: 'Lista para pagar',
+    stockOut: 'Sin stock',
+    stockLeft: '{{quantity}} en stock',
     decrease: 'Quitar uno',
     increase: 'Agregar uno',
     remove: 'Quitar'
@@ -112,7 +119,11 @@ export default {
     hold: 'En espera',
     bill: 'Pedir cuenta',
     reprintBill: 'Reimprimir cuenta',
-    charge: 'Cobrar',
+    split: 'Dividir',
+    pay: 'Cobrar',
+    payAmount: 'Cobrar {{amount}}',
+    chargeAmount: 'Cobrar {{amount}}',
+    cannotCharge: 'Tu rol no puede cobrar',
     discount: 'Descuento',
     cancel: 'Cancelar orden',
     tables: 'Mesas'
@@ -121,21 +132,38 @@ export default {
     kitchen: 'Enviado a cocina',
     held: 'Orden en espera',
     bill: 'Cuenta solicitada',
+    reprinted: 'Cuenta reimpresa',
     paid: 'Pagado',
     canceled: 'Orden cancelada'
+  },
+  bill: {
+    title: '¿Pedir cuenta?',
+    body: 'Esto bloqueará la orden para cobro e imprimirá la cuenta. Continúa solo cuando la mesa esté lista.'
   },
   pay: {
     title: 'Cobrar',
     due: 'Por cobrar',
     amount: 'Monto a cobrar',
-    tendered: 'Efectivo recibido',
     change: 'Cambio',
-    charge: 'Cobrar {{amount}}',
     split: 'Dividir en partes',
     ways: '{{count}} partes',
     paidOf: 'Pagado {{paid}} de {{total}}',
-    amountInvalid: 'El monto debe ser mayor a 0 y no más de lo que falta.',
-    tenderedShort: 'El efectivo recibido no alcanza.',
+    mix: 'Pago mixto',
+    splitBill: 'Dividir cuenta',
+    splitWays: 'Dividir entre',
+    even: 'División equitativa',
+    byItem: 'Por artículo',
+    byAmount: 'Por monto',
+    person: 'Persona {{number}}',
+    guest: 'Invitado {{number}}',
+    whoPays: '¿Quién paga cada artículo?',
+    capped: 'Se cobrará como máximo {{amount}}, lo que falta por pagar.',
+    customerPays: 'El cliente paga',
+    confirm: 'Confirmar pago',
+    remaining: 'Restante',
+    fill: 'Llenar restante',
+    over: 'El total supera el monto de la orden',
+    noMethods: 'No hay formas de pago activas. Actívalas en Configuración.',
     methods: {
       CASH: 'Efectivo',
       CARD: 'Tarjeta',
@@ -150,13 +178,19 @@ export default {
     amount: 'Monto',
     apply: 'Aplicar',
     remove: 'Quitar descuento',
-    invalid: 'Descuento inválido.'
+    after: 'Total con descuento'
   },
   cancel: {
     title: 'Cancelar orden',
-    reason: 'Motivo',
-    reasonHint: 'Al menos 5 caracteres.',
-    confirm: 'Cancelar orden',
+    subtitle: 'Esta acción no se puede deshacer. La orden será anulada y excluida de las ventas.',
+    order: 'Orden',
+    table: 'Mesa',
+    items: 'Artículos',
+    total: 'Total',
+    reason: 'Motivo de cancelación',
+    reasonPlaceholder: 'p. ej. Cliente cambió de opinión, artículo no disponible…',
+    reasonCount: '{{typed}}/{{min}} caracteres mínimo',
+    confirm: 'Confirmar cancelación',
     keep: 'Volver'
   },
   priceCheck: {
@@ -179,6 +213,7 @@ export default {
     title: 'Venta',
     scanOrSearch: 'Escanea o busca un producto',
     heldTitle: 'En espera',
+    unfinished: 'Sin terminar, de otro dispositivo',
     heldEmpty: 'No hay ventas en espera.',
     notFound: 'No hay un producto con ese código.',
     search: 'Busca un producto',

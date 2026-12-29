@@ -4,7 +4,7 @@ import { closedShiftSchema, shiftHistorySchema, shiftSummarySchema } from '../sc
 
 /** The drawer of the open shift: only the main itself may do these (engine/pos.js MAIN_CALLS). */
 export const mainShiftService = {
-  summary: () => rpc.call('shift:summary', [], { schema: shiftSummarySchema.nullish() }),
+  summary: () => rpc.call('shift:summary', [], { schema: shiftSummarySchema }),
   /** Ten at a time; `bounds` keeps the ones open at some moment of that day. */
   history: (page: number, bounds: { from: string; to: string } | null) =>
     rpc.call('shift:history', [{ page, ...bounds }], {

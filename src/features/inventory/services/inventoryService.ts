@@ -45,7 +45,7 @@ export const inventoryService = {
     return r.inventoryMovements
   },
 
-  async adjust(input: { locationId: string; itemId: string; variationId: string | null; type: string; quantity: number; reason: string | null; requestId?: string }): Promise<void> {
+  async adjust(input: { locationId: string; itemId: string; variationId: string | null; type: string; quantity: number; reason: string | null; requestId?: string; /** Of the count this comes from: a main POS refuses it (STOCK_CHANGED) when stock moved since. */ expectedVersion?: number }): Promise<void> {
     ensure((await gql.request(ADJUST, { input: { ...input, movementDate: null } }, { schema: adjustResponseSchema })).adjustInventory)
   },
 

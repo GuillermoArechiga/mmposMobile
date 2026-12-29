@@ -1,4 +1,4 @@
-import { toKg, type WeightUnit } from './weightUnits.ts'
+import { toKg, typedNumber, type WeightUnit } from './weightUnits.ts'
 import { dayToIso } from '../../../shared/format/day.ts'
 
 export type RestockEntry = {
@@ -58,7 +58,7 @@ export type RestockLine = RestockEntry & { lineId: string; currentQty: number | 
 export const sameUnit = (a: { itemId: string; variationId: string | null }, b: { itemId: string; variationId: string | null }): boolean =>
   a.itemId === b.itemId && (a.variationId ?? null) === (b.variationId ?? null)
 
-export const lineQtyKg = (l: Pick<RestockLine, 'soldByWeight' | 'qty' | 'qtyUnit'>): number => (l.soldByWeight ? toKg(l.qty, l.qtyUnit) : Number(l.qty))
+export const lineQtyKg = (l: Pick<RestockLine, 'soldByWeight' | 'qty' | 'qtyUnit'>): number => (l.soldByWeight ? toKg(l.qty, l.qtyUnit) : typedNumber(l.qty))
 
 /** Lines with a quantity above zero: the ones that will be sent. */
 export const validLines = (lines: readonly RestockLine[]): RestockLine[] => lines.filter((l) => l.qty && lineQtyKg(l) > 0)
@@ -74,6 +74,6 @@ export function toBatchItems(lines: readonly RestockLine[]) {
 
 /** Lines that also carry a valid new cost to apply after the restock. */
 export const costLines = (lines: readonly RestockLine[]): RestockLine[] =>
-  validLines(lines).filter((l) => l.cost !== '' && Number.isFinite(Number(l.cost)) && Number(l.cost) >= 0)
+  validLines(lines).filter((l) => typedNumber(l.cost) >= 0)
 
 export const resultingQty = (l: RestockLine): number | null => (l.currentQty === null || !(lineQtyKg(l) > 0) ? null : Math.round((l.currentQty + lineQtyKg(l)) * 100000) / 100000)

@@ -8,7 +8,7 @@ import { AppScreen } from '../components/AppScreen'
 export function ComingSoonPage({ title, backTo }: { title: string; backTo?: string }) {
   const { t } = useTranslation('nav')
   return (
-    <AppScreen icon={HourglassIcon} hue="primary" title={title} withLocation={false} backTo={backTo}>
+    <AppScreen icon={HourglassIcon} hue="primary" title={title} backTo={backTo}>
       <Card>
         <Text variant="heading">{t('comingSoon')}</Text>
         <Text tone="secondary">{t('comingSoonBody')}</Text>

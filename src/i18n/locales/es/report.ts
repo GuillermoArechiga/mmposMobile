@@ -41,6 +41,8 @@ export default {
     },
   },
   kpi: {
+    keyMetrics: 'Métricas Clave',
+    snapshot: 'Panorama',
     netSales: 'Ventas netas',
     paidOrders: 'Órdenes pagadas',
     avgTicket: 'Ticket promedio',
@@ -183,6 +185,41 @@ export default {
     daysLeft: 'Días Restantes',
     perDay: '/día',
     tiedUpValue: 'Valor Inmovilizado',
+  },
+  // Las palabras del escritorio, en un dispositivo principal (useReportText)
+  main: {
+    subtitle: 'Rendimiento del negocio',
+    filters: { presets: { lastMonth: 'Mes pasado' } },
+    kpi: {
+      netSales: 'Ventas Netas',
+      paidOrders: 'Órdenes Pagadas',
+      avgTicket: 'Ticket Promedio',
+      largest: '{{amount}} ticket más alto',
+      grossProfit: 'Utilidad Bruta',
+      taxDiscounts: 'Impuesto / Descuentos',
+      discounts: '{{amount}} descuentos',
+      pendingOrders: 'Órdenes Pendientes',
+      lowStock_one: '{{n}} producto con stock bajo',
+      lowStock_other: '{{n}} productos con stock bajo',
+      staffLocations: 'Personal / Sucursales',
+      locations_one: '{{n}} sucursal activa',
+      locations_other: '{{n}} sucursales activas',
+      vsPreviousPeriod: 'Período anterior'
+    },
+    sections: {
+      productMix: 'Combinación de productos por cantidad',
+      cancellationsSummary_one: '{{n}} cancelada · {{amount}}',
+      cancellationsSummary_other: '{{n}} canceladas · {{amount}}',
+      orderStatus: 'Estado de Órdenes',
+      operationalState: 'Estado operacional',
+      staffSales: 'Ventas por Personal',
+      collectedByUser: 'Cobrado por usuario',
+      tableSales: 'Ventas por Mesa',
+      restaurantPerformance: 'Rendimiento del restaurante',
+      recentOrders: 'Órdenes Recientes',
+      topHours: 'Horarios Pico',
+      peakSalesTimes: 'Horas de mayor venta'
+    }
   },
   auditActions: {
     ORDER_CREATED: 'Orden creada',

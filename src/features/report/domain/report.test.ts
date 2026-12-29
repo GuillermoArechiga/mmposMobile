@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { bucketLabel, buildRangeInput, defaultFilters, isReady, patchFilters, rangeLabel, topHours } from './reportFilters.ts'
+import { bucketLabel, buildRangeInput, defaultFilters, isReady, isSingleDay, mainFilters, patchFilters, rangeLabel, topHours } from './reportFilters.ts'
 import { auditDiffEntries, auditOrderTotal, auditPayment, formatAuditValue, translatedLookup } from './audit.ts'
 
 test('a custom range needs both days; presets are always ready', () => {
@@ -13,6 +13,12 @@ test('a custom range needs both days; presets are always ready', () => {
 test('the server query carries the time zone and only a custom range\'s days', () => {
   assert.deepEqual(buildRangeInput(defaultFilters, null, 'America/Monterrey'), { preset: 'today', timezone: 'America/Monterrey', locationId: undefined })
   assert.deepEqual(buildRangeInput({ ...defaultFilters, preset: 'custom', startDate: 'a', endDate: 'b' }, 'l1', 'UTC'), { preset: 'custom', timezone: 'UTC', locationId: 'l1', startDate: 'a', endDate: 'b' })
+})
+
+test('grouping goes in the question only where it can be chosen, and a single day has none', () => {
+  assert.equal('groupBy' in buildRangeInput(defaultFilters, null, 'UTC'), false)
+  assert.equal(buildRangeInput({ ...mainFilters, preset: 'year', groupBy: 'month' }, null, 'UTC').groupBy, 'month')
+  assert.deepEqual((['today', 'yesterday', '7d', 'custom'] as const).map((preset) => isSingleDay({ preset })), [true, true, false, false])
 })
 
 test('a custom range stays ordered whichever bound moves', () => {
@@ -32,6 +38,7 @@ test('the range label shows the last INCLUDED day (the server end is exclusive)'
 
 test('busiest hours: only hours with sales, best first', () => {
   assert.deepEqual(topHours([{ netSales: 0 }, { netSales: 5 }, { netSales: 9 }], 2), [{ netSales: 9 }, { netSales: 5 }])
+  assert.equal(topHours([{ netSales: 0, orderCount: 1 }, { netSales: 0, orderCount: 0 }]).length, 1, 'orders not charged yet count')
 })
 
 test('trend buckets read as hours, months or days', () => {

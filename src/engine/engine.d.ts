@@ -73,6 +73,9 @@ export const HISTORY_DAYS: number
 export function openEngine(input: EnginePlatform & { deviceIdentifier: string }): void
 export function closeEngine(): void
 export function syncAll(options?: { onTable?: (index: number, total: number) => void }): Promise<string[]>
+/** The server kept a product without its code, because another one already has it. */
+export type SyncWarning = { field: 'sku' | 'barcode'; code: string; ownerName?: string | null; itemName?: string | null }
+export function takeSyncWarnings(): SyncWarning[]
 export function uploadPending(): Promise<number>
 /** Clears the business's data to download it again; more than 0 = changes not sent yet, so nothing was cleared. */
 export function clearForResync(): Promise<number>
@@ -89,5 +92,6 @@ export const orders: {
 }
 export const shifts: {
   openShift: (input: { locationId: string; userId: string; openingCash: number }) => Promise<Row>
+  getActive: (input: { locationId: string }) => Promise<Row | null>
   closeShift: (input: { shiftId: string; userId: string; closingCash: number }) => Promise<Row>
 }

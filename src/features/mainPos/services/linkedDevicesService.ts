@@ -15,5 +15,6 @@ export const linkedDevicesService = {
     return { pin, expiresAt, qrText: ip && JSON.stringify({ t: 'mmpos-pair', v: 1, urls: [`http://${ip}:${DEFAULT_MAIN_PORT}`], pin }) }
   },
   cancelPin: () => rpc.call('linked:cancelPin', [], { schema: z.unknown() }),
+  rename: (deviceId: string, name: string) => rpc.call('linked:rename', [{ deviceId, name }], { schema: z.unknown() }),
   remove: (deviceId: string) => rpc.call('linked:remove', [{ deviceId }], { schema: z.unknown() })
 }

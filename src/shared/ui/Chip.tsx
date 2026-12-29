@@ -2,7 +2,7 @@ import { Pressable, StyleSheet } from 'react-native'
 import { theme } from '../theme/theme'
 import { Text } from './Text'
 
-export function Chip({ label, selected, onPress }: { label: string; selected?: boolean; onPress: () => void }) {
+export function Chip({ label, note, alert, selected, onPress }: { label: string; /** A count after the label; `alert` colours it. */ note?: string; alert?: boolean; selected?: boolean; onPress: () => void }) {
   return (
     <Pressable
       onPress={onPress}
@@ -15,6 +15,11 @@ export function Chip({ label, selected, onPress }: { label: string; selected?: b
     >
       <Text variant="caption" weight="medium" tone={selected ? 'primary' : 'secondary'}>
         {label}
+        {note ? (
+          <Text variant="caption" weight="bold" tone={alert ? 'error' : 'subtle'}>
+            {`  ${note}`}
+          </Text>
+        ) : null}
       </Text>
     </Pressable>
   )

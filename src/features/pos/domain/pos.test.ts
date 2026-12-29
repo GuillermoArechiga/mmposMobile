@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { addActionFor, filterMenu, isSellable, posKind, weightToQuantity } from './menu.ts'
-import { areItemsLocked, changeFor, evenShares, heldSales, isCancelReasonValid, lineTotal, orderForTable, quickCashAmounts, remainingDue, tableStatus } from './orderRules.ts'
+import { areItemsLocked, changeFor, evenShares, heldSales, heldTables, isCancelReasonValid, lineTotal, orderForTable, quickCashAmounts, remainingDue, tableStatus } from './orderRules.ts'
 
 const item = (over: Partial<Parameters<typeof isSellable>[0]> = {}) => ({
   id: 'i1',
@@ -91,6 +91,8 @@ test('tapping a product: weigh, type a price, choose options, or add', () => {
 test('weighed sales: grams or an amount of money become kilograms', () => {
   assert.equal(weightToQuantity({ mode: 'grams', value: 250, pricePerKg: 100 }), 0.25)
   assert.equal(weightToQuantity({ mode: 'amount', value: 50, pricePerKg: 200 }), 0.25)
+  // Asking for 20.00 charges 20.00, whatever the weight comes to.
+  assert.equal(Math.round((weightToQuantity({ mode: 'amount', value: 20, pricePerKg: 333 }) ?? 0) * 333 * 100), 2000)
   assert.equal(weightToQuantity({ mode: 'grams', value: 0, pricePerKg: 100 }), null)
   assert.equal(weightToQuantity({ mode: 'amount', value: 10, pricePerKg: 0 }), null)
 })
@@ -138,6 +140,19 @@ test('retail held sales are table-less orders on hold, newest first', () => {
   assert.deepEqual(
     heldSales(orders).map((o) => o.id),
     ['c', 'a']
+  )
+})
+
+test('pending orders are the tables on hold, last touched first', () => {
+  const orders = [
+    { id: 'a', tableId: 't1', status: 'SERVED', createdAt: '1', updatedAt: '5' },
+    { id: 'b', tableId: 't2', status: 'SERVED', createdAt: '2', updatedAt: '9' },
+    { id: 'c', tableId: 't3', status: 'BILLING', createdAt: '3', updatedAt: '9' },
+    { id: 'd', tableId: null, status: 'SERVED', createdAt: '4', updatedAt: '9' }
+  ]
+  assert.deepEqual(
+    heldTables(orders).map((o) => o.id),
+    ['b', 'a']
   )
 })
 

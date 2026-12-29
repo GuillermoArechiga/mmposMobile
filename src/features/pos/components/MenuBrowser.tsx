@@ -12,7 +12,7 @@ import { EmptyNote } from '@/shared/ui/EmptyNote'
 import { IconButton } from '@/shared/ui/IconButton'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
-import { activeModifiers, activeVariations, filterMenu } from '../domain/menu'
+import { activeModifiers, activeVariations, filterMenu, priceRange } from '../domain/menu'
 import type { Category, MenuItem } from '../schemas'
 
 type Props = {
@@ -23,6 +23,8 @@ type Props = {
   inCart?: Record<string, number>
   onPick: (item: MenuItem) => void
   onScan: () => void
+  /** What a scanner plugged into the device types, ended with Enter. True when it was a product's code. */
+  onCode: (code: string) => Promise<boolean>
   disabled?: boolean
 }
 
@@ -36,7 +38,7 @@ type Filler = { id: string; filler: true }
  * products. A product already on the order is highlighted with how many there are, so the waiter sees what has been
  * taken without opening the order.
  */
-export function MenuBrowser({ items, categories, locationId, inCart = {}, onPick, onScan, disabled }: Props) {
+export function MenuBrowser({ items, categories, locationId, inCart = {}, onPick, onScan, onCode, disabled }: Props) {
   const { t } = useTranslation('pos')
   const format = useFormatters()
   const photos = useMenuPhotos()
@@ -53,12 +55,17 @@ export function MenuBrowser({ items, categories, locationId, inCart = {}, onPick
   }, [shown, columns])
   const usedCategories = useMemo(() => categories.filter((c) => items.some((i) => i.categoryId === c.id)), [categories, items])
 
+  /** A code goes to the order and leaves the box ready for the next one; anything else stays as a search. */
+  const submit = async () => {
+    const code = search.trim()
+    if (code && (await onCode(code))) setSearch((now) => (now.trim() === code ? '' : now))
+  }
+
   const priceOf = (item: MenuItem) => {
-    const prices = activeVariations(item).map((v) => v.price)
-    if (prices.length === 0) return item.variablePrice ? '—' : format.money(item.price)
-    const min = Math.min(...prices)
-    const max = Math.max(...prices)
-    return min === max ? format.money(min) : `${format.money(min)} – ${format.money(max)}`
+    const range = priceRange(item)
+    if (item.soldByWeight) return `${format.money(item.price)}/kg`
+    if (!range) return item.variablePrice ? t('menu.variablePrice') : format.money(item.price)
+    return range.min === range.max ? format.money(range.min) : `${format.money(range.min)} – ${format.money(range.max)}`
   }
 
   /** "3 options" for a product with several variations, "Extras" when it only has modifiers, nothing otherwise. */
@@ -72,7 +79,7 @@ export function MenuBrowser({ items, categories, locationId, inCart = {}, onPick
     <View style={styles.wrap} onLayout={(e: LayoutChangeEvent) => setPaneWidth(e.nativeEvent.layout.width)}>
       <View style={styles.searchRow}>
         <View style={styles.flex}>
-          <TextField icon={Search} placeholder={t('menu.search')} value={search} onChangeText={setSearch} onClear={() => setSearch('')} autoCorrect={false} />
+          <TextField icon={Search} placeholder={t('menu.search')} value={search} onChangeText={setSearch} onClear={() => setSearch('')} autoCorrect={false} returnKeyType="search" submitBehavior="submit" onSubmitEditing={() => void submit()} />
         </View>
         <IconButton icon={ScanLine} tone="primary" label={t('menu.scan')} onPress={onScan} />
       </View>

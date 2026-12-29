@@ -11,7 +11,7 @@ import { toneColors } from '@/shared/ui/tone'
 import type { Location } from '../schemas'
 
 /** One branch: identity colour and monogram, code, status, address, phone, created date and an enable/disable action. */
-export function LocationCard({ location, onEdit, onToggle }: { location: Location; onEdit: () => void; onToggle: () => void }) {
+export function LocationCard({ location, here = false, onEdit, onToggle }: { location: Location; /** The one this device sells at. */ here?: boolean; onEdit: () => void; onToggle: () => void }) {
   const { t } = useTranslation('location')
   const format = useFormatters()
   const colors = identityColors(location.id || location.name)
@@ -23,7 +23,7 @@ export function LocationCard({ location, onEdit, onToggle }: { location: Locatio
     <Pressable onPress={onEdit} {...cardOutside} style={[styles.card, active ? null : { opacity: 0.7 }]}>
       <View style={[styles.strip, { backgroundColor: active ? colors.accent : theme.color.border }]} />
       <View style={styles.body}>
-        <View style={styles.head} {...cardBody(onEdit, [location.name || '—', location.code, active ? t('list.active') : t('list.disabled')].filter(Boolean).join(', '))}>
+        <View style={styles.head} {...cardBody(onEdit, [location.name || '—', location.code, here ? t('main.thisDevice') : null, active ? t('list.active') : t('list.disabled')].filter(Boolean).join(', '))}>
           <View style={[styles.monogram, { backgroundColor: active ? colors.soft : theme.color.page, borderColor: active ? colors.ring : theme.color.border }]}>
             <Text weight="bold" style={{ color: active ? colors.accent : theme.color.textMuted }}>
               {initialsFor(location.name)}
@@ -43,6 +43,7 @@ export function LocationCard({ location, onEdit, onToggle }: { location: Locatio
                   {t('list.noCode')}
                 </Text>
               )}
+              {here ? <Badge label={t('main.thisDevice')} tone="primary" /> : null}
               <Badge label={active ? t('list.active') : t('list.disabled')} tone={active ? 'success' : 'neutral'} />
             </View>
           </View>

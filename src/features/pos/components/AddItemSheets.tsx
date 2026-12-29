@@ -168,7 +168,7 @@ function WeightForm({ item, variation, onDone }: { item: MenuItem; variation: Me
   const { t } = useTranslation('pos')
   const format = useFormatters()
   const pricePerKg = variation?.price ?? item.price
-  const [mode, setMode] = useState<'grams' | 'amount'>('grams')
+  const [mode, setMode] = useState<'grams' | 'amount'>(pricePerKg > 0 ? 'amount' : 'grams')
   const [value, setValue] = useState('')
   const [submitted, setSubmitted] = useState(false)
   const kg = weightToQuantity({
@@ -176,25 +176,36 @@ function WeightForm({ item, variation, onDone }: { item: MenuItem; variation: Me
     value: parseDecimal(value) ?? NaN,
     pricePerKg
   })
+  // A code read while this is open types its digits here.
+  const looksScanned = (parseDecimal(value) ?? 0) > MAX_UNIT_PRICE
   return (
     <>
       <Text tone="secondary">{t('weight.perKg', { price: format.money(pricePerKg) })}</Text>
-      <SegmentedControl
-        options={[
-          { value: 'grams', label: t('weight.grams') },
-          { value: 'amount', label: t('weight.amount') }
-        ]}
-        value={mode}
-        onChange={setMode}
-      />
+      {/* Without a price per kilo there is no weight to work out from an amount. */}
+      {pricePerKg > 0 ? (
+        <SegmentedControl
+          options={[
+            { value: 'amount', label: t('weight.amount') },
+            { value: 'grams', label: t('weight.grams') }
+          ]}
+          value={mode}
+          onChange={(next) => {
+            setMode(next)
+            setValue('')
+            setSubmitted(false)
+          }}
+        />
+      ) : null}
       <TextField
+        big
+        prefix={mode === 'grams' ? 'g' : format.moneySymbol}
         value={value}
         onChangeText={setValue}
         keyboardType="decimal-pad"
         autoFocus
         placeholder={mode === 'grams' ? '250' : '50.00'}
         accessibilityLabel={mode === 'grams' ? t('weight.grams') : t('weight.amount')}
-        error={submitted && kg === null ? t('weight.invalid') : null}
+        error={submitted && kg === null ? t(looksScanned ? 'weight.scanned' : 'weight.invalid') : null}
       />
       {kg !== null ? (
         <Text weight="semibold">
@@ -224,13 +235,14 @@ function WeightForm({ item, variation, onDone }: { item: MenuItem; variation: Me
 
 function PriceForm({ item, onDone }: { item: MenuItem; onDone: (line: NewLine) => void }) {
   const { t } = useTranslation('pos')
+  const { moneySymbol } = useFormatters()
   const [value, setValue] = useState('')
   const [submitted, setSubmitted] = useState(false)
   const price = parseDecimal(value)
-  const valid = price !== null && price > 0 && price <= MAX_UNIT_PRICE
+  const valid = price !== null && price <= MAX_UNIT_PRICE
   return (
     <>
-      <TextField label={t('price.label')} value={value} onChangeText={setValue} keyboardType="decimal-pad" autoFocus placeholder="0.00" error={submitted && !valid ? t('price.invalid') : null} />
+      <TextField big prefix={moneySymbol} label={t('price.label')} value={value} onChangeText={setValue} keyboardType="decimal-pad" autoFocus placeholder="0.00" error={submitted && !valid ? t(price !== null ? 'weight.scanned' : 'price.invalid') : null} />
       <Button
         label={t('weight.add')}
         onPress={() => {

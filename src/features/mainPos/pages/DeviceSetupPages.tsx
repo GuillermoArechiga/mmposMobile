@@ -12,19 +12,15 @@ import { KeyValue } from '@/shared/ui/KeyValue'
 import { SectionCard } from '@/shared/ui/SectionCard'
 import { Text } from '@/shared/ui/Text'
 import { LinkedDevices } from '../components/LinkedDevices'
-import { PrintersBody } from '../components/PrintersBody'
 import { SettingsScreen } from '../components/SettingsScreen'
 import { StaffPins } from '../components/StaffPins'
-import { useMain } from '../hooks/useMain'
 import { useMainDataStore } from '../store/useMainDataStore'
 
 /** The settings pages with a single block. */
 export function PairingPage() {
   return (
     <SettingsScreen screen="pairing">
-      <SectionCard>
-        <LinkedDevices />
-      </SectionCard>
+      <LinkedDevices />
     </SettingsScreen>
   )
 }
@@ -34,17 +30,6 @@ export function PinsPage() {
     <SettingsScreen screen="pins">
       <SectionCard>
         <StaffPins />
-      </SectionCard>
-    </SettingsScreen>
-  )
-}
-
-export function PrintersPage() {
-  const { posType } = useMain()
-  return (
-    <SettingsScreen screen="printers">
-      <SectionCard>
-        <PrintersBody types={posType === 'RESTAURANT' ? ['receipt', 'kitchen'] : ['receipt']} />
       </SectionCard>
     </SettingsScreen>
   )

@@ -1,25 +1,32 @@
 import { StyleSheet, View } from 'react-native'
 import { Minus, Plus, Trash2 } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
+import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
+import { queryKey } from '@/shared/query/queryState'
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { theme } from '@/shared/theme/theme'
 import { EmptyNote } from '@/shared/ui/EmptyNote'
 import { IconButton } from '@/shared/ui/IconButton'
 import { Text } from '@/shared/ui/Text'
 import { lineTotal, paidSoFar, remainingDue } from '../domain/orderRules'
-import type { Order, OrderItem } from '../schemas'
+import type { Order, OrderItem, StockLeft } from '../schemas'
+import { posService } from '../services/posService'
+import { usePosSession } from '../store/usePosSession'
 
 /** The order's lines: name, variation and modifiers, quantity steppers (weighed lines only remove), line total. */
 export function TicketLines({
   order,
   locked,
   busy,
+  withStock = false,
   onQuantity,
   onRemove
 }: {
   order: Order
   locked: boolean
   busy: boolean
+  /** What is left of each product (the store's checkout). */
+  withStock?: boolean
   onQuantity: (line: OrderItem, quantity: number) => void
   onRemove: (line: OrderItem) => void
 }) {
@@ -38,18 +45,22 @@ export function TicketLines({
             </Text>
             {line.modifiers.length > 0 ? (
               <Text variant="caption" tone="muted" numberOfLines={2}>
-                {line.modifiers.map((m) => `+ ${m.name ?? ''}`).join('   ')}
+                {line.modifiers.map((m) => `+ ${m.name ?? ''}${m.price ? ` ${format.money(m.price)}` : ''}`).join('   ')}
               </Text>
             ) : null}
             <Text variant="caption" tone="secondary">
-              {line.soldByWeight ? `${line.quantity.toFixed(3)} kg × ${format.money(line.unitPrice)}` : `${format.money(line.unitPrice)}`}
+              {line.soldByWeight ? `${format.money(line.unitPrice)}/kg × ${line.quantity.toFixed(3)} kg` : `${format.money(line.unitPrice)} × ${line.quantity}`}
             </Text>
+            {line.notes ? (
+              <Text variant="caption" tone="secondary">
+                {line.notes}
+              </Text>
+            ) : null}
+            {withStock && line.itemId ? <StockNote itemId={line.itemId} variationId={line.variationId} tracked={line.trackInventory} quantity={line.quantity} /> : null}
           </View>
           <View style={styles.right}>
             <Text weight="semibold">{format.money(lineTotal(line))}</Text>
-            {locked ? (
-              <Text tone="secondary">× {line.soldByWeight ? line.quantity.toFixed(3) : line.quantity}</Text>
-            ) : (
+            {locked ? null : (
               <View style={styles.stepper}>
                 {line.soldByWeight || line.quantity <= 1 ? (
                   <IconButton icon={Trash2} tone="error" label={t('ticket.remove')} onPress={() => onRemove(line)} disabled={busy} />
@@ -70,6 +81,28 @@ export function TicketLines({
         </View>
       ))}
     </View>
+  )
+}
+
+/** What is left after this line: selling takes from the stock as it is added, not when it is charged. */
+function StockNote({ itemId, variationId, tracked, quantity }: { itemId: string; variationId: string | null; tracked: boolean; quantity: number }) {
+  const { t } = useTranslation('pos')
+  const format = useFormatters()
+  const locationId = usePosSession((s) => s.locationId) ?? ''
+  const { data, status } = useLiveQuery<StockLeft | null>({
+    cacheKey: queryKey('lan', 'stockLeft', { itemId, variationId: variationId ?? '', quantity }),
+    fetcher: async () => (await posService.stockLeft(itemId, variationId, locationId)) ?? null,
+    enabled: Boolean(locationId)
+  })
+  if (status !== 'ready') return null
+  // Followed but never received: there is nothing of it.
+  const left = data ? data.quantity : tracked ? 0 : null
+  if (left === null) return null
+  const color = left <= 0 ? theme.color.error : data?.minStock != null && left <= data.minStock ? theme.color.warning : theme.color.success
+  return (
+    <Text variant="caption" weight="semibold" style={{ color }}>
+      {left <= 0 ? t('ticket.stockOut') : t('ticket.stockLeft', { quantity: format.number(left, 3) })}
+    </Text>
   )
 }
 

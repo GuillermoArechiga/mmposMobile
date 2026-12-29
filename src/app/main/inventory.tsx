@@ -1,10 +1,10 @@
 import { MainPage } from '@/features/mainPos/components/MainPage'
-import { InventoryPage } from '@/features/inventory/pages/InventoryPage'
+import { MainInventoryPage } from '@/features/mainPos/pages/StockPages'
 
 export default function Route() {
   return (
     <MainPage screen="inventory">
-      <InventoryPage />
+      <MainInventoryPage />
     </MainPage>
   )
 }

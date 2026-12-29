@@ -345,5 +345,44 @@ Whoever makes a phone or tablet the main has no computer to manage the business 
 - The menu stays open beside the page on a big tablet, except where the sale needs the width. On a phone it is a drawer.
 - Different from the desktop because a phone cannot do it: updates come from the stores, the copy of the data is the
   cloud's instead of a file, the customer's screen is another linked device, and there is no floor plan designer.
+- Each settings page and form has the desktop's fields and way of saving: editing saves by itself, adding has its button.
+  Locations have a full-page form (`MainLocationForm`); the cloud console keeps its shorter one.
+- The Shift page is the desktop's (`ShiftBody`): the engine answers its `getSummary` whether a shift is open or not. Its
+  windows are one `SheetModal` whose content changes (count → expenses → count, count → print), never one over another.
+  The opening cash is typed on the lock screen's keys (`OpeningCashPad`), here and where a sale needs a shift.
+- Products are the desktop's too (`Products.jsx`): the form is a page (`ItemForm`, laid out by `ItemDetails` and its
+  sections), saves by itself when editing, and the list view has a row per variation that opens on it. `MainItemsPage`
+  gives those pages what only a main knows (`useDesktopItems`: its printers, Receta or Combo); without it they are the
+  console's. A product's printer is never sent to the server, and is used when the order goes to the kitchen.
+- Inventory is the desktop's (`DesktopInventoryPage`): its tabs, notice, filters, table, windows, restock panels and
+  history. On a phone a table's row is a card, so its buttons are never off screen. A count is refused if stock moved while
+  it was typed (`STOCK_CHANGED`). The field starts empty with the present count as a hint: "15" typed after a filled-in 19
+  was saved as 1915. Quick inventory is not in this menu; linked phones keep it.
+- Receiving goods (`ReceivePage`) is the same restock without costs or dates, through the desktop's `receive`.
+- Selling is the desktop's too: a tile per payment method, cash with its change, a mixed payment, and the bill split evenly,
+  by item or by amount (`PaymentSheet`, `SplitBill`). Linked phones share these screens. A weight typed as an amount keeps
+  its exact kilos, so "20.00" charges 20.00. Lines are added in turn (`lineQueue`): a fast scanner never opens two orders.
+- Kept different while selling: a scanned code of a product with variations asks which one (the desktop takes the first),
+  and extras are also offered on products without variations.
+- What the server saved without its SKU or barcode is told under the top bar (`takeSyncWarnings`) until it is closed.
+- Nobody is ever stuck at the lock screen (`RecoverPin`): the password or, if that administrator turned it on, the phone's
+  own lock gives a new PIN, and a forgotten password is recovered from there; and "Log out of this device"
+  needs no PIN (the desktop asks for none either). `leave({ force })` is its last resort: offline or with
+  another business's account, it deletes what was not sent. An open shift is only a warning, with a link to close it. The phone's lock, if there is one, is asked for first.
+- "Download Excel" is the desktop's own export on a small `platform/exceljs.js`; `saveFile` hands the file to the phone.
+- Only this location's stock can be changed here: the location list of the desktop's windows is left out.
+- A till (desktop or phone) reports its own location only, enforced where its database is read, which also holds the
+  others' sales. All locations are seen in the web and in the phone's business administration.
+- There each section (dashboard, orders, reports, products, inventory) keeps a location of its own, and a favorite it opens
+  with: saved on the device for each user, not synced (`sectionLocation.ts`). The widget follows the dashboard's.
+- Reports are the desktop's too: its filters all in sight (`DesktopReportFilters`), the same cards, lists and tables. A
+  `ReportTable` is a table where its columns fit and a list where they do not. Sales by shift are not in it, as on the
+  desktop (they are in the Shift page); the cloud console keeps them, and its own period picker.
+- Different on purpose: a category turned off stays listed to be turned on again (its name cannot be repeated), and there
+  is no category code, because the desktop asks for it but does not save it.
+- Printers are the desktop's own rows (`printer.service.js`): as many as needed, one default per type, on/off, copies, and
+  the ticket designer, whose preview is the ticket the engine would print. Only network printers can be added: a phone
+  does not reach USB, Bluetooth or the system's, and the font is only for the system's.
+- The desktop's "Invoicing on this device" is left out: the server only obeys it for a desktop.
 - Reports reach back 90 days (`HISTORY_DAYS`): what the first download brings. Older ones are on the web.
 - "Resync data" clears this device only once everything was sent (`clearForResync`).

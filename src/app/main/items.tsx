@@ -1,10 +1,10 @@
 import { MainPage } from '@/features/mainPos/components/MainPage'
-import { ItemsPage } from '@/features/item/pages/ItemsPage'
+import { MainItemsPage } from '@/features/mainPos/pages/MainItemsPage'
 
 export default function Route() {
   return (
     <MainPage screen="items">
-      <ItemsPage />
+      <MainItemsPage />
     </MainPage>
   )
 }

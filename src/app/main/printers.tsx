@@ -1,5 +1,5 @@
 import { MainPage } from '@/features/mainPos/components/MainPage'
-import { PrintersPage } from '@/features/mainPos/pages/DeviceSetupPages'
+import { PrintersPage } from '@/features/mainPos/pages/PrintersPage'
 
 export default function Route() {
   return (

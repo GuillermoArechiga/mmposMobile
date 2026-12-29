@@ -38,10 +38,9 @@ export default {
     closedTitle: 'Shift closed',
     cannotOpen: 'Your role cannot open a shift. Ask an administrator or a manager to open it.',
     openTitle: 'Open shift',
-    openBody: 'There is no open shift at this location. Count the starting cash in the drawer.',
     openingCash: 'Starting cash',
-    open: 'Open shift',
-    invalid: 'Enter a valid amount.'
+    openingCashHint: 'Count the cash the drawer starts with.',
+    start: 'Open'
   },
   tables: {
     title: 'Tables',
@@ -50,6 +49,9 @@ export default {
     summary: '{{free}} free of {{total}}',
     none: 'No tables with this status.',
     showAll: 'Show all',
+    pending: 'Pending orders',
+    noPending: 'No pending orders.',
+    manage: 'Edit tables',
     status: {
       FREE: 'Free',
       OCCUPIED: 'Occupied',
@@ -65,6 +67,7 @@ export default {
     optionsCount_one: '{{count}} option',
     optionsCount_other: '{{count}} options',
     extras: 'Extras',
+    variablePrice: 'Variable price',
     onOrder_one: '{{count}} on the order',
     onOrder_other: '{{count}} on the order'
   },
@@ -81,7 +84,8 @@ export default {
     perKg: '{{price}} per kg',
     result: '{{kg}} kg · {{total}}',
     add: 'Add',
-    invalid: 'Enter a valid quantity.'
+    invalid: 'Enter a valid quantity.',
+    scanned: 'That value looks like a scanned barcode. Check it and try again.'
   },
   price: {
     title: 'Price',
@@ -101,7 +105,10 @@ export default {
     paid: 'Paid',
     due: 'Due',
     viewOrder: 'View order',
-    locked: 'Bill requested: only a manager can change the order.',
+    locked: 'Order locked. Only managers or administrators can make changes.',
+    readyToPay: 'Ready to pay',
+    stockOut: 'Out of stock',
+    stockLeft: '{{quantity}} in stock',
     decrease: 'Remove one',
     increase: 'Add one',
     remove: 'Remove'
@@ -112,7 +119,11 @@ export default {
     hold: 'Hold',
     bill: 'Request bill',
     reprintBill: 'Reprint bill',
-    charge: 'Charge',
+    split: 'Split',
+    pay: 'Pay',
+    payAmount: 'Pay {{amount}}',
+    chargeAmount: 'Charge {{amount}}',
+    cannotCharge: 'Your role cannot charge',
     discount: 'Discount',
     cancel: 'Cancel order',
     tables: 'Tables'
@@ -121,21 +132,38 @@ export default {
     kitchen: 'Sent to the kitchen',
     held: 'Order on hold',
     bill: 'Bill requested',
+    reprinted: 'Bill reprinted',
     paid: 'Paid',
     canceled: 'Order canceled'
+  },
+  bill: {
+    title: 'Request the bill?',
+    body: 'This locks the order for payment and prints the bill. Continue only when the table is ready.'
   },
   pay: {
     title: 'Charge',
     due: 'Due',
     amount: 'Amount to charge',
-    tendered: 'Cash received',
     change: 'Change',
-    charge: 'Charge {{amount}}',
     split: 'Split into parts',
     ways: '{{count}} parts',
     paidOf: 'Paid {{paid}} of {{total}}',
-    amountInvalid: 'The amount must be above 0 and no more than what is left.',
-    tenderedShort: 'The cash received is not enough.',
+    mix: 'Mixed payment',
+    splitBill: 'Split bill',
+    splitWays: 'Split between',
+    even: 'Even split',
+    byItem: 'By item',
+    byAmount: 'By amount',
+    person: 'Person {{number}}',
+    guest: 'Guest {{number}}',
+    whoPays: 'Who pays for each item?',
+    capped: 'At most {{amount}} will be charged, what is left to pay.',
+    customerPays: 'Customer pays',
+    confirm: 'Confirm payment',
+    remaining: 'Remaining',
+    fill: 'Fill remaining',
+    over: 'The total is above the order amount',
+    noMethods: 'No payment methods are on. Turn them on in Settings.',
     methods: {
       CASH: 'Cash',
       CARD: 'Card',
@@ -150,13 +178,19 @@ export default {
     amount: 'Amount',
     apply: 'Apply',
     remove: 'Remove discount',
-    invalid: 'Invalid discount.'
+    after: 'Total with discount'
   },
   cancel: {
     title: 'Cancel order',
-    reason: 'Reason',
-    reasonHint: 'At least 5 characters.',
-    confirm: 'Cancel order',
+    subtitle: 'This action cannot be undone. The order will be voided and excluded from sales.',
+    order: 'Order',
+    table: 'Table',
+    items: 'Items',
+    total: 'Total',
+    reason: 'Reason for cancellation',
+    reasonPlaceholder: 'e.g. Customer changed mind, item unavailable…',
+    reasonCount: '{{typed}}/{{min}} characters minimum',
+    confirm: 'Confirm cancellation',
     keep: 'Back'
   },
   priceCheck: {
@@ -179,6 +213,7 @@ export default {
     title: 'Sale',
     scanOrSearch: 'Scan or search a product',
     heldTitle: 'Held sales',
+    unfinished: 'Not finished, from another device',
     heldEmpty: 'No sales on hold.',
     notFound: 'There is no product with that code.',
     search: 'Search a product',

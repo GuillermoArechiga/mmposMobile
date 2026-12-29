@@ -184,6 +184,19 @@ export default {
   quickInvQrTitle: 'Inventario Rápido en tu celular',
   quickInvQrHint: 'Escanea esto con la cámara de tu celular para abrir la página de escaneo rápido — luego agrégala a tu pantalla de inicio para acceso con un toque.',
   quickInvQrCopied: '¡Enlace copiado!',
+  // Las palabras del escritorio, en un dispositivo principal (useInventoryText)
+  printTicket: 'Imprimir Ticket',
+  lowStockBanner_one: '{{count}} artículo en o por debajo del stock mínimo: {{items}}',
+  lowStockBanner_other: '{{count}} artículos en o por debajo del stock mínimo: {{items}}',
+  stockChangedConflict: 'El stock cambió mientras editabas — ahora es {{qty}}. Revisa y guarda de nuevo.',
+  main: {
+    noLocation: 'No hay sucursal configurada para este dispositivo.',
+    searchPlaceholder: 'Buscar por nombre, SKU o código de barras…',
+    noTrackedItems: 'Ningún artículo tiene rastreo de inventario activado. Actívalo en un artículo para verlo aquí.',
+    exactQtyPlaceholderReason: 'p. ej. corregí un error de tecleo, reconteo',
+    restockEmptyState: 'Busca productos y agrégalos aquí.',
+    receiveSubtitle: 'Registra los productos que llegaron. La cantidad se suma al inventario.'
+  },
   systemReasons: {
     orderItemRemoved: 'Producto quitado de una orden',
     orderQuantityReduced: 'Cantidad reducida en una orden',

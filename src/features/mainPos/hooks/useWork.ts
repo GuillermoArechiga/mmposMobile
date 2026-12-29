@@ -31,5 +31,5 @@ export function useWork() {
       setBusy(false)
     }
   }
-  return { busy, failure, run }
+  return { busy, failure, run, clear: () => setFailure(null) }
 }

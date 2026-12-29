@@ -56,7 +56,7 @@ export function MainHomePage({ claimed, onBack }: { claimed: ClaimedMain; onBack
         onSignIn={() => setSigningIn(true)}
         above={onBack ? <Button icon={ArrowLeft} label={t('common:back')} onPress={onBack} /> : null}
       />
-      <LogoutMain claimed={claimed} />
+      <LogoutMain claimed={claimed} locked />
     </AuthShell>
   )
 }

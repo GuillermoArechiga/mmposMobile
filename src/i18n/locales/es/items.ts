@@ -1,4 +1,35 @@
 export default {
+  // Las palabras de la app de escritorio, donde no son las de la web. `Combo` al final: en una tienda (useItemsText).
+  main: {
+    title: 'Artículos',
+    addProduct: 'Agregar Artículo',
+    editProduct: 'Editar Artículo',
+    addCategory: 'Agregar Categoría',
+    categoryEditTitle: 'Editar Categoría',
+    form: { saveProduct: 'Guardar', productName: 'Nombre del Artículo', noCategory: '— Sin Categoría —', soldByWeight: 'Vendido por peso (kg)', barcode: 'Código de Barras', trackInventory: 'Rastrear Inventario' },
+    variations: { empty: 'Sin variaciones agregadas aún.' },
+    modifiers: { empty: 'Sin modificadores agregados aún.' },
+    recipes: {
+      title: 'Receta',
+      titleCombo: 'Combo',
+      hint: 'Agrega ingredientes para convertir esto en una receta: al venderlo se descuenta el stock de sus ingredientes en lugar del propio — no debería rastrear su propio inventario.',
+      hintCombo: 'Agrega ingredientes para convertir esto en un combo: al venderlo se descuenta el stock de sus ingredientes en lugar del propio — no debería rastrear su propio inventario.',
+      comboNoOwnStock: 'Este artículo es una receta — su stock se rastrea a través de sus ingredientes, no del propio.',
+      comboNoOwnStockCombo: 'Este artículo es un combo — su stock se rastrea a través de sus ingredientes, no del propio.'
+    },
+    errors: { nameRequired: 'El nombre del artículo es requerido' },
+    list: { noProducts: 'Sin productos', deleteTitle: '¿Eliminar este producto?', deleteConfirm: 'Sí, eliminar' }
+  },
+  printTo: 'Imprimir En',
+  printToHint: 'Al enviar la orden a cocina, este artículo se imprime en la impresora seleccionada.',
+  noPrinter: '— Sin Impresora —',
+  noMatchingProducts: 'Sin productos que coincidan',
+  variationName: 'Nombre de la Variación',
+  variationPlaceholder: 'Chico, Mediano, Grande',
+  modifierName: 'Nombre del Modificador',
+  modifierPlaceholder: 'Queso Extra',
+  categoryPlaceholder: 'Hamburguesas',
+  categoryDelete: 'Eliminar',
   title: 'Productos',
   subtitle_one: '{{count}} producto',
   subtitle_other: '{{count}} productos',
@@ -239,6 +270,7 @@ export default {
     barcode: 'Este código de barras ya lo usa “{{name}}”. Cámbialo o escanea otro para continuar.'
   },
   photo: {
+    savedWithProduct: 'Se agrega al producto cuando guardas.',
     label: 'Foto',
     empty: 'Sin foto. Es opcional.',
     ready: 'Foto lista',

@@ -9,7 +9,7 @@ import { theme } from '@/shared/theme/theme'
 import { QueryBoundary } from '@/shared/ui/QueryBoundary'
 import { Text } from '@/shared/ui/Text'
 import { toneColors } from '@/shared/ui/tone'
-import { useLocationStore } from '@/features/location/store/useLocationStore'
+import { useLocationStore, useSectionLocation } from '@/features/location/store/useLocationStore'
 import { AppScreen } from '@/features/shell/components/AppScreen'
 import { TodayAttention } from '../components/TodayAttention'
 import { PaymentMix, SalesList, TopProducts } from '../components/TodayBreakdowns'
@@ -28,7 +28,7 @@ const REFRESH_MS = 60_000
  */
 export function DashboardPage() {
   const { t } = useTranslation('dashboard')
-  const locationId = useLocationStore((s) => s.selectedLocationId)
+  const locationId = useSectionLocation('dashboard')
   const loaded = useLocationStore((s) => s.loaded)
 
   const state = useLiveQuery<TodayData>({
@@ -39,7 +39,7 @@ export function DashboardPage() {
   })
 
   return (
-    <AppScreen icon={LayoutDashboardIcon} hue="emerald" title={t('title')} subtitle={t('subtitle')} onRefresh={() => state.refetch()}>
+    <AppScreen location="dashboard" icon={LayoutDashboardIcon} hue="emerald" title={t('title')} subtitle={t('subtitle')} onRefresh={() => state.refetch()}>
       <QueryBoundary state={state} skeleton={<DashboardSkeleton />} onRetry={() => void state.refetch()}>
         {(data) => <TodayReport data={data} refreshing={state.refreshing} updatedAt={state.savedAt} />}
       </QueryBoundary>

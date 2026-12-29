@@ -10,7 +10,7 @@ import { Text } from '@/shared/ui/Text'
 import { ticketLogoService, type LogoSource } from '../services/ticketLogoService'
 
 /** The logo at the top of printed tickets: choose a picture and see it as it prints. */
-export function TicketLogoField({ value, onChange }: { value: string | null; onChange: (logo: string | null) => void }) {
+export function TicketLogoField({ value, onChange, plain = false }: { value: string | null; onChange: (logo: string | null) => void; /** Inside a card with other fields, instead of a card of its own. */ plain?: boolean }) {
   const { t } = useTranslation('business')
   const [converting, setConverting] = useState<LogoSource | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
@@ -30,8 +30,8 @@ export function TicketLogoField({ value, onChange }: { value: string | null; onC
   }
   const title = converting ? 'logoConverting' : value ? 'logoReady' : 'logoDrop'
 
-  return (
-    <SectionCard title={t('form.logo')} subtitle={t('form.logoHint')} icon={Printer}>
+  const field = (
+    <>
       <View style={[styles.area, problem ? styles.areaProblem : null]}>
         {value ? (
           <View style={styles.paper}>
@@ -68,11 +68,32 @@ export function TicketLogoField({ value, onChange }: { value: string | null; onC
         </View>
       </View>
       {value ? <Button label={t('form.logoRemove')} icon={Trash2} variant="dangerSoft" disabled={converting !== null} onPress={() => onChange(null)} /> : null}
-    </SectionCard>
+    </>
+  )
+  if (!plain) {
+    return (
+      <SectionCard title={t('form.logo')} subtitle={t('form.logoHint')} icon={Printer}>
+        {field}
+      </SectionCard>
+    )
+  }
+  return (
+    <View style={styles.plain}>
+      <View>
+        <Text variant="caption" weight="medium">
+          {t('form.logo')}
+        </Text>
+        <Text variant="caption" tone="muted">
+          {t('form.logoHint')}
+        </Text>
+      </View>
+      {field}
+    </View>
   )
 }
 
 const styles = StyleSheet.create({
+  plain: { gap: theme.space.md },
   area: { flexDirection: 'row', alignItems: 'center', gap: theme.space.lg, padding: theme.space.lg, borderRadius: theme.radius.box, borderWidth: theme.borderWidth, borderStyle: 'dashed', borderColor: theme.color.textFaint },
   areaProblem: { borderColor: theme.color.error },
   icon: { width: 44, height: 44, borderRadius: theme.radius.box, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.color.primaryTint },

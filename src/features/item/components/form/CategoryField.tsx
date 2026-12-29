@@ -1,20 +1,23 @@
 import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { Plus, X } from 'lucide-react-native'
-import { useTranslation } from 'react-i18next'
 import { serverText } from '@/i18n/serverText'
 import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
 import { theme } from '@/shared/theme/theme'
 import { Button } from '@/shared/ui/Button'
 import { SelectField } from '@/shared/ui/SelectField'
+import { SheetModal } from '@/shared/ui/SheetModal'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
+import { CategoryAddForm } from '@/features/category/components/CategoryForms'
 import type { CategoryRow } from '@/features/category/schemas'
 import { categoryApi } from '@/features/category/services/categoryService'
+import { useDesktopItems, useItemsText } from '../../hooks/useDesktopItems'
 
 /** The category picker with the web's "+": create a category without leaving the product, and pick it right away. */
 export function CategoryField({ value, categories, onChange, onCreated }: { value: string | null; categories: CategoryRow[]; onChange: (id: string | null) => void; onCreated: (category: CategoryRow) => void }) {
-  const { t } = useTranslation('items')
+  const { t } = useItemsText()
+  const desktop = useDesktopItems() !== null
   const [adding, setAdding] = useState(false)
   const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)
@@ -54,13 +57,25 @@ export function CategoryField({ value, categories, onChange, onCreated }: { valu
         <Pressable
           onPress={() => setAdding((a) => !a)}
           accessibilityRole="button"
-          accessibilityLabel={adding ? t('form.cancel') : t('addCategory')}
+          accessibilityLabel={adding && !desktop ? t('form.cancel') : t('addCategory')}
           style={({ pressed }) => [styles.plus, pressed ? styles.pressed : null]}
         >
-          {adding ? <X size={18} color={theme.color.primary} /> : <Plus size={18} color={theme.color.primary} />}
+          {adding && !desktop ? <X size={18} color={theme.color.primary} /> : <Plus size={18} color={theme.color.primary} />}
         </Pressable>
       </View>
-      {adding ? (
+      {desktop ? (
+        <SheetModal visible={adding} title={t('addCategory')} onClose={() => setAdding(false)}>
+          {adding ? (
+            <CategoryAddForm
+              onClose={() => setAdding(false)}
+              onCreated={(created) => {
+                onCreated(created)
+                onChange(created.id)
+              }}
+            />
+          ) : null}
+        </SheetModal>
+      ) : adding ? (
         <View style={styles.row}>
           <View style={styles.flex}>
             <TextField placeholder={t('form.newCategoryName')} value={name} onChangeText={setName} autoFocus autoCapitalize="sentences" onSubmitEditing={() => void create()} returnKeyType="done" />
