@@ -6,10 +6,16 @@ const SUPER_ADMIN_ROLES = ['ADMIN', ...BASE_ROLES] as const
 /** Roles the signed-in user may assign: only the platform's super admin can create admins. */
 export const assignableRoles = (currentRole: string | null | undefined): readonly string[] => (currentRole === 'SUPER_ADMIN' ? SUPER_ADMIN_ROLES : BASE_ROLES)
 
-export const canRestore = (role: string | null | undefined): boolean => role === 'ADMIN' || role === 'SUPER_ADMIN'
+/** An administrator's account: only the platform's super admin changes another one. */
+const isAdminRole = (role: string | null | undefined): boolean => role === 'ADMIN' || role === 'SUPER_ADMIN'
 
-/** Admins delete (soft) and turn users on/off, but never their own account: that would lock them out. */
-export const canManage = (me: { id: string; role: string } | null | undefined, target: { id: string }): boolean => canRestore(me?.role) && me?.id !== target.id
+/** Admins delete (soft), restore and turn users on/off, but never their own account or another administrator's. */
+export const canManage = (me: { id: string; role: string } | null | undefined, target: { id: string; role: string }): boolean =>
+  isAdminRole(me?.role) && me?.id !== target.id && (me?.role === 'SUPER_ADMIN' || !isAdminRole(target.role))
+
+/** The roles to choose from for someone, or null when theirs is locked: your own, or another administrator's. */
+export const rolesFor = (me: { id: string; role: string } | null | undefined, target: { id: string; role: string }): readonly string[] | null =>
+  me?.id === target.id || (me?.role !== 'SUPER_ADMIN' && isAdminRole(target.role)) ? null : assignableRoles(me?.role)
 
 export const fullName = (u: { name: string; lastName: string }): string => [u.name, u.lastName].filter(Boolean).join(' ')
 
@@ -27,11 +33,11 @@ export const formFromUser = (u: { name: string; lastName: string; email: string 
   role: !isSelf && u.role === 'SUPER_ADMIN' ? 'MANAGER' : u.role || 'CASHIER'
 })
 
-/** Errors are `user` i18n keys. Someone must be reachable: an email or a phone number. */
+/** Errors are `user` i18n keys. Only administrators need a contact: they sign in with it. */
 export function validateUserForm(v: UserFormValues): Partial<Record<'name' | 'email', string>> {
   const errors: Partial<Record<'name' | 'email', string>> = {}
   if (!v.name.trim()) errors.name = 'errors.nameRequired'
-  if (!v.email.trim() && !v.phone.trim()) errors.email = 'errors.contactRequired'
+  if (isAdminRole(v.role) && !v.email.trim() && !v.phone.trim()) errors.email = 'errors.contactRequired'
   else if (v.email.trim() && !/^\S+@\S+\.\S+$/.test(v.email.trim())) errors.email = 'errors.emailInvalid'
   return errors
 }

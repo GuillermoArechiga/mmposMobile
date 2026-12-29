@@ -1,3 +1,4 @@
+import { serverText } from '@/i18n/serverText'
 import { ListSkeleton } from '@/shared/ui/Skeleton'
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
@@ -11,7 +12,6 @@ import { queryKey } from '@/shared/query/queryState'
 import { theme } from '@/shared/theme/theme'
 import { Badge } from '@/shared/ui/Badge'
 import { Button } from '@/shared/ui/Button'
-import { confirmAction } from '@/shared/ui/confirm'
 import { CopyField } from '@/shared/ui/CopyField'
 import { EmptyNote } from '@/shared/ui/EmptyNote'
 import { QueryBoundary } from '@/shared/ui/QueryBoundary'
@@ -29,7 +29,7 @@ import { integrationService } from '../services/integrationService'
 import type { DeliveryConnection } from '../schemas'
 
 const PLATFORM = 'RAPPI'
-type View_ = { type: 'list' } | { type: 'add' } | { type: 'edit'; connection: DeliveryConnection } | { type: 'secret'; platform: string; secret: string; message: 'created' | 'regenerated' }
+type View_ = { type: 'list' } | { type: 'add' } | { type: 'edit'; connection: DeliveryConnection } | { type: 'created'; platform: string }
 
 /**
  * Rappi issues a distinct store id per physical restaurant, so this manages a LIST (one connection per location).
@@ -50,9 +50,9 @@ export function RappiSheet({ open, onClose, onChanged }: { open: boolean; onClos
   return (
     <SheetModal visible={open} title={title} onClose={close}>
       {open && view.type === 'list' ? <ConnectionList onAdd={() => setView({ type: 'add' })} onEdit={(connection) => setView({ type: 'edit', connection })} onChanged={onChanged} /> : null}
-      {open && view.type === 'add' ? <ConnectionForm key="add" mode="create" connection={null} onCancel={back} onSecret={(secret, platform) => setView({ type: 'secret', platform, secret, message: 'created' })} /> : null}
-      {open && view.type === 'edit' ? <ConnectionForm key={view.connection.id} mode="edit" connection={view.connection} onCancel={back} onSecret={(secret, platform) => setView({ type: 'secret', platform, secret, message: 'regenerated' })} /> : null}
-      {open && view.type === 'secret' ? <SecretReveal platform={view.platform} secret={view.secret} message={view.message} onDone={back} /> : null}
+      {open && view.type === 'add' ? <ConnectionForm key="add" mode="create" connection={null} onCancel={back} onCreated={(platform) => setView({ type: 'created', platform })} /> : null}
+      {open && view.type === 'edit' ? <ConnectionForm key={view.connection.id} mode="edit" connection={view.connection} onCancel={back} /> : null}
+      {open && view.type === 'created' ? <WebhookAddress platform={view.platform} onDone={back} /> : null}
     </SheetModal>
   )
 }
@@ -86,7 +86,7 @@ function ConnectionList({ onAdd, onEdit, onChanged }: { onAdd: () => void; onEdi
               </Text>
               <Button label={t('rappi.addConnection')} onPress={onAdd} />
             </View>
-            {failure ? <Text variant="caption" tone="error">{failure.serverMessage ?? t(userMessageKey(failure))}</Text> : null}
+            {failure ? <Text variant="caption" tone="error">{serverText(failure.serverMessage) ?? t(userMessageKey(failure))}</Text> : null}
             {rappi.length === 0 ? (
               <EmptyNote>{t('rappi.noConnections')}</EmptyNote>
             ) : (
@@ -96,6 +96,7 @@ function ConnectionList({ onAdd, onEdit, onChanged }: { onAdd: () => void; onEdi
                   title={locations.find((l) => l.id === c.locationId)?.name ?? '—'}
                   subtitle={c.externalStoreId}
                   onPress={() => onEdit(c)}
+                  rightIsButton
                   right={
                     <View style={styles.right}>
                       <Badge label={c.isActive ? t('status.active') : t('status.inactive')} tone={c.isActive ? 'success' : 'neutral'} />
@@ -112,7 +113,7 @@ function ConnectionList({ onAdd, onEdit, onChanged }: { onAdd: () => void; onEdi
   )
 }
 
-function ConnectionForm({ mode, connection, onCancel, onSecret }: { mode: 'create' | 'edit'; connection: DeliveryConnection | null; onCancel: () => void; onSecret: (secret: string, platform: string) => void }) {
+function ConnectionForm({ mode, connection, onCancel, onCreated }: { mode: 'create' | 'edit'; connection: DeliveryConnection | null; onCancel: () => void; onCreated?: (platform: string) => void }) {
   const { t } = useTranslation('deliveryPlatform')
   const user = useAuthStore((s) => s.user)
   const locations = useLocationStore((s) => s.locations)
@@ -131,8 +132,7 @@ function ConnectionForm({ mode, connection, onCancel, onSecret }: { mode: 'creat
     setFailure(null)
     try {
       if (mode === 'create') {
-        const created = await integrationService.createDelivery(toCreateInput(values, PLATFORM, user?.business?.id ?? user?.businessId ?? null))
-        onSecret(created.webhookSecret, created.platform)
+        onCreated?.(await integrationService.createDelivery(toCreateInput(values, PLATFORM, user?.business?.id ?? user?.businessId ?? null)))
       } else if (connection) {
         await integrationService.updateDelivery(toUpdateInput(connection.id, values))
         onCancel()
@@ -144,23 +144,6 @@ function ConnectionForm({ mode, connection, onCancel, onSecret }: { mode: 'creat
     }
   }
 
-  function regenerate() {
-    if (!connection) return
-    confirmAction({
-      title: t('edit.regenerateButton'),
-      body: t('edit.regenerateConfirm'),
-      confirmLabel: t('edit.regenerateButton'),
-      cancelLabel: t('form.cancel'),
-      onConfirm: async () => {
-        try {
-          onSecret(await integrationService.regenerateSecret(connection.id), connection.platform)
-        } catch (e) {
-          setFailure(toAppError(e))
-        }
-      }
-    })
-  }
-
   return (
     <>
       {mode === 'edit' && connection ? (
@@ -169,7 +152,6 @@ function ConnectionForm({ mode, connection, onCancel, onSecret }: { mode: 'creat
             {t('edit.webhookUrl')}
           </Text>
           <CopyField value={webhookUrl(API_URL, connection.platform)} copyLabel={t('edit.webhookUrl')} />
-          <Button variant="outline" label={t('edit.regenerateButton')} onPress={regenerate} />
         </View>
       ) : null}
       {mode === 'create' ? <SelectField label={`${t('form.location')} *`} placeholder={t('form.selectLocation')} value={values.locationId} options={locations.map((l) => ({ value: l.id, label: l.name }))} onChange={(locationId) => set({ locationId })} error={err('locationId')} /> : <TextField label={t('form.platform')} value={platformLabel(connection?.platform ?? PLATFORM)} editable={false} onChangeText={() => {}} />}
@@ -181,7 +163,11 @@ function ConnectionForm({ mode, connection, onCancel, onSecret }: { mode: 'creat
       ) : null}
       <TextField label={t('form.clientId')} placeholder={mode === 'edit' ? t('edit.leaveBlank') : undefined} value={values.clientId} onChangeText={(clientId) => set({ clientId })} autoCapitalize="none" autoCorrect={false} autoComplete="off" />
       <TextField label={t('form.clientSecret')} placeholder={mode === 'edit' ? t('edit.leaveBlank') : undefined} value={values.clientSecret} onChangeText={(clientSecret) => set({ clientSecret })} secret autoComplete="off" />
-      {failure ? <Text variant="caption" tone="error">{failure.serverMessage ?? t(userMessageKey(failure))}</Text> : null}
+      <TextField label={t('form.webhookSecret')} placeholder={mode === 'edit' ? t('edit.leaveBlank') : undefined} value={values.webhookSecret} onChangeText={(webhookSecret) => set({ webhookSecret })} secret autoComplete="off" />
+      <Text variant="caption" tone="muted">
+        {t('form.webhookSecretHint')}
+      </Text>
+      {failure ? <Text variant="caption" tone="error">{serverText(failure.serverMessage) ?? t(userMessageKey(failure))}</Text> : null}
       <Button label={mode === 'create' ? t('form.save') : t('form.saveChanges')} onPress={() => void save()} loading={busy} />
       <Button variant="ghost" label={t('form.cancel')} onPress={onCancel} disabled={busy} />
       {mode === 'edit' && connection ? <WebhookEvents connectionId={connection.id} /> : null}
@@ -189,29 +175,20 @@ function ConnectionForm({ mode, connection, onCancel, onSecret }: { mode: 'creat
   )
 }
 
-/** Shown once, right after a secret is generated: the backend never returns it again. */
-function SecretReveal({ platform, secret, message, onDone }: { platform: string; secret: string; message: 'created' | 'regenerated'; onDone: () => void }) {
+/** Shown after connecting: the address Rappi must send its orders to. */
+function WebhookAddress({ platform, onDone }: { platform: string; onDone: () => void }) {
   const { t } = useTranslation('deliveryPlatform')
   const ok = toneColors('success')
-  const warn = toneColors('warning')
   return (
     <>
       <Text variant="caption" weight="medium" style={[styles.note, { color: ok.fg, backgroundColor: ok.bg }]}>
-        {message === 'created' ? t('created.success') : t('edit.regenerateSuccess')}
+        {t('created.success')}
       </Text>
       <Text weight="medium">{t('created.webhookUrl')}</Text>
       <Text variant="caption" tone="muted">
         {t('created.webhookUrlHint')}
       </Text>
       <CopyField value={webhookUrl(API_URL, platform)} copyLabel={t('created.webhookUrl')} />
-      <Text weight="medium">{t('created.webhookSecret')}</Text>
-      <Text variant="caption" tone="muted">
-        {t('created.webhookSecretHint')}
-      </Text>
-      <CopyField value={secret} copyLabel={t('created.webhookSecret')} />
-      <Text variant="caption" style={[styles.note, { color: warn.fg, backgroundColor: warn.bg }]}>
-        {t('created.secretWarning')}
-      </Text>
       <Button label={t('created.done')} onPress={onDone} />
     </>
   )

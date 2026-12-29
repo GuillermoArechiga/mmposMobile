@@ -1,4 +1,6 @@
 /** Pure formatting helpers: every one takes the language/currency explicitly. */
+import { currencyLocale } from './currencies.ts'
+
 export type Lang = 'es' | 'en'
 
 export const localeFor = (lang: Lang): string => (lang === 'es' ? 'es-MX' : 'en-US')
@@ -8,7 +10,7 @@ const TRUE_MINUS = '−'
 export function formatMoney(value: number | null | undefined, lang: Lang, currency = 'USD'): string {
   const n = Number(value ?? 0)
   const safe = Number.isFinite(n) ? n : 0
-  const text = new Intl.NumberFormat(localeFor(lang), { style: 'currency', currency }).format(Math.abs(safe))
+  const text = new Intl.NumberFormat(currencyLocale(currency, lang), { style: 'currency', currency }).format(Math.abs(safe))
   // Design rule: money with 2 decimals and a true minus sign.
   return safe < 0 ? `${TRUE_MINUS}${text}` : text
 }
@@ -17,7 +19,7 @@ export function formatMoney(value: number | null | undefined, lang: Lang, curren
 export function formatMoneyWhole(value: number | null | undefined, lang: Lang, currency = 'USD'): string {
   const n = Number(value ?? 0)
   const safe = Number.isFinite(n) ? n : 0
-  const text = new Intl.NumberFormat(localeFor(lang), { style: 'currency', currency, maximumFractionDigits: 0 }).format(Math.abs(safe))
+  const text = new Intl.NumberFormat(currencyLocale(currency, lang), { style: 'currency', currency, maximumFractionDigits: 0 }).format(Math.abs(safe))
   return safe < 0 ? `${TRUE_MINUS}${text}` : text
 }
 
@@ -25,7 +27,7 @@ export function formatMoneyWhole(value: number | null | undefined, lang: Lang, c
 export function formatMoneyCompact(value: number, lang: Lang, currency = 'USD'): string {
   const abs = Math.abs(value)
   if (abs < 1000) return formatMoneyWhole(value, lang, currency)
-  const compact = new Intl.NumberFormat(localeFor(lang), { notation: 'compact', maximumFractionDigits: abs >= 10000 ? 0 : 1 }).format(abs)
+  const compact = new Intl.NumberFormat(currencyLocale(currency, lang), { notation: 'compact', maximumFractionDigits: abs >= 10000 ? 0 : 1 }).format(abs)
   const symbol = formatMoneyWhole(0, lang, currency).replace(/[\d.,\s]/g, '')
   return `${value < 0 ? TRUE_MINUS : ''}${symbol}${compact}`
 }

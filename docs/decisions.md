@@ -220,3 +220,93 @@ Version 1.0.0. The build points at the production API. Only the system's encrypt
 The app gained links to Privacy, Terms and Support and a "Delete my account" for the signed-in person; the only
 administrator of a business is sent to support instead, so a business is never left without one. Store text, review
 notes and steps: `docs/app-store.md`, `docs/launch-runbook.md`, `store.config.json`. Accepted.
+
+**D32 The app can be a location's main POS, built in steps behind a switch.** (2026-12-23)
+Carries out D16. After choosing "Main POS", an admin signs in and picks the location; the server's `/devices/main`
+decides (D15), so a location never has two mains across desktop and mobile. The other device's name is shown, and the
+choices are the desktop's: connect as a secondary, another location, or take over with the admin password.
+- Becoming the main needs internet. After that the app opens and stays the main without it; it re-checks on opening,
+  on returning to the front and every 10 minutes, and only a clear answer that another device is the main stops it.
+- The claim outlives signing out. Only "stop being the main" frees the location, and it needs internet: otherwise the
+  location would stay taken by a device nobody uses.
+- The main's logic (orders, shifts, stock, sync) is the desktop's, not a rewrite, over the phone's SQLite, behind the
+  same service the handheld screens already use.
+- The server holds the app to its own minimum version (`X-App-Platform: mobile`, `MIN_SUPPORTED_MOBILE_VERSION`).
+- Hidden until it can sell: `EXPO_PUBLIC_MAIN_POS=1 npm run phone` shows it. Built so far: the mode, the claim and the
+  conflict screen. Next: the local database and sync, selling, printing, and hosting secondaries.
+
+**D33 A main POS runs the desktop's own engine, copied, over an encrypted database.** (2026-12-23)
+`npm run engine` copies the desktop's order, shift, stock, catalog and sync code, and its database schema, from
+`../mmPosApp` into `src/engine/desktop`, unchanged except for its imports. Four things are the phone's
+(`src/engine/platform`): the SQLite connection, ids and random bytes, events, and the server connection. Why: two
+versions of the money and stock rules would drift apart. `npm run engine:check` (part of `npm run check`) fails if the
+copy was edited and warns when the desktop has changed since.
+- One database file per location, encrypted with SQLCipher; its key is in SecureStore. Release builds refuse to open an
+  unencrypted one; development builds without SQLCipher use a separate `-plain` file.
+- SQLCipher is only built in with `EXPO_PUBLIC_MAIN_POS=1` (`app.config.js`). **Before the store build offers the main
+  POS, `usesNonExemptEncryption` and the App Store export answers must be reviewed** (D31 relied on system encryption).
+- The first download takes the last 90 days of orders (reports are the cloud's), but every stock movement: a stock count
+  is the sum of them. It cannot sell until that download has completed once.
+- It syncs every 25 seconds, as the desktop does. No internet, an expired session or an old app stop the sending, never
+  the selling. It never syncs with another business's account or a platform account.
+- A subscription that ended (after its grace days) or was canceled closes selling, and the linked devices' access, as it
+  closes the desktop (2026-12-28). It keeps syncing: a renewal reopens it, and the server takes unsent sales only then.
+- It stops being the main only once everything was sent, or after the person confirms losing what was not.
+- A Rappi order is answered on the phone main itself (2026-12-28): banner, alarm (`expo-audio`, no microphone) and a
+  sheet to accept, reject or link products. Orders arrive with the normal sync, only while the app is open.
+- Not copied yet: the desktop's daily sync check-up (syncDoctor) and its health report to support.
+
+**D34 A main POS sells with the linked phone's screens, answered by its own database.** (2026-12-24)
+The handheld's screens (D19) already speak the desktop's calls through `shared/lan/rpc`. While the main POS database is
+open, `answerHere()` makes this device answer them (`mainPos/services/localClient.ts` → `src/engine/pos.js`) instead of
+another one. The desktop's own handlers (`main/db/ipc`) and its rules for a paired phone (`stationChannels.js`) are part
+of the engine copy, so who is acting and where is decided there, never by the screen.
+- Same staff rules as a paired phone: a PIN, 5 wrong ones lock it for a minute, 15 minutes without use ends the session.
+  The screen locks after those same 15 minutes, not after the 3 of a phone that is carried around.
+- bcrypt is slow on a phone, so it runs once per person: after their first unlock the encrypted database also keeps a
+  SHA-256 of their stored hash and PIN. A changed PIN starts over. It never leaves the device.
+- Only the main itself closes the shift, records drawer expenses and reads the shift's totals (`MAIN_CALLS`).
+- A sale the app was closed in the middle of appears under "On hold": every table-less sale in progress is listed there.
+- It cannot stop being the main with a shift open, unless another device already replaced it.
+- The top bar never changes shape: the cloud button's colour says whether the server is up to date.
+
+**D35 A main POS prints on network printers with the desktop's own tickets.** (2026-12-24)
+`print.service.js` is part of the engine copy, so receipts, bills, kitchen tickets and the shift report are the desktop's.
+`platform/print.js` changes only how they get to the printer: `modules/printer-socket` (TCP, port 9100, iOS only).
+- Text is converted to code page 850 on the way out (`platform/printerText.js`): sent as UTF-8, accents print wrong.
+- Two printers at most: receipts, and kitchen in a restaurant. The desktop's product → printer assignment is not synced,
+  so it does not exist here. A manager or administrator sets them up, under "This device".
+- A ticket that fails never stops a sale. The desktop only logs it; here a notice under the top bar offers to print it
+  again. It is never repeated by itself: a printer that lost the connection may have printed it already.
+- Not here: the logo picture (the business name prints instead) and the ticket design editor.
+- Bluetooth: an iPhone only reaches printers with Bluetooth LE or Apple's MFi certification. Not built yet.
+
+**D36 A main POS on an iPhone or iPad has other phones and tablets linked to it.** (2026-12-24)
+They cannot tell it from a desktop main: `localNetworkServer.js` itself is in the engine copy (`src/engine/hosting.js`), so
+the LAN API (`docs/lan-api.md`), the roles, the PIN sessions and the live updates are the desktop's. Only what is under it
+is ours: `modules/lan-server` accepts connections (iOS only) and `platform/http.js` + `platform/ws.js` read and write
+HTTP and WebSocket over them.
+- It answers only while the app is open and in front: iOS closes a background app's connections. The screen stays awake,
+  it starts again on coming back, and the linked devices reconnect by themselves.
+- It stops as soon as another device is the location's main, so nobody writes to a database nobody reads.
+- A manager or administrator links and unlinks, under "This device". Ten wrong PINs withdraw the one on screen.
+- Computers cannot be linked to it: they find their main by a UDP broadcast, which iOS only allows with a permission
+  granted by Apple. They would need to search the network the way the phones do.
+- A second display shows the sale on this main's own screen (`useCustomerScreen`).
+- Kitchen stations (D23) are set up on a desktop main; here there is one kitchen.
+
+**D37 Every PIN is somebody's own.** (2026-12-24)
+Every administrator starts with 0000 (the desktop's `sync.service.js`), so it cannot tell them apart: sales were recorded
+under whichever was found first. The rules are in the desktop's `user.service.js`, which a phone main runs too, not in the
+screens.
+- 0000 no longer unlocks a main (desktop or phone), a linked till or a linked phone: whoever types it says who they are and
+  chooses their PIN (`DefaultPinPage` here, `DefaultPinSetup` on the desktop). 0000 cannot be chosen again.
+- A PIN chosen on one main replaces 0000 on the business's other mains when they sync. Any other PIN set there stays.
+- Managers and administrators set the team's PINs under "This device" (`StaffPinsSheet`). Only an administrator touches
+  an administrator's, whose PIN can be changed but not removed: without one, the next sync would give them 0000 again.
+- Stopping being the main asks for an administrator's PIN, also to discard unsent sales. Not when this device's data never
+  arrived or cannot be opened (there is no PIN to check), nor when another device already replaced it.
+- An administrator who forgot theirs chooses another with their account's password. The server only checks a password in
+  `/devices/main/transfer`, so that is what is called, after asking that this device is still the main.
+- A cook's 0000 still works: only a kitchen display asks for it, and it has nowhere to choose another.
+- Phones with an older version of this app only say "Wrong PIN" to 0000 until the PIN is replaced somewhere else.

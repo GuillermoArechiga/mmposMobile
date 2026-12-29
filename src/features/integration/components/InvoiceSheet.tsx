@@ -1,6 +1,6 @@
+import { serverText } from '@/i18n/serverText'
 import { FormSkeleton } from '@/shared/ui/Skeleton'
 import { useEffect, useState } from 'react'
-import { Linking } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
 import { Button } from '@/shared/ui/Button'
@@ -13,19 +13,21 @@ import { toneColors } from '@/shared/ui/tone'
 import { emptyReceiver, invoiceView, normalizeRfc, receiverInput, RFC_LOOKUP_MIN_LENGTH, validateReceiver, type Receiver } from '../domain/invoice'
 import { CFDI_USE_OPTIONS, FISCAL_REGIME_OPTIONS } from '../domain/satCatalogs'
 import { integrationService } from '../services/integrationService'
-import type { Invoice } from '../schemas'
+import type { Invoice, SavedCustomer } from '../schemas'
+import { SavedCustomers } from './SavedCustomers'
+import { ShareInvoice } from './ShareInvoice'
 
 /** "Generate invoice" for one paid order: generic public receiver, or a specific RFC (autofilled from saved data). */
-export function InvoiceSheet({ orderId, onClose }: { orderId: string | null; onClose: () => void }) {
+export function InvoiceSheet({ orderId, onClose, onInvoiced }: { orderId: string | null; onClose: () => void; onInvoiced?: () => void }) {
   const { t } = useTranslation('facturama')
   return (
     <SheetModal visible={orderId !== null} title={t('invoice.modalTitle')} onClose={onClose}>
-      {orderId ? <InvoiceBody key={orderId} orderId={orderId} onClose={onClose} /> : null}
+      {orderId ? <InvoiceBody key={orderId} orderId={orderId} onClose={onClose} onInvoiced={onInvoiced} /> : null}
     </SheetModal>
   )
 }
 
-function InvoiceBody({ orderId, onClose }: { orderId: string; onClose: () => void }) {
+function InvoiceBody({ orderId, onClose, onInvoiced }: { orderId: string; onClose: () => void; onInvoiced?: () => void }) {
   const { t } = useTranslation('facturama')
   const [invoice, setInvoice] = useState<Invoice | null>(null)
   const [loading, setLoading] = useState(true)
@@ -50,12 +52,18 @@ function InvoiceBody({ orderId, onClose }: { orderId: string; onClose: () => voi
 
   const set = (patch: Partial<Receiver>) => setReceiver((r) => ({ ...r, ...patch }))
 
+  function fillFrom(customer: SavedCustomer) {
+    setRfcFound(true)
+    setErrors({})
+    set({ ...customer, email: customer.email ?? '' })
+  }
+
   async function lookupRfc() {
     const rfc = normalizeRfc(receiver.rfc)
     if (rfc.length < RFC_LOOKUP_MIN_LENGTH) return
     const customer = await integrationService.customerByRfc(rfc)
-    setRfcFound(Boolean(customer))
-    if (customer) set({ rfc, name: customer.name, cfdiUse: customer.cfdiUse, fiscalRegime: customer.fiscalRegime, taxZipCode: customer.taxZipCode, email: customer.email ?? '' })
+    if (customer) fillFrom(customer)
+    else setRfcFound(false)
   }
 
   async function generate() {
@@ -68,6 +76,7 @@ function InvoiceBody({ orderId, onClose }: { orderId: string; onClose: () => voi
     setFailure(null)
     try {
       setInvoice(await integrationService.createInvoice(orderId, receiverInput(useRfc, receiver)))
+      onInvoiced?.()
     } catch (err) {
       setFailure(toAppError(err))
     } finally {
@@ -79,14 +88,8 @@ function InvoiceBody({ orderId, onClose }: { orderId: string; onClose: () => voi
   const err = (key: keyof Receiver) => (errors[key] ? t(errors[key] as string) : null)
 
   if (view === 'loading') return <FormSkeleton fields={3} />
-  if (view === 'stamped')
-    return (
-      <>
-        <Text tone="secondary">{t('invoice.stamped')}</Text>
-        {invoice?.publicUrl ? <Button label={t('invoice.viewInvoice')} onPress={() => void Linking.openURL(invoice.publicUrl as string)} /> : null}
-      </>
-    )
-  if (view === 'terminal') return <Text tone="muted">{t(`invoice.${(invoice?.status ?? '').toLowerCase()}`)}</Text>
+  if (view === 'stamped' && invoice) return <ShareInvoice invoice={invoice} email={useRfc ? receiver.email : ''} />
+  if (view === 'terminal') return <Text tone="muted">{t('invoice.canceled')}</Text>
 
   return (
     <>
@@ -102,6 +105,7 @@ function InvoiceBody({ orderId, onClose }: { orderId: string; onClose: () => voi
         </Text>
       ) : (
         <>
+          <SavedCustomers onSelect={fillFrom} />
           <TextField label={t('invoice.rfc')} value={receiver.rfc} onChangeText={(rfc) => { setRfcFound(false); set({ rfc }) }} onBlur={() => void lookupRfc()} autoCapitalize="characters" autoCorrect={false} error={err('rfc')} />
           {rfcFound ? (
             <Text variant="caption" style={{ color: toneColors('success').fg }}>
@@ -117,7 +121,7 @@ function InvoiceBody({ orderId, onClose }: { orderId: string; onClose: () => voi
       )}
       {failure ? (
         <Text variant="caption" tone="error">
-          {failure.serverMessage ?? t(userMessageKey(failure))}
+          {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
         </Text>
       ) : null}
       <Button label={t('invoice.generate')} onPress={() => void generate()} loading={busy} />

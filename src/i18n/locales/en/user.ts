@@ -2,11 +2,20 @@ export default {
   title: 'Users',
   addUser: 'Add User',
   form: {
+    newUser: 'New user',
+    personal: 'Personal details',
+    personalHint: 'How they show on the till, tickets and reports.',
+    contact: 'Contact',
+    contactHint: 'Optional. Only administrators sign in with it.',
+    roleHint: 'What they can do on the till. You can change it in Permissions.',
+    ownRole: 'You cannot change your own role.',
+    roleLocked: 'The role of an administrator cannot be changed here.',
     firstName: 'First Name',
     lastName: 'Last Name',
     email: 'Email',
     phone: 'Phone',
     phonePrefix: 'Prefix',
+    phoneNone: 'You have no phone number: you sign in with your email.',
     phoneLocked: 'You sign in with this number, so it cannot be changed here.',
     signIn: 'Sign-in',
     role: 'Role',
@@ -24,6 +33,15 @@ export default {
     CHEF: 'Chef',
     KITCHEN_HELPER: 'Kitchen helper',
   },
+  roleHints: {
+    ADMIN: 'Full access: web dashboard, reports and settings.',
+    MANAGER: 'Sells, gives discounts and cancels orders.',
+    CASHIER: 'Sells, takes payments, runs their shift and receives goods.',
+    WAITER: 'Takes orders and charges the tables.',
+    CHEF: 'Sees orders on the kitchen display. Does not sell.',
+    KITCHEN_HELPER: 'Uses the kitchen display. Does not sell.',
+    ACCOUNTER: 'Is part of the team, but does not sell.',
+  },
   errors: {
     nameRequired: 'First name is required',
     contactRequired: 'Enter an email or a phone number',
@@ -32,11 +50,51 @@ export default {
     failedCreate: 'Failed to create user',
     failedUpdate: 'Failed to update user',
   },
+  permissions: {
+    intro:
+      'Choose what each role can do on the tills and phones. Changes save on their own and reach the other devices when they sync.',
+    reset: 'Restore defaults',
+    column: 'Permission',
+    needsSell: 'This role needs "Sell" turned on first.',
+    others:
+      'Administrators can always do everything. Chefs and kitchen helpers only use the kitchen display, and accountants do not use the till.',
+    groups: {
+      sales: 'Sales',
+      drawer: 'Shift and cash',
+      stock: 'Inventory',
+      device: 'Phone used as the main till'
+    },
+    names: {
+      sell: 'Sell',
+      charge: 'Take payments',
+      discount: 'Give discounts',
+      cancelOrder: 'Cancel orders',
+      editBilled: 'Change an order after the bill',
+      shift: 'Open and close the shift',
+      expenses: 'Take cash out for expenses',
+      receiveStock: 'Receive goods',
+      adjustStock: 'Count stock and change costs',
+      setup: 'Printers, linked devices and staff PINs'
+    },
+    hints: {
+      sell: 'Create orders and add products.',
+      charge: 'Charge an order and split the bill.',
+      discount: 'Lower the total of an order.',
+      cancelOrder: 'Cancel an order that is not paid.',
+      editBilled: 'Edit an order whose bill was already printed.',
+      shift: 'Count the cash at the start and at the end.',
+      expenses: 'Record cash taken from the drawer.',
+      receiveStock: 'Add products that arrived. It can only add, never lower or count.',
+      adjustStock: 'Set the real quantity and the cost from the phone.',
+      setup: 'Only when a phone is the main till.'
+    }
+  },
   offline: 'You are offline. The user will sync when online.',
   subtitle: 'Manage employees and back-office access.',
   tabs: {
     active: 'Active',
     deleted: 'Deleted',
+    permissions: 'Permissions',
   },
   list: {
     noDeleted: 'No deleted users',

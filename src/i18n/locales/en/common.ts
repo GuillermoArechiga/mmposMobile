@@ -1,4 +1,12 @@
 export default {
+  taxSetting: {
+    rate: 'Tax rate (%)',
+    prices: 'Product prices',
+    included: 'Already include tax',
+    added: 'Tax is added on top',
+    invalid: 'Enter a percentage between 0 and 100',
+    hint: 'Every main register updated to the latest version sells with these values. Older versions keep their own setting.',
+  },
   retry: 'Retry',
   cancel: 'Cancel',
   edit: 'Edit',
@@ -7,6 +15,7 @@ export default {
   autoSave: {
     saving: 'Saving changes…',
     saved: 'All changes saved',
+    notSaved: 'Not saved: check the fields',
   },
   close: 'Close',
   back: 'Back',

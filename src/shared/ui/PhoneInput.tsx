@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Pressable, StyleSheet, TextInput, View } from 'react-native'
 import { Check, ChevronDown } from 'lucide-react-native'
 import { PHONE_PREFIXES } from '../data/phonePrefixes'
+import { regionNamer } from '../format/countryNames.ts'
 import { withOpacity } from '../theme/color'
 import { theme } from '../theme/theme'
 import { CountryFlag } from './CountryFlag'
@@ -9,16 +10,6 @@ import { fieldStyles } from './TextField'
 import { SheetModal } from './SheetModal'
 import { Text } from './Text'
 import { formatNational, maxDigits } from './phoneFormat'
-
-/** Country names in the app language ("México" / "Mexico"); the ISO code where Intl has no names. */
-function regionNamer(locale: string): (iso: string) => string {
-  try {
-    const names = new Intl.DisplayNames([locale], { type: 'region' })
-    return (iso) => names.of(iso) ?? iso
-  } catch {
-    return (iso) => iso
-  }
-}
 
 type Props = {
   label: string

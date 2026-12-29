@@ -4,7 +4,6 @@
 export type Receiver = { rfc: string; name: string; cfdiUse: string; fiscalRegime: string; taxZipCode: string; email: string }
 export const emptyReceiver = (): Receiver => ({ rfc: '', name: '', cfdiUse: 'G03', fiscalRegime: '', taxZipCode: '', email: '' })
 
-export const TERMINAL_STATUSES = ['CANCELED', 'EXPIRED'] as const
 /** RFCs are looked up for saved billing data once they are this long (legal entities: 12, people: 13). */
 export const RFC_LOOKUP_MIN_LENGTH = 12
 
@@ -17,11 +16,11 @@ export const invoiceConfigured = (connections: readonly { locationId: string | n
 
 export type InvoiceView = 'loading' | 'stamped' | 'terminal' | 'form'
 
-/** What the sheet shows for the order's invoice: stamped → link; cancelled/expired → a note; none/pending/error → the form. */
+/** What the sheet shows for the order's invoice. EXPIRED only closes the customer's own page: the business may still invoice. */
 export function invoiceView(invoice: { status: string } | null, loading: boolean): InvoiceView {
   if (loading && !invoice) return 'loading'
   if (invoice?.status === 'STAMPED') return 'stamped'
-  if (invoice && (TERMINAL_STATUSES as readonly string[]).includes(invoice.status)) return 'terminal'
+  if (invoice?.status === 'CANCELED') return 'terminal'
   return 'form'
 }
 

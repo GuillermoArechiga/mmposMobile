@@ -17,7 +17,8 @@ export default {
   },
   list: {
     title: 'Tus gastos',
-    count: '{{count}} conceptos',
+    count_one: '{{count}} concepto',
+    count_other: '{{count}} conceptos',
   },
   drawer: {
     title: 'Gastos de caja del mes',
@@ -89,7 +90,8 @@ export default {
   },
   productMix: {
     title: 'Tus productos detrás del margen',
-    subtitle: 'Margen ponderado de los {{count}} productos vendidos {{period}}: {{margin}}',
+    subtitle_one: 'Margen ponderado de {{count}} producto vendido {{period}}: {{margin}}',
+    subtitle_other: 'Margen ponderado de los {{count}} productos vendidos {{period}}: {{margin}}',
     noSales: 'Aún no hay productos vendidos para calcular un margen.',
     period: {
       MONTH: 'este mes',
@@ -97,7 +99,8 @@ export default {
       ASSUMED: 'en los últimos 90 días',
     },
     summary: 'Con tu mezcla actual ganas {{avg}} por artículo vendido, así que unos {{units}} artículos cubren tus {{expenses}} de gastos.',
-    incomplete: 'Solo {{pct}} de los artículos vendidos tiene costo y {{count}} productos no tienen ninguno. Quedan fuera del margen, así que el resultado puede no ser exacto.',
+    incomplete_one: 'Solo {{pct}} de los artículos vendidos tiene costo y {{count}} producto no tiene ninguno. Queda fuera del margen, así que el resultado puede no ser exacto.',
+    incomplete_other: 'Solo {{pct}} de los artículos vendidos tiene costo y {{count}} productos no tienen ninguno. Quedan fuera del margen, así que el resultado puede no ser exacto.',
     addCosts: 'Agregar costos a productos',
     col: {
       product: 'Producto',
@@ -108,7 +111,8 @@ export default {
       share: 'Parte de la ganancia',
       toCover: 'Artículos para cubrir gastos',
     },
-    sold: '{{count}} vendidos',
+    sold_one: '{{n}} vendido',
+    sold_other: '{{n}} vendidos',
     noCost: 'Sin costo',
     footnote: '{{costed}} de {{total}} productos tienen costo conocido. “Artículos para cubrir gastos” supone que tu mezcla de ventas se mantiene.',
     showAll: 'Ver los {{count}} productos',
@@ -141,7 +145,8 @@ export default {
     behindPace: 'Por debajo del ritmo',
     dailyGoal: 'Meta diaria',
     perDay: '/día',
-    dailyHint: 'durante los próximos {{count}} días — hoy promedias {{avg}}/día',
+    dailyHint_one: 'durante {{count}} día más — hoy promedias {{avg}}/día',
+    dailyHint_other: 'durante los próximos {{count}} días — hoy promedias {{avg}}/día',
     ordersToGo: 'Órdenes por vender',
     ordersHint: 'con tu ticket promedio de {{ticket}}',
     forecast: 'Pronóstico del mes',

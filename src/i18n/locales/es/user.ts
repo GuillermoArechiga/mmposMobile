@@ -2,11 +2,20 @@ export default {
   title: 'Usuarios',
   addUser: 'Agregar usuario',
   form: {
+    newUser: 'Nuevo usuario',
+    personal: 'Datos personales',
+    personalHint: 'Cómo aparece en la caja, los tickets y los reportes.',
+    contact: 'Contacto',
+    contactHint: 'Opcional. Solo los administradores inician sesión con estos datos.',
+    roleHint: 'Lo que podrá hacer en la caja. Puedes cambiarlo en Permisos.',
+    ownRole: 'No puedes cambiar tu propio rol.',
+    roleLocked: 'El rol de un administrador no se puede cambiar aquí.',
     firstName: 'Nombre',
     lastName: 'Apellido',
     email: 'Correo electrónico',
     phone: 'Teléfono',
     phonePrefix: 'Prefijo',
+    phoneNone: 'No tienes número de teléfono: inicias sesión con tu correo.',
     phoneLocked: 'Con este número inicias sesión, por eso no se puede cambiar aquí.',
     signIn: 'Inicio de sesión',
     role: 'Rol',
@@ -24,6 +33,15 @@ export default {
     CHEF: 'Chef',
     KITCHEN_HELPER: 'Ayudante de cocina',
   },
+  roleHints: {
+    ADMIN: 'Acceso completo: panel web, reportes y configuración.',
+    MANAGER: 'Vende, da descuentos y cancela órdenes.',
+    CASHIER: 'Vende, cobra, maneja su turno y recibe mercancía.',
+    WAITER: 'Toma órdenes y cobra las mesas.',
+    CHEF: 'Ve las órdenes en la pantalla de cocina. No vende.',
+    KITCHEN_HELPER: 'Usa la pantalla de cocina. No vende.',
+    ACCOUNTER: 'Forma parte del equipo, pero no vende.',
+  },
   errors: {
     nameRequired: 'El nombre es obligatorio',
     contactRequired: 'Escribe un correo o un teléfono',
@@ -32,11 +50,51 @@ export default {
     failedCreate: 'Error al crear el usuario',
     failedUpdate: 'Error al actualizar el usuario',
   },
+  permissions: {
+    intro:
+      'Elige qué puede hacer cada rol en las cajas y los teléfonos. Los cambios se guardan solos y llegan a los demás dispositivos al sincronizar.',
+    reset: 'Restaurar valores iniciales',
+    column: 'Permiso',
+    needsSell: 'Primero activa "Vender" para este rol.',
+    others:
+      'Los administradores siempre pueden hacer todo. Los chefs y ayudantes de cocina solo usan la pantalla de cocina, y los contadores no usan la caja.',
+    groups: {
+      sales: 'Ventas',
+      drawer: 'Turno y efectivo',
+      stock: 'Inventario',
+      device: 'Teléfono usado como caja principal'
+    },
+    names: {
+      sell: 'Vender',
+      charge: 'Cobrar',
+      discount: 'Dar descuentos',
+      cancelOrder: 'Cancelar órdenes',
+      editBilled: 'Cambiar una orden después de la cuenta',
+      shift: 'Abrir y cerrar turno',
+      expenses: 'Sacar efectivo para gastos',
+      receiveStock: 'Recibir mercancía',
+      adjustStock: 'Contar inventario y cambiar costos',
+      setup: 'Impresoras, dispositivos vinculados y PIN del personal'
+    },
+    hints: {
+      sell: 'Crear órdenes y agregar productos.',
+      charge: 'Cobrar una orden y dividir la cuenta.',
+      discount: 'Bajar el total de una orden.',
+      cancelOrder: 'Cancelar una orden sin pagar.',
+      editBilled: 'Editar una orden cuya cuenta ya se imprimió.',
+      shift: 'Contar el efectivo al inicio y al final.',
+      expenses: 'Registrar el efectivo que sale de la caja.',
+      receiveStock: 'Sumar los productos que llegaron. Solo suma, nunca resta ni cuenta.',
+      adjustStock: 'Fijar la cantidad real y el costo desde el teléfono.',
+      setup: 'Solo cuando un teléfono es la caja principal.'
+    }
+  },
   offline: 'Sin conexión. El usuario se sincronizará cuando haya conexión.',
   subtitle: 'Gestiona empleados y acceso al panel.',
   tabs: {
     active: 'Activos',
     deleted: 'Eliminados',
+    permissions: 'Permisos',
   },
   list: {
     noDeleted: 'No hay usuarios eliminados',

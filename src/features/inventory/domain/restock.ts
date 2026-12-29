@@ -1,4 +1,5 @@
 import { toKg, type WeightUnit } from './weightUnits.ts'
+import { dayToIso } from '../../../shared/format/day.ts'
 
 export type RestockEntry = {
   key: string
@@ -67,7 +68,7 @@ export function toBatchItems(lines: readonly RestockLine[]) {
     itemId: l.itemId,
     variationId: l.variationId ?? null,
     quantity: lineQtyKg(l),
-    movementDate: l.date ? new Date(l.date).toISOString() : null
+    movementDate: dayToIso(l.date)
   }))
 }
 

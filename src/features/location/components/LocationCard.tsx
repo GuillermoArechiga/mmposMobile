@@ -5,6 +5,7 @@ import { useFormatters } from '@/shared/hooks/useFormatters'
 import { identityColors, initialsFor } from '@/shared/theme/identity'
 import { theme } from '@/shared/theme/theme'
 import { Badge } from '@/shared/ui/Badge'
+import { cardBody, cardOutside } from '@/shared/ui/splitAccess'
 import { Text } from '@/shared/ui/Text'
 import { toneColors } from '@/shared/ui/tone'
 import type { Location } from '../schemas'
@@ -19,10 +20,10 @@ export function LocationCard({ location, onEdit, onToggle }: { location: Locatio
   const active = location.isActive
 
   return (
-    <Pressable onPress={onEdit} accessibilityRole="button" style={[styles.card, active ? null : { opacity: 0.7 }]}>
+    <Pressable onPress={onEdit} {...cardOutside} style={[styles.card, active ? null : { opacity: 0.7 }]}>
       <View style={[styles.strip, { backgroundColor: active ? colors.accent : theme.color.border }]} />
       <View style={styles.body}>
-        <View style={styles.head}>
+        <View style={styles.head} {...cardBody(onEdit, [location.name || '—', location.code, active ? t('list.active') : t('list.disabled')].filter(Boolean).join(', '))}>
           <View style={[styles.monogram, { backgroundColor: active ? colors.soft : theme.color.page, borderColor: active ? colors.ring : theme.color.border }]}>
             <Text weight="bold" style={{ color: active ? colors.accent : theme.color.textMuted }}>
               {initialsFor(location.name)}

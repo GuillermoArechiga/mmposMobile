@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { X } from 'lucide-react-native'
+import { useTranslation } from 'react-i18next'
 import { theme } from '../theme/theme'
 import { windowClassFor } from '../layout/windowClass.ts'
 import { useWindowClass } from '../layout/useWindowClass.ts'
@@ -18,6 +19,7 @@ const DIALOG_MAX_WIDTH = 600
  */
 export function SheetModal({ visible, title, onClose, children }: Props) {
   const { width } = useWindowClass()
+  const { t } = useTranslation('common')
   const dialog = windowClassFor(width) !== 'compact'
   return (
     <Modal visible={visible} transparent animationType={dialog ? 'fade' : 'slide'} onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
@@ -28,7 +30,7 @@ export function SheetModal({ visible, title, onClose, children }: Props) {
             <Text variant="heading" style={styles.title} numberOfLines={2}>
               {title}
             </Text>
-            <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel="close">
+            <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel={t('close')}>
               <X size={20} color={theme.color.textSecondary} />
             </Pressable>
           </View>

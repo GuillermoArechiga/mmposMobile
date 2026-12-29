@@ -47,7 +47,7 @@ export function TodayShifts({ shifts }: { shifts: Report['shiftSales'] }) {
                 </View>
                 <View style={styles.sales}>
                   <Text variant="money">{format.money(s.netSales)}</Text>
-                  <Text variant="label">{t('shifts.orders', { count: format.number(s.paidOrders) })}</Text>
+                  <Text variant="label">{t('shifts.orders', format.count(s.paidOrders))}</Text>
                 </View>
               </View>
             )

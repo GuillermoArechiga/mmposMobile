@@ -1,6 +1,7 @@
 export default {
   title: 'Orders',
-  subtitle: '{{count}} orders',
+  subtitle_one: '{{count}} order',
+  subtitle_other: '{{count}} orders',
   searchPlaceholder: 'Search by ID or table…',
   noOrders: 'No orders found',
   noTable: 'No table',
@@ -78,7 +79,8 @@ export default {
     salesTotal: 'Total sales',
     averageTicket: 'Average ticket',
     paidOrders: 'Paid orders',
-    ofOrders: 'of {{count}} orders',
+    ofOrders_one: 'of {{count}} order',
+    ofOrders_other: 'of {{count}} orders',
     payments: 'Payments',
     paymentsTotal: 'Total collected',
     noExpenses: 'No expenses recorded in this shift.',
@@ -92,7 +94,8 @@ export default {
   },
   pagination: {
     page:    'Page {{page}} of {{pages}}',
-    groups:  '{{count}} shifts',
+    groups_one: '{{count}} shift',
+    groups_other: '{{count}} shifts',
     ofTotal: '{{total}} total',
   },
   cancelModal: {

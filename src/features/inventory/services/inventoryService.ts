@@ -45,11 +45,11 @@ export const inventoryService = {
     return r.inventoryMovements
   },
 
-  async adjust(input: { locationId: string; itemId: string; variationId: string | null; type: string; quantity: number; reason: string | null }): Promise<void> {
+  async adjust(input: { locationId: string; itemId: string; variationId: string | null; type: string; quantity: number; reason: string | null; requestId?: string }): Promise<void> {
     ensure((await gql.request(ADJUST, { input: { ...input, movementDate: null } }, { schema: adjustResponseSchema })).adjustInventory)
   },
 
-  async batchRestock(input: { locationId: string; items: { itemId: string; variationId: string | null; quantity: number; movementDate: string | null }[]; reason: string | null }): Promise<number> {
+  async batchRestock(input: { locationId: string; items: { itemId: string; variationId: string | null; quantity: number; movementDate: string | null }[]; reason: string | null; requestId?: string }): Promise<number> {
     const r = (await gql.request(BATCH, { input }, { schema: batchRestockResponseSchema })).batchRestockInventory
     ensure(r)
     return r.count

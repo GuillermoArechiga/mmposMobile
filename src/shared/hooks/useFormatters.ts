@@ -29,6 +29,8 @@ export function useFormatters() {
       moneyWhole: (value: number | null | undefined) => formatMoneyWhole(value, lang, currency),
       moneyCompact: (value: number) => formatMoneyCompact(value, lang, currency),
       number: (value: number | null | undefined, maxDecimals?: number) => formatNumber(value, lang, maxDecimals),
+      /** For a text with a count: its number picks singular or plural, and `n` is what is shown. */
+      count: (value: number | null | undefined) => ({ count: value ?? 0, n: formatNumber(value ?? 0, lang) }),
       percent: (value: number | null | undefined) => formatPercent(value, lang),
       signedPercent: (value: number | null | undefined) => formatSignedPercent(value, lang),
       date: (value: string | number | Date | null | undefined) => formatDate(value, lang),

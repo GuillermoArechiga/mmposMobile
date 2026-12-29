@@ -1,14 +1,9 @@
 // Port of the Electron POS order rules (mmPosApp renderer pos/restaurant/services/orderService.js,
 // pos/retail/services/retailService.js, PaymentModal.jsx). Pure: tested with node --test.
-// The main enforces roles again (D19: it knows who is unlocked); these only decide what the screen offers.
+// Who may do what comes from the main (shared/lan/staffPermissions.ts).
 
-const MANAGERS = ['ADMIN', 'SUPER_ADMIN', 'MANAGER']
-
-export const canCancelOrder = (role: string | null | undefined): boolean => MANAGERS.includes(String(role))
-export const canDiscount = (role: string | null | undefined): boolean => MANAGERS.includes(String(role))
-
-/** Once the bill was requested, only managers may still change the lines. */
-export const areItemsLocked = (status: string, role: string | null | undefined): boolean => status === 'BILLING' && !MANAGERS.includes(String(role))
+/** Once the bill was requested, only who may edit billed orders still changes the lines. */
+export const areItemsLocked = (status: string, mayEditBilled: boolean): boolean => status === 'BILLING' && !mayEditBilled
 
 export const ACTIVE_STATUSES = ['PENDING', 'IN_PROGRESS', 'SERVED', 'BILLING'] as const
 
@@ -22,6 +17,10 @@ type ActiveOrderLike = {
 }
 
 /** A table's newest active order (the one the table screen opens). */
+export function isOpenOrder(order: { status: string }): boolean {
+  return (ACTIVE_STATUSES as readonly string[]).includes(order.status)
+}
+
 export function orderForTable<T extends ActiveOrderLike>(orders: readonly T[], tableId: string): T | null {
   const mine = orders.filter((o) => o.tableId === tableId && (ACTIVE_STATUSES as readonly string[]).includes(o.status))
   return mine.sort((a, b) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? '')))[0] ?? null
@@ -34,9 +33,12 @@ export function tableStatus(order: { status: string } | null): TableStatus {
   return 'OCCUPIED'
 }
 
-/** Retail held sales: table-less orders put on hold (SERVED), newest first. */
-export const heldSales = <T extends ActiveOrderLike>(orders: readonly T[]): T[] =>
-  orders.filter((o) => !o.tableId && o.status === 'SERVED').sort((a, b) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? '')))
+/**
+ * Retail held sales: table-less orders put on hold (SERVED), newest first. `unfinished` adds the ones the app was closed
+ * in the middle of, so no sale can be left where nobody sees it.
+ */
+export const heldSales = <T extends ActiveOrderLike>(orders: readonly T[], { unfinished = false } = {}): T[] =>
+  orders.filter((o) => !o.tableId && (o.status === 'SERVED' || (unfinished && (ACTIVE_STATUSES as readonly string[]).includes(o.status)))).sort((a, b) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? '')))
 
 const cents = (n: number) => Math.round(n * 100) / 100
 

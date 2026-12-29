@@ -1,15 +1,19 @@
 import { Plus as PlusIcon , MapPin as MapPinIcon } from 'lucide-react-native'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { serverText } from '@/i18n/serverText'
 import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
 import { Button } from '@/shared/ui/Button'
 import { EmptyState, ErrorState } from '@/shared/ui/StateViews'
 import { CardGridSkeleton } from '@/shared/ui/Skeleton'
+import { SelectField } from '@/shared/ui/SelectField'
 import { SheetModal } from '@/shared/ui/SheetModal'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
+import { TaxFields } from '@/shared/ui/TaxFields'
 import { AppScreen } from '@/features/shell/components/AppScreen'
 import { emptyLocationForm, formFromLocation, toLocationInput, validateLocationForm, type LocationFormValues } from '../domain/locationForm'
+import { countryCode, countryOptions } from '../domain/countryOptions'
 import { locationService } from '../services/locationService'
 import { useLocationStore } from '../store/useLocationStore'
 import { LocationCard } from '../components/LocationCard'
@@ -46,7 +50,7 @@ export function LocationsPage() {
       actions={[{ label: t('addLocation'), icon: PlusIcon, onPress: () => setTarget('new'), primary: true }]}
     >
       {actionError ? (
-        <Text tone="error">{actionError.serverMessage ?? t(userMessageKey(actionError))}</Text>
+        <Text tone="error">{serverText(actionError.serverMessage) ?? t(userMessageKey(actionError))}</Text>
       ) : null}
       {!loaded && error ? <ErrorState error={error} onRetry={() => void refresh()} /> : null}
       {!loaded && !error ? <CardGridSkeleton count={3} height={170} columns={1} /> : null}
@@ -73,10 +77,10 @@ export function LocationsPage() {
 }
 
 function LocationForm({ target, onDone, onCancel }: { target: Location | 'new'; onDone: () => void; onCancel: () => void }) {
-  const { t } = useTranslation('location')
+  const { t, i18n } = useTranslation('location')
   const editing = target === 'new' ? null : target
   const [values, setValues] = useState<LocationFormValues>(() => (editing ? formFromLocation(editing) : emptyLocationForm()))
-  const [errors, setErrors] = useState<Partial<Record<'name', string>>>({})
+  const [errors, setErrors] = useState<Partial<Record<'name' | 'taxPercent', string>>>({})
   const [failure, setFailure] = useState<AppError | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -108,9 +112,11 @@ function LocationForm({ target, onDone, onCancel }: { target: Location | 'new'; 
         error={errors.name ? t(errors.name) : null}
       />
       <TextField label={t('form.code')} placeholder={t('form.placeholderCode')} value={values.code} onChangeText={(code) => setValues({ ...values, code })} autoCapitalize="characters" />
+      <SelectField label={t('form.country')} placeholder={t('form.noCountry')} value={countryCode(values.country) || null} options={countryOptions(i18n.language, values.country)} onChange={(country) => setValues({ ...values, country })} />
+      <TaxFields values={values} onChange={(patch) => setValues({ ...values, ...patch })} emptyLabel={t('form.taxSameAsBusiness')} />
       {failure ? (
         <Text variant="caption" tone="error">
-          {failure.serverMessage ?? t(userMessageKey(failure))}
+          {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
         </Text>
       ) : null}
       <Button label={editing ? t('form.updateLocation') : t('form.saveLocation')} onPress={() => void save()} loading={busy} />

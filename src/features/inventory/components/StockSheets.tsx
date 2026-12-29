@@ -1,8 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
+import { StyleSheet, View } from 'react-native'
+import * as Crypto from 'expo-crypto'
 import { useTranslation } from 'react-i18next'
+import { serverText } from '@/i18n/serverText'
 import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
 import { Button } from '@/shared/ui/Button'
 import { SelectField } from '@/shared/ui/SelectField'
+import { theme } from '@/shared/theme/theme'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
 import { useEffectiveLocationId, useLocationStore } from '@/features/location/store/useLocationStore'
@@ -53,17 +57,18 @@ export function AdjustForm({ entry, onClose, onDone }: { entry: StockEntry; onCl
   const [locationId, setLocationId] = useState<string | null>(entry.locationId ?? globalLocation)
   const { record, loading } = useStockAt(entry, locationId)
   const [unit, setUnit] = useState<WeightUnit>(weight ? defaultWeightUnit(entry.quantity) : 'kg')
-  const [typed, setTyped] = useState(show(entry.quantity, weight, unit))
+  // Empty, with today's quantity as the hint: typed over a filled-in 19, "15" became 1915.
+  const [typed, setTyped] = useState('')
   const [reason, setReason] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [failure, setFailure] = useState<AppError | null>(null)
   const [busy, setBusy] = useState(false)
 
-  // The count starts from the real quantity at the chosen location.
+  // Another location is another count.
   const [seenFor, setSeenFor] = useState<StockEntry | null>(record)
   if (record !== seenFor && !loading) {
     setSeenFor(record)
-    setTyped(show(record?.quantity ?? 0, weight, unit))
+    setTyped('')
   }
 
   const counted = parseCount(typed, weight, unit)
@@ -94,11 +99,11 @@ export function AdjustForm({ entry, onClose, onDone }: { entry: StockEntry; onCl
   return (
     <>
       <LocationSelect value={locationId} onChange={setLocationId} />
-      <QuantityField label={t('exactQtyLabel')} value={typed} onChange={setTyped} weight={weight} unit={unit} onUnitChange={changeUnit} placeholder={t('exactQtyPlaceholder')} delta={delta} loading={loading} />
+      <QuantityField label={t('exactQtyLabel')} value={typed} onChange={setTyped} weight={weight} unit={unit} onUnitChange={changeUnit} placeholder={show(record?.quantity ?? 0, weight, unit)} delta={delta} loading={loading} />
       <TextField label={`${t('reasonLabel')} ${t('reasonRequired')}`} value={reason} onChangeText={setReason} placeholder={t('exactQtyPlaceholderReason')} error={error} />
       {failure ? (
         <Text variant="caption" tone="error">
-          {failure.serverMessage ?? t(userMessageKey(failure))}
+          {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
         </Text>
       ) : null}
       <Button label={t('save')} onPress={() => void save()} loading={busy} disabled={loading || delta === null || delta === 0} />
@@ -174,7 +179,7 @@ export function ThresholdsForm({ entry, onClose, onDone }: { entry: StockEntry; 
       <TextField label={t('maxStockLabel')} value={max} onChangeText={setMax} keyboardType="decimal-pad" placeholder={t('maxStockPlaceholder')} editable={!loading} />
       {failure ? (
         <Text variant="caption" tone="error">
-          {failure.serverMessage ?? t(userMessageKey(failure))}
+          {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
         </Text>
       ) : null}
       <Button label={t('save')} onPress={() => void save()} loading={busy} disabled={loading || !Number.isFinite(counted)} />
@@ -197,6 +202,9 @@ export function AddStockForm({ entry, onClose, onDone }: { entry: StockEntry; on
   const [invalid, setInvalid] = useState(false)
   const [failure, setFailure] = useState<AppError | null>(null)
   const [busy, setBusy] = useState(false)
+  // Pressing save again after an error never adds the stock twice; once it is in, only the cost is left.
+  const requestIdRef = useRef<string | null>(null)
+  const [stockSaved, setStockSaved] = useState(false)
 
   const amount = quickAmount(typed, weight, unit)
   const plan = planQuickSave({ mode: 'add', amount, current: record?.quantity ?? null })
@@ -209,12 +217,16 @@ export function AddStockForm({ entry, onClose, onDone }: { entry: StockEntry; on
 
   async function save() {
     if (!locationId) return
-    if (plan.kind !== 'restock') return setInvalid(true)
+    if (!stockSaved && plan.kind !== 'restock') return setInvalid(true)
     setInvalid(false)
     setBusy(true)
     setFailure(null)
     try {
-      await inventoryService.batchRestock({ locationId, items: [{ itemId: entry.itemId, variationId: entry.variationId, quantity: plan.quantity, movementDate: null }], reason: note.trim() || null })
+      if (!stockSaved && plan.kind === 'restock') {
+        requestIdRef.current ??= Crypto.randomUUID()
+        await inventoryService.batchRestock({ locationId, items: [{ itemId: entry.itemId, variationId: entry.variationId, quantity: plan.quantity, movementDate: null }], reason: note.trim() || null, requestId: requestIdRef.current })
+        setStockSaved(true)
+      }
       const newCost = parseCost(cost)
       if (newCost !== null) {
         if (entry.variationId) await itemService.updateVariation({ id: entry.variationId, cost: newCost })
@@ -230,24 +242,31 @@ export function AddStockForm({ entry, onClose, onDone }: { entry: StockEntry; on
 
   return (
     <>
-      <LocationSelect value={locationId} onChange={setLocationId} />
-      <QuantityField
-        label={t('quickAmountToAdd')}
-        value={typed}
-        onChange={setTyped}
-        weight={weight}
-        unit={unit}
-        onUnitChange={changeUnit}
-        placeholder="0"
-        error={invalid ? t('restockEnterQty') : null}
-        delta={plan.kind === 'restock' ? plan.quantity : null}
-        loading={loading}
-      />
+      <View pointerEvents={stockSaved ? 'none' : 'auto'} style={stockSaved ? styles.locked : styles.group}>
+        <LocationSelect value={locationId} onChange={setLocationId} />
+        <QuantityField
+          label={t('quickAmountToAdd')}
+          value={typed}
+          onChange={setTyped}
+          weight={weight}
+          unit={unit}
+          onUnitChange={changeUnit}
+          placeholder="0"
+          error={invalid ? t('restockEnterQty') : null}
+          delta={plan.kind === 'restock' ? plan.quantity : null}
+          loading={loading}
+        />
+      </View>
+      {stockSaved ? (
+        <Text variant="caption" tone="muted">
+          {t('restockStockSaved')}
+        </Text>
+      ) : null}
       <TextField label={t('restockColumnCost')} value={cost} onChangeText={setCost} keyboardType="decimal-pad" placeholder={t('quickAddCostPlaceholder')} />
       <TextField label={t('quickAddNoteLabel')} value={note} onChangeText={setNote} placeholder={t('quickAddNotePlaceholder')} />
       {failure ? (
         <Text variant="caption" tone="error">
-          {failure.serverMessage ?? t(userMessageKey(failure))}
+          {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
         </Text>
       ) : null}
       <Button label={t('save')} onPress={() => void save()} loading={busy} disabled={loading} />
@@ -255,3 +274,8 @@ export function AddStockForm({ entry, onClose, onDone }: { entry: StockEntry; on
     </>
   )
 }
+
+const styles = StyleSheet.create({
+  group: { gap: theme.space.md },
+  locked: { gap: theme.space.md, opacity: 0.5 }
+})

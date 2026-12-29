@@ -12,7 +12,7 @@ export default {
   stillSearching: 'Searching for more…',
   noneFoundTitle: 'No main device found',
   noWifiTitle: 'Not on Wi-Fi',
-  pinHint: 'You generate it on the main: Settings → Link devices → “Phone or tablet”. It links as soon as you type it.',
+  pinHint: 'You generate it on the main. On a computer: Settings → Link devices → “Phone or tablet”. On a phone or tablet: This device → Linked devices. It links as soon as you type it.',
   orScan: 'or link with a QR code',
   scanQr: 'Scan QR code',
   notPairingQr: 'That is not a mmPos linking code. Scan the QR shown on the main device.',

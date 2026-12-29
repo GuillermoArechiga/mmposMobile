@@ -17,9 +17,9 @@ import {
   type Modifier
 } from '../schemas.ts'
 
-const VARIATION_FIELDS = 'id itemId name price cost isActive sku barcode createdAt updatedAt'
+const VARIATION_FIELDS = 'id itemId name price cost isActive sku barcode deletedAt createdAt updatedAt'
 const ITEM_FIELDS = `
-  id name price cost taxRate sku barcode isActive trackInventory inventoryMode productType variablePrice soldByWeight
+  id name price cost taxRate sku barcode isActive deletedAt trackInventory inventoryMode productType variablePrice soldByWeight
   locationIds categoryId
   variations { ${VARIATION_FIELDS} }
   modifiers { id itemId modifierId isActive min max modifier { id name price isActive } }
@@ -33,6 +33,7 @@ const CREATE = `mutation CreateItem($input: CreateItemInput!) { createItem(input
 const UPDATE = `mutation UpdateItem($input: UpdateItemInput!) { updateItem(input: $input) { success message item { ${ITEM_FIELDS} } } }`
 const ENABLE = `mutation EnableItem($id: ID!) { enableItem(id: $id) { success message } }`
 const DISABLE = `mutation DisableItem($id: ID!) { disableItem(id: $id) { success message } }`
+const ARCHIVE = `mutation ArchiveItem($id: ID!) { archiveItem(id: $id) { success message } }`
 const BULK_LOCATIONS = `mutation BulkSetItemLocations($input: BulkSetItemLocationsInput!) { bulkSetItemLocations(input: $input) { success message count } }`
 const CREATE_VARIATION = `mutation CreateItemVariation($input: CreateItemVariationInput!) { createItemVariation(input: $input) { success message variation { ${VARIATION_FIELDS} } } }`
 const UPDATE_VARIATION = `mutation UpdateItemVariation($input: UpdateItemVariationInput!) { updateItemVariation(input: $input) { success message variation { ${VARIATION_FIELDS} } } }`
@@ -86,6 +87,10 @@ export const itemService = {
   async setActive(id: string, active: boolean): Promise<void> {
     if (active) ensure((await gql.request(ENABLE, { id }, { schema: toggleItemResponseSchema('enableItem') })).enableItem)
     else ensure((await gql.request(DISABLE, { id }, { schema: toggleItemResponseSchema('disableItem') })).disableItem)
+  },
+  /** Deletes for good as far as the user sees; sales history keeps the product. */
+  async archive(id: string): Promise<void> {
+    ensure((await gql.request(ARCHIVE, { id }, { schema: toggleItemResponseSchema('archiveItem') })).archiveItem)
   },
   /** Replaces (not merges) each item's locations; an empty list means "visible everywhere". Returns how many changed. */
   async bulkSetLocations(itemIds: string[], locationIds: string[]): Promise<number> {

@@ -50,7 +50,7 @@ export function OperationsTab({ report, scope }: { report: Report; scope: Scope 
           ),
           subtitle: `${r.closedAt ? `→ ${format.dateTime(r.closedAt)} · ` : ''}${r.userName} · ${r.locationName}`,
           value: money(r.netSales),
-          valueSub: `${format.number(r.paidOrders)} / ${t('kpi.totalOrders', { count: format.number(r.totalOrders) })}`,
+          valueSub: `${format.number(r.paidOrders)} / ${t('kpi.totalOrders', format.count(r.totalOrders))}`,
           extra: (
             <Text variant="caption" tone="muted">
               {t('table.cash')}: {money(r.cashSales)} · {t('table.card')}: {money(r.cardSales)} · {t('table.expenses')}:{' '}
@@ -68,7 +68,7 @@ export function OperationsTab({ report, scope }: { report: Report; scope: Scope 
 
       <DataList
         title={t('sections.drawerExpenses')}
-        subtitle={t('sections.drawerExpensesSummary', { count: format.number(report.drawerExpenses.count), amount: money(report.drawerExpenses.total) })}
+        subtitle={t('sections.drawerExpensesSummary', { ...format.count(report.drawerExpenses.count), amount: money(report.drawerExpenses.total) })}
         emptyText={t('sections.noDrawerExpenses')}
         totalCount={report.drawerExpenses.count}
         rows={report.drawerExpenses.items.map((r) => ({
@@ -82,7 +82,7 @@ export function OperationsTab({ report, scope }: { report: Report; scope: Scope 
       <BarList
         title={t('sections.topHours')}
         subtitle={t('sections.peakSalesTimes')}
-        rows={topHours(report.hourlySales).map((r) => ({ key: String(r.hour), name: r.label, value: r.netSales, valueText: money(r.netSales), meta: `${format.number(r.orderCount)} ${t('table.orders').toLowerCase()}` }))}
+        rows={topHours(report.hourlySales).map((r) => ({ key: String(r.hour), name: r.label, value: r.netSales, valueText: money(r.netSales), meta: t('pagination.orders', format.count(r.orderCount)) }))}
       />
       <BarList
         title={t('sections.orderStatus')}
@@ -93,7 +93,7 @@ export function OperationsTab({ report, scope }: { report: Report; scope: Scope 
         <DataList
           title={t('sections.tableSales')}
           subtitle={t('sections.restaurantPerformance')}
-          rows={report.tableSales.map((r) => ({ key: r.id || r.name, title: r.name, subtitle: `${r.area} · ${format.number(r.orderCount)} ${t('table.orders')}`, value: money(r.netSales), valueSub: `${t('table.avg')} ${money(r.averageTicket)}` }))}
+          rows={report.tableSales.map((r) => ({ key: r.id || r.name, title: r.name, subtitle: `${r.area} · ${t('pagination.orders', format.count(r.orderCount))}`, value: money(r.netSales), valueSub: `${t('table.avg')} ${money(r.averageTicket)}` }))}
         />
       ) : null}
 
@@ -108,7 +108,7 @@ export function OperationsTab({ report, scope }: { report: Report; scope: Scope 
       />
       <DataList
         title={t('sections.cancellations')}
-        subtitle={t('sections.cancellationsSummary', { count: format.number(report.cancellations.count), amount: money(report.cancellations.amount) })}
+        subtitle={t('sections.cancellationsSummary', { ...format.count(report.cancellations.count), amount: money(report.cancellations.amount) })}
         emptyText={t('sections.noCancellations')}
         rows={report.cancellations.orders.map((r) => ({
           key: r.id,
@@ -163,7 +163,7 @@ function RecentOrders({ data, refreshing, onPage }: { data: OrdersPage | null; r
           page={data.page}
           pages={data.pages}
           label={t('pagination.page', { page: data.page, pages: data.pages })}
-          caption={t('pagination.orders', { count: data.total })}
+          caption={t('pagination.orders', format.count(data.total))}
           onSelect={onPage}
           disabled={refreshing}
         />

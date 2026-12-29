@@ -1,6 +1,6 @@
 export default {
   stock: {
-    roleDenied: 'Only an admin or manager can change inventory.',
+    roleDenied: 'Your role cannot receive goods or count stock. An administrator can turn it on in Users › Permissions.',
     untracked: 'Inventory tracking is off for this product: selling it takes nothing from this count. Turn it on from the main device.',
     retry: 'Try again',
     checkBeforeRetry: 'No answer came back. Check the current stock before saving again.'
@@ -35,6 +35,8 @@ export default {
     offline: 'No connection to the main device. Retrying…'
   },
   shift: {
+    closedTitle: 'Shift closed',
+    cannotOpen: 'Your role cannot open a shift. Ask an administrator or a manager to open it.',
     openTitle: 'Open shift',
     openBody: 'There is no open shift at this location. Count the starting cash in the drawer.',
     openingCash: 'Starting cash',
@@ -89,6 +91,7 @@ export default {
   ticket: {
     empty: 'Add products from the menu.',
     emptyShort: 'No products yet',
+    noLongerOpen: 'This order is no longer open.',
     items_one: '{{count}} item',
     items_other: '{{count}} items',
     subtotal: 'Subtotal',
@@ -104,6 +107,7 @@ export default {
     remove: 'Remove'
   },
   actions: {
+    closeOrder: 'Close order',
     kitchen: 'Kitchen',
     hold: 'Hold',
     bill: 'Request bill',
@@ -155,14 +159,38 @@ export default {
     confirm: 'Cancel order',
     keep: 'Back'
   },
+  priceCheck: {
+    title: 'Check price',
+    hint: 'Only shows the price. Nothing is added to a sale.',
+    variablePrice: 'Price set at the sale',
+    taxIncluded: 'Prices shown include tax.',
+    notFound: 'No product matches.'
+  },
+  activity: {
+    ready: 'Ready — tap to scan',
+    selling: 'Sale in progress — tap to scan',
+    paying: 'Charging the sale',
+    price: 'Checking a price',
+    search: 'Searching a product',
+    held: 'Choosing a held sale',
+    notFound: 'Product not found — tap to scan again'
+  },
   retail: {
     title: 'Sale',
     scanOrSearch: 'Scan or search a product',
-    held_one: '{{count}} on hold',
-    held_other: '{{count}} on hold',
-    heldTitle: 'Sales on hold',
+    heldTitle: 'Held sales',
     heldEmpty: 'No sales on hold.',
     notFound: 'There is no product with that code.',
-    readyToScan: 'Ready to scan'
+    search: 'Search a product',
+    empty: 'No products added. Scan or search one to start the sale.',
+    searchHint: 'Products you search appear here.'
+  },
+  newPin: {
+    choose: 'Choose a 4-digit PIN',
+    repeat: 'Type it again',
+    mismatch: 'The PINs do not match. Start again.',
+    ownTitle: 'Create your own PIN',
+    ownBody: '0000 is the PIN every administrator starts with. Choose your own so nobody else can use it and your sales carry your name.',
+    whoAreYou: 'Who are you?'
   }
 }

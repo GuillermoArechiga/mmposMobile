@@ -28,7 +28,7 @@ export default {
   },
   businessInfo: {
     title: 'Info del negocio',
-    description: 'Actualizar el perfil y dirección del negocio.',
+    description: 'Nombre, dirección y logo para tus tickets.',
   },
   delete: {
     open: 'Eliminar mi cuenta',

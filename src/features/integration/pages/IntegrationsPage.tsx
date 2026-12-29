@@ -1,39 +1,49 @@
-import { Plug as PlugIcon , ChevronRight } from 'lucide-react-native'
+import { Plug as PlugIcon } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
+import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
+import { queryKey } from '@/shared/query/queryState'
+import { Button } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
-import { AppScreen } from '@/features/shell/components/AppScreen'
-import { StyleSheet, View } from 'react-native'
-import { theme } from '@/shared/theme/theme'
+import { CardGridSkeleton } from '@/shared/ui/Skeleton'
+import { ErrorState } from '@/shared/ui/StateViews'
 import { Text } from '@/shared/ui/Text'
-import { COUNTRIES } from '../domain/countries'
+import { theme } from '@/shared/theme/theme'
+import { StyleSheet, View } from 'react-native'
+import { AppScreen } from '@/features/shell/components/AppScreen'
+import { MexicoIntegrations } from '../components/MexicoIntegrations'
+import { integrationService } from '../services/integrationService'
 
-/** The web's Integrations page: one card per country (only Mexico has integrations so far). */
+/**
+ * Each business sees the integrations of its own country. The backend decides which (phone prefix or location
+ * country); Mexico is the only one with any.
+ */
 export function IntegrationsPage() {
   const { t } = useTranslation('integrations')
   const router = useRouter()
+  const { data: countries, error, refetch } = useLiveQuery<string[]>({ cacheKey: queryKey('all', 'integrationCountries'), fetcher: () => integrationService.countries() })
+  const isMexico = countries?.includes('mexico') ?? false
+
   return (
-    <AppScreen icon={PlugIcon} hue="indigo" title={t('title')} subtitle={t('subtitle')} withLocation={false}>
-      {COUNTRIES.map((country) => (
-        <Card key={country.code} onPress={() => router.navigate(`/manager/integrations/${country.path}` as never)} accessibilityLabel={t(`countries.${country.code}`)}>
-          <View style={styles.row}>
-            <Text style={styles.flag}>{country.flag}</Text>
-            <View style={styles.flex}>
-              <Text variant="heading">{t(`countries.${country.code}`)}</Text>
-              <Text variant="caption" tone="muted">
-                {t(`${country.code}.subtitle`)}
-              </Text>
-            </View>
-            <ChevronRight size={18} color={theme.color.textFaint} />
+    <AppScreen icon={PlugIcon} hue="indigo" title={t('title')} subtitle={isMexico ? t('mexico.subtitle') : t('subtitle')} withLocation={false} onRefresh={() => refetch()}>
+      {!countries && error ? <ErrorState error={error} onRetry={() => void refetch()} /> : null}
+      {!countries && !error ? <CardGridSkeleton count={2} columns={1} /> : null}
+      {isMexico ? <MexicoIntegrations /> : null}
+      {countries && !isMexico ? (
+        <Card>
+          <View style={styles.empty}>
+            <Text variant="heading">{t('empty.title')}</Text>
+            <Text variant="caption" tone="muted">
+              {t('empty.body')}
+            </Text>
+            <Button label={t('empty.action')} onPress={() => router.navigate('/manager/locations')} />
           </View>
         </Card>
-      ))}
+      ) : null}
     </AppScreen>
   )
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: theme.space.lg },
-  flex: { flex: 1 },
-  flag: { fontSize: 36, lineHeight: 42 }
+  empty: { gap: theme.space.md }
 })

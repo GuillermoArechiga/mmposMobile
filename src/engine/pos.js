@@ -1,0 +1,286 @@
+/**
+ * Selling on this device: the calls the sales screens make, answered here the way a desktop main answers a paired
+ * phone (its localNetworkServer.js): a staff PIN opens a session, and who is acting and where is decided here, never
+ * by the screen.
+ */
+import { invoke } from './platform/electron.js'
+import { db } from './platform/database.js'
+import { printTest } from './platform/print.js'
+import { cancelPairingPin, generatePairingPin, revokePairedTerminal } from './desktop/main/lib/localNetworkServer.js'
+import { registerAreaIPC } from './desktop/main/db/ipc/area.ipc.js'
+import { registerBusinessIPC } from './desktop/main/db/ipc/business.ipc.js'
+import { registerCategoryIPC } from './desktop/main/db/ipc/category.ipc.js'
+import { registerDeliveryPlatformIPC } from './desktop/main/db/ipc/deliveryPlatform.ipc.js'
+import { registerInventoryIPC } from './desktop/main/db/ipc/inventory.ipc.js'
+import { registerItemIPC } from './desktop/main/db/ipc/item.ipc.js'
+import { registerOrderIPC } from './desktop/main/db/ipc/order.ipc.js'
+import { registerPaymentMethodIPC } from './desktop/main/db/ipc/paymentMethod.ipc.js'
+import { registerRestaurantTableIPC } from './desktop/main/db/ipc/restaurantTable.ipc.js'
+import { registerShiftIPC } from './desktop/main/db/ipc/shift.ipc.js'
+import { registerShiftExpenseIPC } from './desktop/main/db/ipc/shiftExpense.ipc.js'
+import { registerUserIPC } from './desktop/main/db/ipc/user.ipc.js'
+import { roleMay } from './desktop/main/db/services/permission.service.js'
+import { DeviceService } from './desktop/main/db/services/device.service.js'
+import { OrderService } from './desktop/main/db/services/order.service.js'
+import { PrinterService } from './desktop/main/db/services/printer.service.js'
+import { ShiftService } from './desktop/main/db/services/shift.service.js'
+import { UserService } from './desktop/main/db/services/user.service.js'
+import { onDisplayChange } from './desktop/main/lib/displayChangeEmitter.js'
+import { HANDHELD_STAFF_CHANNELS, handheldStaffView, mayUnlockHandheld, PAIRING_MOBILE, prepareHandheldArgs } from './desktop/main/lib/stationChannels.js'
+
+registerAreaIPC()
+registerBusinessIPC()
+registerCategoryIPC()
+registerDeliveryPlatformIPC()
+registerInventoryIPC()
+registerItemIPC()
+registerOrderIPC()
+registerPaymentMethodIPC()
+registerRestaurantTableIPC()
+registerShiftIPC()
+registerShiftExpenseIPC()
+registerUserIPC()
+
+// The desktop's limits for a paired phone.
+export const STAFF_SESSION_IDLE_MS = 15 * 60 * 1000
+export const PIN_MAX_FAILURES = 5
+export const PIN_LOCKOUT_MS = 60 * 1000
+const ACTIVE_STATUSES = `('PENDING', 'IN_PROGRESS', 'SERVED', 'BILLING')`
+
+const devices = new DeviceService()
+const orders = new OrderService()
+const shifts = new ShiftService()
+const users = new UserService()
+const printers = new PrinterService()
+
+let staff = null
+let lastActiveAt = 0
+let failures = 0
+let lockedUntil = 0
+
+export function endStaffSession() {
+  staff = null
+}
+
+const ADMIN_ROLES = ['ADMIN', 'SUPER_ADMIN']
+
+/** The people who work at this location, administrators included. */
+const team = () =>
+  db.all(
+    `SELECT * FROM "user" WHERE isActive = 1 AND deletedAt IS NULL AND (locationId = ? OR locationId IS NULL) ORDER BY name ASC`,
+    [devices.getSelf()?.locationId ?? null]
+  )
+const personView = ({ id, name, lastName, role }) => ({ id, name: [name, lastName].filter(Boolean).join(' '), role })
+
+/** Who can sell here and still has the PIN every administrator starts with. */
+const peopleWithDefaultPin = async () => (await users.peopleWithDefaultPin()).filter(({ role }) => mayUnlockHandheld(role))
+
+/** Whose PIN this is. Throws PIN_LOCKED or INVALID_PIN, or PIN_IS_DEFAULT when it must be replaced first. */
+async function whoHas(pin) {
+  if (Date.now() < lockedUntil) throw new Error('PIN_LOCKED')
+  let user
+  try {
+    user = await users.validatePin(String(pin ?? ''))
+  } catch (err) {
+    // Someone who cannot sell here would get a "choose your new PIN" page with nobody on it.
+    if (err.message === 'PIN_IS_DEFAULT' && !(await peopleWithDefaultPin()).length) throw new Error('ROLE_NOT_ALLOWED')
+    if (!['INVALID_PIN', 'PIN_REQUIRED'].includes(err.message)) throw err
+    if (++failures < PIN_MAX_FAILURES) throw new Error('INVALID_PIN')
+    failures = 0
+    lockedUntil = Date.now() + PIN_LOCKOUT_MS
+    throw new Error('PIN_LOCKED')
+  }
+  failures = 0
+  return user
+}
+
+/** The first time someone unlocks with the default PIN: who they are, and the PIN that will be theirs from now on. */
+async function replaceDefaultPin({ userId, pin }) {
+  if (Date.now() < lockedUntil) throw new Error('PIN_LOCKED')
+  if (!(await peopleWithDefaultPin()).some((person) => person.id === userId)) throw new Error('INVALID_PIN')
+  await users.setPin({ userId, pin })
+  return unlock(pin)
+}
+
+/** For what a locked till must not let anyone do, such as leaving the location without its main. */
+async function checkAdminPin(pin) {
+  const user = await whoHas(pin)
+  if (!ADMIN_ROLES.includes(user.role)) throw new Error('ADMIN_PIN_REQUIRED')
+  return true
+}
+
+/** An administrator who forgot their PIN. Only after the server accepted their account's password. */
+export async function resetForgottenPin(userId, pin) {
+  if (!team().some((user) => user.id === userId && ADMIN_ROLES.includes(user.role))) throw new Error('User not found')
+  await users.setPin({ userId, pin })
+  failures = 0
+  lockedUntil = 0
+}
+
+/** Opens a session for whoever this PIN belongs to. Throws ROLE_NOT_ALLOWED, or what whoHas throws. */
+async function unlock(pin) {
+  const user = await whoHas(pin)
+  if (!mayUnlockHandheld(user.role)) throw new Error('ROLE_NOT_ALLOWED')
+  staff = handheldStaffView(user)
+  lastActiveAt = Date.now()
+  return { session: 'this-device', user: staff, idleMs: STAFF_SESSION_IDLE_MS }
+}
+
+/** The shift as the closing screen needs it: what the drawer should hold, and what still stops it from closing. */
+async function shiftSummary(locationId) {
+  const shift = await shifts.getActive({ locationId })
+  if (!shift) return null
+  const openedBy = db.get(`SELECT name, lastName FROM "user" WHERE id = ?`, [shift.userId])
+  return {
+    shift,
+    openedBy: openedBy ? [openedBy.name, openedBy.lastName].filter(Boolean).join(' ') : null,
+    totals: await shifts.getPaymentTotals(shift.id),
+    expenses: shifts.getExpenses(shift.id),
+    pendingOrders: await shifts.getPendingOrderCount(shift.id)
+  }
+}
+
+/** Choosing the printers, linking other devices and the staff's PINs. */
+function onlySetup() {
+  if (!roleMay(staff.role, 'setup')) throw new Error('FORBIDDEN')
+}
+
+/** Someone of this location's team. Only an administrator touches another administrator's PIN. */
+function teamMember(userId) {
+  onlySetup()
+  const user = team().find(({ id }) => id === userId)
+  if (!user) throw new Error('User not found')
+  if (ADMIN_ROLES.includes(user.role) && !ADMIN_ROLES.includes(staff.role)) throw new Error('FORBIDDEN')
+  return user
+}
+
+function staffPins() {
+  onlySetup()
+  return team().map((user) => {
+    const isAdmin = ADMIN_ROLES.includes(user.role)
+    // Without a PIN an administrator would get the default one again, and nobody removes the one they are using.
+    return {
+      ...personView(user),
+      hasPin: Boolean(user.pinHash),
+      canSet: !isAdmin || ADMIN_ROLES.includes(staff.role),
+      canRemove: Boolean(user.pinHash) && !isAdmin && user.id !== staff.id
+    }
+  })
+}
+
+/** The printer in use for 'receipt' or 'kitchen': products are not assigned to printers here, so there is one of each. */
+const printerFor = (type) =>
+  db.get(`SELECT * FROM printer WHERE type = ? AND isActive = 1 AND deletedAt IS NULL ORDER BY isDefault DESC, createdAt DESC LIMIT 1`, [type]) ?? null
+
+const PRINTER_TYPES = ['receipt', 'kitchen']
+
+function savePrinter({ type, address, port, paperWidth }) {
+  if (!PRINTER_TYPES.includes(type)) throw new Error('INVALID_REQUEST')
+  const existing = printerFor(type)
+  const printer = { type, name: address, address, port, paperWidth, connection: 'network', isDefault: type === 'receipt' }
+  return existing ? printers.updateLocal({ ...printer, id: existing.id }) : printers.createLocal(printer)
+}
+
+/** The open orders of Rappi and the other platforms, with their products. Shown even while the till is locked. */
+async function deliveryOrders() {
+  const open = orders.getActiveDeliveryOrders(devices.getSelf()?.locationId ?? null)
+  return Promise.all(open.map(({ id }) => orders.getById(id)))
+}
+
+/** Of these orders, the numbers of those the platform canceled: whoever cancels or rejects here is recorded. */
+const canceledByPlatform = (ids) =>
+  ids
+    .map((id) => db.get(`SELECT externalOrderId, status, canceledById FROM "order" WHERE id = ?`, [id]))
+    .filter((order) => order?.status === 'CANCELED' && !order.canceledById)
+    .map((order) => order.externalOrderId)
+
+/** What only the main itself may do. */
+const MAIN_CALLS = {
+  // Answering a delivery order needs internet: the platform only knows the server.
+  'delivery:unlinked': () => invoke('deliveryPlatform:listUnlinkedItems', []),
+  'delivery:accept': (orderId) => invoke('deliveryPlatform:acceptOrder', [orderId]),
+  'delivery:reject': (input) => invoke('deliveryPlatform:rejectOrder', [input]),
+  'delivery:link': (input) => invoke('deliveryPlatform:linkItem', [input]),
+  'shift:summary': (_, locationId) => shiftSummary(locationId),
+  'shift:printClose': ({ shiftId }) => invoke('shift:printClose', [shiftId]),
+  'printer:list': () => PRINTER_TYPES.map(printerFor).filter(Boolean),
+  'printer:save': (input) => {
+    onlySetup()
+    return savePrinter(input)
+  },
+  'printer:remove': ({ type }) => {
+    onlySetup()
+    const printer = printerFor(type)
+    return printer && printers.deleteLocal(printer.id)
+  },
+  'printer:test': (input) => {
+    onlySetup()
+    return printTest(input)
+  },
+  // Only phones and tablets: a computer finds its main by a broadcast that a phone is not allowed to send.
+  'linked:newPin': () => {
+    onlySetup()
+    return generatePairingPin(PAIRING_MOBILE)
+  },
+  'staffPin:list': () => staffPins(),
+  'staffPin:set': ({ userId, pin }) => users.setPin({ userId: teamMember(userId).id, pin }),
+  'staffPin:remove': async ({ userId }) => {
+    teamMember(userId)
+    if (!staffPins().find(({ id }) => id === userId).canRemove) throw new Error('FORBIDDEN')
+    await users.clearPin({ userId })
+  },
+  'linked:cancelPin': () => cancelPairingPin(),
+  'linked:remove': ({ deviceId }) => {
+    onlySetup()
+    return revokePairedTerminal(deviceId)
+  },
+  'shift:close': ({ shiftId, closingCash }) => invoke('shift:close', [{ shiftId, closingCash, userId: staff.id }]),
+  'shiftExpense:add': ({ shiftId, amount, note }) => invoke('shiftExpense:add', [{ shiftId, amount, note, userId: staff.id }]),
+  'shiftExpense:remove': ({ id }) => invoke('shiftExpense:remove', [{ id, userId: staff.id, userRole: staff.role }])
+}
+
+/** Answers one call of the sales screens. Throws STAFF_LOCKED without a session. */
+export async function callPos(channel, args = []) {
+  if (channel === 'staff:unlock') return unlock(args[0]?.pin)
+  if (channel === 'staff:lock') return endStaffSession()
+  // Without a session: whoever asks is at a locked till.
+  if (channel === 'staff:defaultPinPeople') return peopleWithDefaultPin()
+  if (channel === 'delivery:orders') return deliveryOrders()
+  if (channel === 'delivery:canceled') return canceledByPlatform(args[0] ?? [])
+  if (channel === 'staff:replaceDefaultPin') return replaceDefaultPin(args[0] ?? {})
+  if (channel === 'staff:checkAdminPin') return checkAdminPin(args[0]?.pin)
+
+  if (staff && Date.now() - lastActiveAt > STAFF_SESSION_IDLE_MS) endStaffSession()
+  if (!staff) throw new Error('STAFF_LOCKED')
+  lastActiveAt = Date.now()
+  const locationId = devices.getSelf()?.locationId ?? null
+  if (Object.hasOwn(MAIN_CALLS, channel)) return MAIN_CALLS[channel](args[0] ?? {}, locationId)
+  if (!HANDHELD_STAFF_CHANNELS.includes(channel)) throw new Error('CHANNEL_NOT_ALLOWED')
+  return invoke(channel, prepareHandheldArgs(channel, args, staff, { locationId }))
+}
+
+/** The location's orders in progress, for the tables and the sales on hold (the desktop's /display/pos-state). */
+export function posState() {
+  const orders = db.all(
+    `SELECT o.id, o.tableId, o.status, o.total, o.createdAt, o.updatedAt, t.name AS tableName,
+            (SELECT COUNT(*) FROM order_item oi WHERE oi.orderId = o.id AND oi.isActive = 1) AS itemCount
+     FROM "order" o LEFT JOIN restaurant_table t ON t.id = o.tableId
+     WHERE o.status IN ${ACTIVE_STATUSES} AND o.deletedAt IS NULL AND o.locationId = ?
+     ORDER BY o.createdAt ASC`,
+    [devices.getSelf()?.locationId ?? null]
+  )
+  return { orders }
+}
+
+export function hasOpenShift(locationId) {
+  return Boolean(db.get(`SELECT id FROM shift WHERE locationId = ? AND status = 'OPEN' AND deletedAt IS NULL LIMIT 1`, [locationId]))
+}
+
+export { onPrintProblems, printProblems, retryPrints, forgetPrintProblems } from './platform/print.js'
+
+/** Runs `listener` after an order or the shift changes. Returns how to stop. */
+export const onPosChange = (listener) =>
+  onDisplayChange(({ kind }) => {
+    // What the customer's screen shows comes from the sale itself.
+    if (kind !== 'customer') listener()
+  })

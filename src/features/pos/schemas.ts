@@ -9,7 +9,9 @@ export const staffUserSchema = z.object({
   name: str,
   lastName: optStr,
   role: str,
-  locationId: optStr
+  locationId: optStr,
+  // What the business lets this role do. Missing from an older main (shared/lan/staffPermissions.ts).
+  permissions: z.array(z.string()).nullish()
 })
 export const unlockSchema = z.object({
   session: z.string(),
@@ -169,3 +171,20 @@ export const findByCodeSchema = z
     variation: variationSchema.nullish()
   })
   .nullish()
+
+/** `item:checkPrice`: what the customer pays (tax included) for a scanned code or a typed search. */
+export const priceCheckResultSchema = z.object({
+  id: z.string(),
+  name: str,
+  price: num,
+  soldByWeight: flag,
+  variablePrice: flag,
+  options: list(z.object({ id: z.string(), name: str, price: num }))
+})
+export type PriceCheckResult = z.infer<typeof priceCheckResultSchema>
+export const priceCheckSchema = z.object({ exact: flag, taxAdded: flag, results: list(priceCheckResultSchema) })
+export type PriceCheckAnswer = z.infer<typeof priceCheckSchema>
+
+/** Someone of the team, as a locked device may show them. */
+export const personSchema = z.object({ id: z.string(), name: z.string(), role: z.string() })
+export type Person = z.infer<typeof personSchema>

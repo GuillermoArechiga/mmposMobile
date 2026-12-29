@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { ChevronRight } from 'lucide-react-native'
 import { theme } from '../theme/theme'
+import { cardBody, cardOutside } from './splitAccess'
 import { Text } from './Text'
 
 type Props = {
@@ -9,16 +10,18 @@ type Props = {
   subtitle?: string | null
   /** Right-aligned value or badge. */
   right?: ReactNode
+  /** `right` is a button of its own, not a value. */
+  rightIsButton?: boolean
   onPress?: () => void
   /** Show a chevron when tappable. */
   chevron?: boolean
 }
 
 /** A list row: title, optional subtitle, right slot. 48px minimum touch target. */
-export function Row({ title, subtitle, right, onPress, chevron }: Props) {
+export function Row({ title, subtitle, right, rightIsButton = false, onPress, chevron }: Props) {
   const content = (
     <View style={styles.row}>
-      <View style={styles.text}>
+      <View style={styles.text} {...(onPress && rightIsButton ? cardBody(onPress) : null)}>
         <Text weight="medium" numberOfLines={2}>
           {title}
         </Text>
@@ -34,7 +37,7 @@ export function Row({ title, subtitle, right, onPress, chevron }: Props) {
   )
   if (!onPress) return content
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => (pressed ? styles.pressed : null)}>
+    <Pressable onPress={onPress} {...(rightIsButton ? cardOutside : { accessibilityRole: 'button' })} style={({ pressed }) => (pressed ? styles.pressed : null)}>
       {content}
     </Pressable>
   )

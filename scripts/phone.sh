@@ -69,6 +69,7 @@ DEV_ENV_FILE=".env.development.local"
 write_dev_env() {
   if [ -n "$DRY" ]; then say "  would write $DEV_ENV_FILE with EXPO_PUBLIC_API_URL=$API_URL"; return; fi
   printf 'EXPO_PUBLIC_API_URL=%s\n' "$API_URL" > "$DEV_ENV_FILE"
+  if [ -n "${EXPO_PUBLIC_MAIN_POS:-}" ]; then printf 'EXPO_PUBLIC_MAIN_POS=%s\n' "$EXPO_PUBLIC_MAIN_POS" >> "$DEV_ENV_FILE"; fi
 }
 remove_dev_env() { rm -f "$DEV_ENV_FILE"; }
 
@@ -81,6 +82,8 @@ fix_core_marker() {
 
 native_stale() {
   [ ! -d "$WORKSPACE" ] && return 0
+  # The main POS needs SQLite built with encryption (app.config.js).
+  [ -n "${EXPO_PUBLIC_MAIN_POS:-}" ] && ! grep -q '"expo.sqlite.useSQLCipher": "true"' ios/Podfile.properties.json 2>/dev/null && return 0
   [ app.json -nt ios/Podfile.lock ] && return 0
   [ package.json -nt ios/Podfile.lock ] && return 0
   # Our own native modules need a new pod install too.

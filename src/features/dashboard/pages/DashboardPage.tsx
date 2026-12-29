@@ -82,7 +82,7 @@ function TodayReport({ data, refreshing, updatedAt }: { data: TodayData; refresh
         subtitle={t('categories.subtitle')}
         rows={report.categorySales.slice(0, 6).map((r) => (r.name === 'Uncategorized' ? { ...r, name: t('categories.uncategorized') } : r))}
         emptyText={t('categories.empty')}
-        metaOf={(r) => t('categories.units', { count: format.number(r.quantity) })}
+        metaOf={(r) => t('categories.units', format.count(r.quantity))}
       />
       <TodayShifts shifts={report.shiftSales} />
       <SalesList title={t('staff.title')} subtitle={t('staff.subtitle')} rows={report.staffSales.slice(0, 6)} emptyText={t('staff.empty')} />
@@ -94,7 +94,7 @@ function TodayReport({ data, refreshing, updatedAt }: { data: TodayData; refresh
           subtitle={t('tables.subtitle')}
           rows={report.tableSales.slice(0, 6)}
           emptyText={t('tables.empty')}
-          metaOf={(r) => `${r.area} · ${t('sales.orders', { count: format.number(r.orderCount) })}`}
+          metaOf={(r) => `${r.area} · ${t('sales.orders', format.count(r.orderCount))}`}
         />
       ) : null}
       {report.locationSales.length > 1 ? (

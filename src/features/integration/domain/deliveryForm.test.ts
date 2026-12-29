@@ -20,7 +20,7 @@ test('create needs a location and a store id; edit only the store id', () => {
 })
 
 test('create input: blank credentials travel as null', () => {
-  assert.deepEqual(toCreateInput({ locationId: 'l', externalStoreId: ' 100 ', clientId: '', clientSecret: 's' }, 'RAPPI', 'b'), { businessId: 'b', locationId: 'l', platform: 'RAPPI', externalStoreId: '100', credentials: { clientId: null, clientSecret: 's' } })
+  assert.deepEqual(toCreateInput({ ...emptyDeliveryForm(), locationId: 'l', externalStoreId: ' 100 ', clientId: '', clientSecret: 's' }, 'RAPPI', 'b'), { businessId: 'b', locationId: 'l', platform: 'RAPPI', externalStoreId: '100', credentials: { clientId: null, clientSecret: 's' } })
 })
 
 test('update input: only retyped credential fields are sent, none at all when both are blank', () => {
@@ -28,4 +28,11 @@ test('update input: only retyped credential fields are sent, none at all when bo
   assert.deepEqual(toUpdateInput('c', base), { id: 'c', externalStoreId: '100' })
   assert.deepEqual(toUpdateInput('c', { ...base, clientSecret: 'new' }), { id: 'c', externalStoreId: '100', credentials: { clientSecret: 'new' } })
   assert.deepEqual(toUpdateInput('c', { ...base, clientId: 'a', clientSecret: 'b' }).credentials, { clientId: 'a', clientSecret: 'b' })
+})
+
+test("Rappi's webhook secret is sent only when typed", () => {
+  const typed = { ...emptyDeliveryForm(), externalStoreId: '100', webhookSecret: ' one, two ' }
+  assert.equal(toUpdateInput('c', typed).webhookSecret, 'one, two')
+  assert.equal(toCreateInput(typed, 'RAPPI', 'b').webhookSecret, 'one, two')
+  assert.equal('webhookSecret' in toUpdateInput('c', emptyDeliveryForm()), false)
 })

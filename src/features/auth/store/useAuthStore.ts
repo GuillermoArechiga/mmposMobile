@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { toAppError, type AppError } from '../../../shared/api/errors.ts'
+import { endsSession, toAppError, type AppError } from '../../../shared/api/errors.ts'
 import { useFormatSettings } from '../../../shared/format/formatSettings.ts'
 import { memoryCache } from '../../../shared/query/memoryCache.ts'
 import { sessionEvents } from '../../../shared/session/sessionEvents.ts'
@@ -52,8 +52,8 @@ export const useAuthStore = create<AuthState>((set) => ({
       set({ status: 'signedIn', user, error: null })
     } catch (err) {
       const error = toAppError(err)
-      // A flaky network must never sign anyone out: keep the tokens and offer a retry.
-      if (error.isConnectivity) set({ status: 'unreachable', error })
+      // A flaky network or a server in trouble must never sign anyone out: keep the tokens and offer a retry.
+      if (!endsSession(error)) set({ status: 'unreachable', error })
       else {
         await tokenStore.clear()
         set({ status: 'signedOut', user: null, error: null })
@@ -98,6 +98,6 @@ sessionEvents.onExpired(() => {
   if (useAuthStore.getState().status !== 'signedIn') return
   void tokenStore.clear()
   memoryCache.clear()
-  resetAllStores()
+  resetAllStores({ sessionEnded: true })
   useAuthStore.setState({ status: 'signedOut', user: null, reason: 'expired' })
 })

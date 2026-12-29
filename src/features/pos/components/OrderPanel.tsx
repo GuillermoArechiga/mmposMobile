@@ -1,14 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
-import { Ban, ChefHat, CreditCard, PauseCircle, Percent, Printer, Receipt } from 'lucide-react-native'
+import { Ban, CheckCircle2, ChefHat, CreditCard, PauseCircle, Percent, Printer, Receipt } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
+import { serverText } from '@/i18n/serverText'
 import { userMessageKey, type AppError } from '@/shared/api/errors'
+import { staffMay } from '@/shared/lan/staffPermissions'
+import { useStaffSession } from '@/shared/lan/staffSession'
 import { theme } from '@/shared/theme/theme'
 import { Button } from '@/shared/ui/Button'
 import { Text } from '@/shared/ui/Text'
-import { areItemsLocked, canCancelOrder, canDiscount, remainingDue } from '../domain/orderRules'
+import { areItemsLocked, remainingDue } from '../domain/orderRules'
 import type { Order, OrderItem } from '../schemas'
 import { posService } from '../services/posService'
+import { useCustomerView } from '../store/useCustomerView'
 import { CancelSheet, DiscountSheet, PaymentSheet } from './OrderSheets'
 import { TicketLines, TicketTotals } from './Ticket'
 
@@ -17,13 +21,14 @@ type Run = (write: () => Promise<Order>) => Promise<Order | null>
 type Props = {
   order: Order
   kind: 'restaurant' | 'retail'
-  role: string | null
   busy: boolean
   error: AppError | null
   run: Run
   /** The order left this screen: paid, held or canceled (the page goes back to tables / a new sale). */
   onDone: (why: 'paid' | 'held' | 'canceled') => void
   flash: (message: string) => void
+  /** The payment sheet opened or closed. */
+  onPaying?: (open: boolean) => void
 }
 
 /**
@@ -31,13 +36,26 @@ type Props = {
  * hold, request / reprint the bill (restaurant), discount and cancel (managers), and charge. Receipts and pre-tickets
  * print on the main's printers (D19).
  */
-export function OrderPanel({ order, kind, role, busy, error, run, onDone, flash }: Props) {
+export function OrderPanel({ order, kind, busy, error, run, onDone, flash, onPaying }: Props) {
   const { t } = useTranslation('pos')
   const [sheet, setSheet] = useState<'pay' | 'discount' | 'cancel' | null>(null)
-  const locked = areItemsLocked(order.status, role)
+  const openSheet = (next: typeof sheet) => {
+    setSheet(next)
+    onPaying?.(next === 'pay')
+  }
+  const staff = useStaffSession((s) => s.user)
+  const mayDiscount = kind === 'restaurant' && staffMay(staff, 'discount')
+  const mayCancel = staffMay(staff, 'cancelOrder')
+  const locked = areItemsLocked(order.status, staffMay(staff, 'editBilled'))
   const hasLines = order.items.some((l) => l.isActive)
   const restaurant = kind === 'restaurant'
   const billing = order.status === 'BILLING'
+
+  // A store's customer follows the sale; a table only sees its bill once it is asked for.
+  const setCustomerOrder = useCustomerView((s) => s.setOrder)
+  const customerSees = !restaurant || billing || sheet === 'pay'
+  useEffect(() => setCustomerOrder(customerSees ? order : null), [setCustomerOrder, customerSees, order])
+  useEffect(() => () => setCustomerOrder(null), [setCustomerOrder])
 
   const quantity = (line: OrderItem, next: number) => void run(() => posService.setQuantity(order.id, line.id, next))
   const remove = (line: OrderItem) => void run(() => posService.removeLine(line.id))
@@ -58,21 +76,23 @@ export function OrderPanel({ order, kind, role, busy, error, run, onDone, flash 
     if (await run(() => posService.requestBill(order.id))) flash(t('toast.bill'))
   }
   async function pay(method: string, amount: number) {
+    const given = useCustomerView.getState().payment
     const next = await run(() => posService.addPayment(order.id, method, amount))
     if (!next) return
     if (next.status === 'PAID' || remainingDue(next) <= 0) {
-      setSheet(null)
+      openSheet(null)
+      useCustomerView.getState().markPaid({ total: amount, received: given?.received ?? null, change: given?.change ?? 0 })
       void posService.printReceipt(order.id).catch(() => {})
       flash(t('toast.paid'))
       onDone('paid')
     }
   }
   async function discount(amount: number) {
-    if (await run(() => posService.applyDiscount(order.id, amount))) setSheet(null)
+    if (await run(() => posService.applyDiscount(order.id, amount))) openSheet(null)
   }
   async function cancel(reason: string) {
     if (await run(() => posService.setStatus(order.id, 'CANCELED', reason))) {
-      setSheet(null)
+      openSheet(null)
       flash(t('toast.canceled'))
       onDone('canceled')
     }
@@ -91,13 +111,18 @@ export function OrderPanel({ order, kind, role, busy, error, run, onDone, flash 
       {hasLines ? <TicketTotals order={order} /> : null}
       {error ? (
         <Text variant="caption" tone="error">
-          {error.serverMessage ?? t(userMessageKey(error))}
+          {serverText(error.serverMessage) ?? t(userMessageKey(error))}
         </Text>
       ) : null}
 
       {hasLines ? (
         <View style={styles.actions}>
-          <Button icon={CreditCard} label={t('actions.charge')} onPress={() => setSheet('pay')} disabled={busy} />
+          {/* Nothing is owed (a full discount): a payment of nothing closes it, as on the computer. */}
+          {!staffMay(staff, 'charge') ? null : remainingDue(order) > 0 ? (
+            <Button icon={CreditCard} label={t('actions.charge')} onPress={() => openSheet('pay')} disabled={busy} />
+          ) : (
+            <Button icon={CheckCircle2} label={t('actions.closeOrder')} onPress={() => void pay('CASH', 0)} disabled={busy} />
+          )}
           <View style={styles.row}>
             {restaurant && !billing ? (
               <View style={styles.cell}>
@@ -119,16 +144,16 @@ export function OrderPanel({ order, kind, role, busy, error, run, onDone, flash 
               </View>
             ) : null}
           </View>
-          {canDiscount(role) || canCancelOrder(role) ? (
+          {mayDiscount || mayCancel ? (
             <View style={styles.row}>
-              {restaurant && canDiscount(role) ? (
+              {mayDiscount ? (
                 <View style={styles.cell}>
-                  <Button variant="ghost" size="sm" icon={Percent} label={t('actions.discount')} onPress={() => setSheet('discount')} disabled={busy} />
+                  <Button variant="ghost" size="sm" icon={Percent} label={t('actions.discount')} onPress={() => openSheet('discount')} disabled={busy} />
                 </View>
               ) : null}
-              {canCancelOrder(role) ? (
+              {mayCancel ? (
                 <View style={styles.cell}>
-                  <Button variant="ghost" size="sm" icon={Ban} label={t('actions.cancel')} onPress={() => setSheet('cancel')} disabled={busy} />
+                  <Button variant="ghost" size="sm" icon={Ban} label={t('actions.cancel')} onPress={() => openSheet('cancel')} disabled={busy} />
                 </View>
               ) : null}
             </View>
@@ -136,9 +161,9 @@ export function OrderPanel({ order, kind, role, busy, error, run, onDone, flash 
         </View>
       ) : null}
 
-      <PaymentSheet order={order} visible={sheet === 'pay'} onClose={() => setSheet(null)} onPay={(m, a) => void pay(m, a)} busy={busy} />
-      <DiscountSheet order={order} visible={sheet === 'discount'} onClose={() => setSheet(null)} onApply={(a) => void discount(a)} busy={busy} />
-      <CancelSheet visible={sheet === 'cancel'} onClose={() => setSheet(null)} onConfirm={(r) => void cancel(r)} busy={busy} />
+      <PaymentSheet order={order} visible={sheet === 'pay'} onClose={() => openSheet(null)} onPay={(m, a) => void pay(m, a)} busy={busy} />
+      <DiscountSheet order={order} visible={sheet === 'discount'} onClose={() => openSheet(null)} onApply={(a) => void discount(a)} busy={busy} />
+      <CancelSheet visible={sheet === 'cancel'} onClose={() => openSheet(null)} onConfirm={(r) => void cancel(r)} busy={busy} />
     </View>
   )
 }

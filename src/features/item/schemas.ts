@@ -9,7 +9,8 @@ export const variationSchema = z.object({
   cost: nullableNum,
   isActive: flag,
   sku: optStr,
-  barcode: optStr
+  barcode: optStr,
+  deletedAt: optStr
 })
 export type Variation = z.infer<typeof variationSchema>
 
@@ -35,6 +36,7 @@ export const itemSchema = z.object({
   sku: optStr,
   barcode: optStr,
   isActive: flag,
+  deletedAt: optStr,
   trackInventory: flag,
   inventoryMode: optStr,
   productType: optStr,

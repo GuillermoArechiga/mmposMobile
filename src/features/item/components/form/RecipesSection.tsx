@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { Layers, Plus, Trash2, X } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
+import { serverText } from '@/i18n/serverText'
 import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
@@ -68,7 +69,7 @@ export function RecipesSection({ selfId, rows, onAdd, onRemove }: { selfId: stri
       )}
       {failure ? (
         <Text variant="caption" tone="error">
-          {failure.serverMessage ?? t(userMessageKey(failure))}
+          {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
         </Text>
       ) : null}
 
@@ -115,7 +116,7 @@ function AddIngredient({ selfId, rows, onAdd }: { selfId: string | null; rows: R
       await onAdd({ ingredient: picked, variation, quantity: qty })
     } catch (err) {
       const e = toAppError(err)
-      setError(e.serverMessage ?? t(userMessageKey(e)))
+      setError(serverText(e.serverMessage) ?? t(userMessageKey(e)))
     } finally {
       setBusy(false)
     }

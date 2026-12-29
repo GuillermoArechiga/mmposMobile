@@ -1,5 +1,6 @@
+import { serverText } from '@/i18n/serverText'
 import { ListSkeleton } from '@/shared/ui/Skeleton'
-import { Power, RotateCcw, Trash2, Plus as PlusIcon, Users as UsersIcon } from 'lucide-react-native'
+import { Power, RotateCcw, ShieldCheck, Trash2, Plus as PlusIcon, Users as UsersIcon } from 'lucide-react-native'
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -12,6 +13,7 @@ import { theme } from '@/shared/theme/theme'
 import { Badge } from '@/shared/ui/Badge'
 import { Button } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
+import { cardBody } from '@/shared/ui/splitAccess'
 import { confirmAction } from '@/shared/ui/confirm'
 import { IconButton } from '@/shared/ui/IconButton'
 import { formatNational } from '@/shared/ui/phoneFormat'
@@ -22,13 +24,14 @@ import { Text } from '@/shared/ui/Text'
 import { toneColors } from '@/shared/ui/tone'
 import { useAuthStore } from '@/features/auth/store/useAuthStore'
 import { AppScreen } from '@/features/shell/components/AppScreen'
+import { RolePermissions } from '../components/RolePermissions'
 import { UserForm } from '../components/UserForm'
-import { assignableRoles, canManage, canRestore, meFirst, emptyUserForm, formFromUser, fullName, toCreateInput, toUpdateInput, usersFor } from '../domain/userRules'
+import { assignableRoles, canManage, rolesFor, meFirst, emptyUserForm, formFromUser, fullName, toCreateInput, toUpdateInput, usersFor } from '../domain/userRules'
 import { initialsOf } from '@/features/settings/domain/profile'
 import { userService } from '../services/userService'
 import type { User } from '../schemas'
 
-type View_ = 'active' | 'deleted'
+type View_ = 'active' | 'deleted' | 'permissions'
 
 /** The web's Users page: staff list with Active / Deleted tabs, add, edit, turn on/off, delete (soft), restore. */
 export function UsersPage() {
@@ -40,7 +43,7 @@ export function UsersPage() {
   const [busyId, setBusyId] = useState<string | null>(null)
   const state = useLiveQuery<User[]>({ cacheKey: queryKey('all', 'users'), fetcher: () => userService.list() })
 
-  const users = meFirst(usersFor(state.data ?? [], view), me?.id)
+  const users = meFirst(usersFor(state.data ?? [], view === 'deleted' ? 'deleted' : 'active'), me?.id)
   const deletedCount = usersFor(state.data ?? [], 'deleted').length
 
   async function run(id: string, action: () => Promise<void>) {
@@ -58,51 +61,54 @@ export function UsersPage() {
 
   return (
     <AppScreen icon={UsersIcon} hue="cyan" title={t('title')} subtitle={t('subtitle')} withLocation={false} backTo="/manager/settings" onRefresh={() => state.refetch()} actions={[{ label: t('addUser'), icon: PlusIcon, onPress: () => setTarget('new'), primary: true }]}>
-      <Tabs tabs={[{ value: 'active', label: t('tabs.active') }, { value: 'deleted', label: t('tabs.deleted'), icon: Trash2, count: deletedCount > 0 ? deletedCount : undefined }]} value={view} onChange={setView} />
+      <Tabs tabs={[{ value: 'active', label: t('tabs.active') }, { value: 'deleted', label: t('tabs.deleted'), icon: Trash2, count: deletedCount > 0 ? deletedCount : undefined }, { value: 'permissions', label: t('tabs.permissions'), icon: ShieldCheck }]} value={view} onChange={setView} />
       {actionError ? (
         <Text variant="caption" tone="error">
-          {actionError.serverMessage ?? t(userMessageKey(actionError))}
+          {serverText(actionError.serverMessage) ?? t(userMessageKey(actionError))}
         </Text>
       ) : null}
-      <QueryBoundary state={state} skeleton={<ListSkeleton rows={6} />} onRetry={() => void state.refetch()} isEmpty={() => users.length === 0} emptyMessage={view === 'deleted' ? t('list.noDeleted') : t('list.noUsers')}>
-        {() => (
-          <>
-            <Text variant="caption" tone="muted">
-              {t('list.total', { count: users.length })}
-            </Text>
-            {users.map((user) => (
-              <UserRow
-                key={user.id}
-                user={user}
-                isMe={user.id === me?.id}
-                deleted={view === 'deleted'}
-                busy={busyId === user.id}
-                manageable={canManage(me, user)}
-                canRestore={canRestore(me?.role)}
-                onEdit={() => setTarget(user)}
-                onToggle={() => void run(user.id, () => userService.setActive(user.id, !user.isActive))}
-                onDelete={() =>
-                  confirmAction({
-                    title: t('list.deleteTitle', { name: fullName(user) || user.email || '—' }),
-                    body: t('list.deleteBody'),
-                    confirmLabel: t('list.delete'),
-                    cancelLabel: t('form.cancel'),
-                    onConfirm: () => run(user.id, () => userService.remove(user.id))
-                  })
-                }
-                onRestore={() => void run(user.id, () => userService.restore(user.id))}
-              />
-            ))}
-          </>
-        )}
-      </QueryBoundary>
+      {view === 'permissions' ? (
+        <RolePermissions />
+      ) : (
+        <QueryBoundary state={state} skeleton={<ListSkeleton rows={6} />} onRetry={() => void state.refetch()} isEmpty={() => users.length === 0} emptyMessage={view === 'deleted' ? t('list.noDeleted') : t('list.noUsers')}>
+          {() => (
+            <>
+              <Text variant="caption" tone="muted">
+                {t('list.total', { count: users.length })}
+              </Text>
+              {users.map((user) => (
+                <UserRow
+                  key={user.id}
+                  user={user}
+                  isMe={user.id === me?.id}
+                  deleted={view === 'deleted'}
+                  busy={busyId === user.id}
+                  manageable={canManage(me, user)}
+                  onEdit={() => setTarget(user)}
+                  onToggle={() => void run(user.id, () => userService.setActive(user.id, !user.isActive))}
+                  onDelete={() =>
+                    confirmAction({
+                      title: t('list.deleteTitle', { name: fullName(user) || user.email || '—' }),
+                      body: t('list.deleteBody'),
+                      confirmLabel: t('list.delete'),
+                      cancelLabel: t('form.cancel'),
+                      onConfirm: () => run(user.id, () => userService.remove(user.id))
+                    })
+                  }
+                  onRestore={() => void run(user.id, () => userService.restore(user.id))}
+                />
+              ))}
+            </>
+          )}
+        </QueryBoundary>
+      )}
 
       <SheetModal visible={target !== null} title={target === 'new' ? t('addUser') : t('form.updateUser')} onClose={() => setTarget(null)}>
         {target ? (
           <UserForm
             key={target === 'new' ? 'new' : target.id}
             initial={target === 'new' ? emptyUserForm(assignableRoles(me?.role)[0]) : formFromUser(target, target.id === me?.id)}
-            roles={target !== 'new' && target.id === me?.id ? null : assignableRoles(me?.role)}
+            roles={target === 'new' ? assignableRoles(me?.role) : rolesFor(me, target)}
             lockPhone={target !== 'new' && target.id === me?.id}
             submitLabel={target === 'new' ? t('form.saveUser') : t('form.updateUser')}
             onSubmit={async (values) => {
@@ -124,9 +130,8 @@ type RowProps = {
   isMe: boolean
   deleted: boolean
   busy: boolean
-  /** Turn on/off and delete: admins, never on their own row. */
+  /** Turn on/off, delete and restore. */
   manageable: boolean
-  canRestore: boolean
   onEdit: () => void
   onToggle: () => void
   onDelete: () => void
@@ -134,7 +139,7 @@ type RowProps = {
 }
 
 /** One staff member: avatar (status ring), name, one contact line, role, and compact actions on the right. */
-function UserRow({ user, isMe, deleted, busy, manageable, canRestore: restorable, onEdit, onToggle, onDelete, onRestore }: RowProps) {
+function UserRow({ user, isMe, deleted, busy, manageable, onEdit, onToggle, onDelete, onRestore }: RowProps) {
   const { t } = useTranslation('user')
   const format = useFormatters()
   const inactive = deleted || !user.isActive
@@ -148,7 +153,7 @@ function UserRow({ user, isMe, deleted, busy, manageable, canRestore: restorable
   const contact = [user.email, phone].filter(Boolean).join(' · ') || t('list.contactNone')
 
   return (
-    <Card onPress={deleted ? undefined : onEdit} accessibilityLabel={`${fullName(user) || user.email || '—'}, ${statusLabel}`} style={isMe ? styles.mine : undefined}>
+    <Card onPress={deleted ? undefined : onEdit} hasButtons style={isMe ? styles.mine : undefined}>
       <View style={styles.row}>
         <View style={[styles.ring, online ? styles.ringOn : null]}>
           <View style={[styles.avatar, { backgroundColor: avatar.bg }]}>
@@ -159,7 +164,10 @@ function UserRow({ user, isMe, deleted, busy, manageable, canRestore: restorable
           {online ? <View style={styles.onlineDot} /> : null}
         </View>
 
-        <View style={[styles.info, inactive ? styles.dim : null]}>
+        <View
+          style={[styles.info, inactive ? styles.dim : null]}
+          {...cardBody(deleted ? undefined : onEdit, `${fullName(user) || user.email || '—'}, ${t(`roles.${user.role}`, { defaultValue: user.role })}, ${statusLabel}`)}
+        >
           <View style={styles.nameLine}>
             <Text weight="semibold" numberOfLines={1} style={styles.name}>
               {fullName(user) || user.email || '—'}
@@ -180,7 +188,7 @@ function UserRow({ user, isMe, deleted, busy, manageable, canRestore: restorable
         </View>
 
         {deleted ? (
-          restorable ? <Button size="sm" variant="outline" block={false} icon={RotateCcw} label={t('list.restore')} onPress={onRestore} loading={busy} /> : null
+          manageable ? <Button size="sm" variant="outline" block={false} icon={RotateCcw} label={t('list.restore')} onPress={onRestore} loading={busy} /> : null
         ) : manageable ? (
           <View style={styles.actions}>
             <IconButton icon={Power} tone={user.isActive ? 'neutral' : 'success'} label={user.isActive ? t('list.disable') : t('list.enable')} onPress={onToggle} disabled={busy} />

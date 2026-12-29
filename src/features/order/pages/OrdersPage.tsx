@@ -56,6 +56,12 @@ export function OrdersPage() {
   })
   const devices = useLiveQuery<Device[]>({ cacheKey: queryKey('all', 'devices'), fetcher: () => deviceService.list(), enabled: loaded })
   const facturama = useLiveQuery<FacturamaConnection[]>({ cacheKey: queryKey('all', 'facturama'), fetcher: () => integrationService.facturamaConnections(), enabled: loaded && FEATURES.integrations })
+  const orderIds = (state.data?.groups ?? []).flatMap((g) => g.orders.map((o) => o.id))
+  const invoiced = useLiveQuery<string[]>({
+    cacheKey: queryKey(locationId ?? 'all', 'invoicedOrders', { page, start: range.startDate, end: range.endDate, first: orderIds[0] }),
+    fetcher: () => integrationService.invoicedOrderIds(orderIds),
+    enabled: orderIds.length > 0 && (facturama.data ?? []).length > 0
+  })
   const showTable = locationHasRestaurantDevice(devices.data ?? [], locationId)
 
   const groups = filterGroups(state.data?.groups ?? [], { search, status })
@@ -84,7 +90,7 @@ export function OrdersPage() {
   const subtitle = `${t('subtitle', { count: totalFiltered })}${totalOrders > 0 && totalOrders !== totalFiltered ? ` · ${t('pagination.ofTotal', { total: totalOrders })}` : ''}`
 
   return (
-    <AppScreen icon={ClipboardListIcon} hue="violet" title={t('title')} subtitle={subtitle} onRefresh={() => state.refetch()}>
+    <AppScreen icon={ClipboardListIcon} hue="violet" title={t('title')} subtitle={subtitle} onRefresh={async () => void (await Promise.all([state.refetch(), invoiced.refetch()]))}>
       <View style={styles.filters}>
         <TextField
           icon={SearchIcon}
@@ -142,7 +148,7 @@ export function OrdersPage() {
                       showTable={showTable}
                       canCancel={cancelable(order, group.shift)}
                       onCancel={() => setCancelTarget(order)}
-                      invoice={FEATURES.integrations && isInvoiceable(order.status) ? { configured: invoiceConfigured(facturama.data ?? [], order.locationId), onPress: () => setInvoiceOrderId(order.id) } : undefined}
+                      invoice={FEATURES.integrations && isInvoiceable(order.status) ? { configured: invoiceConfigured(facturama.data ?? [], order.locationId), invoiced: (invoiced.data ?? []).includes(order.id), onPress: () => setInvoiceOrderId(order.id) } : undefined}
                     />
                   ))}
                 </View>
@@ -169,7 +175,7 @@ export function OrdersPage() {
         }}
       />
       <ShiftDetailSheet shiftId={shiftId} onClose={() => setShiftId(null)} />
-      {FEATURES.integrations ? <InvoiceSheet orderId={invoiceOrderId} onClose={() => setInvoiceOrderId(null)} /> : null}
+      {FEATURES.integrations ? <InvoiceSheet orderId={invoiceOrderId} onClose={() => setInvoiceOrderId(null)} onInvoiced={() => void invoiced.refetch()} /> : null}
     </AppScreen>
   )
 }

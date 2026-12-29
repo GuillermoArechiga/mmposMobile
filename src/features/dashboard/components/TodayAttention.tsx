@@ -75,7 +75,7 @@ export function TodayAttention({ report }: { report: Report }) {
         key="cost"
         icon={Tag}
         tone="warning"
-        title={t('attention.noCost', { count: format.number(profit.unitsWithoutCost) })}
+        title={t('attention.noCost', format.count(profit.unitsWithoutCost))}
         cta={{ label: t('attention.addCosts'), onPress: go('/manager/items') }}
       />
     )

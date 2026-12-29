@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { toAppError, type AppError } from '../../../shared/api/errors.ts'
+import { isOpenOrder } from '../domain/orderRules.ts'
 import { posService } from '../services/posService.ts'
 import type { Order } from '../schemas.ts'
 
@@ -15,6 +16,9 @@ export function useOrder(orderId: string | null, liveTick: number) {
   } | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<AppError | null>(null)
+  const [closedElsewhere, setClosedElsewhere] = useState<string | null>(null)
+  // The orders this screen already knows to be closed, because it closed them itself.
+  const closedHereRef = useRef(new Set<string>())
 
   useEffect(() => {
     if (!orderId) return undefined
@@ -22,7 +26,9 @@ export function useOrder(orderId: string | null, liveTick: number) {
     posService
       .getOrder(orderId)
       .then((o) => {
-        if (active) setLoaded({ id: orderId, order: o ?? null })
+        if (!active) return
+        setLoaded({ id: orderId, order: o ?? null })
+        if (o && !isOpenOrder(o) && !closedHereRef.current.has(orderId)) setClosedElsewhere(orderId)
       })
       .catch((err) => {
         if (active) setError(toAppError(err))
@@ -42,6 +48,7 @@ export function useOrder(orderId: string | null, liveTick: number) {
     setError(null)
     try {
       const next = await write()
+      if (!isOpenOrder(next)) closedHereRef.current.add(next.id)
       setLoaded({ id: next.id, order: next })
       return next
     } catch (err) {
@@ -52,5 +59,8 @@ export function useOrder(orderId: string | null, liveTick: number) {
     }
   }, [])
 
-  return { order, loading, busy, error, setError, run }
+  // Still being saved here: the answer of that write says how the order ended.
+  const gone = Boolean(orderId) && closedElsewhere === orderId && !busy
+
+  return { order, loading, busy, error, setError, run, closedElsewhere: gone }
 }

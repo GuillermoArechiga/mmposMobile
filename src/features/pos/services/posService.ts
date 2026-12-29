@@ -11,7 +11,9 @@ import {
   menuItemSchema,
   orderSchema,
   paymentMethodSchema,
+  personSchema,
   posStateSchema,
+  priceCheckSchema,
   shiftSchema,
   tableSchema,
   unlockSchema,
@@ -38,11 +40,20 @@ export const posService = {
       const e = toAppError(err)
       if (e.code === 'VALIDATION') {
         if (e.serverMessage === 'PIN_LOCKED') throw new AppError('STAFF_PIN_LOCKED')
+        if (e.serverMessage === 'PIN_IS_DEFAULT') throw new AppError('STAFF_PIN_DEFAULT')
         if (e.serverMessage === 'ROLE_NOT_ALLOWED') throw new AppError('STAFF_ROLE')
         throw new AppError('STAFF_PIN_WRONG')
       }
       throw e
     }
+  },
+
+  /** Who still has the PIN every administrator starts with, of those who may unlock this device. */
+  defaultPinPeople: () => rpc.call('staff:defaultPinPeople', [], { schema: list(personSchema) }),
+  /** Gives that person their own PIN and unlocks with it. */
+  async replaceDefaultPin(userId: string, pin: string) {
+    const { session, user } = await rpc.call('staff:replaceDefaultPin', [{ userId, pin }], { schema: unlockSchema })
+    useStaffSession.getState().start(session, { ...user, lastName: user.lastName ?? null })
   },
 
   /** Ends the session here right away; telling the main is best effort (it expires idle sessions anyway). */
@@ -71,6 +82,8 @@ export const posService = {
     rpc.call('item:findByCode', [{ code, locationId, activeOnly: true }], {
       schema: findByCodeSchema
     }),
+  /** Prices for a scanned code or typed text. Only reads: no order is opened. */
+  checkPrice: (query: string, locationId: string | null) => rpc.call('item:checkPrice', [{ query, locationId }], { schema: priceCheckSchema }),
 
   // ── shift + live state ──────────────────────────────────────────────────
   activeShift: (locationId: string) =>

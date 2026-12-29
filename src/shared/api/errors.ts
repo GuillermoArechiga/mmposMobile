@@ -17,6 +17,7 @@ export type ErrorCode =
   | 'STAFF_LOCKED' // handheld: nobody is unlocked (or the staff session expired) — show the PIN pad
   | 'STAFF_PIN_WRONG' // handheld: that staff PIN is not valid at this location
   | 'STAFF_PIN_LOCKED' // handheld: too many wrong staff PINs, wait a minute
+  | 'STAFF_PIN_DEFAULT' // the PIN every administrator starts with, to be replaced before selling
   | 'STAFF_ROLE' // handheld: that person's role cannot sell
   | 'MAIN_TOO_OLD' // the main's app is older than this feature needs
   | 'SERVER' // unexpected answer from the main
@@ -30,13 +31,16 @@ export class AppError extends Error {
   detail: string | null
   /** The server's own message / error code for VALIDATION errors (e.g. INVALID_CREDENTIALS). */
   serverMessage: string | null
+  /** The rest of a refusal's body, when it says more than a message (e.g. which device is the main). Not validated. */
+  data: unknown
 
-  constructor(code: ErrorCode, detail: string | null = null, serverMessage: string | null = null) {
+  constructor(code: ErrorCode, detail: string | null = null, serverMessage: string | null = null, data: unknown = null) {
     super(`${code}${detail ? `: ${detail}` : ''}`)
     this.name = 'AppError'
     this.code = code
     this.detail = detail
     this.serverMessage = serverMessage
+    this.data = data
   }
 
   /** Worth showing what we last had and retrying later. */
@@ -44,6 +48,12 @@ export class AppError extends Error {
     return this.code === 'NETWORK' || this.code === 'TIMEOUT'
   }
 }
+
+// The server's own words for "this session is over".
+const SESSION_OVER = new Set(['Unauthorized', 'UNAUTHORIZED', 'INVALID_REFRESH_TOKEN', 'USER_DISABLED'])
+
+/** Only these sign anyone out: a server that is down or in trouble says nothing about the session. */
+export const endsSession = (error: AppError): boolean => error.code === 'SESSION_EXPIRED' || (error.serverMessage !== null && SESSION_OVER.has(error.serverMessage))
 
 export const isAppError = (value: unknown): value is AppError => value instanceof AppError
 
@@ -66,6 +76,7 @@ const MESSAGE_KEYS: Record<ErrorCode, string> = {
   STAFF_LOCKED: 'errors:staffLocked',
   STAFF_PIN_WRONG: 'errors:staffPinWrong',
   STAFF_PIN_LOCKED: 'errors:staffPinLocked',
+  STAFF_PIN_DEFAULT: 'errors:fromServer.pinIsDefault',
   STAFF_ROLE: 'errors:staffRole',
   MAIN_TOO_OLD: 'errors:mainTooOld',
   SERVER: 'errors:server',

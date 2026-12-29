@@ -3,6 +3,7 @@ import esErrors from './locales/es/errors.ts'
 import esSetup from './locales/es/setup.ts'
 import esLink from './locales/es/link.ts'
 import esPos from './locales/es/pos.ts'
+import esMainPos from './locales/es/mainPos.ts'
 import esKitchen from './locales/es/kitchen.ts'
 import esDisplay from './locales/es/display.ts'
 import esNav from './locales/es/nav.ts'
@@ -31,6 +32,7 @@ import enErrors from './locales/en/errors.ts'
 import enSetup from './locales/en/setup.ts'
 import enLink from './locales/en/link.ts'
 import enPos from './locales/en/pos.ts'
+import enMainPos from './locales/en/mainPos.ts'
 import enKitchen from './locales/en/kitchen.ts'
 import enDisplay from './locales/en/display.ts'
 import enNav from './locales/en/nav.ts'
@@ -63,6 +65,7 @@ export const resources = {
     setup: esSetup,
     link: esLink,
     pos: esPos,
+    mainPos: esMainPos,
     kitchen: esKitchen,
     display: esDisplay,
     nav: esNav,
@@ -93,6 +96,7 @@ export const resources = {
     setup: enSetup,
     link: enLink,
     pos: enPos,
+    mainPos: enMainPos,
     kitchen: enKitchen,
     display: enDisplay,
     nav: enNav,

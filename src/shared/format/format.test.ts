@@ -11,6 +11,15 @@ test('money has two decimals, the business currency and a true minus sign', () =
   assert.equal(formatMoney(Number.NaN, 'en', 'USD'), '$0.00')
 })
 
+test('money is written the way its currency\'s country does, in either language', () => {
+  for (const lang of ['es', 'en'] as const) {
+    assert.equal(formatMoney(1234, lang, 'MXN'), '$1,234.00')
+    assert.equal(formatMoney(1234, lang, 'USD'), '$1,234.00')
+  }
+  assert.equal(formatMoney(1234.5, 'es', 'GBP'), '£1,234.50')
+  assert.equal(formatMoney(12345.5, 'en', 'EUR'), '€12,345.50')
+})
+
 test('numbers and percents follow the language', () => {
   assert.equal(formatNumber(1234.567, 'en', 2), '1,234.57')
   assert.equal(formatNumber(2, 'en', 3), '2')

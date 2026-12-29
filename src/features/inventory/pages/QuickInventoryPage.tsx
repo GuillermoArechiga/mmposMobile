@@ -32,17 +32,18 @@ export function QuickInventoryPage() {
   )
 }
 
-async function saveToCloud(locationId: string | null, { entry, mode, amount, current, cost, reason }: QuickSaveInput) {
-  const plan = planQuickSave({ mode, amount, current })
+async function saveToCloud(locationId: string | null, { entry, mode, amount, current, cost, reason, confirmation }: QuickSaveInput) {
+  const plan = confirmation?.stockSaved ? ({ kind: 'none' } as const) : planQuickSave({ mode, amount, current })
   if (!locationId || plan.kind === 'invalid') return { changed: false }
   const target = { locationId, itemId: entry.itemId, variationId: entry.variationId }
   if (plan.kind === 'restock') {
-    await inventoryService.batchRestock({ locationId, items: [{ itemId: entry.itemId, variationId: entry.variationId, quantity: plan.quantity, movementDate: null }], reason })
+    await inventoryService.batchRestock({ locationId, items: [{ itemId: entry.itemId, variationId: entry.variationId, quantity: plan.quantity, movementDate: null }], reason, requestId: confirmation?.requestId })
   } else if (plan.kind === 'adjust') {
-    await inventoryService.adjust({ ...target, type: 'ADJUSTMENT', quantity: plan.quantity, reason })
+    await inventoryService.adjust({ ...target, type: 'ADJUSTMENT', quantity: plan.quantity, reason, requestId: confirmation?.requestId })
   } else if (plan.kind === 'init') {
     await inventoryService.init({ ...target, quantity: plan.quantity, minStock: null, maxStock: null })
   }
+  if (confirmation) confirmation.stockSaved = true
   if (cost !== null) {
     if (entry.variationId) await itemService.updateVariation({ id: entry.variationId, cost })
     else await itemService.update({ id: entry.itemId, cost })

@@ -44,7 +44,7 @@ export function PaymentMix({ rows, salesTotal = 0 }: { rows: Report['paymentMeth
                 <View style={[styles.swatch, { backgroundColor: methodColor(r.method) }]} />
                 <View style={styles.name}>
                   <Text numberOfLines={1}>{label(r.method)}</Text>
-                  <Text variant="label">{t('payments.orders', { count: format.number(r.orderCount) })}</Text>
+                  <Text variant="label">{t('payments.orders', format.count(r.orderCount))}</Text>
                 </View>
                 <Text variant="money" style={styles.amount}>
                   {format.money(r.total)}
@@ -81,7 +81,7 @@ export function TopProducts({ rows }: { rows: Report['topItems'] }) {
             name: r.name,
             value: format.money(r.netSales),
             share: shareOfMax(r.netSales, max),
-            meta: [t('products.units', { count: format.number(r.quantity) }), r.hasCost ? t('products.profit', { amount: format.money(r.grossProfit) }) : null]
+            meta: [t('products.units', format.count(r.quantity)), r.hasCost ? t('products.profit', { amount: format.money(r.grossProfit) }) : null]
               .filter(Boolean)
               .join(' · ')
           }))}
@@ -121,7 +121,7 @@ export function SalesList<T extends SalesRow>({
             name: r.name,
             value: format.money(r.netSales),
             share: shareOfMax(r.netSales, max),
-            meta: metaOf ? metaOf(r) : t('sales.orders', { count: format.number(r.orderCount) })
+            meta: metaOf ? metaOf(r) : t('sales.orders', format.count(r.orderCount))
           }))}
         />
       )}

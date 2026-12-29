@@ -1,6 +1,6 @@
 export default {
   stock: {
-    roleDenied: 'Solo un administrador o gerente puede cambiar el inventario.',
+    roleDenied: 'Tu rol no puede recibir mercancía ni contar inventario. Un administrador puede activarlo en Usuarios › Permisos.',
     untracked: 'Este producto tiene el control de inventario apagado: venderlo no descuenta existencias. Actívalo en el equipo principal.',
     retry: 'Reintentar',
     checkBeforeRetry: 'No llegó la respuesta. Revisa las existencias actuales antes de guardar otra vez.'
@@ -35,6 +35,8 @@ export default {
     offline: 'Sin conexión con el principal. Reintentando…'
   },
   shift: {
+    closedTitle: 'Turno cerrado',
+    cannotOpen: 'Tu rol no puede abrir turno. Pide a un administrador o gerente que lo abra.',
     openTitle: 'Abrir turno',
     openBody: 'No hay turno abierto en esta sucursal. Cuenta el efectivo inicial de la caja.',
     openingCash: 'Efectivo inicial',
@@ -89,6 +91,7 @@ export default {
   ticket: {
     empty: 'Agrega productos desde el menú.',
     emptyShort: 'Aún sin productos',
+    noLongerOpen: 'Esta orden ya no está abierta.',
     items_one: '{{count}} producto',
     items_other: '{{count}} productos',
     subtotal: 'Subtotal',
@@ -104,6 +107,7 @@ export default {
     remove: 'Quitar'
   },
   actions: {
+    closeOrder: 'Cerrar orden',
     kitchen: 'Cocina',
     hold: 'En espera',
     bill: 'Pedir cuenta',
@@ -155,14 +159,38 @@ export default {
     confirm: 'Cancelar orden',
     keep: 'Volver'
   },
+  priceCheck: {
+    title: 'Ver precio',
+    hint: 'Solo muestra el precio. No se agrega nada a una venta.',
+    variablePrice: 'El precio se define al vender',
+    taxIncluded: 'Los precios mostrados incluyen impuesto.',
+    notFound: 'Ningún producto coincide.'
+  },
+  activity: {
+    ready: 'Listo — toca para escanear',
+    selling: 'Venta en curso — toca para escanear',
+    paying: 'Cobrando la venta',
+    price: 'Consultando un precio',
+    search: 'Buscando un producto',
+    held: 'Eligiendo una venta en espera',
+    notFound: 'Producto no encontrado — toca para reintentar'
+  },
   retail: {
     title: 'Venta',
     scanOrSearch: 'Escanea o busca un producto',
-    held_one: '{{count}} en espera',
-    held_other: '{{count}} en espera',
-    heldTitle: 'Ventas en espera',
+    heldTitle: 'En espera',
     heldEmpty: 'No hay ventas en espera.',
     notFound: 'No hay un producto con ese código.',
-    readyToScan: 'Listo para escanear'
+    search: 'Busca un producto',
+    empty: 'No hay productos agregados. Escanea o busca uno para iniciar la venta.',
+    searchHint: 'Aquí aparecen los productos que busques.'
+  },
+  newPin: {
+    choose: 'Elige un PIN de 4 dígitos',
+    repeat: 'Escríbelo otra vez',
+    mismatch: 'Los PIN no coinciden. Empieza de nuevo.',
+    ownTitle: 'Crea tu propio PIN',
+    ownBody: '0000 es el PIN inicial de todos los administradores. Elige el tuyo para que nadie más lo use y tus ventas lleven tu nombre.',
+    whoAreYou: '¿Quién eres?'
   }
 }

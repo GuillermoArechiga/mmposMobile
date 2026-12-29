@@ -1,7 +1,11 @@
 export default {
   title: 'Integraciones',
-  subtitle: 'Conecta servicios de terceros, agrupados por país',
-  back: 'Regresar',
+  subtitle: 'Conecta servicios de terceros con tu negocio',
+  empty: {
+    title: 'Aún no hay integraciones para tu país',
+    body: 'Por ahora solo hay integraciones para México. Si tu negocio está en México, elige ese país en tu sucursal.',
+    action: 'Ir a Sucursales',
+  },
   countries: {
     mexico: 'México',
   },
@@ -14,15 +18,17 @@ export default {
     notConfigured: 'Sin configurar',
   },
   facturama: {
-    name: 'Facturama',
+    name: 'CFDI Express',
     description: 'Facturación electrónica (CFDI) para México',
-    setupTitle: 'Configurar Facturama',
-    editTitle: 'Editar conexión de Facturama',
+    setupTitle: 'Configurar CFDI Express',
+    connectionsCount_one: '{{count}} sucursal conectada',
+    connectionsCount_other: '{{count}} sucursales conectadas',
+    editTitle: 'Editar conexión de CFDI Express',
     accountInfo: {
       location: 'Sucursal',
       status: 'Estado',
       environment: 'Entorno',
-      sandbox: 'Sandbox',
+      sandbox: 'Pruebas (las facturas no son válidas)',
       production: 'Producción',
       expeditionPlace: 'Lugar de expedición',
       edit: 'Editar',

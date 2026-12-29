@@ -28,11 +28,14 @@ export function KitchenOrderCard({ order, now, onTake, onRelease }: { order: Kit
 
   return (
     <View
-      accessible
-      accessibilityLabel={`${title}, ${t(`status.${order.status}`, { defaultValue: order.status })}${waiting ? `, ${waiting}` : ''}`}
       style={[styles.card, urgency === 'ok' ? null : { borderColor: withOpacity(color, 0.6), backgroundColor: withOpacity(color, 0.06) }]}
     >
-      <View style={styles.header}>
+      {/* Read as one; the products, the notes and the buttons after it are read (and pressed) on their own. */}
+      <View
+        style={styles.header}
+        accessible
+        accessibilityLabel={`${title}, ${t(`status.${order.status}`, { defaultValue: order.status })}${waiting ? `, ${waiting}` : ''}`}
+      >
         <View style={styles.flex}>
           <Text variant="heading" numberOfLines={1}>
             {title}
@@ -62,7 +65,7 @@ export function KitchenOrderCard({ order, now, onTake, onRelease }: { order: Kit
           </Text>
         ) : (
           order.items.map((item) => (
-            <View key={item.id} style={styles.item}>
+            <View key={item.id} style={styles.item} accessible>
               <Text weight="bold" style={styles.quantity}>
                 {quantityText(item.quantity)}
               </Text>

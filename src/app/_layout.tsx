@@ -19,11 +19,10 @@ LogBox.ignoreLogs(['Sending `onAnimatedValueUpdate` with no listeners registered
 /** Reads what this phone remembers (language choice, mode, main-device link) before the first screen shows. */
 async function restoreLocalState() {
   // Each restore is independent: a failure in one must not strand the others (or the splash).
-  await Promise.allSettled([
-    useLanguageStore.getState().hydrate(),
-    useDeviceModeStore.getState().hydrate(),
-    useAuthStore.getState().hydrate()
-  ])
+  const session = useAuthStore.getState().hydrate()
+  await Promise.allSettled([useLanguageStore.getState().hydrate(), useDeviceModeStore.getState().hydrate()])
+  // A main POS opens without the server; the others show a sign-in or their data, so they wait to know which.
+  if (useDeviceModeStore.getState().mode !== 'main') await Promise.allSettled([session])
 }
 
 /** Root: bundled fonts, saved local state and the dark page background for every screen. */

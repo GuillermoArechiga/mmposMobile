@@ -47,10 +47,12 @@ export function createGqlClient(deps: GqlDeps) {
     } finally {
       clearTimeout(timer)
     }
+    // A proxy's error page, or a server in trouble: the same as not reaching it.
+    if (res.status >= 500) throw new AppError('NETWORK', `HTTP ${res.status}`)
     try {
       return (await res.json()) as GqlBody
     } catch {
-      throw new AppError('SERVER', `HTTP ${res.status}: not JSON`)
+      throw new AppError('NETWORK', `HTTP ${res.status}: not JSON`)
     }
   }
 

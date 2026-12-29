@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Animated, BackHandler, Easing, Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { Animated, BackHandler, Easing, Keyboard, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { usePathname, useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
@@ -48,6 +48,11 @@ export function AppMenu() {
     return () => animation.stop()
   }, [open, progress])
   const translateX = progress.interpolate({ inputRange: [0, 1], outputRange: [-width, 0] })
+
+  // A search's keyboard would cover half the menu and swallow the first tap on it.
+  useEffect(() => {
+    if (open) Keyboard.dismiss()
+  }, [open])
 
   // Android's back button closes the drawer before it leaves the page.
   useEffect(() => {
@@ -210,11 +215,12 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md, padding: theme.space.lg, borderBottomWidth: theme.borderWidth, borderBottomColor: withOpacity(theme.color.primary, 0.1) },
   close: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius.selector },
   flex: { flex: 1 },
-  nav: { paddingHorizontal: theme.space.md, paddingVertical: theme.space.lg, gap: theme.space.xl },
+  nav: { paddingHorizontal: theme.space.md, paddingVertical: theme.space.md, gap: theme.space.lg },
   section: { gap: theme.space.sm },
   sectionLabel: { paddingHorizontal: theme.space.sm, letterSpacing: 1.8, fontSize: 10, color: withOpacity(theme.color.text, 0.25) },
+  // All nine entries fit above the user card on a common phone: at 48 the last one (Settings) was half under it.
   item: {
-    minHeight: 48,
+    minHeight: theme.touch.minTarget,
     flexDirection: 'row',
     alignItems: 'center',
     gap: theme.space.md,

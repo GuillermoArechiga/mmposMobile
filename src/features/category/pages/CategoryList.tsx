@@ -1,3 +1,4 @@
+import { serverText } from '@/i18n/serverText'
 import { ListSkeleton } from '@/shared/ui/Skeleton'
 import { useEffect, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -90,7 +91,7 @@ function CategoryForm({ target, onDone, onCancel }: { target: CategoryRow | 'new
       <TextField label={t('categoryName')} value={name} onChangeText={setName} error={error} />
       {failure ? (
         <Text variant="caption" tone="error">
-          {failure.serverMessage ?? t(userMessageKey(failure))}
+          {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
         </Text>
       ) : null}
       <Button label={t('categorySave')} onPress={save} loading={busy} />

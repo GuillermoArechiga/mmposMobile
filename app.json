@@ -2,7 +2,7 @@
   "expo": {
     "name": "MMPos",
     "slug": "mmpos-mobile",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "owner": "novacodersdevs",
     "scheme": "mmpos",
     "orientation": "default",
@@ -88,7 +88,7 @@
         "CFBundleAllowMixedLocalizations": true,
         "CFBundleDisplayName": "mmPOS",
         "MMPosKeychainGroup": "$(AppIdentifierPrefix)cc.mmpos.mobile.shared",
-        "NSLocalNetworkUsageDescription": "mmPOS connects to your main POS on this Wi-Fi network to sell and take orders.",
+        "NSLocalNetworkUsageDescription": "mmPOS connects to your main POS on this Wi-Fi network to sell and take orders, and to your ticket printers.",
         "NSAppTransportSecurity": {
           "NSAllowsLocalNetworking": true
         }
@@ -124,6 +124,14 @@
       ],
       "expo-secure-store",
       "expo-sqlite",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
+        }
+      ],
       "@react-native-community/datetimepicker",
       [
         "expo-camera",
@@ -131,6 +139,14 @@
           "cameraPermission": "mmPOS uses the camera to scan product barcodes and the main POS's linking QR code.",
           "microphonePermission": false,
           "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "mmPOS opens the picture you choose as your ticket logo.",
+          "cameraPermission": "mmPOS uses the camera to scan product barcodes and the main POS's linking QR code.",
+          "microphonePermission": false
         }
       ],
       "@bacons/apple-targets"

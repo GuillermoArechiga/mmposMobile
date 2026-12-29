@@ -5,7 +5,10 @@ import { formatKgAs, toKg, type WeightUnit } from './weightUnits.ts'
 export type QuickMode = 'add' | 'adjust'
 
 /** One valid save: `amount` is what was typed in stock units (added, or the new total), `current` the count shown. */
-export type QuickSaveInput = { entry: RestockEntry; mode: QuickMode; amount: number; current: number | null; cost: number | null; reason: string | null }
+export type QuickSaveInput = { entry: RestockEntry; mode: QuickMode; amount: number; current: number | null; cost: number | null; reason: string | null; confirmation?: Confirmation }
+
+/** One press of "save" and its retries: the same id adds the stock once, and once it is in only the cost is left. */
+export type Confirmation = { requestId: string; stockSaved: boolean }
 
 /**
  * The product a scanned code names. A scanned code is an exact value, not a typed guess, but the server search is a
@@ -21,8 +24,8 @@ export function resolveScannedEntry(code: string, entries: readonly RestockEntry
 }
 
 /**
- * The number to start the amount field with: "adjust" starts from the current count (staff correct toward a number
- * they just counted), "add" always starts blank. Stock is stored in kg, so a weighed item shows it in the chosen unit
+ * The hint of the empty amount field: "adjust" shows the current count, "add" nothing. It is never typed in for them:
+ * digits added to a filled-in 19 turned a count of 15 into 1915. Stock is stored in kg, so a weighed item shows it in the chosen unit
  * (never the raw kilogram figure under a "g" toggle, which would be 1000x off).
  */
 export function startingAmount(mode: QuickMode, current: number | null, weight: boolean, unit: WeightUnit): string {

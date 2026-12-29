@@ -8,6 +8,10 @@ export default {
       title: 'Manage my business',
       description: "Sign in with your mmPOS account: today's sales, reports, orders, products and stock, from anywhere."
     },
+    main: {
+      title: 'Main POS',
+      description: 'The location’s main till: keeps the sales on this device and works without internet. Only one per location.'
+    },
     handheld: {
       title: 'Mobile POS',
       description: "Sell from the phone with the main POS's data: tables and orders in a restaurant, or a till in a store."

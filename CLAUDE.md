@@ -1,9 +1,9 @@
 # mmPos Mobile: working rules
 
-Expo app for mmPos with five modes on one install: **manager** ("manage my business" = the web admin on a
+Expo app for mmPos with these modes on one install: **manager** ("manage my business" = the web admin on a
 phone, cloud login and data, D18), and the LAN secondaries **handheld order taker / mobile till**, **quick inventory** (D29), **kitchen
-display** and **second display** paired with the location's main POS (D17); only a future "main" mode is
-offline-first. The plan is `docs/mobile-plan.md` and decisions are in `docs/decisions.md`.
+display** and **second display** paired with the location's main POS (D17); the **main POS** mode
+(D32, hidden while it is being built) is the only offline-first one. The plan is `docs/mobile-plan.md` and decisions are in `docs/decisions.md`.
 
 The general standards are in `../../FireInspection/CLAUDE.md` (frontend pack). Native apps
 are outside that pack's profile, so apply its **principles and hard stops** and record any
@@ -32,6 +32,7 @@ src/features/<feature>/ same feature names as mmPosWeb/src/app/<feature>
   services/             one object per feature that calls the API (cloud GraphQL via shared/api/gql, or the main via shared/lan/rpc)
   schemas.ts            zod schema of each answer (tolerant: nulls, 0/1 flags, extra fields)
   domain/               pure rules + *.test.ts (no React, no Expo)
+src/engine/             the main POS's engine (D33): desktop/ is a COPY of mmPosApp (npm run engine), never edited; platform/ is ours
 src/shared/             theme, ui, db (local settings), lan, query, hooks, format, api; never imports features
 src/i18n/               i18next, es + en with the same keys (locales.test.ts)
 design/                 copy of mmPosWeb/design; don't edit (see design/SOURCE.md)
@@ -65,7 +66,7 @@ targets/widget/         iPhone home screen widget (SwiftUI, D30); what it shares
   `RankedList`, `DataList`, `Pager`, `shared/charts/*`...) instead of writing new markup. Pure rules go in
   `domain/` with tests.
 - Words come from `src/i18n/locales/{es,en}` (same keys, `locales.test.ts`); never hard-code text.
-- Offline writes (future main mode only): save the row and its outbox entry in one transaction.
+- Offline writes (main mode only): save the row and its outbox entry in one transaction.
   Inventory changes are movements only, never a quantity, and stock is never clamped. Never
   auto-retry a payment.
 - One API client per surface. No raw `fetch` in components.

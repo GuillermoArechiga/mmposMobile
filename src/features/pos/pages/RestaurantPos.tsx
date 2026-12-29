@@ -1,12 +1,14 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 import { ArrowLeft, ChevronUp, ShoppingBag } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
+import { serverText } from '@/i18n/serverText'
 import { toAppError, userMessageKey } from '@/shared/api/errors'
 import { usePullRefresh } from '@/shared/hooks/usePullRefresh'
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { useNow } from '@/shared/hooks/useNow'
+import { staffMay } from '@/shared/lan/staffPermissions'
 import { useStaffSession } from '@/shared/lan/staffSession'
 import { queryKey } from '@/shared/query/queryState'
 import { useWindowClass } from '@/shared/layout/useWindowClass'
@@ -23,10 +25,11 @@ import { CardGridSkeleton } from '@/shared/ui/Skeleton'
 import { Text } from '@/shared/ui/Text'
 import { useAddItem, type NewLine } from '../components/AddItemSheets'
 import { MenuBrowser } from '../components/MenuBrowser'
+import { PriceCheckButton } from '../components/PriceCheck'
 import { ScanReady } from '../components/ScanReady'
 import { OrderPanel, useFlash } from '../components/OrderPanel'
 import { AreaChips, StatusLine, StatusTiles, TableCard } from '../components/TableCards'
-import { tableStatus, type TableStatus } from '../domain/orderRules'
+import { areItemsLocked, tableStatus, type TableStatus } from '../domain/orderRules'
 import { areasOf, buildFloor, countByStatus, elapsedLabel, filterFloor, pickArea } from '../domain/tables'
 import type { Area, Category, MenuItem, Order, PosState, Table } from '../schemas'
 import { posService } from '../services/posService'
@@ -110,6 +113,9 @@ function TablesView({ onOpen }: { onOpen: (table: Table, orderId: string | null)
             {t('tables.summary', { free: counts.FREE, total: inArea.length })}
           </Text>
         </View>
+        <View style={styles.priceCheck}>
+          <PriceCheckButton />
+        </View>
         <StatusTiles counts={counts} selected={status} onSelect={setStatus} />
         <AreaChips areas={areas} selected={area} onSelect={setChosenArea} noAreaLabel={t('tables.noArea')} />
         {floor.length === 0 ? (
@@ -147,9 +153,9 @@ function TableOrder({ table, initialOrderId, shiftId, onBack, flash }: { table: 
   const now = useNow()
   const locationId = usePosSession((s) => s.locationId)
   const liveTick = usePosSession((s) => s.liveTick)
-  const role = useStaffSession((s) => s.user?.role ?? null)
+  const staff = useStaffSession((s) => s.user)
   const [orderId, setOrderId] = useState<string | null>(initialOrderId)
-  const { order, busy, error, setError, run } = useOrder(orderId, liveTick)
+  const { order, busy, error, setError, run, closedElsewhere } = useOrder(orderId, liveTick)
   const [ticketOpen, setTicketOpen] = useState(false)
   const [scanning, setScanning] = useState(false)
   const menu = useLiveQuery<MenuItem[]>({
@@ -160,6 +166,13 @@ function TableOrder({ table, initialOrderId, shiftId, onBack, flash }: { table: 
     cacheKey: queryKey('lan', 'categories'),
     fetcher: () => posService.categories()
   })
+
+  // Paid or canceled on another device: there is nothing left to do with it here.
+  useEffect(() => {
+    if (!closedElsewhere) return
+    flash(t('ticket.noLongerOpen'))
+    onBack()
+  }, [closedElsewhere, flash, onBack, t])
 
   /** The first item opens the table's order on the main (as on the desktop: no empty orders). */
   async function addLine(line: NewLine) {
@@ -190,7 +203,7 @@ function TableOrder({ table, initialOrderId, shiftId, onBack, flash }: { table: 
   const units = useMemo(() => unitsByItem(order), [order])
   const count = Object.values(units).reduce((n, q) => n + q, 0)
   const hasLines = Boolean(order) && count > 0
-  const locked = order?.status === 'BILLING' && !['ADMIN', 'SUPER_ADMIN', 'MANAGER'].includes(String(role))
+  const locked = Boolean(order) && areItemsLocked(order?.status ?? '', staffMay(staff, 'editBilled'))
   const { split, width } = useWindowClass()
 
   const orderPanel = (afterDone: () => void) =>
@@ -198,7 +211,6 @@ function TableOrder({ table, initialOrderId, shiftId, onBack, flash }: { table: 
       <OrderPanel
         order={order}
         kind="restaurant"
-        role={role}
         busy={busy}
         error={error}
         run={run}
@@ -223,6 +235,7 @@ function TableOrder({ table, initialOrderId, shiftId, onBack, flash }: { table: 
             </Text>
             <StatusLine status={tableStatus(order)} elapsed={elapsedLabel(order?.createdAt, now)} />
           </View>
+          <PriceCheckButton />
         </View>
         <View style={styles.splitRow}>
           <View style={styles.splitMenu}>
@@ -245,7 +258,7 @@ function TableOrder({ table, initialOrderId, shiftId, onBack, flash }: { table: 
                   <ScanReady icon={ShoppingBag} label={t('ticket.emptyShort')} />
                   {error ? (
                     <Text variant="caption" tone="error" style={styles.errorLine}>
-                      {error.serverMessage ?? t(userMessageKey(error))}
+                      {serverText(error.serverMessage) ?? t(userMessageKey(error))}
                     </Text>
                   ) : null}
                 </View>
@@ -270,6 +283,7 @@ function TableOrder({ table, initialOrderId, shiftId, onBack, flash }: { table: 
           <StatusLine status={tableStatus(order)} elapsed={elapsedLabel(order?.createdAt, now)} />
         </View>
         {hasLines && order ? <Text variant="money">{format.money(order.total)}</Text> : null}
+        <PriceCheckButton />
       </View>
 
       <View style={styles.body}>
@@ -286,7 +300,7 @@ function TableOrder({ table, initialOrderId, shiftId, onBack, flash }: { table: 
 
       {error && !ticketOpen ? (
         <Text variant="caption" tone="error" style={styles.errorLine}>
-          {error.serverMessage ?? t(userMessageKey(error))}
+          {serverText(error.serverMessage) ?? t(userMessageKey(error))}
         </Text>
       ) : null}
 
@@ -344,6 +358,7 @@ const styles = StyleSheet.create({
     gap: theme.space.md
   },
   column: { gap: theme.space.lg },
+  priceCheck: { flexDirection: 'row' },
   none: { gap: theme.space.md, alignItems: 'center' },
   pressed: { opacity: 0.85 },
   header: {

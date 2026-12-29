@@ -1,4 +1,12 @@
 export default {
+  taxSetting: {
+    rate: 'Tasa de impuesto (%)',
+    prices: 'Precios de productos',
+    included: 'Ya incluyen el impuesto',
+    added: 'El impuesto se suma al precio',
+    invalid: 'Escribe un porcentaje entre 0 y 100',
+    hint: 'Todas las cajas principales actualizadas a la última versión venden con estos valores. Las versiones anteriores conservan su propio ajuste.',
+  },
   retry: 'Reintentar',
   cancel: 'Cancelar',
   edit: 'Editar',
@@ -7,6 +15,7 @@ export default {
   autoSave: {
     saving: 'Guardando cambios…',
     saved: 'Todos los cambios guardados',
+    notSaved: 'Sin guardar: revisa los campos',
   },
   close: 'Cerrar',
   back: 'Atrás',

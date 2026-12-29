@@ -6,8 +6,11 @@ import { Text } from './Text'
 import { toneColors } from './tone'
 
 /** The web's AutoSaveBar status: a tinted icon + "Saving changes…", "All changes saved", or the error in words. */
-export function AutoSaveStatus({ saving, error }: { saving: boolean; error: string | null }) {
+type Props = { saving: boolean; invalid?: boolean; error: string | null }
+
+export function AutoSaveStatus({ saving, invalid, error: failed }: Props) {
   const { t } = useTranslation('common')
+  const error = invalid ? t('autoSave.notSaved') : failed
   const tone = error ? 'error' : saving ? 'warning' : 'success'
   const { fg, bg } = toneColors(tone)
   const Icon = error ? CircleAlert : saving ? CloudUpload : Check

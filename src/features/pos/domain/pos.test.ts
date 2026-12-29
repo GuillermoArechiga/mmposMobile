@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { addActionFor, filterMenu, isSellable, posKind, weightToQuantity } from './menu.ts'
-import { areItemsLocked, canCancelOrder, changeFor, evenShares, heldSales, isCancelReasonValid, lineTotal, orderForTable, quickCashAmounts, remainingDue, tableStatus } from './orderRules.ts'
+import { areItemsLocked, changeFor, evenShares, heldSales, isCancelReasonValid, lineTotal, orderForTable, quickCashAmounts, remainingDue, tableStatus } from './orderRules.ts'
 
 const item = (over: Partial<Parameters<typeof isSellable>[0]> = {}) => ({
   id: 'i1',
@@ -96,11 +96,9 @@ test('weighed sales: grams or an amount of money become kilograms', () => {
 })
 
 test('managers cancel and edit billed orders; others cannot', () => {
-  assert.equal(canCancelOrder('MANAGER'), true)
-  assert.equal(canCancelOrder('WAITER'), false)
-  assert.equal(areItemsLocked('BILLING', 'CASHIER'), true)
-  assert.equal(areItemsLocked('BILLING', 'ADMIN'), false)
-  assert.equal(areItemsLocked('IN_PROGRESS', 'WAITER'), false)
+  assert.equal(areItemsLocked('BILLING', false), true)
+  assert.equal(areItemsLocked('BILLING', true), false)
+  assert.equal(areItemsLocked('IN_PROGRESS', false), false)
 })
 
 test('table status comes from its newest active order', () => {

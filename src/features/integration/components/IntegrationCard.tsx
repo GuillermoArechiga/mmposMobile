@@ -2,6 +2,7 @@ import { StyleSheet, Switch, View } from 'react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import { Badge } from '@/shared/ui/Badge'
 import { Card } from '@/shared/ui/Card'
+import { cardBody } from '@/shared/ui/splitAccess'
 import { Text } from '@/shared/ui/Text'
 import { theme } from '@/shared/theme/theme'
 import { withOpacity } from '@/shared/theme/color'
@@ -22,12 +23,12 @@ type Props = {
 /** One integration: icon, name, description and its state in words; tap to configure. */
 export function IntegrationCard({ icon: Icon, iconColor, name, description, statusLabel, positive, onPress, toggle }: Props) {
   return (
-    <Card onPress={onPress} accessibilityLabel={name}>
+    <Card onPress={onPress} hasButtons>
       <View style={styles.row}>
         <View style={[styles.icon, { backgroundColor: withOpacity(iconColor, 0.15) }]}>
           <Icon size={22} color={iconColor} />
         </View>
-        <View style={styles.flex}>
+        <View style={styles.flex} {...cardBody(onPress, `${name}, ${statusLabel}, ${description}`)}>
           <Text variant="heading">{name}</Text>
           <Text variant="caption" tone="muted">
             {description}
