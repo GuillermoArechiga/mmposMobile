@@ -1,6 +1,7 @@
 export default {
   title: 'Órdenes',
-  subtitle: '{{count}} órdenes',
+  subtitle_one: '{{count}} orden',
+  subtitle_other: '{{count}} órdenes',
   searchPlaceholder: 'Buscar por ID o mesa…',
   noOrders: 'No se encontraron órdenes',
   noTable: 'Sin mesa',
@@ -78,7 +79,8 @@ export default {
     salesTotal: 'Venta total',
     averageTicket: 'Ticket promedio',
     paidOrders: 'Órdenes pagadas',
-    ofOrders: 'de {{count}} órdenes',
+    ofOrders_one: 'de {{count}} orden',
+    ofOrders_other: 'de {{count}} órdenes',
     payments: 'Pagos',
     paymentsTotal: 'Total cobrado',
     noExpenses: 'Sin gastos registrados en este turno.',
@@ -92,7 +94,8 @@ export default {
   },
   pagination: {
     page:    'Página {{page}} de {{pages}}',
-    groups:  '{{count}} turnos',
+    groups_one: '{{count}} turno',
+    groups_other: '{{count}} turnos',
     ofTotal: '{{total}} en total',
   },
   cancelModal: {

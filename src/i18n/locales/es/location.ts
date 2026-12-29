@@ -19,7 +19,8 @@ export default {
     failedCreate: 'Error al crear la sucursal',
     failedUpdate: 'Error al actualizar la sucursal',
   },
-  subtitle: '{{count}} sucursales',
+  subtitle_one: '{{count}} sucursal',
+  subtitle_other: '{{count}} sucursales',
   users: {
     title: 'Usuarios asignados',
     subtitle: 'Usuarios que trabajan en esta sucursal',

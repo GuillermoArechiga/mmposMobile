@@ -106,7 +106,7 @@ export function HourlyBars({ pace }: { pace: DayPace }) {
                 {format.money(bar.value ?? 0)}
               </Text>
               <Text variant="caption" tone="muted">
-                {t('hourly.orders', { count: format.number(byHour.get(bar.key)?.orderCount ?? 0) })}
+                {t('hourly.orders', format.count(byHour.get(bar.key)?.orderCount ?? 0))}
               </Text>
             </>
           )}

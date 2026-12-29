@@ -24,8 +24,8 @@ export function resolveScannedEntry(code: string, entries: readonly RestockEntry
 }
 
 /**
- * The number to start the amount field with: "adjust" starts from the current count (staff correct toward a number
- * they just counted), "add" always starts blank. Stock is stored in kg, so a weighed item shows it in the chosen unit
+ * The hint of the empty amount field: "adjust" shows the current count, "add" nothing. It is never typed in for them:
+ * digits added to a filled-in 19 turned a count of 15 into 1915. Stock is stored in kg, so a weighed item shows it in the chosen unit
  * (never the raw kilogram figure under a "g" toggle, which would be 1000x off).
  */
 export function startingAmount(mode: QuickMode, current: number | null, weight: boolean, unit: WeightUnit): string {

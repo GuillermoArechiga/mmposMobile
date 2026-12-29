@@ -50,13 +50,17 @@ export function ExpensesPage() {
     }
   }
 
+  // Asked over the open menu, closed only once confirmed: iOS takes the question away with a sheet that is closing.
   const askDelete = (expense: Expense) =>
     confirmAction({
       title: t('delete.title'),
       body: t('delete.body', { name: expense.name, month: monthLabel(month, i18n.language) }),
       confirmLabel: t('common:delete'),
       cancelLabel: t('common:cancel'),
-      onConfirm: () => run(() => expenseService.remove(expense.id, month))
+      onConfirm: () => {
+        setMenu(null)
+        return run(() => expenseService.remove(expense.id, month))
+      }
     })
 
   return (
@@ -137,7 +141,7 @@ export function ExpensesPage() {
               }}
             />
             <Button variant="outline" label={t('history.button')} onPress={() => { setHistory({ id: menu.id, name: menu.name }); setMenu(null) }} />
-            <Button variant="danger" label={t('common:delete')} onPress={() => { const target = menu; setMenu(null); askDelete(target) }} />
+            <Button variant="danger" label={t('common:delete')} onPress={() => askDelete(menu)} />
           </>
         ) : null}
       </SheetModal>

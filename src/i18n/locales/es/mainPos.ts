@@ -144,7 +144,8 @@ export default {
   notYet: 'Todavía no',
   syncNow: 'Sincronizar ahora',
   signIn: 'Iniciar sesión',
-  blocked: 'El servidor rechazó {{count}} cambios. Siguen guardados aquí. Contacta a soporte.',
+  blocked_one: 'El servidor rechazó {{count}} cambio. Sigue guardado aquí. Contacta a soporte.',
+  blocked_other: 'El servidor rechazó {{count}} cambios. Siguen guardados aquí. Contacta a soporte.',
   problems: {
     offline: 'Sin internet. Todo se guarda aquí y se enviará al volver la conexión.',
     signIn: 'Inicia sesión para enviar las ventas. Mientras tanto se guardan aquí.',
@@ -163,7 +164,8 @@ export default {
   wrongBusinessBody: 'Es el principal de {{location}}. Inicia sesión con una cuenta de ese negocio.',
   errors: {
     openShift: 'Hay un turno abierto. Ciérralo antes de dejar de ser el principal.',
-    unsent: 'Hay {{count}} cambios sin enviar. Conéctate a internet para enviarlos antes de salir.',
+    unsent_one: 'Hay {{count}} cambio sin enviar. Conéctate a internet para enviarlo antes de salir.',
+    unsent_other: 'Hay {{count}} cambios sin enviar. Conéctate a internet para enviarlos antes de salir.',
     unreadable: 'No se pudieron leer los datos de este dispositivo, así que puede haber ventas sin enviar.',
     offline: 'Se necesita internet para esto. Revisa tu conexión e inténtalo de nuevo.',
     onlyAdmin: 'Solo un administrador puede hacer esto.',

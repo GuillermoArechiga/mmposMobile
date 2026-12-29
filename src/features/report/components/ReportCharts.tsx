@@ -38,7 +38,7 @@ export function SalesTrendChart({ rows, groupBy }: { rows: Report['salesTrend'];
                 {format.money(Number(row.netSales))}
               </Text>
               <Text variant="caption" tone="muted">
-                {format.number(Number(row.orderCount))} {t('table.orders')}
+                {t('pagination.orders', format.count(Number(row.orderCount)))}
               </Text>
             </>
           )}
@@ -79,7 +79,7 @@ export function TopItemsChart({ rows, limit = 8, subtitle, action }: { rows: { i
           items={data.map((r, i) => ({
             key: r.variationId ? `${r.itemId}-${r.variationId}` : `${r.itemId}-${i}`,
             name: r.name,
-            value: `${format.number(r.quantity)} ${t('units')}`,
+            value: `${format.number(r.quantity)} ${t('units', { count: r.quantity })}`,
             share: shareOfMax(r.quantity, max),
             meta: `${r.categoryName} · ${format.money(r.netSales)}`
           }))}
@@ -106,7 +106,7 @@ export function StaffSalesChart({ rows, title, subtitle }: { rows: Report['staff
             name: r.name,
             value: format.money(r.netSales),
             share: shareOfMax(r.netSales, max),
-            meta: `${format.number(r.orderCount)} ${t('table.orders')} · ${format.money(r.averageTicket)} ${t('table.avg')}`
+            meta: `${t('pagination.orders', format.count(r.orderCount))} · ${format.money(r.averageTicket)} ${t('table.avg')}`
           }))}
         />
       )}

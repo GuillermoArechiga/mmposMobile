@@ -13,6 +13,7 @@ import { theme } from '@/shared/theme/theme'
 import { Badge } from '@/shared/ui/Badge'
 import { Button } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
+import { cardBody } from '@/shared/ui/splitAccess'
 import { confirmAction } from '@/shared/ui/confirm'
 import { IconButton } from '@/shared/ui/IconButton'
 import { formatNational } from '@/shared/ui/phoneFormat'
@@ -152,7 +153,7 @@ function UserRow({ user, isMe, deleted, busy, manageable, onEdit, onToggle, onDe
   const contact = [user.email, phone].filter(Boolean).join(' · ') || t('list.contactNone')
 
   return (
-    <Card onPress={deleted ? undefined : onEdit} accessibilityLabel={`${fullName(user) || user.email || '—'}, ${statusLabel}`} style={isMe ? styles.mine : undefined}>
+    <Card onPress={deleted ? undefined : onEdit} hasButtons style={isMe ? styles.mine : undefined}>
       <View style={styles.row}>
         <View style={[styles.ring, online ? styles.ringOn : null]}>
           <View style={[styles.avatar, { backgroundColor: avatar.bg }]}>
@@ -163,7 +164,10 @@ function UserRow({ user, isMe, deleted, busy, manageable, onEdit, onToggle, onDe
           {online ? <View style={styles.onlineDot} /> : null}
         </View>
 
-        <View style={[styles.info, inactive ? styles.dim : null]}>
+        <View
+          style={[styles.info, inactive ? styles.dim : null]}
+          {...cardBody(deleted ? undefined : onEdit, `${fullName(user) || user.email || '—'}, ${t(`roles.${user.role}`, { defaultValue: user.role })}, ${statusLabel}`)}
+        >
           <View style={styles.nameLine}>
             <Text weight="semibold" numberOfLines={1} style={styles.name}>
               {fullName(user) || user.email || '—'}

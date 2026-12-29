@@ -15,6 +15,7 @@ export default {
     email: 'Email',
     phone: 'Phone',
     phonePrefix: 'Prefix',
+    phoneNone: 'You have no phone number: you sign in with your email.',
     phoneLocked: 'You sign in with this number, so it cannot be changed here.',
     signIn: 'Sign-in',
     role: 'Role',

@@ -4,6 +4,7 @@ import { Package, Power, PowerOff } from 'lucide-react-native'
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { theme } from '@/shared/theme/theme'
 import { Badge } from '@/shared/ui/Badge'
+import { cardBody, cardOutside } from '@/shared/ui/splitAccess'
 import { Text } from '@/shared/ui/Text'
 import { toneColors } from '@/shared/ui/tone'
 import { getActiveVariations, priceRange } from '../domain/itemType'
@@ -30,21 +31,23 @@ export function ItemCard({ item, categoryName, onEdit, onDelete, onEnable }: Pro
   const variations = getActiveVariations(item).length
 
   return (
-    <Pressable onPress={onEdit} accessibilityRole="button" style={[styles.card, item.isActive ? null : styles.off]}>
-      <View style={styles.icon}>
-        <Package size={22} color={theme.color.textFaint} />
-      </View>
-      <Text weight="semibold" numberOfLines={1}>
-        {item.name}
-      </Text>
-      {categoryName ? (
-        <Text variant="label" numberOfLines={1}>
-          {categoryName}
+    <Pressable onPress={onEdit} {...cardOutside} style={[styles.card, item.isActive ? null : styles.off]}>
+      <View style={styles.body} {...cardBody(onEdit, [item.name, categoryName, priceLabel(item), item.isActive ? null : t('list.offBadge')].filter(Boolean).join(', '))}>
+        <View style={styles.icon}>
+          <Package size={22} color={theme.color.textFaint} />
+        </View>
+        <Text weight="semibold" numberOfLines={1}>
+          {item.name}
         </Text>
-      ) : null}
-      <Text weight="bold" tone="primary" numberOfLines={1}>
-        {priceLabel(item)}
-      </Text>
+        {categoryName ? (
+          <Text variant="label" numberOfLines={1}>
+            {categoryName}
+          </Text>
+        ) : null}
+        <Text weight="bold" tone="primary" numberOfLines={1}>
+          {priceLabel(item)}
+        </Text>
+      </View>
       <View style={styles.footer}>
         {variations > 0 ? <Badge label={t('variationCount', { count: variations })} tone="neutral" /> : <View />}
         <Pressable onPress={item.isActive ? onDelete : onEnable} hitSlop={10} accessibilityRole="button" accessibilityLabel={item.isActive ? t('turnOffProduct') : t('turnOnProduct')}>
@@ -62,6 +65,7 @@ export function ItemCard({ item, categoryName, onEdit, onDelete, onEnable }: Pro
 
 const styles = StyleSheet.create({
   card: { flexGrow: 1, gap: theme.space.xs, padding: theme.space.md, borderRadius: theme.radius.card, borderWidth: theme.borderWidth, borderColor: theme.color.border, backgroundColor: theme.color.surface },
+  body: { gap: theme.space.xs },
   off: { opacity: 0.55 },
   icon: { height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius.field, backgroundColor: theme.color.primaryTint, marginBottom: theme.space.sm },
   footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: theme.space.xs },

@@ -144,7 +144,8 @@ export default {
   notYet: 'Not yet',
   syncNow: 'Sync now',
   signIn: 'Sign in',
-  blocked: 'The server rejected {{count}} changes. They are still saved here. Contact support.',
+  blocked_one: 'The server rejected {{count}} change. It is still saved here. Contact support.',
+  blocked_other: 'The server rejected {{count}} changes. They are still saved here. Contact support.',
   problems: {
     offline: 'No internet. Everything is saved here and will be sent when the connection is back.',
     signIn: 'Sign in to send the sales. Until then they are saved here.',
@@ -163,7 +164,8 @@ export default {
   wrongBusinessBody: 'It is the main device for {{location}}. Sign in with an account of that business.',
   errors: {
     openShift: 'A shift is open. Close it before this stops being the main device.',
-    unsent: 'There are {{count}} unsent changes. Connect to the internet to send them before leaving.',
+    unsent_one: 'There is {{count}} unsent change. Connect to the internet to send it before leaving.',
+    unsent_other: 'There are {{count}} unsent changes. Connect to the internet to send them before leaving.',
     unreadable: 'This device’s data could not be read, so it may hold unsent sales.',
     offline: 'This needs internet. Check your connection and try again.',
     onlyAdmin: 'Only an administrator can do this.',

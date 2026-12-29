@@ -96,6 +96,7 @@ function ConnectionList({ onAdd, onEdit, onChanged }: { onAdd: () => void; onEdi
                   title={locations.find((l) => l.id === c.locationId)?.name ?? '—'}
                   subtitle={c.externalStoreId}
                   onPress={() => onEdit(c)}
+                  rightIsButton
                   right={
                     <View style={styles.right}>
                       <Badge label={c.isActive ? t('status.active') : t('status.inactive')} tone={c.isActive ? 'success' : 'neutral'} />

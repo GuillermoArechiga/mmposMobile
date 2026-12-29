@@ -35,7 +35,7 @@ export function TodayHero({ report, pace, breakEven, weekdayLabel }: { report: R
         <Text variant="display" numberOfLines={1} adjustsFontSizeToFit style={styles.figure}>
           {format.money(totals.netSales)}
         </Text>
-        <Text tone="secondary">{t('hero.summary', { orders: format.number(totals.paidOrders), ticket: format.money(totals.averageTicket) })}</Text>
+        <Text tone="secondary">{t('hero.summary', { ...format.count(totals.paidOrders), ticket: format.money(totals.averageTicket) })}</Text>
         <ResponsiveGrid minItem={140} max={2}>
           <DeltaTile
             label={t('hero.vsYesterday')}

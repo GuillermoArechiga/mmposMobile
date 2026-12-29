@@ -19,7 +19,8 @@ export default {
     failedCreate: 'Failed to create location',
     failedUpdate: 'Failed to update location',
   },
-  subtitle: '{{count}} locations',
+  subtitle_one: '{{count}} location',
+  subtitle_other: '{{count}} locations',
   users: {
     title: 'Assigned users',
     subtitle: 'Users working at this location',

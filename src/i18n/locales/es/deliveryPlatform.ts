@@ -17,8 +17,10 @@ export default {
     rejectReason: { CANNOT_PREPARE: 'No podemos prepararlo', CLOSED: 'Ya cerramos' },
   },
   notification: {
-    bannerText: '{{count}} pedido(s) a domicilio esperando: acepta o rechaza',
-    locked: '{{count}} pedido(s) a domicilio esperando: desbloquea para responder',
+    bannerText_one: '{{count}} pedido a domicilio esperando: acepta o rechaza',
+    bannerText_other: '{{count}} pedidos a domicilio esperando: acepta o rechaza',
+    locked_one: '{{count}} pedido a domicilio esperando: desbloquea para responder',
+    locked_other: '{{count}} pedidos a domicilio esperando: desbloquea para responder',
     open: 'Pedidos a domicilio ({{count}})',
     canceled: '{{orders}} se canceló en la app de entregas. Dejen de prepararlo.',
     understood: 'Entendido',

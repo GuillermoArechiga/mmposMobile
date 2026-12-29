@@ -132,7 +132,7 @@ export function useQuickInventory(source: QuickInventorySource): { content: Reac
     setMode(next)
     setInvalid(false)
     setUnit(unit)
-    setAmount(startingAmount(next, current, weight, unit))
+    setAmount('')
   }
   const typeAmount = (text: string) => {
     setUnit(unit)
@@ -215,7 +215,7 @@ export function useQuickInventory(source: QuickInventorySource): { content: Reac
             autoCorrect={false}
             returnKeyType="search"
           />
-          {debounced ? (
+          {debounced && locationId !== null ? (
             <QueryBoundary state={search} skeleton={<ListSkeleton rows={3} />} onRetry={() => void search.refetch()} isEmpty={(entries) => entries.length === 0} emptyMessage={t('restockNoResults')}>
               {(entries) => (
                 <Card>
@@ -287,7 +287,7 @@ export function useQuickInventory(source: QuickInventorySource): { content: Reac
               weight={weight}
               unit={unit}
               onUnitChange={changeUnit}
-              placeholder="0"
+              placeholder={startingAmount(mode, current, weight, unit) || '0'}
               error={invalid ? t('restockEnterQty') : null}
               delta={delta}
               loading={stockLoading}

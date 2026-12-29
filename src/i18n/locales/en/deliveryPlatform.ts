@@ -17,8 +17,10 @@ export default {
     rejectReason: { CANNOT_PREPARE: 'We cannot prepare it', CLOSED: 'We are closed' },
   },
   notification: {
-    bannerText: '{{count}} delivery order(s) waiting: accept or reject',
-    locked: '{{count}} delivery order(s) waiting: unlock to answer',
+    bannerText_one: '{{count}} delivery order waiting: accept or reject',
+    bannerText_other: '{{count}} delivery orders waiting: accept or reject',
+    locked_one: '{{count}} delivery order waiting: unlock to answer',
+    locked_other: '{{count}} delivery orders waiting: unlock to answer',
     open: 'Delivery orders ({{count}})',
     canceled: '{{orders}} was canceled on the delivery app. Stop preparing it.',
     understood: 'Got it',

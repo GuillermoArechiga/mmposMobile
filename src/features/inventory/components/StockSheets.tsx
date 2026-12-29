@@ -57,17 +57,18 @@ export function AdjustForm({ entry, onClose, onDone }: { entry: StockEntry; onCl
   const [locationId, setLocationId] = useState<string | null>(entry.locationId ?? globalLocation)
   const { record, loading } = useStockAt(entry, locationId)
   const [unit, setUnit] = useState<WeightUnit>(weight ? defaultWeightUnit(entry.quantity) : 'kg')
-  const [typed, setTyped] = useState(show(entry.quantity, weight, unit))
+  // Empty, with today's quantity as the hint: typed over a filled-in 19, "15" became 1915.
+  const [typed, setTyped] = useState('')
   const [reason, setReason] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [failure, setFailure] = useState<AppError | null>(null)
   const [busy, setBusy] = useState(false)
 
-  // The count starts from the real quantity at the chosen location.
+  // Another location is another count.
   const [seenFor, setSeenFor] = useState<StockEntry | null>(record)
   if (record !== seenFor && !loading) {
     setSeenFor(record)
-    setTyped(show(record?.quantity ?? 0, weight, unit))
+    setTyped('')
   }
 
   const counted = parseCount(typed, weight, unit)
@@ -98,7 +99,7 @@ export function AdjustForm({ entry, onClose, onDone }: { entry: StockEntry; onCl
   return (
     <>
       <LocationSelect value={locationId} onChange={setLocationId} />
-      <QuantityField label={t('exactQtyLabel')} value={typed} onChange={setTyped} weight={weight} unit={unit} onUnitChange={changeUnit} placeholder={t('exactQtyPlaceholder')} delta={delta} loading={loading} />
+      <QuantityField label={t('exactQtyLabel')} value={typed} onChange={setTyped} weight={weight} unit={unit} onUnitChange={changeUnit} placeholder={show(record?.quantity ?? 0, weight, unit)} delta={delta} loading={loading} />
       <TextField label={`${t('reasonLabel')} ${t('reasonRequired')}`} value={reason} onChangeText={setReason} placeholder={t('exactQtyPlaceholderReason')} error={error} />
       {failure ? (
         <Text variant="caption" tone="error">

@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { useEffect, useMemo, useState } from 'react'
+import { Keyboard, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { PauseCircle, Search, ShoppingCart } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { serverText } from '@/i18n/serverText'
@@ -24,6 +24,7 @@ import { retailActivity } from '../domain/activity'
 import { filterMenu } from '../domain/menu'
 import { heldSales } from '../domain/orderRules'
 import type { MenuItem, PosState } from '../schemas'
+import { openSale } from '../services/openSale'
 import { posService } from '../services/posService'
 import { useOrder } from '../store/useOrder'
 import { usePosSession } from '../store/usePosSession'
@@ -40,8 +41,22 @@ export function RetailPos({ shiftId }: { shiftId: string }) {
   const locationId = usePosSession((s) => s.locationId)
   const liveTick = usePosSession((s) => s.liveTick)
   const saleId = usePosSession((s) => s.saleId)
-  const setSaleId = usePosSession((s) => s.setSaleId)
+  const showSale = usePosSession((s) => s.setSaleId)
+  const setSaleId = (id: string | null) => {
+    showSale(id)
+    openSale.remember(locationId, id)
+  }
   const isMain = usePosSession((s) => s.isMain)
+  // The app was closed in the middle of a sale: back to it, unless another one started meanwhile.
+  useEffect(() => {
+    if (!locationId) return
+    void openSale
+      .recall(locationId)
+      .then((id) => {
+        if (id && !usePosSession.getState().saleId) showSale(id)
+      })
+      .catch(() => {})
+  }, [locationId, showSale])
   const { order, busy, error, setError, run } = useOrder(saleId, liveTick)
   const { flash, node } = useFlash()
   const { split, width } = useWindowClass()
@@ -151,6 +166,8 @@ export function RetailPos({ shiftId }: { shiftId: string }) {
         <Pressable
           key={item.id}
           onPress={() => {
+            // The keyboard would stay over the total and the charge button.
+            Keyboard.dismiss()
             setSearch('')
             start(item)
           }}

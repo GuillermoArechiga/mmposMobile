@@ -17,7 +17,8 @@ export default {
   },
   list: {
     title: 'Your expenses',
-    count: '{{count}} items',
+    count_one: '{{count}} item',
+    count_other: '{{count}} items',
   },
   drawer: {
     title: 'Cash expenses this month',
@@ -89,7 +90,8 @@ export default {
   },
   productMix: {
     title: 'Your products behind the margin',
-    subtitle: 'Weighted margin of the {{count}} products sold {{period}}: {{margin}}',
+    subtitle_one: 'Weighted margin of the {{count}} product sold {{period}}: {{margin}}',
+    subtitle_other: 'Weighted margin of the {{count}} products sold {{period}}: {{margin}}',
     noSales: 'No products sold yet to build a margin from.',
     period: {
       MONTH: 'this month',
@@ -97,7 +99,8 @@ export default {
       ASSUMED: 'in the last 90 days',
     },
     summary: 'At your current mix you earn {{avg}} per item sold, so about {{units}} items cover your {{expenses}} in expenses.',
-    incomplete: 'Only {{pct}} of the items you sold have a cost, and {{count}} products have none. They are left out of the margin, so the result may be off.',
+    incomplete_one: 'Only {{pct}} of the items you sold have a cost, and {{count}} product has none. It is left out of the margin, so the result may be off.',
+    incomplete_other: 'Only {{pct}} of the items you sold have a cost, and {{count}} products have none. They are left out of the margin, so the result may be off.',
     addCosts: 'Add product costs',
     col: {
       product: 'Product',
@@ -108,7 +111,8 @@ export default {
       share: 'Share of profit',
       toCover: 'Items to cover expenses',
     },
-    sold: '{{count}} sold',
+    sold_one: '{{n}} sold',
+    sold_other: '{{n}} sold',
     noCost: 'No cost',
     footnote: '{{costed}} of {{total}} products have a known cost. “Items to cover expenses” assumes your sales mix stays the same.',
     showAll: 'Show all {{count}} products',
@@ -141,7 +145,8 @@ export default {
     behindPace: 'Behind pace',
     dailyGoal: 'Daily goal',
     perDay: '/day',
-    dailyHint: 'for the next {{count}} days — you average {{avg}}/day now',
+    dailyHint_one: 'for the next {{count}} day — you average {{avg}}/day now',
+    dailyHint_other: 'for the next {{count}} days — you average {{avg}}/day now',
     ordersToGo: 'Orders to go',
     ordersHint: 'at your {{ticket}} average ticket',
     forecast: 'Month-end forecast',

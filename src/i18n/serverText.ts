@@ -276,10 +276,10 @@ export const SERVER_MESSAGE_KEYS: Readonly<Record<string, string>> = {
 }
 
 // Messages built from values. The first match wins.
-const PATTERNS: readonly (readonly [RegExp, string, ((match: RegExpMatchArray) => Record<string, string>)?])[] = [
+const PATTERNS: readonly (readonly [RegExp, string, ((match: RegExpMatchArray) => Record<string, string | number>)?])[] = [
   [/^"(.*)" no es un Uso de CFDI válido/, 'invalidCfdiUse', (m) => ({ value: m[1] })],
   [/^"(.*)" no es un Régimen Fiscal válido/, 'invalidFiscalRegime', (m) => ({ value: m[1] })],
-  [/^Cannot close shift with (\d+) pending orders?\./, 'pendingOrders', (m) => ({ count: m[1] })],
+  [/^Cannot close shift with (\d+) pending orders?\./, 'pendingOrders', (m) => ({ count: Number(m[1]) })],
   [/^No pricing configured for currency/, 'noPricing'],
   [/ has not synced yet$/, 'notSynced'],
   [/^ITEM_NOT_FOUND:/, 'itemNotFound'],

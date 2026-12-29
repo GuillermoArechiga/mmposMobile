@@ -30,7 +30,7 @@ export function ReportKpis({ report }: { report: Report }) {
     <>
       <ResponsiveGrid minItem={150} max={4}>
         <KpiTile icon={DollarSign} iconColor={toneColors('success').fg} label={t('kpi.netSales')} value={format.money(totals.netSales)} hint={t('kpi.gross', { amount: format.money(totals.grossSales) })} trend={trend(comparison?.netSalesChange)} />
-        <KpiTile icon={Receipt} iconColor={theme.color.primary} label={t('kpi.paidOrders')} value={format.number(totals.paidOrders)} hint={t('kpi.totalOrders', { count: format.number(totals.totalOrders) })} trend={trend(comparison?.orderCountChange)} />
+        <KpiTile icon={Receipt} iconColor={theme.color.primary} label={t('kpi.paidOrders')} value={format.number(totals.paidOrders)} hint={t('kpi.totalOrders', format.count(totals.totalOrders))} trend={trend(comparison?.orderCountChange)} />
         <KpiTile icon={ShoppingBag} iconColor={theme.color.secondary} label={t('kpi.avgTicket')} value={format.money(totals.averageTicket)} hint={t('kpi.largest', { amount: format.money(totals.largestTicket) })} trend={trend(comparison?.averageTicketChange)} />
         <KpiTile
           icon={TrendingUp}
@@ -44,11 +44,11 @@ export function ReportKpis({ report }: { report: Report }) {
       <Card>
         <View style={styles.strip}>
           <Segment icon={Tags} color={theme.color.warning} value={format.money(totals.tax)} label={t('kpi.taxDiscounts')} hint={t('kpi.discounts', { amount: format.money(totals.discounts) })} />
-          <Segment icon={Banknote} color={theme.color.textMuted} value={format.money(profit.drawerExpenses)} label={t('kpi.drawerExpenses')} hint={t('kpi.drawerExpenseCount', { count: format.number(profit.drawerExpenseCount) })} />
-          <Segment icon={Receipt} color={theme.color.info} value={format.number(totals.pendingOrders)} label={t('kpi.pendingOrders')} hint={t('kpi.canceled', { count: format.number(totals.canceledOrders) })} />
-          <Segment icon={Boxes} color={theme.color.accent} value={format.number(inventory.trackedItems)} label={t('kpi.inventory')} hint={t('kpi.lowStock', { count: format.number(inventory.lowStockCount) })} />
-          <Segment icon={Tags} color={theme.color.primary} value={format.number(catalog.activeItems)} label={t('kpi.catalog')} hint={t('kpi.categories', { count: format.number(catalog.activeCategories) })} />
-          <Segment icon={Users} color={theme.color.secondary} value={format.number(catalog.activeUsers)} label={t('kpi.staffLocations')} hint={t('kpi.locations', { count: format.number(catalog.activeLocations) })} />
+          <Segment icon={Banknote} color={theme.color.textMuted} value={format.money(profit.drawerExpenses)} label={t('kpi.drawerExpenses')} hint={t('kpi.drawerExpenseCount', format.count(profit.drawerExpenseCount))} />
+          <Segment icon={Receipt} color={theme.color.info} value={format.number(totals.pendingOrders)} label={t('kpi.pendingOrders')} hint={t('kpi.canceled', format.count(totals.canceledOrders))} />
+          <Segment icon={Boxes} color={theme.color.accent} value={format.number(inventory.trackedItems)} label={t('kpi.inventory')} hint={t('kpi.lowStock', format.count(inventory.lowStockCount))} />
+          <Segment icon={Tags} color={theme.color.primary} value={format.number(catalog.activeItems)} label={t('kpi.catalog')} hint={t('kpi.categories', format.count(catalog.activeCategories))} />
+          <Segment icon={Users} color={theme.color.secondary} value={format.number(catalog.activeUsers)} label={t('kpi.staffLocations')} hint={t('kpi.locations', format.count(catalog.activeLocations))} />
         </View>
       </Card>
     </>

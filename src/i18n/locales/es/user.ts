@@ -15,6 +15,7 @@ export default {
     email: 'Correo electrónico',
     phone: 'Teléfono',
     phonePrefix: 'Prefijo',
+    phoneNone: 'No tienes número de teléfono: inicias sesión con tu correo.',
     phoneLocked: 'Con este número inicias sesión, por eso no se puede cambiar aquí.',
     signIn: 'Inicio de sesión',
     role: 'Rol',

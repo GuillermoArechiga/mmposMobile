@@ -111,7 +111,12 @@ function LinkedDevices() {
                         body: t('linked.removeBody'),
                         confirmLabel: t('linked.remove'),
                         cancelLabel: t('common:cancel'),
-                        onConfirm: () => void run(() => linkedDevicesService.remove(device.deviceId))
+                        onConfirm: () =>
+                          void run(async () => {
+                            await linkedDevicesService.remove(device.deviceId)
+                            // Otherwise the PIN this device used would be reported as expired.
+                            setLinking(null)
+                          })
                       })
                     }
                   />

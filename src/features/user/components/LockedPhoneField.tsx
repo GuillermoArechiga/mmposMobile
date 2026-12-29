@@ -10,20 +10,23 @@ import { fieldStyles } from '@/shared/ui/TextField'
 export function LockedPhoneField({ prefix, phone }: { prefix: string; phone: string }) {
   const { t } = useTranslation('user')
   const value = phone ? `${prefix} ${phone}`.trim() : '—'
+  const reason = t(phone ? 'form.phoneLocked' : 'form.phoneNone')
   return (
     <View style={styles.wrap}>
       <View style={styles.labelRow}>
         <Text variant="caption" weight="medium" style={styles.label}>
           {t('form.phone')}
         </Text>
-        <View style={styles.tag}>
-          <Lock size={11} color={theme.color.textSecondary} />
-          <Text variant="label" weight="semibold" tone="secondary">
-            {t('form.signIn')}
-          </Text>
-        </View>
+        {phone ? (
+          <View style={styles.tag}>
+            <Lock size={11} color={theme.color.textSecondary} />
+            <Text variant="label" weight="semibold" tone="secondary">
+              {t('form.signIn')}
+            </Text>
+          </View>
+        ) : null}
       </View>
-      <View style={[fieldStyles.box, styles.box]} accessible accessibilityLabel={`${t('form.phone')}: ${value}. ${t('form.phoneLocked')}`}>
+      <View style={[fieldStyles.box, styles.box]} accessible accessibilityLabel={`${t('form.phone')}: ${value}. ${reason}`}>
         <Phone size={16} color={theme.color.textFaint} />
         <Text style={styles.value} numberOfLines={1}>
           {value}
@@ -31,7 +34,7 @@ export function LockedPhoneField({ prefix, phone }: { prefix: string; phone: str
         <Lock size={14} color={theme.color.textFaint} />
       </View>
       <Text variant="caption" tone="muted">
-        {t('form.phoneLocked')}
+        {reason}
       </Text>
     </View>
   )

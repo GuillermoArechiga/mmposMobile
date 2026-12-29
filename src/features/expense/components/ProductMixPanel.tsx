@@ -59,7 +59,7 @@ export function ProductMixPanel({ data }: { data: BreakEven | null }) {
               <Text weight="medium" numberOfLines={1}>
                 {p.name}
               </Text>
-              <Text variant="label">{t('productMix.sold', { count: format.number(p.units) })}</Text>
+              <Text variant="label">{t('productMix.sold', format.count(p.units))}</Text>
             </View>
             <View style={styles.right}>
               <Text weight="semibold">{p.hasCost ? format.money(p.unitProfit) : '—'}</Text>
