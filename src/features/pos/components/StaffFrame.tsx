@@ -14,7 +14,7 @@ import { posService } from '../services/posService'
 const IDLE_LOCK_MS = 3 * 60 * 1000
 
 type Props = {
-  offline?: boolean
+  offline?: boolean | string
   /** What goes after the lock button; the linked device's ⋮ menu otherwise. */
   actions?: ReactNode
   idleMs?: number
@@ -55,7 +55,7 @@ export function StaffFrame({ offline = false, actions, idleMs = IDLE_LOCK_MS, no
   )
 }
 
-function TopBar({ offline, actions }: { offline: boolean; actions: ReactNode }) {
+function TopBar({ offline, actions }: { offline: boolean | string; actions: ReactNode }) {
   const { t } = useTranslation('pos')
   const { t: tUser } = useTranslation('user')
   const user = useStaffSession((s) => s.user)
@@ -83,7 +83,7 @@ function TopBar({ offline, actions }: { offline: boolean; actions: ReactNode }) 
         <View style={styles.offline}>
           <WifiOff size={14} color={theme.color.warning} />
           <Text variant="caption" style={styles.offlineText}>
-            {t('bar.offline')}
+            {typeof offline === 'string' ? offline : t('bar.offline')}
           </Text>
         </View>
       ) : null}

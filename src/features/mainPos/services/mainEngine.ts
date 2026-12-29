@@ -68,7 +68,9 @@ async function restRequest({ path, method, body }: EngineRequest): Promise<unkno
     return await rest.request({ path, method, body, timeoutMs: SYNC_TIMEOUT_MS, schema: { safeParse: (data) => ({ success: true, data }) } })
   } catch (err) {
     const error = toAppError(err)
-    if (error.isConnectivity) throw new SyncServerUnavailableError(error.detail ?? undefined)
+    // A proxy answering for a server that is restarting is the same as not reaching it.
+    const restarting = error.serverMessage === null && /^HTTP 50[234]$/.test(error.detail ?? '')
+    if (error.isConnectivity || restarting) throw new SyncServerUnavailableError(error.detail ?? undefined)
     throw new Error(error.serverMessage ?? error.code)
   }
 }

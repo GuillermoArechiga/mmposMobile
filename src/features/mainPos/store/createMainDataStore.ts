@@ -26,6 +26,8 @@ export type MainDataState = {
   open: (claimed: ClaimedMain) => Promise<void>
   /** Sends and fetches everything. A call while one is running does nothing. */
   sync: () => Promise<void>
+  /** There is no way to even try a sync (opened without internet): says so, and counts what is waiting. */
+  offline: () => void
   /** Tries to send what is waiting: how many changes only this device has, or null if its data cannot be read. */
   unsent: (claimed: ClaimedMain) => Promise<number | null>
   /** Is a shift still open here? False when the data cannot be read: `unsent` is what tells that. */
@@ -93,6 +95,12 @@ export function createMainDataStore(engine: MainDataDeps) {
         } finally {
           set({ syncing: false, progress: null })
         }
+      },
+
+      offline() {
+        if (!opened || get().syncing) return
+        set({ problem: 'offline' })
+        refresh()
       },
 
       unsent: (claimed) =>

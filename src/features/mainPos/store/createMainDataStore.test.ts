@@ -89,6 +89,23 @@ test('no internet or an expired session leaves it ready to sell and says what is
   }
 })
 
+test('opened without internet it says it is offline and keeps counting what is waiting', async () => {
+  const { engine, state, log } = setup()
+  state().offline()
+  assert.equal(state().problem, null)
+
+  engine.downloaded = true
+  await state().open(claimed)
+  engine.pending = 4
+  state().offline()
+  assert.equal(state().problem, 'offline')
+  assert.equal(state().data?.pending, 4)
+  assert.equal(log.includes('sync'), false)
+
+  await state().sync()
+  assert.equal(state().problem, null)
+})
+
 test('two syncs never overlap, and a wipe waits for the one that is writing', async () => {
   const { engine, state, log } = setup()
   await state().open(claimed)

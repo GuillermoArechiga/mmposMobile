@@ -32,7 +32,7 @@ export default {
   backToSelling: 'Volver a vender',
   cloud: {
     ok: 'todo enviado',
-    waiting: 'se enviará al volver la conexión',
+    waiting: 'pendiente de sincronizar, se envía al volver la conexión',
     attention: 'necesita atención'
   },
   shift: {
@@ -141,13 +141,16 @@ export default {
   staff: 'Personal',
   unsentCount: 'Cambios sin enviar',
   lastSync: 'Última sincronización',
+  offlinePending_zero: 'Sin conexión. Las ventas se guardan aquí',
+  offlinePending_one: 'Sin conexión · {{count}} cambio por sincronizar',
+  offlinePending_other: 'Sin conexión · {{count}} cambios por sincronizar',
   notYet: 'Todavía no',
   syncNow: 'Sincronizar ahora',
   signIn: 'Iniciar sesión',
   blocked_one: 'El servidor rechazó {{count}} cambio. Sigue guardado aquí. Contacta a soporte.',
   blocked_other: 'El servidor rechazó {{count}} cambios. Siguen guardados aquí. Contacta a soporte.',
   problems: {
-    offline: 'Sin internet. Todo se guarda aquí y se enviará al volver la conexión.',
+    offline: 'Sin conexión, pendiente de sincronizar. Puedes seguir vendiendo: todo se guarda aquí y se envía solo al volver la conexión.',
     signIn: 'Inicia sesión para enviar las ventas. Mientras tanto se guardan aquí.',
     subscription: 'La suscripción no está activa. Las ventas se guardan aquí, pero no se envían.',
     update: 'Actualiza la app para enviar las ventas. Mientras tanto se guardan aquí.',

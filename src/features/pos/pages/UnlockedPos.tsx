@@ -19,7 +19,8 @@ import { RetailPos } from './RetailPos'
 
 type Props = {
   locationId: string
-  offline?: boolean
+  /** The connection is down: true for the linked main's, or the words to show. */
+  offline?: boolean | string
   /** The top bar's own buttons, the idle time before it locks and what goes under the bar (StaffFrame). */
   actions?: ReactNode
   idleMs?: number

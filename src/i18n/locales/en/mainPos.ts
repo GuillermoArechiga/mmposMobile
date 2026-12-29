@@ -32,7 +32,7 @@ export default {
   backToSelling: 'Back to selling',
   cloud: {
     ok: 'everything sent',
-    waiting: 'will be sent when the connection is back',
+    waiting: 'pending sync, it is sent when the connection is back',
     attention: 'needs attention'
   },
   shift: {
@@ -141,13 +141,16 @@ export default {
   staff: 'Staff',
   unsentCount: 'Unsent changes',
   lastSync: 'Last sync',
+  offlinePending_zero: 'Offline. Sales are saved here',
+  offlinePending_one: 'Offline · {{count}} change pending sync',
+  offlinePending_other: 'Offline · {{count}} changes pending sync',
   notYet: 'Not yet',
   syncNow: 'Sync now',
   signIn: 'Sign in',
   blocked_one: 'The server rejected {{count}} change. It is still saved here. Contact support.',
   blocked_other: 'The server rejected {{count}} changes. They are still saved here. Contact support.',
   problems: {
-    offline: 'No internet. Everything is saved here and will be sent when the connection is back.',
+    offline: 'Offline, pending sync. You can keep selling: everything is saved here and is sent by itself when the connection is back.',
     signIn: 'Sign in to send the sales. Until then they are saved here.',
     subscription: 'The subscription is not active. Sales are saved here but not sent.',
     update: 'Update the app to send the sales. Until then they are saved here.',

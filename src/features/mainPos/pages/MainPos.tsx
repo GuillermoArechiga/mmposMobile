@@ -94,6 +94,7 @@ export function MainPos({ claimed, onDevice }: { claimed: ClaimedMain; onDevice:
       <UnlockedPos
         locationId={claimed.locationId}
         idleMs={mainEngine.staffIdleMs}
+        offline={problem === 'offline' && !signedOut ? t('offlinePending', { count: data?.pending ?? 0 }) : undefined}
         notice={
           <>
             <DeliveryNotice delivery={delivery} onOpen={() => setDeliveryOpen(true)} />

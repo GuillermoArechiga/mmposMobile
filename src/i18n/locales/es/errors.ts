@@ -169,7 +169,7 @@ export default {
     subscriptionNotFound: 'No se encontró la suscripción.',
     subscriptionRequired: 'Se requiere una suscripción activa.',
     syncFailed: 'La sincronización falló. Inténtalo de nuevo.',
-    syncServerUnavailable: 'No se puede conectar con el servidor de sincronización. Tus cambios están guardados y se sincronizarán después.',
+    syncServerUnavailable: 'Sin conexión. Tus cambios están guardados y se sincronizarán cuando vuelva la conexión.',
     tableNameRequired: 'Escribe el nombre de la mesa.',
     tableNotFound: 'No se encontró la mesa. Sincroniza e inténtalo de nuevo.',
     tooManyRequests: 'Demasiados intentos. Espera un momento e inténtalo de nuevo.',

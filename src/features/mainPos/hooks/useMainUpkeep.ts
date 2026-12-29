@@ -28,6 +28,7 @@ export function useMainUpkeep(claimed: ClaimedMain | null) {
     if (!claimed) return undefined
     const sync = async () => {
       if (await canReachServer(claimed)) await useMainDataStore.getState().sync()
+      else if (useAuthStore.getState().status === 'unreachable') useMainDataStore.getState().offline()
     }
     const check = async () => {
       if (await canReachServer(claimed)) await useMainPosStore.getState().check()

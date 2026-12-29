@@ -166,7 +166,7 @@ export default {
     subscriptionNotFound: 'Subscription not found.',
     subscriptionRequired: 'An active subscription is required.',
     syncFailed: 'Sync failed. Please try again.',
-    syncServerUnavailable: 'Cannot reach the sync server. Your changes are saved and will sync later.',
+    syncServerUnavailable: 'You are offline. Your changes are saved and will sync when the connection is back.',
     tableNameRequired: 'Enter the table name.',
     tableNotFound: 'Table not found. Sync and try again.',
     tooManyRequests: 'Too many attempts. Wait a moment and try again.',
