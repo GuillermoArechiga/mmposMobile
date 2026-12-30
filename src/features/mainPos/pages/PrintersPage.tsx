@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { StyleSheet, Switch, View } from 'react-native'
-import { LayoutTemplate, Pencil, Printer as PrinterIcon, Star, Tag, Trash2 } from 'lucide-react-native'
+import { ChevronRight, LayoutTemplate, Printer as PrinterIcon, Star, Tag, Trash2 } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { queryKey } from '@/shared/query/queryState'
@@ -16,6 +16,7 @@ import { ResponsiveGrid } from '@/shared/ui/ResponsiveGrid'
 import { ListSkeleton } from '@/shared/ui/Skeleton'
 import { Text } from '@/shared/ui/Text'
 import { PrinterForm } from '../components/PrinterForm'
+import { cardBody } from '@/shared/ui/splitAccess'
 import { SettingsScreen } from '../components/SettingsScreen'
 import { TicketDesigner } from '../components/TicketDesigner'
 import { printerAddressText } from '../domain/printerAddress'
@@ -116,19 +117,19 @@ type CardProps = {
   onRemove: () => void
 }
 
-/** A row of the desktop's table, as a card: there is no room for eight columns on a phone. */
+/** A row of the desktop's table, as a card: there is no room for eight columns on a phone. Tapping it opens it. */
 function PrinterCard({ printer, busy, onEdit, onDefault, onActive, onRemove }: CardProps) {
   const { t } = useTranslation('printer')
   const { name, type, address, port, station, paperWidth, copies, isDefault, isActive } = printer
   const onNetwork = printer.connection === 'network' && address !== null
   const Icon = type === 'label' ? Tag : PrinterIcon
   return (
-    <Card style={styles.card}>
+    <Card style={styles.card} onPress={onEdit} hasButtons>
       <View style={styles.head}>
         <View style={styles.icon}>
           <Icon size={18} color={theme.color.primary} />
         </View>
-        <View style={styles.fill}>
+        <View style={styles.fill} {...cardBody(onEdit, `${t('common:edit')}: ${name}`)}>
           <Text weight="semibold">{name}</Text>
           <Text variant="caption" tone={onNetwork ? 'muted' : 'error'}>
             {onNetwork ? printerAddressText({ address, port }) : t('unreachable')}
@@ -145,15 +146,15 @@ function PrinterCard({ printer, busy, onEdit, onDefault, onActive, onRemove }: C
       </View>
       <View style={styles.badges}>
         {isDefault ? <Badge tone="warning" label={t('default')} /> : null}
-        <Badge label={t(type)} />
+        <Badge label={t(`types.${type}`)} />
         {station ? <Badge label={station} /> : null}
         <Badge label={`${paperWidth} mm`} />
         <Badge label={`${copies}x`} />
       </View>
       <View style={styles.actions}>
         {isDefault ? null : <IconButton icon={Star} label={`${t('setDefault')}: ${name}`} onPress={onDefault} disabled={busy} />}
-        <IconButton icon={Pencil} label={`${t('common:edit')}: ${name}`} onPress={onEdit} disabled={busy} />
         <IconButton icon={Trash2} tone="error" label={`${t('common:delete')}: ${name}`} onPress={onRemove} disabled={busy} />
+        <ChevronRight size={16} color={theme.color.textFaint} style={styles.chevron} />
       </View>
     </Card>
   )
@@ -167,5 +168,6 @@ const styles = StyleSheet.create({
   icon: { width: 40, height: 40, borderRadius: theme.radius.card, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.color.primaryTint },
   fill: { flex: 1, minWidth: 0 },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm },
+  chevron: { alignSelf: 'center' },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: theme.space.md }
 })

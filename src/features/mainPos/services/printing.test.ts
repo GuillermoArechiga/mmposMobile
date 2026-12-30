@@ -215,6 +215,10 @@ test('several printers: one default per type, turned off, copies, and only what 
   const { orderId } = await openSale()
   await callPos('order:printKitchen', [orderId])
   assert.equal(tickets.length, 1, 'the default one prints')
+  await callPos('printer:save', [{ ...(await named('Uno')), station: '', copies: 3 }])
+  await callPos('order:printKitchen', [(await openSale()).orderId])
+  const times = (ticket: Buffer) => ticket.toString('latin1').split('Mesa').length
+  assert.deepEqual([tickets.length, times(tickets[1]) > times(tickets[0])], [2, true], 'three copies in one go')
 
   await callPos('printer:setDefault', [{ id: (await named('Dos')).id }])
   assert.deepEqual([(await named('Uno')).isDefault, (await named('Dos')).isDefault], [false, true])

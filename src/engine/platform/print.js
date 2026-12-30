@@ -5,7 +5,7 @@
 import { platform } from './platform.js'
 import { toPrinterText } from './printerText.js'
 import { Buffer } from './buffer.js'
-import { PrintService as DesktopPrintService } from '../desktop/main/db/services/print.service.js'
+import { PrintService as DesktopPrintService, withCopies } from '../desktop/main/db/services/print.service.js'
 import { applyEscPosStyle } from '../desktop/main/db/services/ticketStyle.js'
 
 export { getTicketStyle, saveTicketStyle } from '../desktop/main/db/services/print.service.js'
@@ -31,7 +31,7 @@ class Job extends DesktopPrintService {
   async _send(printer, ticket, style) {
     try {
       if (printer.connection !== 'network' || !printer.address) throw new Error('NO_PRINTER')
-      await send({ address: printer.address, port: Number(printer.port ?? 9100) }, toPrinterText(applyEscPosStyle(ticket, style)))
+      await send({ address: printer.address, port: Number(printer.port ?? 9100) }, withCopies(toPrinterText(applyEscPosStyle(ticket, style)), printer.copies))
     } catch (err) {
       // Without a receipt printer the desktop prints receipts on whichever there is.
       this.failedOn = printer.type === 'kitchen' ? 'kitchen' : 'receipt'

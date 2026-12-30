@@ -408,3 +408,10 @@ every order.
 - The administrator can turn the tracking on the tills off (Settings › Kitchens, `kitchen_order_tracking` in the main's
   `app_config`). It starts off, any kitchen screen that asks for its board turns it on, and it cannot be turned off
   until 20 seconds after the last one closed: what the kitchen marks must reach the tills.
+
+**D41 One printer form, the same in both apps.** (2026-12-29)
+- Four sections: what it prints, connection (with a test before saving), name and place, paper. A new printer is saved
+  with its button; an existing one opens from its row and saves by itself.
+- Copies are printed now (1 to 5, `withCopies`): the setting was saved but never used.
+- The desktop no longer offers Bluetooth as a connection: nothing was ever sent to such a printer. One paired with the
+  computer is chosen under "On this computer".

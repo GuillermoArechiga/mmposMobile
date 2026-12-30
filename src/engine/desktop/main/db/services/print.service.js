@@ -21,6 +21,7 @@ import { getBusinessLogo } from './businessLogo.js'
 import { renderTicketHtml } from './ticketHtml.js'
 import { ruleRaster } from './ticketRule.js'
 import { toPrinterText } from './printerText.js'
+import { printerCopies } from '../../../shared/printerAddress.js'
 import {
   TICKET_STYLE_KEY,
   applyEscPosStyle,
@@ -553,6 +554,10 @@ const DESIGN_DEFAULTS = {
   }
 }
 
+/** A finished ticket, as many times as its printer is set to print each one. */
+export const withCopies = (ticket, copies) =>
+  Buffer.concat(Array.from({ length: printerCopies(copies) }, () => Buffer.from(ticket)))
+
 export class PrintService {
   // ─── Lazy migrations (run on first method call, after db.init()) ─────────────
 
@@ -671,7 +676,7 @@ export class PrintService {
           design,
           paperWidth: printer.paperWidth ?? 80
         })
-        await this._sendSystem(printer.systemName, printer.paperWidth ?? 80, html)
+        await this._sendSystem(printer, html)
       } else {
         await this._send(printer, buffer)
       }
@@ -806,7 +811,7 @@ export class PrintService {
             design,
             paperWidth: printer.paperWidth ?? 80
           })
-          await this._sendSystem(printer.systemName, printer.paperWidth ?? 80, html)
+          await this._sendSystem(printer, html)
         } else {
           await this._send(printer, buffer)
         }
@@ -890,7 +895,7 @@ export class PrintService {
         invoiceQrDataUrl,
         invoiceExpiresAt: payload.invoiceExpiresAt
       })
-      await this._sendSystem(printer.systemName, paperWidth, html, payload.ticketStyle)
+      await this._sendSystem(printer, html, payload.ticketStyle)
     } else {
       const ticket = { order, items, business, location, design, locale, operator, paperWidth }
       const buffer =
@@ -1135,7 +1140,7 @@ export class PrintService {
         locale,
         paperWidth: printer.paperWidth ?? 80
       })
-      await this._sendSystem(printer.systemName, printer.paperWidth ?? 80, html, ticketStyle)
+      await this._sendSystem(printer, html, ticketStyle)
     } else {
       const buffer = this._formatShiftCloseTicket({
         ...data,
@@ -1198,7 +1203,7 @@ export class PrintService {
         paperWidth: printer.paperWidth ?? 80,
         locale
       })
-      await this._sendSystem(printer.systemName, printer.paperWidth ?? 80, html)
+      await this._sendSystem(printer, html)
     } else {
       const buffer = this._formatInventoryTicket({
         items: items ?? [],
@@ -2453,13 +2458,40 @@ export class PrintService {
   async _send(printer, rawBuffer, style = getTicketStyle()) {
     const buffer = applyEscPosStyle(rawBuffer, style)
     if (printer.connection === 'network' && printer.address) {
-      await this._sendNetwork(printer.address, printer.port ?? 9100, toPrinterText(buffer))
+      await this._sendNetwork(
+        printer.address,
+        printer.port ?? 9100,
+        withCopies(toPrinterText(buffer), printer.copies)
+      )
     } else {
       // USB / Bluetooth without system driver: not yet implemented via raw protocol
       console.log(
         `[Print] ${printer.connection} printer "${printer.name}" — use System Printer connection type for Windows USB printers`
       )
     }
+  }
+
+  /** A few lines on a printer that may not be saved yet: does it answer, read accents and cut? */
+  async printTest({ connection, systemName, address, port, paperWidth, lines = [] }) {
+    const [title = '', ...rest] = lines.map(String)
+    if (connection === 'system' && systemName) {
+      const html = renderTicketHtml({
+        paperWidth: paperWidth ?? 80,
+        title,
+        business: { logo: null, name: '', lines: [] },
+        rows: rest.map((line) => [line, '']),
+        items: [],
+        totals: []
+      })
+      await this._sendSystem({ systemName, paperWidth }, html)
+    } else if (connection === 'network' && address) {
+      const ticket = Buffer.concat([
+        Buffer.from([ESC, 0x40, ESC, 0x61, 0x01]),
+        Buffer.from(`${[title, ...rest].join('\n')}\n\n\n\n`),
+        Buffer.from([GS, 0x56, 0x42, 0x03])
+      ])
+      await this._send({ connection, address, port }, ticket)
+    } else throw new Error('NO_PRINTER')
   }
 
   // ─── System printer (Windows Print Spooler / macOS CUPS) ──────────────────
@@ -2469,7 +2501,8 @@ export class PrintService {
    * Electron's built-in print API.  The printer must appear in
    * webContents.getPrinters() — i.e. have a driver installed in the OS.
    */
-  async _sendSystem(systemName, paperWidthMm, htmlContent, style = getTicketStyle()) {
+  async _sendSystem(printer, htmlContent, style = getTicketStyle()) {
+    const { systemName, paperWidth, copies } = printer
     let win
     try {
       win = new BrowserWindow({
@@ -2486,7 +2519,8 @@ export class PrintService {
             deviceName: systemName,
             printBackground: true,
             margins: { marginType: 'none' },
-            pageSize: { width: paperWidthMm * 1000, height: 2970000 }
+            copies: printerCopies(copies),
+            pageSize: { width: (paperWidth ?? 80) * 1000, height: 2970000 }
           },
           (success, failureReason) => {
             if (success) resolve()
