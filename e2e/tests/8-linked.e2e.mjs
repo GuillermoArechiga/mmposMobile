@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { phonePin, startDesktopTill } from '../support/desktopTill.mjs'
-import { ADMIN_PIN, eventually, payCash, pick, saleDone, test, unlock } from '../support/fixtures.mjs'
+import { phonePin, startDesktopTill, startStationOf, tillSays } from '../support/desktopTill.mjs'
+import { ADMIN_PIN, eventually, goTo, openShift, payCash, pick, saleDone, serverOrders, serverStock, test, unlock } from '../support/fixtures.mjs'
 
 /** A story with a desktop till as the main and the phone still to be linked. */
 const linkedTest = (name, { kind, mode }, story) =>
@@ -72,4 +72,46 @@ linkedTest('a phone facing the customer shows the sale, and the welcome when the
   await till.payCash(100)
   await phone.see('Thank you for your purchase!', 30_000)
   await phone.see('$75.00')
+})
+
+test('a computer linked to the phone sells on it, waits while the phone is in the background, and stops once unlinked', {}, async ({ phone, shop }) => {
+  await openShift(phone)
+  await goTo(phone, 'Settings')
+  await phone.findAndTap(/^Link devices/, { button: true })
+  await phone.findAndTap('Computer')
+  await phone.findAndTap('Link a device', { button: true })
+  const { label } = await phone.see(/^PIN, valid for 5 minutes: /)
+  const station = await startStationOf(label.split(': ')[1].replaceAll(' ', ''))
+  try {
+    await phone.find('Counter 2')
+    await phone.see(/Connected$/)
+
+    const sell = async (sold) => {
+      await station.goTo('/pos')
+      await station.scan(shop.items.cola.barcode)
+      await station.page.getByText('Cola', { exact: true }).first().waitFor()
+      await station.payCash(25)
+      const paid = await eventually(async () => {
+        const orders = await serverOrders(shop, { status: 'PAID' })
+        return orders.length === sold && orders
+      })
+      assert.deepEqual(paid.map((order) => Number(order.total)), Array(sold).fill(25))
+      await eventually(async () => (await serverStock(shop.items.cola.id)) === 20 - sold)
+    }
+    await sell(1)
+
+    await phone.sendToBackground()
+    await tillSays(station, 'station.reconnecting')
+    await phone.bringBack()
+    await tillSays(station, 'station.reconnecting', { gone: true })
+    await sell(2)
+
+    await phone.findAndTap('Unlink', { button: true })
+    await phone.see('Unlink “Counter 2”?')
+    await phone.tap('Unlink', { button: true, index: -1 })
+    await phone.find('No device is linked yet.')
+    await tillSays(station, 'pairing.unlinkedTitle')
+  } finally {
+    await station.stop()
+  }
 })

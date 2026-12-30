@@ -63,6 +63,16 @@ export class Phone {
     return simctl('terminate', this.udid, APP_ID).catch(() => {})
   }
 
+  /** Another app comes to the front; ours stays open behind it, where iOS pauses it. */
+  sendToBackground() {
+    return simctl('launch', this.udid, 'com.apple.Preferences')
+  }
+
+  /** Back to the app as it was, not started again. */
+  bringBack() {
+    return simctl('launch', this.udid, APP_ID)
+  }
+
   /** Everything with a text or a use, in the order of the page: { label, value, hint, kind, enabled, selected, x, y, w, h }. */
   async elements() {
     const { axElement } = JSON.parse(await this.#ask('viewHierarchy', { appIds: [APP_ID], excludeKeyboardElements: false }))

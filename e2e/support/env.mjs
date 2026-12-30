@@ -13,6 +13,8 @@ export const API_PORT = 4200
 export const API_URL = `http://127.0.0.1:${API_PORT}`
 /** Where a desktop till of the tests listens to linked devices. */
 export const LAN_PORT = 46190
+/** Where the phone itself listens when it is the main till: the app's own port, on this computer's network. */
+export const PHONE_LAN_URL = 'http://127.0.0.1:45678'
 export const BUILD_DIR = join(MOBILE_DIR, 'ios/build/e2e')
 export const APP_PATH = join(BUILD_DIR, 'Build/Products/Release-iphonesimulator/MMPos.app')
 export const OUT_DIR = join(MOBILE_DIR, 'e2e/.results')

@@ -58,7 +58,11 @@ export async function bootDevice() {
     .flat()
     .find((candidate) => candidate.udid === DEVICE_NAME || candidate.name === DEVICE_NAME)
   if (!device) throw new Error(`There is no simulator called "${DEVICE_NAME}". Set E2E_DEVICE to one from: xcrun simctl list devices`)
-  if (device.state !== 'Booted') await simctl('boot', device.udid)
+  if (device.state !== 'Booted') {
+    const boot = () => simctl('boot', device.udid)
+    // The first start after a while sometimes fails on Apple's side, and the next one works.
+    await boot().catch(boot)
+  }
   await simctl('bootstatus', device.udid)
   // The tip iOS shows once over a new keyboard.
   await simctl('spawn', device.udid, 'defaults', 'write', 'com.apple.keyboard.preferences', 'DidShowContinuousPathIntroduction', '-bool', 'true')
@@ -68,8 +72,8 @@ export async function bootDevice() {
 /** As a phone that never had mmPOS: nothing saved, nothing in its keychain. */
 export async function freshInstall(udid) {
   await simctl('terminate', udid, APP_ID).catch(() => {})
-  // Left open by a link: iOS would offer to go back to it on top of the app.
-  await simctl('terminate', udid, 'com.apple.mobilesafari').catch(() => {})
+  // Left open by a link or by `sendToBackground`: iOS would offer to go back to it on top of the app.
+  for (const other of ['com.apple.mobilesafari', 'com.apple.Preferences']) await simctl('terminate', udid, other).catch(() => {})
   await simctl('uninstall', udid, APP_ID).catch(() => {})
   await simctl('keychain', udid, 'reset')
   await simctl('install', udid, APP_PATH)

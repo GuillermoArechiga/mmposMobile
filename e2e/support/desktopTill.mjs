@@ -1,6 +1,6 @@
 import { cpSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { API_URL, LAN_PORT, desktop } from './env.mjs'
+import { API_URL, DESKTOP_E2E, LAN_PORT, PHONE_LAN_URL, desktop } from './env.mjs'
 
 const { BUILD_DIR, BUILD_URL, TMP_DIR } = await desktop('env.mjs')
 const { Till } = await desktop('till.mjs')
@@ -18,6 +18,9 @@ function wiredApp() {
       writeFileSync(file, readFileSync(file, 'utf8').replaceAll(BUILD_URL, API_URL))
     }
   }
+  // Whatever is plugged into this computer: the offer to use a second monitor covers the buttons below it.
+  const main = join(app, 'main/index.js')
+  writeFileSync(main, `{\n${readFileSync(join(DESKTOP_E2E, 'oneMonitor.cjs'), 'utf8')}}\n${readFileSync(main, 'utf8')}`)
   return app
 }
 
@@ -29,6 +32,29 @@ export async function startDesktopTill(shop, { kind = 'Store' } = {}) {
   if (kind === 'Restaurant') await till.becomeRestaurant()
   return till
 }
+
+/** A second computer, linked as a till to the phone, which is the main. */
+export async function startStationOf(phonePairingPin) {
+  // It listens to nobody, but two copies on one computer cannot share a port.
+  const station = new Till({ buildDir: wiredApp(), dataDir: mkdtempSync(join(TMP_DIR, 'till-')), lanPort: LAN_PORT + 10 })
+  await station.start()
+  // Two programs on one computer cannot find each other by broadcast, so the address is given here.
+  await station.page.evaluate(
+    async (data) => {
+      await window.api.localNet.pairWithMain(data)
+      await window.db.setup.set({ deviceRole: 'terminal', serverUrl: data.serverUrl })
+    },
+    { serverUrl: PHONE_LAN_URL, pin: phonePairingPin, deviceId: station.deviceId, deviceName: 'Counter 2' }
+  )
+  await station.page.reload()
+  await station.page.getByRole('button', { name: t('station.typeTitle') }).click()
+  await station.unlock()
+  return station
+}
+
+/** Until the desktop till shows that text (or, with `gone`, no longer does). */
+export const tillSays = (till, key, { gone = false } = {}) =>
+  till.page.getByText(t(key)).first().waitFor({ state: gone ? 'hidden' : 'visible', timeout: 90_000 })
 
 /** Settings → Link devices → "Phone or tablet": what its PIN says. */
 export async function phonePin(till) {
