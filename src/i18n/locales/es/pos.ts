@@ -43,6 +43,20 @@ export default {
     start: 'Abrir'
   },
   tables: {
+    kitchen: {
+      ready: 'Listo',
+      preparing: 'En preparación',
+      pending: 'Por preparar',
+      delivered: 'Entregado',
+      readyCount_one: '{{count}} listo',
+      readyCount_other: '{{count}} listos',
+      preparingCount: '{{count}} en preparación',
+      pendingCount: '{{count}} por preparar',
+      deliveredCount_one: '{{count}} entregado',
+      deliveredCount_other: '{{count}} entregados',
+      deliver: 'Entregar',
+      deliverAll: 'Entregar todo lo listo ({{total}})'
+    },
     title: 'Mesas',
     noArea: 'Sin área',
     empty: 'No hay mesas activas en esta sucursal.',
@@ -93,6 +107,8 @@ export default {
     invalid: 'Escribe un precio válido.'
   },
   ticket: {
+    sent: 'Enviado a cocina o barra',
+    partlySent: 'Enviados {{sent}} de {{total}}',
     empty: 'Agrega productos desde el menú.',
     emptyShort: 'Aún sin productos',
     noLongerOpen: 'Esta orden ya no está abierta.',

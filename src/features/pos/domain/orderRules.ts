@@ -87,3 +87,17 @@ export const isCancelReasonValid = (reason: string): boolean => reason.trim().le
 
 /** The opening-cash shortcuts on the desktop's shift pad. */
 export const OPENING_CASH_SHORTCUTS = [500, 1000, 1500, 2000]
+
+/** How much of a line was already printed for the kitchen or the bar; null when nothing was (desktop: `kitchenSent`). */
+export function kitchenSent(line: { quantity: number; sentQuantity: number }): { sent: number; total: number; complete: boolean } | null {
+  const sent = Math.min(line.sentQuantity, line.quantity)
+  return sent > 0 ? { sent, total: line.quantity, complete: sent >= line.quantity } : null
+}
+
+export type KitchenStage = 'ready' | 'preparing' | 'pending' | 'delivered'
+/** The stages of the kitchen, the most urgent for the waiter first. */
+const KITCHEN_STAGES: readonly KitchenStage[] = ['ready', 'preparing', 'pending', 'delivered']
+
+/** How many products of an order (or of one line) are in each stage, without the empty ones (the desktop's `kitchenStages`). */
+export const kitchenStages = (progress: Record<KitchenStage, number> | null | undefined): { stage: KitchenStage; count: number }[] =>
+  progress ? KITCHEN_STAGES.map((stage) => ({ stage, count: progress[stage] })).filter(({ count }) => count > 0) : []

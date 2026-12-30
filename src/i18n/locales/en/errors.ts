@@ -175,6 +175,7 @@ export default {
     skuExists: 'That SKU is already used by another product.',
     splitMinimum: 'Split the bill at least 2 ways.',
     stationBlocked: 'This is only available on the main device.',
+    kitchenScreenInUse: 'A kitchen screen is open. Close it to turn tracking off.',
     stationNameTaken: 'A station with that name already exists.',
     stationNotFound: 'That station no longer exists.',
     stockNeedsItem: 'This product tracks stock as a single product, not by variation.',

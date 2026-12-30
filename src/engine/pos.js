@@ -27,6 +27,7 @@ import { OrderService } from './desktop/main/db/services/order.service.js'
 import { PrinterService } from './desktop/main/db/services/printer.service.js'
 import { ShiftService } from './desktop/main/db/services/shift.service.js'
 import { UserService } from './desktop/main/db/services/user.service.js'
+import { kitchenStateOf } from './desktop/main/db/services/kitchen.service.js'
 import { notifyDisplayChange, onDisplayChange } from './desktop/main/lib/displayChangeEmitter.js'
 import { HANDHELD_STAFF_CHANNELS, handheldStaffView, mayUnlockHandheld, PAIRING_MOBILE, prepareHandheldArgs, ROLE_TERMINAL } from './desktop/main/lib/stationChannels.js'
 
@@ -341,7 +342,7 @@ export function posState() {
      ORDER BY o.createdAt ASC`,
     [devices.getSelf()?.locationId ?? null]
   )
-  return { orders }
+  return { orders: orders.map((order) => ({ ...order, kitchen: kitchenStateOf(order.id) })) }
 }
 
 export function hasOpenShift(locationId) {

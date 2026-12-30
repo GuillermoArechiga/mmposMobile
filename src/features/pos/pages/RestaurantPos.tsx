@@ -273,7 +273,7 @@ function TableOrder({ table, initialOrderId, shiftId, onBack, ownBack, flash, fl
             <Text variant="heading" numberOfLines={1}>
               {table.name}
             </Text>
-            <StatusLine status={tableStatus(order)} elapsed={elapsedLabel(order?.createdAt, now)} />
+            <StatusLine status={tableStatus(order)} elapsed={elapsedLabel(order?.createdAt, now)} kitchen={order?.kitchen} />
           </View>
           <PriceCheckButton />
         </View>
@@ -321,7 +321,7 @@ function TableOrder({ table, initialOrderId, shiftId, onBack, ownBack, flash, fl
           <Text variant="heading" numberOfLines={1}>
             {table.name}
           </Text>
-          <StatusLine status={tableStatus(order)} elapsed={elapsedLabel(order?.createdAt, now)} />
+          <StatusLine status={tableStatus(order)} elapsed={elapsedLabel(order?.createdAt, now)} kitchen={order?.kitchen} />
         </View>
         {hasLines && order ? <Text variant="money">{format.money(order.total)}</Text> : null}
         <PriceCheckButton />

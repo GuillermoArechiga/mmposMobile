@@ -1,4 +1,5 @@
 // COPY of mmPosApp/src/main/db/services/report.service.js (npm run engine). Do not edit here.
+import { searchGlob } from '../../../shared/searchText.js'
 import { db } from '../../../../platform/database.js'
 import { getOrderAuditLogsByOrderId } from './orderAuditLogQuery.js'
 
@@ -527,16 +528,14 @@ export class ReportService {
     const whereParamsX2 = [...where.params, ...where.params]
 
     // Optional text filter (the Products list's search bar): matches the product
-    // — or "product · variation" — name and its category. % and _ are escaped so
-    // what the user types is matched literally.
+    // — or "product · variation" — name and its category. What the user
+    // types is matched literally, without accents or capitals.
     const term = String(filters.search ?? '')
       .trim()
       .slice(0, 100)
-    const searchSql = term
-      ? `WHERE (p.name LIKE ? ESCAPE '\\' OR p.categoryName LIKE ? ESCAPE '\\')`
-      : ''
-    const like = `%${term.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
-    const searchParams = term ? [like, like] : []
+    const searchSql = term ? `WHERE (p.name GLOB ? OR p.categoryName GLOB ?)` : ''
+    const pattern = searchGlob(term)
+    const searchParams = term ? [pattern, pattern] : []
 
     const countRow = await db.get(`SELECT COUNT(*) AS total FROM (${unionSql}) p ${searchSql}`, [
       ...whereParamsX2,

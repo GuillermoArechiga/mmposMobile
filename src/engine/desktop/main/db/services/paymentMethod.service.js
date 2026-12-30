@@ -1,15 +1,14 @@
 // COPY of mmPosApp/src/main/db/services/paymentMethod.service.js (npm run engine). Do not edit here.
 import { db } from '../../../../platform/database.js'
+import { DEFAULT_PAYMENT_LABELS } from '../../../shared/paymentLabels.js'
 
 const CONFIG_KEY = 'payment_methods'
 
-const DEFAULTS = [
-  { code: 'CASH', label: 'Cash', isEnabled: true },
-  { code: 'CARD', label: 'Card', isEnabled: true },
-  { code: 'WALLET', label: 'Wallet', isEnabled: true },
-  { code: 'ONLINE', label: 'Online', isEnabled: false },
-  { code: 'OTHER', label: 'Other', isEnabled: true }
-]
+const DEFAULTS = Object.entries(DEFAULT_PAYMENT_LABELS).map(([code, label]) => ({
+  code,
+  label,
+  isEnabled: code !== 'ONLINE'
+}))
 
 function parseStored(raw) {
   try {

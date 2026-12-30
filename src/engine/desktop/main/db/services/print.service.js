@@ -10,6 +10,8 @@ import { DeviceService } from './device.service.js'
 import { ShiftExpenseService } from './shiftExpense.service.js'
 import { PaymentMethodService } from './paymentMethod.service.js'
 import { buildPaymentTiles } from '../../../shared/paymentTiles.js'
+import { notifyDisplayChange } from '../../lib/displayChangeEmitter.js'
+import { kitchenQuantity } from '../../../shared/kitchenQuantity.js'
 import { formatMoney as formatCurrencyAmount } from '../../../shared/currencies.js'
 import { getShiftCloseExtras } from './shiftCloseReport.js'
 import { isDefaultFooter, isDefaultStationTitle } from './ticketDefaults.js'
@@ -25,6 +27,7 @@ import {
   applyHtmlStyle,
   normalizeTicketStyle
 } from './ticketStyle.js'
+import { listStations, stationForItem } from './kitchen.service.js'
 import {
   isFacturamaActiveForLocation,
   getPublicInvoiceForOrder
@@ -45,6 +48,11 @@ export const BRAND_URL = 'https://mmpos.cc'
 // stored 2.424234234124 or float noise like 2.0000000001 never reaches paper.
 function formatQtyLabel(quantity, soldByWeight, sep = 'x') {
   return soldByWeight ? `${Number(quantity ?? 0).toFixed(3)} kg` : `${formatQty(quantity)}${sep}`
+}
+
+// The kitchen reads what its screen shows: "350 g", not the receipt's "0.350 kg".
+function kitchenQtyLabel(quantity, soldByWeight) {
+  return soldByWeight ? kitchenQuantity(quantity, true) : formatQtyLabel(quantity, false)
 }
 
 // Raw ESC/POS "GS ( k" QR command sequence — supported natively by the large
@@ -419,6 +427,30 @@ function modifierLabel(modifier, money) {
   return `${prefix} ${modifier.name ?? ''}${price > 0 ? ` ${money(price)}` : ''}`.trim()
 }
 
+// What the cook must know about an extra: never its price.
+function kitchenModifierLabel({ action, name }) {
+  return `${action === 'NO' ? 'NO' : action === 'EXTRA' ? '+' : '*'} ${name ?? ''}`.trim()
+}
+
+const withVariation = ({ itemName, variationName }) =>
+  variationName ? `${itemName} (${variationName})` : itemName
+
+/** One product of a thermal kitchen ticket: how many, which size, its extras and its note. */
+function writeKitchenItem({ cmd, txt }, { label, item, design, width }) {
+  const lines = (text, indent) => {
+    for (const line of wrapText(text, width - indent.length)) txt(`${indent}${line}\n`)
+  }
+  const [first, ...rest] = wrapText(item.itemName, width - label.length - 2)
+  cmd(ESC, 0x45, 0x01) // bold
+  cmd(GS, 0x21, 0x01) // double height
+  txt(`${label}  ${first ?? ''}\n`)
+  for (const line of rest) txt(`${' '.repeat(label.length + 2)}${line}\n`)
+  cmd(GS, 0x21, 0x00)
+  for (const modifier of item.modifiers ?? []) lines(kitchenModifierLabel(modifier), '    ')
+  cmd(ESC, 0x45, 0x00)
+  if (design.showItemNotes && item.notes) lines(`-> ${item.notes}`, '    ')
+}
+
 function getTicketWidth(paperWidth) {
   return paperWidth === 58 ? 32 : 48
 }
@@ -563,7 +595,7 @@ export class PrintService {
    * and sends it to the printer. All errors are caught and logged —
    * this never throws so it can be safely fire-and-forgotten.
    */
-  async printOrderItem({ orderId, itemId, quantity = 1, notes = null }) {
+  async printOrderItem({ orderId, itemId, orderItemId, quantity = 1, notes = null }) {
     try {
       this._ensureMigrations()
       // 1. Item → printer assignment
@@ -579,7 +611,20 @@ export class PrintService {
       )
       if (!printer) return
 
-      // 2. Order context (table, staff)
+      // 2. The line of the order it went to, with its size and extras
+      const line = db.get(
+        `SELECT oi.id, iv.name AS variationName
+         FROM order_item oi
+         LEFT JOIN item_variation iv ON iv.id = oi.variationId
+         WHERE oi.orderId = ? AND oi.isActive = 1 AND oi.deletedAt IS NULL
+           AND ${orderItemId ? 'oi.id' : 'oi.itemId'} = ?
+         ORDER BY oi.createdAt DESC LIMIT 1`,
+        [orderId, orderItemId ?? itemId]
+      )
+      const itemName = withVariation({ itemName: item.name, variationName: line?.variationName })
+      const modifiers = line ? (this._modifiersByOrderItem([line.id]).get(line.id) ?? []) : []
+
+      // 3. Order context (table, staff)
       const order = db.get(
         `SELECT o.id,
                 rt.name AS tableName,
@@ -591,18 +636,19 @@ export class PrintService {
         [orderId]
       )
 
-      // 3. Ticket kind from printer station/type
+      // 4. Ticket kind from printer station/type
       const kind = this._resolveKind(printer)
 
-      // 4. Ticket design (DB or fallback)
+      // 5. Ticket design (DB or fallback)
       const design = this._loadDesign(kind)
 
-      // 5. Format ESC/POS buffer
+      // 6. Format ESC/POS buffer
       const locale = this._ticketLocale()
       const buffer = this._formatKitchenTicket({
         kind,
         locale,
-        itemName: item.name,
+        itemName,
+        modifiers,
         quantity,
         soldByWeight: !!item.soldByWeight,
         notes,
@@ -612,30 +658,17 @@ export class PrintService {
         paperWidth: printer.paperWidth ?? 80
       })
 
-      // 6. Send
+      // 7. Send
       if (printer.connection === 'system' && printer.systemName) {
-        const kind2 = this._resolveKind(printer)
-        const design2 = this._loadDesign(kind2)
-        const orderNum = orderId ? orderId.slice(-6).toUpperCase() : '------'
-        const dateStr = formatTicketDate(new Date(), locale)
-        const html = this._formatSystemHtml({
-          title: this._stationTitle(kind2, design2, locale),
+        const html = this._kitchenSystemHtml({
+          kind,
           locale,
-          rows: [
-            ...(design2.showOrderNumber ? [[ticketText(locale, 'order'), `#${orderNum}`]] : []),
-            ...(design2.showDate ? [[ticketText(locale, 'date'), dateStr]] : []),
-            ...(design2.showTableName && order?.tableName
-              ? [[ticketText(locale, 'table'), order.tableName]]
-              : []),
-            ...(design2.showStaffName && order?.userName
-              ? [[ticketText(locale, 'staff'), order.userName]]
-              : [])
-          ],
           items: [
-            { qty: quantity, soldByWeight: !!item.soldByWeight, name: item.name, price: null }
+            { itemName, modifiers, notes, soldByWeight: !!item.soldByWeight, pendingQty: quantity }
           ],
-          totals: [],
-          footer: design2.footerText || '',
+          orderId,
+          order,
+          design,
           paperWidth: printer.paperWidth ?? 80
         })
         await this._sendSystem(printer.systemName, printer.paperWidth ?? 80, html)
@@ -646,16 +679,13 @@ export class PrintService {
         `[Print] ✅ "${item.name}" ×${quantity} → "${printer.name}" (${printer.connection})`
       )
 
-      // 7. Track how much was sent so Kitchen button only prints the remainder
-      const orderItem = db.get(
-        `SELECT id FROM order_item WHERE orderId = ? AND itemId = ? AND isActive = 1 AND deletedAt IS NULL ORDER BY createdAt DESC LIMIT 1`,
-        [orderId, itemId]
-      )
-      if (orderItem) {
+      // 8. Track how much was sent so Kitchen button only prints the remainder
+      if (line) {
         db.run(`UPDATE order_item SET sentQuantity = sentQuantity + ? WHERE id = ?`, [
           quantity,
-          orderItem.id
+          line.id
         ])
+        notifyDisplayChange({ kind: 'pos' })
       }
     } catch (err) {
       console.error(`[Print] ❌ printOrderItem failed:`, err.message)
@@ -672,9 +702,11 @@ export class PrintService {
       console.log(`[Print] 🔍 Kitchen button pressed — order: ${orderId}`)
 
       const allItems = db.all(
-        `SELECT oi.id, oi.quantity, oi.soldByWeight, COALESCE(oi.sentQuantity, 0) AS sentQuantity, oi.notes, i.name AS itemName, i.printerId
+        `SELECT oi.id, oi.itemId, oi.quantity, oi.soldByWeight, COALESCE(oi.sentQuantity, 0) AS sentQuantity, oi.notes, i.name AS itemName, i.printerId, i.categoryId,
+                iv.name AS variationName
          FROM order_item oi
          JOIN item i ON oi.itemId = i.id
+         LEFT JOIN item_variation iv ON iv.id = oi.variationId
          WHERE oi.orderId = ? AND oi.isActive = 1 AND oi.deletedAt IS NULL`,
         [orderId]
       )
@@ -711,29 +743,46 @@ export class PrintService {
         [orderId]
       )
 
-      // Group by printer — use item's assigned printer or fall back to kitchen printer
+      const modifiers = this._modifiersByOrderItem(rows.map((row) => row.id))
+
+      // One ticket per place it is prepared: the product's own printer, else its station's (with the station's name
+      // on it, as two stations may share a printer), else the kitchen printer. One that was turned off or deleted
+      // is passed over, so nothing is left unprinted.
+      const stations = listStations()
+      const activePrinter = (id) =>
+        id
+          ? db.get(`SELECT * FROM printer WHERE id = ? AND isActive = 1 AND deletedAt IS NULL`, [
+              id
+            ])
+          : null
       const byPrinter = new Map()
       for (const row of rows) {
-        const printer = row.printerId
-          ? db.get(`SELECT * FROM printer WHERE id = ? AND isActive = 1 AND deletedAt IS NULL`, [
-              row.printerId
-            ])
-          : kitchenFallback
+        const own = activePrinter(row.printerId)
+        const station = own
+          ? null
+          : stations.find((s) => s.id === stationForItem(row, stations) && s.printerId)
+        const stationPrinter = activePrinter(station?.printerId)
+        const printer = own ?? stationPrinter ?? kitchenFallback
         if (!printer) continue
-        if (!byPrinter.has(printer.id)) byPrinter.set(printer.id, { printer, items: [] })
-        byPrinter.get(printer.id).items.push({
+        const stationName = stationPrinter ? station.name : null
+        const key = `${printer.id}|${stationName ?? ''}`
+        if (!byPrinter.has(key)) byPrinter.set(key, { printer, stationName, items: [] })
+        byPrinter.get(key).items.push({
           ...row,
+          itemName: withVariation(row),
+          modifiers: modifiers.get(row.id) ?? [],
           pendingQty: row.quantity - row.sentQuantity
         })
       }
 
-      for (const { printer, items } of byPrinter.values()) {
+      for (const { printer, stationName, items } of byPrinter.values()) {
         const kind = this._resolveKind(printer)
         const design = this._loadDesign(kind)
         const locale = this._ticketLocale()
         const buffer = this._formatKitchenOrderTicket({
           kind,
           locale,
+          stationName,
           items,
           orderId,
           order,
@@ -741,7 +790,7 @@ export class PrintService {
           paperWidth: printer.paperWidth ?? 80
         })
         const itemLines = items
-          .map((i) => `  · ${formatQtyLabel(i.pendingQty, !!i.soldByWeight)} ${i.itemName}`)
+          .map((i) => `  · ${kitchenQtyLabel(i.pendingQty, !!i.soldByWeight)} ${i.itemName}`)
           .join('\n')
         console.log(
           `[Print] 🖨️  Sending to "${printer.name}" (${printer.connection}):\n${itemLines}`
@@ -750,6 +799,7 @@ export class PrintService {
           const html = this._kitchenSystemHtml({
             kind,
             locale,
+            stationName,
             items,
             orderId,
             order,
@@ -765,6 +815,7 @@ export class PrintService {
         for (const item of items) {
           db.run(`UPDATE order_item SET sentQuantity = quantity WHERE id = ?`, [item.id])
         }
+        notifyDisplayChange({ kind: 'pos' }) // the tills mark what was sent
       }
     } catch (err) {
       console.error(`[Print] ❌ printKitchenOrder failed:`, err.message)
@@ -1299,29 +1350,25 @@ export class PrintService {
   _kitchenSystemHtml({
     kind = 'kitchen',
     locale = 'en',
+    stationName = null,
     items,
     orderId,
     order,
     design,
     paperWidth
   }) {
-    const orderNum = orderId ? orderId.slice(-6).toUpperCase() : '------'
-    const dateStr = formatTicketDate(new Date(), locale)
-    const t = (key) => ticketText(locale, key)
     return this._formatSystemHtml({
-      title: this._stationTitle(kind, design, locale),
+      title: stationName ?? this._stationTitle(kind, design, locale),
       locale,
-      rows: [
-        ...(design.showOrderNumber ? [[t('order'), `#${orderNum}`]] : []),
-        ...(design.showDate ? [[t('date'), dateStr]] : []),
-        ...(design.showTableName && order?.tableName ? [[t('table'), order.tableName]] : []),
-        ...(design.showStaffName && order?.userName ? [[t('staff'), order.userName]] : [])
-      ],
+      rows: this._kitchenMetaRows({ orderId, order, design, locale }),
       items: items.map((i) => ({
         qty: i.pendingQty,
+        qtyLabel: i.soldByWeight ? kitchenQuantity(i.pendingQty, true) : undefined,
         soldByWeight: !!i.soldByWeight,
         name: i.itemName,
-        price: null
+        price: null,
+        modifiers: i.modifiers,
+        notes: design.showItemNotes ? i.notes : null
       })),
       totals: [],
       footer: design.footerText || '',
@@ -1547,12 +1594,15 @@ export class PrintService {
 
     const common = { ...data, business, location, design: merged, locale, paperWidth }
 
+    const kitchenItems = data.items.map((i) => ({
+      itemName: withVariation(i),
+      pendingQty: i.quantity,
+      soldByWeight: i.soldByWeight,
+      modifiers: i.modifiers,
+      notes: i.notes
+    }))
+
     if (outputMode === 'system') {
-      const kitchenItems = data.items.map((i) => ({
-        itemName: i.variationName ? `${i.itemName} (${i.variationName})` : i.itemName,
-        pendingQty: i.quantity,
-        soldByWeight: i.soldByWeight
-      }))
       const html =
         kind === 'kitchen' || kind === 'bar'
           ? this._kitchenSystemHtml({
@@ -1586,12 +1636,7 @@ export class PrintService {
       buffer = this._formatKitchenOrderTicket({
         kind,
         locale,
-        items: data.items.map((i) => ({
-          itemName: i.variationName ? `${i.itemName} (${i.variationName})` : i.itemName,
-          pendingQty: i.quantity,
-          soldByWeight: i.soldByWeight,
-          notes: i.notes
-        })),
+        items: kitchenItems,
         orderId: data.order.id,
         order: data.order,
         design: merged,
@@ -1654,6 +1699,23 @@ export class PrintService {
     }
   }
 
+  /** The extras of these order lines: Map of line id → [{ action, price, name }]. */
+  _modifiersByOrderItem(ids) {
+    if (!ids.length) return new Map()
+    return Map.groupBy(
+      db.all(
+        `SELECT oim.orderItemId, oim.action, oim.price, m.name
+         FROM order_item_modifier oim
+         LEFT JOIN modifier m ON m.id = oim.modifierId
+         WHERE oim.orderItemId IN (${ids.map(() => '?').join(',')})
+           AND oim.deletedAt IS NULL
+         ORDER BY oim.createdAt ASC`,
+        ids
+      ),
+      (modifier) => modifier.orderItemId
+    )
+  }
+
   _getCustomerTicketData(orderId, options = {}) {
     const order = db.get(
       `SELECT o.*,
@@ -1682,21 +1744,7 @@ export class PrintService {
       [orderId]
     )
 
-    const modifiers = db.all(
-      `SELECT oim.orderItemId, oim.action, oim.price, m.name
-       FROM order_item_modifier oim
-       LEFT JOIN modifier m ON m.id = oim.modifierId
-       WHERE oim.orderItemId IN (${items.map(() => '?').join(',') || "''"})
-         AND oim.deletedAt IS NULL
-       ORDER BY oim.createdAt ASC`,
-      items.map((item) => item.id)
-    )
-
-    const modifiersByItem = modifiers.reduce((map, modifier) => {
-      if (!map.has(modifier.orderItemId)) map.set(modifier.orderItemId, [])
-      map.get(modifier.orderItemId).push(modifier)
-      return map
-    }, new Map())
+    const modifiersByItem = this._modifiersByOrderItem(items.map((item) => item.id))
 
     const payments = db.all(
       `SELECT method, SUM(amount) AS amount
@@ -1823,173 +1871,92 @@ export class PrintService {
     ]
   }
 
+  /** One product, printed as soon as it is added (see printOrderItem): the same ticket with a single line. */
   _formatKitchenTicket({
-    kind = 'kitchen',
-    locale = 'en',
     itemName,
+    modifiers = [],
     quantity,
     soldByWeight = false,
     notes,
-    orderId,
-    order,
-    design,
-    paperWidth
+    ...ticket
   }) {
-    const width = paperWidth === 58 ? 32 : 42
-    const sep = (c = '-') => c.repeat(width) + '\n'
-    const parts = []
-
-    const cmd = (...bytes) => parts.push(Buffer.from(bytes))
-    const txt = (str) => parts.push(Buffer.from(str, 'utf8'))
-
-    const padEnd = (s, n) =>
-      String(s ?? '')
-        .slice(0, n)
-        .padEnd(n)
-    const padStart = (s, n) =>
-      String(s ?? '')
-        .slice(0, n)
-        .padStart(n)
-
-    // Initialize
-    cmd(ESC, 0x40)
-
-    // ── Header ────────────────────────────────────────────────────────────────
-    cmd(ESC, 0x61, 0x01) // center
-    cmd(ESC, 0x45, 0x01) // bold on
-    cmd(GS, 0x21, 0x11) // double width + height
-    txt(this._stationTitle(kind, design, locale) + '\n')
-    cmd(GS, 0x21, 0x00) // normal size
-    cmd(ESC, 0x45, 0x00) // bold off
-    cmd(ESC, 0x61, 0x00) // left
-
-    txt(sep('='))
-
-    // ── Order meta ────────────────────────────────────────────────────────────
-    const orderNum = orderId ? orderId.slice(-6).toUpperCase() : '------'
-    const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-
-    if (design.showOrderNumber || design.showDate) {
-      const left = design.showOrderNumber ? `${ticketText(locale, 'order')} #${orderNum}` : ''
-      const right = design.showDate ? timeStr : ''
-      txt(padEnd(left, width - right.length) + padStart(right, right.length) + '\n')
-    }
-
-    if (design.showTableName && order?.tableName) {
-      txt(`${ticketText(locale, 'table')}:  ${order.tableName}\n`)
-    }
-
-    if (design.showStaffName && order?.userName) {
-      txt(`${ticketText(locale, 'staff')}:  ${order.userName}\n`)
-    }
-
-    txt(sep())
-
-    // ── Item (large bold) ─────────────────────────────────────────────────────
-    cmd(ESC, 0x45, 0x01) // bold
-    cmd(GS, 0x21, 0x01) // double height
-    txt(`${formatQtyLabel(quantity, soldByWeight)}  ${itemName}\n`)
-    cmd(GS, 0x21, 0x00)
-    cmd(ESC, 0x45, 0x00)
-
-    if (design.showItemNotes && notes) {
-      txt(`    -> ${notes}\n`)
-    }
-
-    txt(sep())
-
-    // ── Footer ────────────────────────────────────────────────────────────────
-    if (design.footerText) {
-      cmd(ESC, 0x61, 0x01)
-      txt(design.footerText + '\n')
-      cmd(ESC, 0x61, 0x00)
-    }
-
-    // Feed + partial cut
-    txt('\n\n\n')
-    cmd(GS, 0x56, 0x42, 0x03)
-
-    return Buffer.concat(parts)
+    return this._formatKitchenOrderTicket({
+      ...ticket,
+      items: [{ itemName, modifiers, notes, soldByWeight, pendingQty: quantity }]
+    })
   }
 
+  /**
+   * The kitchen ticket: laid out like the customer's (_formatCustomerTicket), without prices and with the products
+   * big, since it is read from a rail and not from the hand.
+   */
   _formatKitchenOrderTicket({
     kind = 'kitchen',
     locale = 'en',
+    stationName = null,
     items,
     orderId,
     order,
     design,
     paperWidth
   }) {
-    const width = paperWidth === 58 ? 32 : 42
-    const sep = (c = '-') => c.repeat(width) + '\n'
+    const width = getTicketWidth(paperWidth)
     const parts = []
-
     const cmd = (...bytes) => parts.push(Buffer.from(bytes))
     const txt = (str) => parts.push(Buffer.from(str, 'utf8'))
-
-    const padEnd = (s, n) =>
-      String(s ?? '')
-        .slice(0, n)
-        .padEnd(n)
-    const padStart = (s, n) =>
-      String(s ?? '')
-        .slice(0, n)
-        .padStart(n)
+    const rule = (thickness) => parts.push(ruleRaster(paperWidth, thickness))
+    const align = (n) => cmd(ESC, 0x61, n)
+    const bold = (on) => cmd(ESC, 0x45, on ? 1 : 0)
+    const row = (label, value) => {
+      const [first, ...rest] = wrapText(String(value), width - label.length - 2)
+      txt(`${label}: ${first.padStart(width - label.length - 2)}\n`)
+      for (const line of rest) txt(`${line.padStart(width)}\n`)
+    }
 
     cmd(ESC, 0x40)
-
-    // Header
-    cmd(ESC, 0x61, 0x01)
-    cmd(ESC, 0x45, 0x01)
+    align(1)
+    bold(true)
     cmd(GS, 0x21, 0x11)
-    txt(this._stationTitle(kind, design, locale) + '\n')
+    for (const line of wrapText(stationName ?? this._stationTitle(kind, design, locale), width / 2))
+      txt(`${line}\n`)
     cmd(GS, 0x21, 0x00)
-    cmd(ESC, 0x45, 0x00)
-    cmd(ESC, 0x61, 0x00)
+    bold(false)
+    align(0)
+    rule(4)
 
-    txt(sep('='))
+    const metaRows = this._kitchenMetaRows({ orderId, order, design, locale })
+    for (const [label, value] of metaRows) row(label, value)
+    if (metaRows.length) rule(4)
 
-    const orderNum = orderId ? orderId.slice(-6).toUpperCase() : '------'
-    const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-
-    if (design.showOrderNumber || design.showDate) {
-      const left = design.showOrderNumber ? `${ticketText(locale, 'order')} #${orderNum}` : ''
-      const right = design.showDate ? timeStr : ''
-      txt(padEnd(left, width - right.length) + padStart(right, right.length) + '\n')
-    }
-
-    if (design.showTableName && order?.tableName)
-      txt(`${ticketText(locale, 'table')}:  ${order.tableName}\n`)
-    if (design.showStaffName && order?.userName)
-      txt(`${ticketText(locale, 'staff')}:  ${order.userName}\n`)
-
-    txt(sep('='))
-
-    // Items
-    for (const item of items) {
-      cmd(ESC, 0x45, 0x01)
-      cmd(GS, 0x21, 0x01)
-      txt(`${formatQtyLabel(item.pendingQty, !!item.soldByWeight)}  ${item.itemName}\n`)
-      cmd(GS, 0x21, 0x00)
-      cmd(ESC, 0x45, 0x00)
-
-      if (design.showItemNotes && item.notes) {
-        txt(`    -> ${item.notes}\n`)
-      }
-      txt(sep())
-    }
+    items.forEach((item, i) => {
+      if (i > 0) rule()
+      writeKitchenItem(
+        { cmd, txt },
+        { label: kitchenQtyLabel(item.pendingQty, !!item.soldByWeight), item, design, width }
+      )
+    })
+    rule(4)
 
     if (design.footerText) {
-      cmd(ESC, 0x61, 0x01)
-      txt(design.footerText + '\n')
-      cmd(ESC, 0x61, 0x00)
+      align(1)
+      for (const line of wrapText(design.footerText, width)) txt(`${line}\n`)
+      align(0)
     }
 
     txt('\n\n\n')
     cmd(GS, 0x56, 0x42, 0x03)
-
     return Buffer.concat(parts)
+  }
+
+  _kitchenMetaRows({ orderId, order, design, locale }) {
+    const t = (key) => ticketText(locale, key)
+    const orderNum = orderId ? orderId.slice(-6).toUpperCase() : '------'
+    return [
+      ...(design.showOrderNumber ? [[t('order'), `#${orderNum}`]] : []),
+      ...(design.showDate ? [[t('date'), formatTicketDate(new Date(), locale)]] : []),
+      ...(design.showTableName && order?.tableName ? [[t('table'), order.tableName]] : []),
+      ...(design.showStaffName && order?.userName ? [[t('staff'), order.userName]] : [])
+    ]
   }
 
   _formatInventoryTicket({ items, locale, paperWidth }) {
@@ -2573,10 +2540,15 @@ export class PrintService {
       items: items.map((item) => ({
         name: item.name,
         // A line without a price (kitchen, inventory) leads with how many.
-        qty: item.price === null ? formatQtyLabel(item.qty, item.soldByWeight, ' ×') : null,
+        qty:
+          item.price === null
+            ? (item.qtyLabel ?? formatQtyLabel(item.qty, item.soldByWeight, ' ×'))
+            : null,
         amount: item.price === null ? null : money(item.price),
         detail: item.price === null ? '' : quantityLine(item, { money, locale: ticketLocale }),
-        modifiers: (item.modifiers ?? []).map((modifier) => modifierLabel(modifier, money)),
+        modifiers: (item.modifiers ?? []).map((modifier) =>
+          item.price === null ? kitchenModifierLabel(modifier) : modifierLabel(modifier, money)
+        ),
         notes: item.notes
       })),
       totals: totals.map(({ label, value, bold, raw }) => ({

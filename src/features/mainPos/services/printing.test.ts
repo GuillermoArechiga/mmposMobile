@@ -108,6 +108,23 @@ async function openSale() {
   return { shiftId: shift.id, orderId: id }
 }
 
+test('the kitchen ticket says the size and the extras, without prices', async () => {
+  await unlock('2222')
+  await save('kitchen')
+  insert('item', { id: 'taco', name: 'Tacos', price: 0, categoryId: 'c1', trackInventory: 0, productType: 'VARIATION', inventoryMode: 'VARIATION', isActive: 1 })
+  insert('item_variation', { id: 'v5', itemId: 'taco', name: '5 piezas', price: 115, isActive: 1 })
+  insert('modifier', { id: 'mo1', name: 'Sin cebolla', price: 15, isActive: 1 })
+  const { orderId, shiftId } = await openSale()
+  await callPos('order:addItem', [{ orderId, itemId: 'taco', variationId: 'v5', unitPrice: 115, quantity: 1, modifiers: [{ modifierId: 'mo1', action: 'NORMAL', price: 15 }] }])
+  await callPos('order:printKitchen', [orderId])
+  const ticket = tickets.pop()
+  has(ticket, '1x  Tacos (5 piezas)')
+  has(ticket, '* Sin cebolla')
+  assert.ok(!ticket?.includes(cp850('15.00')))
+  await callPos('order:addPayment', [{ orderId, method: 'CARD', amount: 170 }])
+  await callPos('shift:close', [{ shiftId, closingCash: 100 }])
+})
+
 test('kitchen, receipt and shift report reach the printer, with accents it can read', async () => {
   await unlock('2222')
   await save('receipt')

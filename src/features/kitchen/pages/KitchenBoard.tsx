@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { useKeepAwake } from 'expo-keep-awake'
 import { ChefHat, Wifi, WifiOff } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
+import { toAppError, userMessageKey } from '@/shared/api/errors'
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { useNow } from '@/shared/hooks/useNow'
@@ -13,6 +14,7 @@ import { useLinkStore } from '@/shared/lan/linkStore'
 import { useMainLive } from '@/shared/lan/useMainLive'
 import { queryKey } from '@/shared/query/queryState'
 import { theme } from '@/shared/theme/theme'
+import { Alert } from '@/shared/ui/Alert'
 import { Badge } from '@/shared/ui/Badge'
 import { Button } from '@/shared/ui/Button'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
@@ -20,9 +22,9 @@ import { ErrorState, LoadingState } from '@/shared/ui/StateViews'
 import { Text } from '@/shared/ui/Text'
 import { DeviceOptions } from '@/features/link/components/DeviceOptions'
 import { KitchenColumn } from '../components/KitchenColumn'
-import { TakeOrderSheet, type TakeMode } from '../components/TakeOrderSheet'
+import type { MovedItem } from '../components/KitchenOrderCard'
 import { useKitchenStationStore } from '../store/useKitchenStationStore'
-import { splitBoard, type KitchenColumn as ColumnId } from '../domain/kitchen'
+import { KITCHEN_COLUMNS, splitBoard, type KitchenColumn as ColumnId, type KitchenStep } from '../domain/kitchen'
 import type { KitchenOrder } from '../schemas'
 import { kitchenService } from '../services/kitchenService'
 
@@ -30,9 +32,10 @@ import { kitchenService } from '../services/kitchenService'
 const POLL_MS = 5000
 
 /**
- * The kitchen display (the desktop's SecondaryKitchenDisplay on a phone or tablet): the orders being prepared in two
- * columns, oldest first, coloured by how long they have waited. It updates the moment the main says something changed
- * (live channel) and every few seconds regardless, and keeps the screen awake. Read-only: it cannot change an order.
+ * The kitchen display (the desktop's SecondaryKitchenDisplay on a phone or tablet): the orders to start, being
+ * prepared and ready, oldest first, coloured by how long they have waited; one tap takes an order to the next column.
+ * It updates the moment the main says something changed (live channel) and every few seconds regardless, and keeps the
+ * screen awake.
  */
 export function KitchenBoard({ stationId, stationName }: { stationId: string | null; stationName: string | null }) {
   const { t } = useTranslation('kitchen')
@@ -42,18 +45,31 @@ export function KitchenBoard({ stationId, stationName }: { stationId: string | n
   const mainName = useLinkStore((s) => s.mainName)
   const [liveDown, setLiveDown] = useState(false)
   const [column, setColumn] = useState<ColumnId>('PENDING')
-  // The order someone is taking (or letting go of) right now, behind the PIN pad.
-  const [taking, setTaking] = useState<{ order: KitchenOrder; mode: TakeMode } | null>(null)
+  const [moving, setMoving] = useState<string | null>(null)
+  const [failure, setFailure] = useState<string | null>(null)
   const forgetStation = useKitchenStationStore((s) => s.forget)
-  const take = (order: KitchenOrder) => setTaking({ order, mode: 'assign' })
-  const release = (order: KitchenOrder) => setTaking({ order, mode: 'release' })
   useKeepAwake()
 
   const board = useLiveQuery<KitchenOrder[]>({ cacheKey: queryKey('lan', 'kitchen', { station: stationId ?? '*' }), fetcher: () => kitchenService.board(stationId), pollMs: POLL_MS })
   useMainLive(() => void board.refetch(), setLiveDown, true, 'kitchen')
 
-  const { pending, inProgress } = useMemo(() => splitBoard(board.data ?? []), [board.data])
-  const total = pending.length + inProgress.length
+  const columns = useMemo(() => splitBoard(board.data ?? []), [board.data])
+  const total = KITCHEN_COLUMNS.reduce((sum, id) => sum + columns[id].length, 0)
+
+  async function move(order: KitchenOrder, step: KitchenStep, item?: MovedItem) {
+    if (moving) return
+    setMoving(order.id)
+    setFailure(null)
+    try {
+      const answer = await kitchenService.move({ orderId: order.id, stationId, step, from: item?.from ?? order.status, ...(item ? { itemId: item.id, quantity: item.quantity } : {}) })
+      if (!answer.ok) setFailure(t('gone'))
+      await board.refetch()
+    } catch (err) {
+      setFailure(t(userMessageKey(toAppError(err))))
+    } finally {
+      setMoving(null)
+    }
+  }
   const disconnected = liveDown || (board.error !== null && board.data !== null)
   const pull = usePullRefresh(board.refetch)
   const refresh = <RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={theme.color.primary} />
@@ -72,22 +88,16 @@ export function KitchenBoard({ stationId, stationName }: { stationId: string | n
     // A phone: one column at a time (two side by side would be too narrow to read).
     body = (
       <View style={styles.fill}>
-        <SegmentedControl
-          options={[
-            { value: 'PENDING', label: `${t('columns.PENDING')} · ${pending.length}` },
-            { value: 'IN_PROGRESS', label: `${t('columns.IN_PROGRESS')} · ${inProgress.length}` }
-          ]}
-          value={column}
-          onChange={setColumn}
-        />
-        <KitchenColumn id={column} titled={false} orders={column === 'PENDING' ? pending : inProgress} now={now} refreshControl={refresh} onTake={take} onRelease={release} />
+        <SegmentedControl options={KITCHEN_COLUMNS.map((id) => ({ value: id, label: `${t(`tabs.${id}`)} · ${columns[id].length}` }))} value={column} onChange={setColumn} />
+        <KitchenColumn id={column} titled={false} orders={columns[column]} now={now} refreshControl={refresh} moving={moving} onMove={(order, step, item) => void move(order, step, item)} />
       </View>
     )
   } else {
     body = (
       <View style={styles.columns}>
-        <KitchenColumn id="PENDING" orders={pending} now={now} refreshControl={refresh} onTake={take} onRelease={release} />
-        <KitchenColumn id="IN_PROGRESS" orders={inProgress} now={now} onTake={take} onRelease={release} />
+        {KITCHEN_COLUMNS.map((id) => (
+          <KitchenColumn key={id} id={id} orders={columns[id]} now={now} refreshControl={id === 'PENDING' ? refresh : undefined} moving={moving} onMove={(order, step, item) => void move(order, step, item)} />
+        ))}
       </View>
     )
   }
@@ -140,19 +150,10 @@ export function KitchenBoard({ stationId, stationName }: { stationId: string | n
           }
         />
       </View>
-      <View style={styles.body}>{body}</View>
-      <TakeOrderSheet
-        order={taking?.order ?? null}
-        mode={taking?.mode ?? 'assign'}
-        stationId={stationId}
-        onClose={() => setTaking(null)}
-        onDone={(moved) => {
-          // On a phone, follow the order to the column it went to.
-          if (moved) setColumn(taking?.mode === 'release' ? 'PENDING' : 'IN_PROGRESS')
-          setTaking(null)
-          void board.refetch()
-        }}
-      />
+      <View style={styles.body}>
+        {failure ? <Alert message={failure} /> : null}
+        {body}
+      </View>
     </SafeAreaView>
   )
 }

@@ -115,6 +115,9 @@ export const posService = {
   applyDiscount: (orderId: string, discount: number) => rpc.call('order:applyDiscount', [{ orderId, discount }], order),
   addPayment: (orderId: string, method: string, amount: number) => rpc.call('order:addPayment', [{ orderId, method, amount }], order),
 
+  /** What is ready went to the table: one line, or (null) all that is ready. */
+  deliver: (orderId: string, orderItemId: string | null) => rpc.call('order:deliver', [{ orderId, orderItemId }], order),
+
   // ── printing on the main's printers ─────────────────────────────────────
   printKitchen: (orderId: string) => rpc.call('order:printKitchen', [orderId], { schema: z.unknown() }),
   printReceipt: (orderId: string) => rpc.call('order:printReceipt', [{ orderId }], { schema: z.unknown() }),

@@ -7,8 +7,10 @@ const stored = () =>
   db.get(`SELECT * FROM business WHERE deletedAt IS NULL ORDER BY updatedAt DESC LIMIT 1`)
     ?.rolePermissions ?? null
 
+const ADMIN_ROLES = ['ADMIN', 'SUPER_ADMIN']
+
 export const roleMay = (role, permission) =>
-  ['ADMIN', 'SUPER_ADMIN'].includes(role) || mayWith(role, permission, stored())
+  ADMIN_ROLES.includes(role) || mayWith(role, permission, stored())
 
 export const permissionsFor = (role) => permissionsOf(role, stored())
 
@@ -29,4 +31,9 @@ export function assertMay({ userId, userRole } = {}, ...permissions) {
   const role = roleOf(userId) ?? userRole
   if (!permissions.some((permission) => roleMay(role, permission)))
     throw new Error('PERMISSION_OFF')
+}
+
+/** Throws ADMIN_REQUIRED unless this person is an administrator of this till. */
+export function assertAdmin(userId) {
+  if (!ADMIN_ROLES.includes(roleOf(userId))) throw new Error('ADMIN_REQUIRED')
 }

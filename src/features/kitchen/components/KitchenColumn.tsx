@@ -7,16 +7,16 @@ import { EmptyNote } from '@/shared/ui/EmptyNote'
 import { ResponsiveGrid } from '@/shared/ui/ResponsiveGrid'
 import { Text } from '@/shared/ui/Text'
 import { toneColors } from '@/shared/ui/tone'
-import { longestWait, urgencyFor, waitLabel, type KitchenColumn as ColumnId, type Urgency } from '../domain/kitchen'
+import { longestWait, urgencyFor, waitLabel, type KitchenColumn as ColumnId, type KitchenStep, type Urgency } from '../domain/kitchen'
 import type { KitchenOrder } from '../schemas'
-import { KitchenOrderCard } from './KitchenOrderCard'
+import { KitchenOrderCard, type MovedItem } from './KitchenOrderCard'
 
-const COLUMN_TONE = { PENDING: 'warning', IN_PROGRESS: 'info' } as const
+const COLUMN_TONE = { PENDING: 'warning', IN_PROGRESS: 'info', READY: 'success' } as const
 const URGENCY_TONE: Record<Urgency, 'success' | 'warning' | 'error'> = { ok: 'success', late: 'warning', overdue: 'error' }
 
 /**
  * The orders of one stage: a tinted title with the count and the longest wait (left out where tabs already name the
- * column), what to do next, then the cards (as many per row as the column fits).
+ * column), then the cards (as many per row as the column fits).
  */
 export function KitchenColumn({
   id,
@@ -24,16 +24,17 @@ export function KitchenColumn({
   now,
   titled = true,
   refreshControl,
-  onTake,
-  onRelease
+  moving,
+  onMove
 }: {
   id: ColumnId
   orders: KitchenOrder[]
   now: number
   titled?: boolean
   refreshControl?: ReactElement<RefreshControlProps>
-  onTake?: (order: KitchenOrder) => void
-  onRelease?: (order: KitchenOrder) => void
+  /** The order being moved right now. */
+  moving: string | null
+  onMove: (order: KitchenOrder, step: KitchenStep, item?: MovedItem) => void
 }) {
   const { t } = useTranslation('kitchen')
   const color = toneColors(COLUMN_TONE[id]).fg
@@ -47,7 +48,7 @@ export function KitchenColumn({
           <Text variant="label" weight="bold" style={[styles.titleText, { color }]}>
             {`${t(`columns.${id}`).toUpperCase()} · ${orders.length}`}
           </Text>
-          {orders.length > 0 ? (
+          {orders.length > 0 && id !== 'READY' ? (
             <Text variant="caption" weight="bold" style={{ color: longestColor }}>
               {t('longestWait', { time: waitLabel(longest) })}
             </Text>
@@ -55,17 +56,12 @@ export function KitchenColumn({
         </View>
       ) : null}
       <ScrollView style={styles.fill} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false} refreshControl={refreshControl}>
-        {orders.length > 0 && id === 'PENDING' ? (
-          <Text variant="caption" tone="muted" style={styles.hint}>
-            {t('pendingHint')}
-          </Text>
-        ) : null}
         {orders.length === 0 ? (
           <EmptyNote>{t(`emptyColumn.${id}`)}</EmptyNote>
         ) : (
           <ResponsiveGrid minItem={280} max={3}>
             {orders.map((order) => (
-              <KitchenOrderCard key={order.id} order={order} now={now} onTake={onTake ? () => onTake(order) : undefined} onRelease={onRelease ? () => onRelease(order) : undefined} />
+              <KitchenOrderCard key={order.id} order={order} column={id} now={now} moving={moving === order.id} onMove={(step, item) => onMove(order, step, item)} />
             ))}
           </ResponsiveGrid>
         )}
@@ -87,6 +83,5 @@ const styles = StyleSheet.create({
     borderRadius: theme.radius.field
   },
   titleText: { letterSpacing: 1 },
-  body: { paddingVertical: theme.space.md, paddingBottom: theme.space.x5 },
-  hint: { textAlign: 'center', paddingBottom: theme.space.md }
+  body: { paddingVertical: theme.space.md, paddingBottom: theme.space.x5 }
 })

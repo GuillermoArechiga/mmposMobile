@@ -10,6 +10,7 @@ import {
 } from './serviceUtils.js'
 import { InventoryService } from './inventory.service.js'
 import { markPhotoChange, photoIdFrom } from './photo.service.js'
+import { searchGlob } from '../../../shared/searchText.js'
 
 const inventoryService = new InventoryService()
 
@@ -184,17 +185,18 @@ export class ItemService {
 
     if (term) {
       clauses.push(`(
-        i.name LIKE ? COLLATE NOCASE
-        OR c.name LIKE ? COLLATE NOCASE
+        i.name GLOB ?
+        OR c.name GLOB ?
         OR EXISTS (
           SELECT 1 FROM item_variation iv
           WHERE iv.itemId = i.id AND iv.deletedAt IS NULL
             AND COALESCE(i.productType, 'SINGLE') = 'VARIATION'
-            AND (iv.sku LIKE ? COLLATE NOCASE OR iv.barcode LIKE ? COLLATE NOCASE OR iv.name LIKE ? COLLATE NOCASE)
+            AND (iv.sku LIKE ? COLLATE NOCASE OR iv.barcode LIKE ? COLLATE NOCASE OR iv.name GLOB ?)
         )
       )`)
       const like = `%${term}%`
-      params.push(like, like, like, like, like)
+      const plain = searchGlob(term)
+      params.push(plain, plain, like, like, plain)
     }
 
     // Counts for both tabs use the same search/category/location filters but
@@ -271,10 +273,10 @@ export class ItemService {
     if (term) {
       clauses.push(`
         (
-          i.name LIKE ? COLLATE NOCASE
+          i.name GLOB ?
           OR i.sku LIKE ? COLLATE NOCASE
           OR i.barcode LIKE ? COLLATE NOCASE
-          OR c.name LIKE ? COLLATE NOCASE
+          OR c.name GLOB ?
           OR EXISTS (
             SELECT 1
             FROM item_variation iv
@@ -282,7 +284,7 @@ export class ItemService {
               AND iv.deletedAt IS NULL
               AND COALESCE(i.productType, 'SINGLE') = 'VARIATION'
               AND (
-                iv.name LIKE ? COLLATE NOCASE
+                iv.name GLOB ?
                 OR iv.sku LIKE ? COLLATE NOCASE
                 OR iv.barcode LIKE ? COLLATE NOCASE
               )
@@ -290,7 +292,8 @@ export class ItemService {
         )
       `)
       const like = `%${term}%`
-      params.push(like, like, like, like, like, like, like)
+      const plain = searchGlob(term)
+      params.push(plain, like, like, plain, plain, like, like)
     }
 
     const items = db.all(

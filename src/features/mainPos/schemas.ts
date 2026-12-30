@@ -96,12 +96,20 @@ export const kitchenStationSchema = z.object({
   id: z.string(),
   name: str,
   isDefault: flag,
-  categoryIds: z.array(z.string())
+  categoryIds: z.array(z.string()),
+  /** Single products it prepares, whatever their category says. */
+  itemIds: z.array(z.string()),
+  /** Where its tickets print (null: the kitchen printer). */
+  printerId: optStr
 })
 export type KitchenStation = z.infer<typeof kitchenStationSchema>
 export const kitchensSchema = z.object({
+  /** Whether the tills show how far the kitchen is with each order. */
+  tracking: flag,
   stations: list(kitchenStationSchema),
-  categories: list(z.object({ id: z.string(), name: str, deletedAt: optStr }))
+  categories: list(z.object({ id: z.string(), name: str, deletedAt: optStr })),
+  products: list(z.object({ id: z.string(), name: str })),
+  printers: list(z.object({ id: z.string(), name: str }))
 })
 export type Kitchens = z.infer<typeof kitchensSchema>
 

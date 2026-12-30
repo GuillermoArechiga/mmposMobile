@@ -1,13 +1,13 @@
 import { rpc } from '../../../shared/lan/rpc.ts'
-import { boardPath } from '../domain/kitchen.ts'
-import { assignAnswerSchema, kitchenBoardSchema, stationsAnswerSchema, type AssignAnswer, type KitchenOrder, type KitchenStation } from '../schemas.ts'
+import { boardPath, type KitchenStep } from '../domain/kitchen.ts'
+import { kitchenBoardSchema, moveAnswerSchema, stationsAnswerSchema, type KitchenOrder, type KitchenStation, type MoveAnswer } from '../schemas.ts'
 
-type TakeInput = { orderId: string; stationId: string | null; pin: string }
+/** With `itemId` only that product of the order moves, and `quantity` only that many of it. */
+type MoveInput = { orderId: string; stationId: string | null; itemId?: string; quantity?: number | null; step: KitchenStep; from: string }
 
 /**
  * What the kitchen display asks of the main: the board (of one station, or the whole kitchen), the stations to choose
- * from, and taking / letting go of an order. Taking is by the cook's own PIN, which the main checks: the display has no
- * idea who is tapping until it is told.
+ * from, and moving an order along (start, ready, delivered, one step back). No PIN: whoever is at the screen.
  */
 export const kitchenService = {
   async board(stationId: string | null): Promise<KitchenOrder[]> {
@@ -20,7 +20,6 @@ export const kitchenService = {
     return stations
   },
 
-  assign: (input: TakeInput): Promise<AssignAnswer> => rpc.post('/kitchen/assign', input, { schema: assignAnswerSchema }),
-
-  release: (input: TakeInput): Promise<AssignAnswer> => rpc.post('/kitchen/release', input, { schema: assignAnswerSchema })
+  /** `from` is the stage the order (or the product) was in on this screen: if another screen moved it meanwhile, nothing changes. */
+  move: (input: MoveInput): Promise<MoveAnswer> => rpc.post('/kitchen/progress', input, { schema: moveAnswerSchema })
 }

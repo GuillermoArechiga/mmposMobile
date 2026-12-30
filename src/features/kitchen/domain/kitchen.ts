@@ -1,10 +1,28 @@
 // The rules of the kitchen board, same as the desktop's kitchen display (mmPosApp renderer
-// display/pages/SecondaryKitchenDisplay.jsx): two columns (new orders, orders being prepared), oldest first, and a
+// display/pages/SecondaryKitchenDisplay.jsx): three columns (to start, being prepared, ready), oldest first, and a
 // colour that warns as an order waits. Pure: tested with node --test.
 import type { KitchenOrder, KitchenStation } from '../schemas.ts'
 
-export type KitchenColumn = 'PENDING' | 'IN_PROGRESS'
-export const KITCHEN_COLUMNS: readonly KitchenColumn[] = ['PENDING', 'IN_PROGRESS']
+export type KitchenColumn = 'PENDING' | 'IN_PROGRESS' | 'READY'
+export const KITCHEN_COLUMNS: readonly KitchenColumn[] = ['PENDING', 'IN_PROGRESS', 'READY']
+
+/** What can be done with an order. The first three take it to the next column (the last, to the customer). */
+export type KitchenStep = 'start' | 'ready' | 'deliver' | 'undo'
+export const NEXT_STEP: Record<KitchenColumn, KitchenStep> = { PENDING: 'start', IN_PROGRESS: 'ready', READY: 'deliver' }
+
+export type ItemMove = { step: KitchenStep; label: 'start' | 'ready' | 'oneReady' | 'deliver' | 'undo'; quantity: number | null }
+
+/**
+ * What a tap on one product does: the same as the card's button, but only that product (and of several, one more at a
+ * time, as they come out). One already done, in a card that is not, goes back. The desktop's `itemTap`.
+ */
+export function itemMove(item: { stage: string; quantity: number; soldByWeight: boolean }, column: KitchenColumn): ItemMove {
+  if (item.stage === 'PENDING') return { step: 'start', label: 'start', quantity: null }
+  if (item.stage === 'IN_PROGRESS') {
+    return !item.soldByWeight && item.quantity > 1 ? { step: 'ready', label: 'oneReady', quantity: 1 } : { step: 'ready', label: 'ready', quantity: null }
+  }
+  return column === 'READY' ? { step: 'deliver', label: 'deliver', quantity: null } : { step: 'undo', label: 'undo', quantity: null }
+}
 
 /** How urgent an order is by how long it has waited: ok < 10 min, late 10–19, overdue 20 or more (the desktop's). */
 export type Urgency = 'ok' | 'late' | 'overdue'
@@ -37,16 +55,14 @@ export function urgencyFor(minutes: number): Urgency {
   return 'ok'
 }
 
-export type KitchenBoard = { pending: KitchenOrder[]; inProgress: KitchenOrder[] }
+export type KitchenBoard = Record<KitchenColumn, KitchenOrder[]>
 
 const byOldest = (a: KitchenOrder, b: KitchenOrder) => (a.createdAt ?? '').localeCompare(b.createdAt ?? '')
 
 /** The orders of each column, the one that has waited longest first. Anything not in the kitchen's flow is ignored. */
 export function splitBoard(orders: readonly KitchenOrder[]): KitchenBoard {
-  return {
-    pending: orders.filter((o) => o.status === 'PENDING').sort(byOldest),
-    inProgress: orders.filter((o) => o.status === 'IN_PROGRESS').sort(byOldest)
-  }
+  const of = (column: KitchenColumn) => orders.filter((o) => o.status === column).sort(byOldest)
+  return { PENDING: of('PENDING'), IN_PROGRESS: of('IN_PROGRESS'), READY: of('READY') }
 }
 
 /** The short reference printed on the ticket: the first 8 characters of the id, upper case. */
@@ -58,8 +74,18 @@ export const isRemoval = (action: string): boolean => action === 'NO' || action 
 /** A line's modifier as the kitchen reads it: "+ Extra queso", "✕ Sin cebolla". */
 export const modifierText = (modifier: { action: string; name: string }): string => `${isRemoval(modifier.action) ? '✕' : '+'} ${modifier.name}`
 
-/** Quantities are whole most of the time ("2×"), but a weighed line can be fractional ("0.5×"). */
-export const quantityText = (quantity: number): string => `${Number.isInteger(quantity) ? quantity : Number(quantity.toFixed(2))}×`
+/**
+ * How much to prepare: "2×", or for a product sold by weight "350 g" and "1.25 kg" (its quantity comes in kilos).
+ * The same words as the desktop's (mmPosApp shared/kitchenQuantity.js).
+ */
+export function quantityText(quantity: number, soldByWeight = false): string {
+  if (!soldByWeight) return `${Number(quantity.toFixed(2))}×`
+  const grams = Math.round(quantity * 1000)
+  return grams < 1000 ? `${grams} g` : `${Number((grams / 1000).toFixed(3))} kg`
+}
+
+/** Characters of the widest quantity of an order, so every product name of its card starts at the same place. */
+export const quantityWidth = (items: readonly { quantity: number; soldByWeight: boolean }[]): number => Math.max(2, ...items.map((i) => quantityText(i.quantity, i.soldByWeight).length))
 
 // ── Stations ─────────────────────────────────────────────────────────────────
 // A kitchen can be one place or several (Cocina 1, Cocina 2, Barra). A display shows one station, or the whole kitchen.
@@ -90,27 +116,7 @@ export const stationIdOf = (choice: StationChoice): string | null => (choice.kin
 /** The query string of the board request. */
 export const boardPath = (stationId: string | null): string => (stationId ? `/display/kitchen?station=${encodeURIComponent(stationId)}` : '/display/kitchen')
 
-// ── Taking an order ──────────────────────────────────────────────────────────
-
-/** The text key for why the main refused to let someone take or release an order. */
-export function assignErrorKey(error: string | null | undefined): string {
-  switch (error) {
-    case 'INVALID_PIN':
-      return 'assign.errors.invalidPin'
-    case 'PIN_LOCKED':
-      return 'assign.errors.pinLocked'
-    case 'ROLE_NOT_ALLOWED':
-      return 'assign.errors.roleNotAllowed'
-    case 'ALREADY_ASSIGNED':
-      return 'assign.errors.alreadyAssigned'
-    case 'NOT_YOURS':
-      return 'assign.errors.notYours'
-    case 'ORDER_NOT_IN_KITCHEN':
-      return 'assign.errors.gone'
-    default:
-      return 'assign.errors.generic'
-  }
-}
+// ── Who has it ───────────────────────────────────────────────────────────────
 
 /** Up to two initials for the avatar of whoever has the order ("Luis Pérez" → "LP"). */
 export function initials(name: string): string {

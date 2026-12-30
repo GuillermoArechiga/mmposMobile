@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
-import { ChefHat, Pencil, Plus, Trash2 } from 'lucide-react-native'
+import { ChefHat, Pencil, Plus, Trash2, X } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { queryKey } from '@/shared/query/queryState'
@@ -14,6 +14,7 @@ import { EmptyNote } from '@/shared/ui/EmptyNote'
 import { IconButton } from '@/shared/ui/IconButton'
 import { QueryBoundary } from '@/shared/ui/QueryBoundary'
 import { ResponsiveGrid } from '@/shared/ui/ResponsiveGrid'
+import { SelectField } from '@/shared/ui/SelectField'
 import { SheetModal } from '@/shared/ui/SheetModal'
 import { SwitchRow } from '@/shared/ui/SwitchRow'
 import { Text } from '@/shared/ui/Text'
@@ -24,10 +25,19 @@ import type { Kitchens, KitchenStation } from '../schemas'
 import { mainSettingsService } from '../services/mainSettingsService'
 
 const MAX_NAME = 40
+const MAX_FOUND = 6
+const KITCHEN_PRINTER = ''
+/** Without accents or capitals, to compare names. */
+const plain = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
 
 /**
  * How the kitchen is split (the desktop's Settings → Kitchens). No stations: one kitchen that shows every order. With
- * them, each category is prepared at one and every kitchen display chooses the station it shows.
+ * them, each category (or a single product) is prepared at one, every kitchen display chooses the station it shows,
+ * and each station can have its own printer.
  */
 export function KitchenPage() {
   const { t } = useTranslation('mainAdmin')
@@ -37,6 +47,9 @@ export function KitchenPage() {
   })
   const { busy, failure, run } = useWork()
   const [editing, setEditing] = useState<KitchenStation | 'new' | null>(null)
+  const track = async (on: boolean) => {
+    if (await run(() => mainSettingsService.trackOrders(on))) await kitchens.refetch()
+  }
   const remove = (station: KitchenStation) =>
     confirmAction({
       title: t('kitchen.deleteConfirm', { name: station.name }),
@@ -62,8 +75,11 @@ export function KitchenPage() {
       <Text tone="secondary">{t('kitchen.desc')}</Text>
       {failure ? <Alert message={failure} /> : null}
       <QueryBoundary state={kitchens} onRetry={() => void kitchens.refetch()}>
-        {({ stations, categories }) => (
+        {({ tracking, stations, categories, products, printers }) => (
           <>
+            <Card>
+              <SwitchRow label={t('kitchen.tracking')} hint={t('kitchen.trackingHint')} value={tracking} onChange={(on) => void track(on)} disabled={busy} />
+            </Card>
             {stations.length === 0 ? (
               <Card large>
                 <View style={styles.single}>
@@ -90,7 +106,11 @@ export function KitchenPage() {
                     <IconButton icon={Trash2} tone="error" label={`${t('common:delete')}: ${station.name}`} onPress={() => remove(station)} disabled={busy} />
                   </View>
                   <View style={styles.badges}>
-                    {station.categoryIds.length === 0 ? (
+                    {station.printerId && printers.some((p) => p.id === station.printerId) ? <Badge tone="info" label={printers.find((p) => p.id === station.printerId)?.name ?? ''} /> : null}
+                    {station.itemIds.map((id) => (
+                      <Badge key={id} label={products.find((product) => product.id === id)?.name ?? '—'} />
+                    ))}
+                    {station.categoryIds.length + station.itemIds.length === 0 ? (
                       <Text variant="label">{t('kitchen.noneChosen')}</Text>
                     ) : (
                       station.categoryIds.map((id) => <Badge key={id} label={categories.find((category) => category.id === id)?.name ?? '—'} />)
@@ -105,6 +125,8 @@ export function KitchenPage() {
                   station={editing === 'new' ? null : editing}
                   stations={stations}
                   categories={categories.filter((category) => !category.deletedAt)}
+                  products={products}
+                  printers={printers}
                   onClose={() => setEditing(null)}
                   onSaved={() => {
                     setEditing(null)
@@ -123,13 +145,17 @@ export function KitchenPage() {
   )
 }
 
-/** A category belongs to one station: choosing one that another has moves it (the list says where it is now). */
-function StationForm({ station, stations, categories, onClose, onSaved }: { station: KitchenStation | null; stations: KitchenStation[]; categories: Kitchens['categories']; onClose: () => void; onSaved: () => void }) {
+/** A category (or product) belongs to one station: choosing one that another has moves it (the list says where it is now). */
+function StationForm({ station, stations, categories, products, printers, onClose, onSaved }: Omit<Kitchens, 'tracking'> & { station: KitchenStation | null; onClose: () => void; onSaved: () => void }) {
   const { t } = useTranslation('mainAdmin')
   const { busy, failure, run } = useWork()
   const [name, setName] = useState(station?.name ?? '')
   const [isDefault, setIsDefault] = useState(station?.isDefault ?? stations.length === 0)
   const [chosen, setChosen] = useState<string[]>(station?.categoryIds ?? [])
+  const [itemIds, setItemIds] = useState<string[]>(station?.itemIds ?? [])
+  const [printerId, setPrinterId] = useState(printers.some((p) => p.id === station?.printerId) ? (station?.printerId ?? KITCHEN_PRINTER) : KITCHEN_PRINTER)
+  const [search, setSearch] = useState('')
+  const found = search.trim() ? products.filter((p) => !itemIds.includes(p.id) && plain(p.name).includes(plain(search.trim()))).slice(0, MAX_FOUND) : []
   const heldBy = (categoryId: string) => stations.find((other) => other.id !== station?.id && other.categoryIds.includes(categoryId))
   const save = async () => {
     if (
@@ -138,7 +164,9 @@ function StationForm({ station, stations, categories, onClose, onSaved }: { stat
           id: station?.id,
           name: name.trim(),
           isDefault,
-          categoryIds: chosen
+          categoryIds: chosen,
+          itemIds,
+          printerId: printerId || null
         })
       )
     )
@@ -149,6 +177,14 @@ function StationForm({ station, stations, categories, onClose, onSaved }: { stat
       {failure ? <Alert message={failure} /> : null}
       <TextField label={t('kitchen.name')} value={name} onChangeText={setName} maxLength={MAX_NAME} placeholder={t('kitchen.namePlaceholder')} autoFocus={!station} />
       <SwitchRow label={t('kitchen.isDefault')} hint={t('kitchen.isDefaultHint')} value={isDefault} onChange={setIsDefault} />
+      {printers.length > 0 ? (
+        <View style={styles.group}>
+          <SelectField label={t('kitchen.printer')} value={printerId} options={[{ value: KITCHEN_PRINTER, label: t('kitchen.defaultPrinter') }, ...printers.map((p) => ({ value: p.id, label: p.name }))]} onChange={setPrinterId} />
+          <Text variant="caption" tone="muted">
+            {t('kitchen.printerHint')}
+          </Text>
+        </View>
+      ) : null}
       <View>
         <Text variant="label">{t('kitchen.categories')}</Text>
         {categories.length === 0 ? <EmptyNote>{t('kitchen.noCategories')}</EmptyNote> : null}
@@ -166,6 +202,40 @@ function StationForm({ station, stations, categories, onClose, onSaved }: { stat
           )
         })}
       </View>
+      <View style={styles.group}>
+        <TextField label={t('kitchen.products')} value={search} onChangeText={setSearch} placeholder={t('kitchen.searchProduct')} />
+        <Text variant="caption" tone="muted">
+          {t('kitchen.productsHint')}
+        </Text>
+        {search.trim() && found.length === 0 ? <EmptyNote>{t('kitchen.noProductsFound')}</EmptyNote> : null}
+        {found.map(({ id, name: product }) => {
+          const other = stations.find((s) => s.id !== station?.id && s.itemIds.includes(id))
+          return (
+            <Button
+              key={id}
+              variant="outline"
+              size="sm"
+              icon={Plus}
+              label={other ? `${product} (${t('kitchen.currentlyAt', { station: other.name })})` : product}
+              onPress={() => {
+                setItemIds((ids) => [...ids, id])
+                setSearch('')
+              }}
+            />
+          )
+        })}
+        {itemIds.map((id) => {
+          const product = products.find((p) => p.id === id)?.name ?? '—'
+          return (
+            <View key={id} style={styles.product}>
+              <Text style={styles.productName} numberOfLines={1}>
+                {product}
+              </Text>
+              <IconButton icon={X} label={t('kitchen.removeProduct', { name: product })} onPress={() => setItemIds((ids) => ids.filter((i) => i !== id))} />
+            </View>
+          )
+        })}
+      </View>
       <View style={styles.bar}>
         <Button variant="ghost" block={false} label={t('common:cancel')} disabled={busy} onPress={onClose} />
         <Button block={false} label={t('common:save')} loading={busy} disabled={!name.trim()} onPress={() => void save()} />
@@ -175,6 +245,9 @@ function StationForm({ station, stations, categories, onClose, onSaved }: { stat
 }
 
 const styles = StyleSheet.create({
+  group: { gap: theme.space.sm },
+  product: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md },
+  productName: { flex: 1, minWidth: 0 },
   bar: { flexDirection: 'row', justifyContent: 'flex-end', gap: theme.space.md },
   single: {
     alignItems: 'center',

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
-import { Ban, CheckCircle2, Clock, CreditCard, Lock, Printer, Receipt, Scissors, Tag, UtensilsCrossed, type LucideIcon } from 'lucide-react-native'
+import { Ban, CheckCircle2, Clock, CreditCard, HandPlatter, Lock, Printer, Receipt, Scissors, Tag, UtensilsCrossed, type LucideIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { serverText } from '@/i18n/serverText'
 import { userMessageKey, type AppError } from '@/shared/api/errors'
@@ -59,6 +59,8 @@ export function OrderPanel({ order, kind, tableName, busy, error, run, onDone, f
   const mayEditBilled = staffMay(staff, 'editBilled')
   const locked = areItemsLocked(order.status, mayEditBilled)
   const lines = order.items.filter((l) => l.isActive)
+  // One ready line has its own button; for several, one that takes them all.
+  const readyLines = order.kitchen?.lines.filter((l) => l.ready > 0).length ?? 0
   const billing = order.status === 'BILLING'
   const paying = sheet === 'pay' || sheet === 'split'
   const failure = error ? (serverText(error.serverMessage) ?? t(userMessageKey(error))) : null
@@ -123,7 +125,10 @@ export function OrderPanel({ order, kind, tableName, busy, error, run, onDone, f
   return (
     <View style={styles.wrap}>
       {billing ? <BillBanner mayEdit={mayEditBilled} /> : null}
-      <TicketLines order={order} locked={locked} busy={busy} withStock={!restaurant} onQuantity={quantity} onRemove={remove} />
+      <TicketLines order={order} locked={locked} busy={busy} withStock={!restaurant} onQuantity={quantity} onRemove={remove} onDeliver={restaurant ? (line) => void run(() => posService.deliver(order.id, line.id)) : undefined} />
+      {restaurant && readyLines > 1 ? (
+        <Button variant="outline" icon={HandPlatter} label={t('tables.kitchen.deliverAll', { total: order.kitchen?.ready })} disabled={busy} onPress={() => void run(() => posService.deliver(order.id, null))} />
+      ) : null}
       {failure && sheet === null ? (
         <Text variant="caption" tone="error">
           {failure}

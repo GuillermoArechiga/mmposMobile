@@ -12,10 +12,14 @@ export const kitchenItemSchema = z.object({
   quantity: num,
   name: str,
   variationName: optStr,
+  notes: optStr,
+  soldByWeight: flag,
+  /** Where this line is: PENDING, IN_PROGRESS or READY. */
+  stage: str,
   modifiers: list(kitchenModifierSchema)
 })
 
-/** Who is preparing an order at the station this display shows (taken with their own PIN). */
+/** Who is preparing an order, when they said so with their PIN (a screen with an older app). */
 export const assigneeSchema = z.object({ id: z.string(), name: str, role: optStr, assignedAt: optStr })
 
 export const kitchenOrderSchema = z.object({
@@ -24,6 +28,8 @@ export const kitchenOrderSchema = z.object({
   tableName: optStr,
   notes: optStr,
   createdAt: optStr,
+  /** Since when it waits to be taken to the customer. */
+  readyAt: optStr,
   items: list(kitchenItemSchema),
   assignedTo: assigneeSchema.nullish().transform((v) => v ?? null)
 })
@@ -34,12 +40,12 @@ export const kitchenBoardSchema = z.object({ orders: list(kitchenOrderSchema) })
 export const stationSchema = z.object({ id: z.string(), name: str, isDefault: flag })
 export const stationsAnswerSchema = z.object({ stations: list(stationSchema) })
 
-/** `POST /kitchen/assign|release`: the main answers 200 with `ok:false` and a code when it refuses. */
-export const assignAnswerSchema = z.object({ ok: flag, error: optStr, assignedTo: assigneeSchema.nullish().transform((v) => v ?? null) })
+/** `POST /kitchen/progress`: where the order is now at this screen (null: delivered), or `ok:false` and a code. */
+export const moveAnswerSchema = z.object({ ok: flag, error: optStr, status: optStr })
 
 export type KitchenStation = z.infer<typeof stationSchema>
 export type Assignee = z.infer<typeof assigneeSchema>
-export type AssignAnswer = z.infer<typeof assignAnswerSchema>
+export type MoveAnswer = z.infer<typeof moveAnswerSchema>
 export type KitchenModifier = z.infer<typeof kitchenModifierSchema>
 export type KitchenItem = z.infer<typeof kitchenItemSchema>
 export type KitchenOrder = z.infer<typeof kitchenOrderSchema>

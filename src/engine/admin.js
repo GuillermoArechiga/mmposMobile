@@ -14,7 +14,7 @@ import { ConfigService } from './desktop/main/db/services/config.service.js'
 import { DeviceService } from './desktop/main/db/services/device.service.js'
 import { InventoryService } from './desktop/main/db/services/inventory.service.js'
 import { ItemService } from './desktop/main/db/services/item.service.js'
-import { deleteStation, listStations, saveStation } from './desktop/main/db/services/kitchen.service.js'
+import { deleteStation, listStations, orderTracking, saveStation, setOrderTracking } from './desktop/main/db/services/kitchen.service.js'
 import { LocationService } from './desktop/main/db/services/location.service.js'
 import { PaymentMethodService } from './desktop/main/db/services/paymentMethod.service.js'
 import { ReportService } from './desktop/main/db/services/report.service.js'
@@ -469,7 +469,14 @@ export const ADMIN_CALLS = {
   },
   'admin:orderAreas': ({ ids }, { locationId }) => reorder(ids, areas.getAll({ locationId }), (row) => areas.updateLocal(row)),
 
-  'admin:kitchens': async () => ({ stations: listStations(), categories: await categories.getAll() }),
+  'admin:kitchens': async () => ({
+    tracking: orderTracking().enabled,
+    stations: listStations(),
+    categories: await categories.getAll(),
+    products: db.all(`SELECT id, name FROM item WHERE deletedAt IS NULL ORDER BY name COLLATE NOCASE ASC`),
+    printers: db.all(`SELECT id, name FROM printer WHERE deletedAt IS NULL AND isActive = 1 ORDER BY name COLLATE NOCASE ASC`)
+  }),
+  'admin:saveKitchenTracking': ({ enabled }) => setOrderTracking(Boolean(enabled)),
   'admin:saveKitchen': (input) => saveStation(input),
   'admin:deleteKitchen': ({ id }) => deleteStation(id),
 

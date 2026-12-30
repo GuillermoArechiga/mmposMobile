@@ -43,6 +43,20 @@ export default {
     start: 'Open'
   },
   tables: {
+    kitchen: {
+      ready: 'Ready',
+      preparing: 'Preparing',
+      pending: 'Not started',
+      delivered: 'Delivered',
+      readyCount_one: '{{count}} ready',
+      readyCount_other: '{{count}} ready',
+      preparingCount: '{{count}} preparing',
+      pendingCount: '{{count}} not started',
+      deliveredCount_one: '{{count}} delivered',
+      deliveredCount_other: '{{count}} delivered',
+      deliver: 'Deliver',
+      deliverAll: 'Deliver all that is ready ({{total}})'
+    },
     title: 'Tables',
     noArea: 'No area',
     empty: 'There are no active tables at this location.',
@@ -93,6 +107,8 @@ export default {
     invalid: 'Enter a valid price.'
   },
   ticket: {
+    sent: 'Sent to the kitchen or bar',
+    partlySent: '{{sent}} of {{total}} sent',
     empty: 'Add products from the menu.',
     emptyShort: 'No products yet',
     noLongerOpen: 'This order is no longer open.',

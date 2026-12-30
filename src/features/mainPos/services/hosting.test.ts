@@ -178,7 +178,7 @@ function live(token: string, type: string) {
 
 test('a phone finds this main, links with its PIN once, and shows up as linked', async () => {
   assert.equal((await probeMain(url, { timeoutMs: 2000 }))?.name, 'iPad caja')
-  assert.deepEqual(await fetchMainHealth(url), { name: 'iPad caja', posType: 'RESTAURANT', apiVersion: 8 })
+  assert.deepEqual(await fetchMainHealth(url), { name: 'iPad caja', posType: 'RESTAURANT', apiVersion: 9 })
   const pin = await newPin()
   assert.equal(isPairingPinWaiting(), true)
   const input = { url, deviceId: 'tel', deviceName: 'Teléfono de Ana', wants: 'handheld' as const }
@@ -278,12 +278,29 @@ test('the kitchen and the customer screen follow the sale; quick inventory chang
   const { id } = (await callPos('order:create', [{ locationId: 'loc', shiftId: shift.id, tableId: 't1' }])) as { id: string }
   const sale = (await callPos('order:addItem', [{ orderId: id, itemId: 'i1', variationId: null, unitPrice: 20, quantity: 1, modifiers: [] }])) as { items: unknown[]; subtotal: number; discount: number; tax: number; total: number }
   await board.next()
-  type Board = { orders: { id: string; assignedTo: { name: string } | null; items: { name: string }[] }[] }
+  type Board = { orders: { id: string; status: string; assignedTo: { name: string } | null; items: { name: string }[] }[] }
   const read = async () => (await kitchen.rpc.get<Board>('/display/kitchen')).orders
   assert.deepEqual((await read()).map((o) => o.items.map((i) => i.name)), [['Jalapeño relleno']])
   const take = (pin: string) => kitchen.rpc.post<{ ok: boolean; error?: string }>('/kitchen/assign', { orderId: id, stationId: null, pin })
   await take('3333')
   assert.equal((await read())[0].assignedTo?.name, 'Carla')
+
+  // Without a PIN: ready, and delivered to the customer. The tills hear how far it is.
+  const move = (step: string) => kitchen.rpc.post<{ ok: boolean; status: string | null }>('/kitchen/progress', { orderId: id, stationId: null, step })
+  const told = async () => ((await callPos('order:getById', [id])) as { kitchen: { status: string } }).kitchen.status
+  assert.equal((await move('ready')).status, 'READY')
+  assert.deepEqual([(await read())[0].status, await told()], ['READY', 'READY'])
+  // The open kitchen screen turned the tracking on, and keeps it on. Only an administrator may change it.
+  const trackingOff = () => callPos('admin:saveKitchenTracking', [{ enabled: false }])
+  await assert.rejects(trackingOff(), /FORBIDDEN/)
+  const boss = randomUUID()
+  insert('user', { id: boss, name: 'Memo', role: 'ADMIN', pinHash: bcrypt.hashSync('9753', 4), businessId: 'b1', locationId: null, isActive: 1 })
+  await callPos('staff:unlock', [{ pin: '9753' }])
+  await assert.rejects(trackingOff(), /KITCHEN_SCREEN_IN_USE/)
+  await callPos('staff:unlock', [{ pin: '2222' }])
+  // The waiter takes it to the table, from the till.
+  await callPos('order:deliver', [{ orderId: id }])
+  assert.deepEqual([await read(), await told()], [[], 'DELIVERED'])
 
   const view = { payment: null, paid: null, businessName: 'Peña Café', currency: 'MXN', locale: 'es' }
   showToCustomer({ ...view, order: sale })

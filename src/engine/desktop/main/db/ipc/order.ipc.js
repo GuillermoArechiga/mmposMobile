@@ -3,6 +3,7 @@ import { ipcMain } from '../../../../platform/electron.js'
 import { assertMay } from '../services/permission.service.js'
 import { OrderService } from '../services/order.service.js'
 import { PrintService } from '../../../../platform/print.js'
+import { kitchenStateOf, moveOrder } from '../services/kitchen.service.js'
 import { notifyDisplayChange } from '../../lib/displayChangeEmitter.js'
 
 const service = new OrderService()
@@ -43,6 +44,10 @@ function resolveOrderReferences(payload = {}) {
   return { ...payload, locationId, userId, shiftId, tableId: tableId ?? null }
 }
 
+// How far the kitchen is with it. Added here and not in the service, whose orders are also what is synced.
+const withKitchen = (order) =>
+  order?.items ? { ...order, kitchen: kitchenStateOf(order.id) } : order
+
 export function registerOrderIPC() {
   ipcMain.handle('order:create', async (_, payload) => {
     try {
@@ -57,7 +62,7 @@ export function registerOrderIPC() {
   ipcMain.handle('order:getById', async (_, id) => {
     try {
       if (!id) throw new Error('Order ID required')
-      return await service.getById(id)
+      return withKitchen(await service.getById(id))
     } catch (err) {
       console.error('order:getById error', err)
       throw new Error(err.message)
@@ -68,14 +73,16 @@ export function registerOrderIPC() {
     try {
       if (!payload?.orderId) throw new Error('orderId required')
       assertMay(payload, 'sell')
-      const result = await service.addItem(payload)
+      const result = withKitchen(await service.addItem(payload))
 
       // Fire-and-forget: print the new item to its configured printer
       if (payload.itemId) {
+        const [line] = await service.findMatchingOrderItems(payload).catch(() => [])
         printService
           .printOrderItem({
             orderId: payload.orderId,
             itemId: payload.itemId,
+            orderItemId: line?.id,
             quantity: payload.quantity ?? 1,
             notes: payload.notes ?? null
           })
@@ -92,7 +99,7 @@ export function registerOrderIPC() {
   ipcMain.handle('order:updateItem', async (_, payload) => {
     try {
       if (!payload?.id) throw new Error('Item ID required')
-      return await service.updateItem(payload)
+      return withKitchen(await service.updateItem(payload))
     } catch (err) {
       console.error('order:updateItem error', err)
       throw new Error(err.message)
@@ -103,7 +110,9 @@ export function registerOrderIPC() {
     try {
       const id = typeof payload === 'string' ? payload : payload?.id
       if (!id) throw new Error('Item ID required')
-      return await service.removeItem(id, { userId: payload?.userId, userRole: payload?.userRole })
+      return withKitchen(
+        await service.removeItem(id, { userId: payload?.userId, userRole: payload?.userRole })
+      )
     } catch (err) {
       console.error('order:removeItem error', err)
       throw new Error(err.message)
@@ -113,7 +122,7 @@ export function registerOrderIPC() {
   ipcMain.handle('order:requestBill', async (event, payload) => {
     try {
       if (!payload?.orderId) throw new Error('orderId required')
-      const order = await service.requestBill(payload)
+      const order = withKitchen(await service.requestBill(payload))
       // Fire-and-forget pre-ticket print. A cashier station prints its own
       // pre-ticket on its printer (stationOverrides.js), so skip it here; a
       // handheld (phone) has no printer, so its pre-ticket prints on this main.
@@ -165,7 +174,7 @@ export function registerOrderIPC() {
     try {
       assertMay(payload, 'charge')
       if (!payload?.orderId) throw new Error('orderId required')
-      return await service.addPayment(payload)
+      return withKitchen(await service.addPayment(payload))
     } catch (err) {
       console.error('order:addPayment error', err)
       throw new Error(err.message)
@@ -178,15 +187,17 @@ export function registerOrderIPC() {
         throw new Error('Invalid payload')
       }
 
-      return await service.updateStatus({
-        orderId: payload.orderId,
-        status: payload.status,
-        cancelReason: payload.cancelReason ?? null,
-        canceledById: payload.canceledById ?? null,
-        cancellerRole: payload.cancellerRole ?? null,
-        userId: payload.userId ?? null,
-        userRole: payload.userRole ?? null
-      })
+      return withKitchen(
+        await service.updateStatus({
+          orderId: payload.orderId,
+          status: payload.status,
+          cancelReason: payload.cancelReason ?? null,
+          canceledById: payload.canceledById ?? null,
+          cancellerRole: payload.cancellerRole ?? null,
+          userId: payload.userId ?? null,
+          userRole: payload.userRole ?? null
+        })
+      )
     } catch (err) {
       console.error('order:updateStatus error', err)
       throw new Error(err.message)
@@ -196,7 +207,7 @@ export function registerOrderIPC() {
   ipcMain.handle('order:applyDiscount', async (_, payload) => {
     try {
       if (!payload?.orderId) throw new Error('orderId required')
-      return await service.applyDiscount(payload)
+      return withKitchen(await service.applyDiscount(payload))
     } catch (err) {
       console.error('order:applyDiscount error', err)
       throw new Error(err.message)
@@ -210,7 +221,7 @@ export function registerOrderIPC() {
       // recalculate() alone doesn't go through logOrderAudit(), so it needs
       // its own display-refresh hook.
       notifyDisplayChange({ kind: 'both' })
-      return service.getById(orderId)
+      return withKitchen(await service.getById(orderId))
     } catch (err) {
       console.error('order:recalculate error', err)
       throw new Error(err.message)
@@ -243,6 +254,14 @@ export function registerOrderIPC() {
     return { ok: true }
   })
 
+  // What is ready was taken to the table: one line of the order, or (without one) everything that is ready.
+  ipcMain.handle('order:deliver', async (_, { orderId, orderItemId } = {}) => {
+    if (!orderId) throw new Error('orderId required')
+    const moved = moveOrder({ orderId, itemId: orderItemId ?? null, step: 'deliver' })
+    if (!moved.ok) throw new Error(moved.error)
+    return withKitchen(await service.getById(orderId))
+  })
+
   ipcMain.handle('order:printReceipt', async (_, payload) => {
     const orderId = typeof payload === 'string' ? payload : payload?.orderId
     if (!orderId) return { ok: false }
@@ -261,6 +280,15 @@ export function registerOrderIPC() {
       return service.getUpdatedSince(since || '1970-01-01')
     } catch (err) {
       console.error('order:getUpdatedSince error', err)
+      throw new Error(err.message)
+    }
+  })
+
+  ipcMain.handle('order:getActive', async (_, locationId) => {
+    try {
+      return (await service.getActive(locationId)).map(withKitchen)
+    } catch (err) {
+      console.error('order:getActive error', err)
       throw new Error(err.message)
     }
   })

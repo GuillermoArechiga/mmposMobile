@@ -11,7 +11,10 @@ import { invokeLocalHandler } from '../../../platform/ipcRouter.js'
 import {
   assignOrder,
   getKitchenBoard,
+  kitchenStateOf,
+  noteKitchenScreen,
   listStations,
+  moveOrder,
   releaseOrder
 } from '../db/services/kitchen.service.js'
 import {
@@ -48,7 +51,9 @@ export const LOCAL_HTTP_PORT = Number(process.env.MMPOS_LAN_PORT) || 45678
 // 6: a linked phone changes mode without linking again (`/role`). 7: the inventory role (quick inventory on a phone).
 // 8: product photos (`/photos/:id/<thumb|full>.webp`, and `photoId` in the menu).
 // 5: kitchen stations (`/display/kitchen?station=`, `/kitchen/stations`) and taking an order with a PIN (`/kitchen/assign`).
-export const LAN_API_VERSION = 8
+// 9: the kitchen moves an order along without a PIN (`/kitchen/progress`), or one of its products (`itemId`); READY, weights in the board and
+//    `kitchen` in an order (how far the kitchen is with it).
+export const LAN_API_VERSION = 9
 const WS_PATH = '/ws'
 const BROADCAST_DEBOUNCE_MS = 200
 
@@ -385,12 +390,16 @@ function queryShiftSales(shiftId) {
 /** This device's POS type and its business's currency, so a display formats money like the till does. */
 function queryPosProfile() {
   const row = db.get(
-    `SELECT d.posType, b.currency
+    `SELECT d.posType, b.currency, b.language
      FROM device d
      LEFT JOIN business b ON b.id = d.businessId
      LIMIT 1`
   )
-  return { posType: row?.posType ?? null, currency: row?.currency ?? null }
+  return {
+    posType: row?.posType ?? null,
+    currency: row?.currency ?? null,
+    language: row?.language ?? null
+  }
 }
 
 function queryPosState() {
@@ -429,7 +438,7 @@ function queryPosState() {
   )
 
   return {
-    orders,
+    orders: orders.map((order) => ({ ...order, kitchen: kitchenStateOf(order.id) })),
     shift: shift ?? null,
     sales: shift ? queryShiftSales(shift.id) : null,
     ...queryPosProfile(),
@@ -733,9 +742,11 @@ export async function handleRequest(req, res) {
 
     // The kitchen board; `?station=<id>` limits it to what that station prepares (no station: the whole kitchen).
     if (pathname === '/display/kitchen') {
+      noteKitchenScreen()
       const stationId = searchParams.get('station') || null
       const orders = getKitchenBoard({ locationId: getActiveLocationId(), stationId })
-      send(res, 200, { ok: true, orders, stationId, timestamp: Date.now() })
+      const { language } = queryPosProfile()
+      send(res, 200, { ok: true, orders, stationId, language, timestamp: Date.now() })
       return
     }
 
@@ -772,7 +783,37 @@ export async function handleRequest(req, res) {
       return
     }
 
-    // A cook takes (or lets go of) an order with their own PIN. Only a kitchen device can ask; the PIN says who.
+    // Start preparing, ready, delivered, or one step back. No PIN: whoever is at the kitchen's screen, which is a
+    // phone or tablet in that mode, or a computer linked as a second screen.
+    if (req.method === 'POST' && pathname === '/kitchen/progress') {
+      const role = readPairedTerminals().find((t) => t.token === token)?.role ?? ROLE_TERMINAL
+      if (role !== ROLE_KITCHEN && role !== ROLE_TERMINAL) {
+        send(res, 403, { ok: false, error: 'FORBIDDEN' })
+        return
+      }
+      let body
+      try {
+        body = await readBody(req)
+      } catch {
+        send(res, 400, { ok: false, error: 'BAD_REQUEST' })
+        return
+      }
+      send(
+        res,
+        200,
+        moveOrder({
+          orderId: String(body?.orderId ?? ''),
+          stationId: body?.stationId ? String(body.stationId) : null,
+          itemId: body?.itemId ? String(body.itemId) : null,
+          quantity: Number(body?.quantity) || null,
+          step: body?.step,
+          from: body?.from ?? null
+        })
+      )
+      return
+    }
+
+    // Phones of version 8 and before: a cook takes (or lets go of) an order with their own PIN, which says who.
     if (
       req.method === 'POST' &&
       (pathname === '/kitchen/assign' || pathname === '/kitchen/release')

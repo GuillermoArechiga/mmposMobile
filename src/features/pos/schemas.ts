@@ -112,6 +112,8 @@ export const orderItemSchema = z.object({
   itemId: optStr,
   variationId: optStr,
   quantity: num,
+  /** How much of it was already printed for the kitchen or the bar. */
+  sentQuantity: num,
   unitPrice: num,
   total: num,
   name: optStr,
@@ -123,6 +125,14 @@ export const orderItemSchema = z.object({
   modifiers: list(orderModifierSchema)
 })
 export type OrderItem = z.infer<typeof orderItemSchema>
+
+/** How far the kitchen is with an order. Null while no kitchen screen touched it, and from a main older than version 9. */
+const stageCounts = { pending: num, preparing: num, ready: num, delivered: num }
+export const kitchenStateSchema = z
+  .object({ status: str, ...stageCounts, /** The same of each line. */ lines: list(z.object({ orderItemId: z.string(), ...stageCounts })) })
+  .nullish()
+  .transform((v) => v ?? null)
+export type KitchenState = z.infer<typeof kitchenStateSchema>
 
 export const orderSchema = z.object({
   id: z.string(),
@@ -136,6 +146,7 @@ export const orderSchema = z.object({
   total: num,
   createdAt: optStr,
   updatedAt: optStr,
+  kitchen: kitchenStateSchema,
   items: list(orderItemSchema),
   payments: list(z.object({ id: optStr, method: optStr, amount: num }))
 })
@@ -152,7 +163,8 @@ export const posStateSchema = z.object({
       tableName: optStr,
       itemCount: num,
       createdAt: optStr,
-      updatedAt: optStr
+      updatedAt: optStr,
+      kitchen: kitchenStateSchema
     })
   ),
   shift: z.object({ id: z.string(), status: optStr, openedAt: optStr }).nullish(),

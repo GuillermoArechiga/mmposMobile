@@ -4,12 +4,13 @@ import { useTranslation } from 'react-i18next'
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { withOpacity } from '@/shared/theme/color'
 import { theme } from '@/shared/theme/theme'
+import { Badge } from '@/shared/ui/Badge'
 import { Chip } from '@/shared/ui/Chip'
 import { Text } from '@/shared/ui/Text'
 import { toneColors, type Tone } from '@/shared/ui/tone'
-import type { TableStatus } from '../domain/orderRules'
+import { kitchenStages, type KitchenStage, type TableStatus } from '../domain/orderRules'
 import { elapsedLabel, TABLE_STATUSES, type FloorTable } from '../domain/tables'
-import type { ActiveOrder, Table } from '../schemas'
+import type { ActiveOrder, KitchenState, Table } from '../schemas'
 
 /** The desktop's colours for a table: green free, red taken, amber on hold, blue waiting to pay. */
 const TABLE_TONE: Record<TableStatus, Tone> = {
@@ -80,8 +81,24 @@ export function AreaChips({ areas, busy, selected, onSelect, noAreaLabel }: { ar
   )
 }
 
+const STAGE_TONE: Record<KitchenStage, Tone> = { ready: 'success', preparing: 'info', pending: 'warning', delivered: 'neutral' }
+
+/** What the kitchen says of an order (or of a line): "Listo" when it is all in one stage, else how many in each. */
+export function KitchenBadges({ progress }: { progress: Record<KitchenStage, number> | null | undefined }) {
+  const { t } = useTranslation('pos')
+  const stages = kitchenStages(progress)
+  if (stages.length === 0) return null
+  return (
+    <View style={styles.stages}>
+      {stages.map(({ stage, count }) => (
+        <Badge key={stage} tone={STAGE_TONE[stage]} label={stages.length === 1 ? t(`tables.kitchen.${stage}`) : t(`tables.kitchen.${stage}Count`, { count })} />
+      ))}
+    </View>
+  )
+}
+
 /** "● Occupied · 🕒 12 min": a table's status and how long its order has been open, for a screen header. */
-export function StatusLine({ status, elapsed }: { status: TableStatus; elapsed: string | null }) {
+export function StatusLine({ status, elapsed, kitchen }: { status: TableStatus; elapsed: string | null; kitchen?: KitchenState }) {
   const { t } = useTranslation('pos')
   const tone = toneColors(TABLE_TONE[status])
   return (
@@ -100,6 +117,7 @@ export function StatusLine({ status, elapsed }: { status: TableStatus; elapsed: 
           </Text>
         </View>
       ) : null}
+      <KitchenBadges progress={kitchen} />
     </View>
   )
 }
@@ -153,6 +171,7 @@ export function TableCard({ entry, now, onPress }: { entry: FloorTable<Table, Ac
       <Text variant="title" numberOfLines={1} style={styles.name}>
         {table.name}
       </Text>
+      <KitchenBadges progress={order?.kitchen} />
       {order ? (
         <View style={styles.footer}>
           <Text variant="money" numberOfLines={1}>
@@ -218,8 +237,10 @@ const styles = StyleSheet.create({
   },
   status: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
   elapsed: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  stages: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.xs },
   statusLine: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: theme.space.md
   },

@@ -7,6 +7,7 @@ import { useAutoSave } from '@/shared/hooks/useAutoSave'
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { parseDecimal } from '@/shared/format/parseDecimal'
+import { matchesSearch } from '@/shared/format/searchText'
 import { useFormPhotos } from '@/shared/photo/photos'
 import { PhotoThumb } from '@/shared/photo/ProductPhoto'
 import { queryKey } from '@/shared/query/queryState'
@@ -123,8 +124,7 @@ function AddModifier({ linkedIds, onCancel, onAddNew, onLink }: { linkedIds: str
   const photo = usePhotoUpload(null)
   const photos = useFormPhotos()
   const list = useLiveQuery<Modifier[]>({ cacheKey: queryKey('all', 'modifiers'), fetcher: () => itemService.modifiers(), enabled: tab === 'existing' })
-  const term = search.trim().toLowerCase()
-  const options = (list.data ?? []).filter((m) => !linkedIds.includes(m.id) && (!term || m.name.toLowerCase().includes(term)))
+  const options = (list.data ?? []).filter((m) => !linkedIds.includes(m.id) && matchesSearch(search, m.name))
 
   async function run(action: () => Promise<void>) {
     setBusy(true)

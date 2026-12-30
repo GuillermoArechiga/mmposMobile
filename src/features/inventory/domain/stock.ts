@@ -1,3 +1,4 @@
+import { matchesSearch } from '../../../shared/format/searchText.ts'
 import { defaultWeightUnit, formatKgAs, toKg, typedNumber, type WeightUnit } from './weightUnits.ts'
 
 export type StockLike = { quantity: number; minStock: number | null }
@@ -24,10 +25,9 @@ export function filterStock<T extends Filterable>(
   input: { search: string; status: StatusFilter; locationName?: (id: string | null) => string }
 ): (T & { locationName?: string })[] {
   type Row = T & { locationName?: string }
-  const q = input.search.trim().toLowerCase()
   const rows: Row[] = stock
     .filter((e) => {
-      if (q && ![e.itemName, e.variationName, e.sku, e.barcode].some((text) => text?.toLowerCase().includes(q))) return false
+      if (!matchesSearch(input.search, e.itemName, e.variationName, e.sku, e.barcode)) return false
       if (input.status === 'low') return isLowStock(e)
       if (input.status === 'out') return isOutOfStock(e)
       return true

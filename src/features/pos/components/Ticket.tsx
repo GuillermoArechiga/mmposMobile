@@ -1,16 +1,18 @@
 import { StyleSheet, View } from 'react-native'
-import { Minus, Plus, Trash2 } from 'lucide-react-native'
+import { HandPlatter, Minus, Plus, ReceiptText, Trash2 } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { queryKey } from '@/shared/query/queryState'
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { theme } from '@/shared/theme/theme'
+import { Button } from '@/shared/ui/Button'
 import { EmptyNote } from '@/shared/ui/EmptyNote'
 import { IconButton } from '@/shared/ui/IconButton'
 import { Text } from '@/shared/ui/Text'
-import { lineTotal, paidSoFar, remainingDue } from '../domain/orderRules'
+import { kitchenSent, lineTotal, paidSoFar, remainingDue } from '../domain/orderRules'
 import type { Order, OrderItem, StockLeft } from '../schemas'
 import { posService } from '../services/posService'
+import { KitchenBadges } from './TableCards'
 import { usePosSession } from '../store/usePosSession'
 
 /** The order's lines: name, variation and modifiers, quantity steppers (weighed lines only remove), line total. */
@@ -20,7 +22,8 @@ export function TicketLines({
   busy,
   withStock = false,
   onQuantity,
-  onRemove
+  onRemove,
+  onDeliver
 }: {
   order: Order
   locked: boolean
@@ -29,6 +32,8 @@ export function TicketLines({
   withStock?: boolean
   onQuantity: (line: OrderItem, quantity: number) => void
   onRemove: (line: OrderItem) => void
+  /** What the kitchen has ready of a line went to the table (restaurants). */
+  onDeliver?: (line: OrderItem) => void
 }) {
   const { t } = useTranslation('pos')
   const format = useFormatters()
@@ -48,9 +53,13 @@ export function TicketLines({
                 {line.modifiers.map((m) => `+ ${m.name ?? ''}${m.price ? ` ${format.money(m.price)}` : ''}`).join('   ')}
               </Text>
             ) : null}
-            <Text variant="caption" tone="secondary">
-              {line.soldByWeight ? `${format.money(line.unitPrice)}/kg × ${line.quantity.toFixed(3)} kg` : `${format.money(line.unitPrice)} × ${line.quantity}`}
-            </Text>
+            <View style={styles.amount}>
+              <Text variant="caption" tone="secondary" style={styles.price}>
+                {line.soldByWeight ? `${format.money(line.unitPrice)} × ${line.quantity.toFixed(3)} kg` : `${format.money(line.unitPrice)} × ${line.quantity}`}
+              </Text>
+              {withStock ? null : <SentMark line={line} />}
+            </View>
+            <KitchenLine order={order} line={line} busy={busy} onDeliver={onDeliver} />
             {line.notes ? (
               <Text variant="caption" tone="secondary">
                 {line.notes}
@@ -80,6 +89,35 @@ export function TicketLines({
           </View>
         </View>
       ))}
+    </View>
+  )
+}
+
+/** How far the kitchen is with a line, and taking what is ready to the table. Nothing where no kitchen screen is used. */
+function KitchenLine({ order, line, busy, onDeliver }: { order: Order; line: OrderItem; busy: boolean; onDeliver?: (line: OrderItem) => void }) {
+  const { t } = useTranslation('pos')
+  const progress = order.kitchen?.lines.find((l) => l.orderItemId === line.id)
+  if (!progress || !onDeliver) return null
+  return (
+    <View style={styles.kitchen}>
+      <KitchenBadges progress={progress} />
+      {progress.ready > 0 ? <Button size="sm" block={false} icon={HandPlatter} label={t('tables.kitchen.deliver')} disabled={busy} onPress={() => onDeliver(line)} /> : null}
+    </View>
+  )
+}
+
+/** A little ticket on what already came out of the kitchen or bar printer; with how many, when some are left to send. */
+function SentMark({ line }: { line: OrderItem }) {
+  const { t } = useTranslation('pos')
+  const state = kitchenSent(line)
+  if (!state) return null
+  const color = state.complete ? theme.color.success : theme.color.warning
+  return (
+    <View style={styles.sent}>
+      <ReceiptText size={14} color={color} />
+      <Text variant="caption" weight="semibold" style={{ color }}>
+        {state.complete ? t('ticket.sent') : t('ticket.partlySent', { sent: state.sent, total: state.total })}
+      </Text>
     </View>
   )
 }
@@ -145,6 +183,11 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0, gap: 2 },
+  kitchen: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: theme.space.sm, paddingVertical: theme.space.xs },
+  amount: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: theme.space.sm },
+  /** Wide enough for a weight, so the marks line up in every line. */
+  price: { minWidth: 132 },
+  sent: { flexDirection: 'row', alignItems: 'center', gap: theme.space.xs },
   lines: { gap: theme.space.sm },
   line: {
     flexDirection: 'row',

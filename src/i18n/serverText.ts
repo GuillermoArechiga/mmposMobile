@@ -180,6 +180,7 @@ export const SERVER_MESSAGE_KEYS: Readonly<Record<string, string>> = {
   'Modifier does not belong to this business': 'invalidRequest',
   'Modifier not found': 'itemNotFound',
   NAME_REQUIRED: 'nameRequired',
+  KITCHEN_SCREEN_IN_USE: 'kitchenScreenInUse',
   NAME_TAKEN: 'stationNameTaken',
   NAME_TOO_LONG: 'nameTooLong',
   'NetworkError when attempting to fetch resource.': 'network',

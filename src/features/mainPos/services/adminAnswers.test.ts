@@ -599,10 +599,18 @@ test('what the settings pages of the main read is what it answers', async () => 
   await mainSettingsService.saveKitchen({
     name: 'Barra',
     isDefault: true,
-    categoryIds: ['c1']
+    categoryIds: ['c1'],
+    itemIds: ['i1'],
+    printerId: null
   })
   const { stations, categories } = await mainSettingsService.kitchens()
   assert.deepEqual([stations[0].name, stations[0].isDefault, categories.some((c) => c.id === 'c1')], ['Barra', true, true])
+  assert.deepEqual(stations[0].itemIds, ['i1'])
+  assert.equal((await mainSettingsService.kitchens()).tracking, false)
+  await mainSettingsService.trackOrders(true)
+  assert.equal((await mainSettingsService.kitchens()).tracking, true)
+  await mainSettingsService.trackOrders(false)
+  assert.equal((await mainSettingsService.kitchens()).tracking, false)
   assert.ok((await mainSettingsService.paymentMethods()).some((m) => m.code === 'CASH' && m.isEnabled))
   assert.equal((await mainSettingsService.saveTaxes({ rate: 0.08 })).rate, 0.08)
 

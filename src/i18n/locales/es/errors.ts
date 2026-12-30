@@ -178,6 +178,7 @@ export default {
     skuExists: 'Ese SKU ya lo usa otro producto.',
     splitMinimum: 'Divide la cuenta al menos en 2.',
     stationBlocked: 'Esto solo está disponible en el dispositivo principal.',
+    kitchenScreenInUse: 'Hay una pantalla de cocina abierta. Ciérrala para desactivar el seguimiento.',
     stationNameTaken: 'Ya existe una estación con ese nombre.',
     stationNotFound: 'Esa estación ya no existe.',
     stockNeedsItem: 'Este producto lleva inventario como producto único, no por variación.',

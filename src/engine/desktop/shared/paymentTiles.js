@@ -6,6 +6,8 @@
 // Follows Settings → Payments: a disabled method is hidden unless the shift
 // actually took money with it (the cards must always add up to the total).
 
+import { paymentLabel } from './paymentLabels.js'
+
 export const OTHERS = 'OTHERS'
 const MAIN = ['CASH', 'CARD']
 
@@ -22,7 +24,7 @@ export function buildPaymentTiles(totals = {}, methods = [], options = {}) {
   const byMethod = totals?.byMethod ?? {}
   const amountOf = (code) => Number(byMethod[code] ?? 0)
   const methodOf = (code) => methods.find((m) => m.code === code)
-  const nameOf = (code) => methodOf(code)?.label || labelOf(code)
+  const nameOf = (code) => paymentLabel(methodOf(code) ?? { code }, labelOf)
   // Before the methods load (or if none are configured) only Cash and Card
   // count as active; anything else shows up only when it has money.
   const isActive = (code) =>

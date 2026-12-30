@@ -1312,6 +1312,19 @@ export class OrderService {
     return db.all(`SELECT * FROM "order" WHERE updatedAt > ? ORDER BY updatedAt ASC`, [since])
   }
 
+  /** The open orders of a location, whole (lines and payments). */
+  async getActive(locationId) {
+    if (!locationId) return []
+    const rows = db.all(
+      `SELECT id FROM "order"
+       WHERE locationId = ? AND deletedAt IS NULL
+         AND status IN ('PENDING', 'IN_PROGRESS', 'SERVED', 'BILLING')
+       ORDER BY updatedAt ASC`,
+      [locationId]
+    )
+    return (await Promise.all(rows.map(({ id }) => this.getById(id)))).filter(Boolean)
+  }
+
   // Independent of whatever page is mounted (unlike the POS table grid's own
   // order fetch) — drives the always-visible delivery-order notification.
   getActiveDeliveryOrders(locationId) {

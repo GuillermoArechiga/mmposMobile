@@ -1,17 +1,18 @@
 /// <reference types="node" />
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { assignAnswerSchema, kitchenBoardSchema, stationsAnswerSchema } from '../schemas.ts'
+import { kitchenBoardSchema, moveAnswerSchema, stationsAnswerSchema } from '../schemas.ts'
 import {
   ALL_STATIONS,
-  assignErrorKey,
   boardPath,
   initials,
   isRemoval,
+  itemMove,
   longestWait,
   minutesOpen,
   modifierText,
   quantityText,
+  quantityWidth,
   resolveStation,
   shortId,
   splitBoard,
@@ -22,7 +23,7 @@ import {
 
 const NOW = new Date('2026-12-02T12:00:00Z').getTime()
 const ago = (minutes: number) => new Date(NOW - minutes * 60000).toISOString()
-const order = (id: string, status: string, createdAt: string | null) => ({ id, status, createdAt, tableName: null, notes: null, items: [], assignedTo: null })
+const order = (id: string, status: string, createdAt: string | null) => ({ id, status, createdAt, readyAt: null, tableName: null, notes: null, items: [], assignedTo: null })
 
 test('time waited: whole minutes, never negative, never NaN', () => {
   assert.equal(minutesOpen(ago(0), NOW), 0)
@@ -57,23 +58,28 @@ test('urgency follows the desktop: ok under 10 minutes, late from 10, overdue fr
   assert.equal(urgencyFor(300), 'overdue')
 })
 
-test('the board has two columns, the order that waited longest first, and ignores anything else', () => {
+test('the board has three columns, the order that waited longest first, and ignores anything else', () => {
   const board = splitBoard([
     order('new-2', 'PENDING', ago(2)),
     order('cook-1', 'IN_PROGRESS', ago(12)),
     order('new-1', 'PENDING', ago(9)),
     order('paid', 'PAID', ago(60)),
+    order('done', 'READY', ago(15)),
     order('cook-2', 'IN_PROGRESS', ago(30))
   ])
   assert.deepEqual(
-    board.pending.map((o) => o.id),
+    board.PENDING.map((o) => o.id),
     ['new-1', 'new-2']
   )
   assert.deepEqual(
-    board.inProgress.map((o) => o.id),
+    board.IN_PROGRESS.map((o) => o.id),
     ['cook-2', 'cook-1']
   )
-  assert.deepEqual(splitBoard([]), { pending: [], inProgress: [] })
+  assert.deepEqual(
+    board.READY.map((o) => o.id),
+    ['done']
+  )
+  assert.deepEqual(splitBoard([]), { PENDING: [], IN_PROGRESS: [], READY: [] })
 })
 
 test('splitting never changes the list it was given', () => {
@@ -96,7 +102,6 @@ test('the ticket reference, modifiers and quantities read like the desktop', () 
   assert.equal(isRemoval('NO'), true)
   assert.equal(isRemoval('NORMAL'), false)
   assert.equal(quantityText(2), '2×')
-  assert.equal(quantityText(0.5), '0.5×')
   assert.equal(quantityText(1.2345), '1.23×')
 })
 
@@ -161,15 +166,14 @@ test('the board is asked for with the station, encoded', () => {
   assert.equal(boardPath('a b&c'), '/display/kitchen?station=a%20b%26c')
 })
 
-test('every refusal of the main has its own explanation, and an unknown one a generic one', () => {
-  assert.equal(assignErrorKey('INVALID_PIN'), 'assign.errors.invalidPin')
-  assert.equal(assignErrorKey('PIN_LOCKED'), 'assign.errors.pinLocked')
-  assert.equal(assignErrorKey('ROLE_NOT_ALLOWED'), 'assign.errors.roleNotAllowed')
-  assert.equal(assignErrorKey('ALREADY_ASSIGNED'), 'assign.errors.alreadyAssigned')
-  assert.equal(assignErrorKey('NOT_YOURS'), 'assign.errors.notYours')
-  assert.equal(assignErrorKey('ORDER_NOT_IN_KITCHEN'), 'assign.errors.gone')
-  assert.equal(assignErrorKey('WHATEVER'), 'assign.errors.generic')
-  assert.equal(assignErrorKey(null), 'assign.errors.generic')
+test('a weight is said in grams or kilos, and every name of the card starts after the widest amount', () => {
+  assert.equal(quantityText(0.35, true), '350 g')
+  assert.equal(quantityText(1.25, true), '1.25 kg')
+  assert.equal(quantityText(0.9999, true), '1 kg')
+  const line = (quantity: number, soldByWeight: boolean) => ({ quantity, soldByWeight })
+  assert.equal(quantityWidth([line(0.35, true), line(1, false)]), 5)
+  assert.equal(quantityWidth([line(1, false)]), 2)
+  assert.equal(quantityWidth([]), 2)
 })
 
 test('initials for the avatar', () => {
@@ -190,9 +194,15 @@ test('the main’s answers about stations and who has an order are read tolerant
   assert.equal(board.orders[1]?.assignedTo, null)
   assert.deepEqual(stationsAnswerSchema.parse({ ok: true, stations: [{ id: 's1', name: 'Barra', isDefault: 1 }] }).stations, [{ id: 's1', name: 'Barra', isDefault: true }])
   assert.deepEqual(stationsAnswerSchema.parse({}).stations, [])
-  const refused = assignAnswerSchema.parse({ ok: false, error: 'ALREADY_ASSIGNED', assignedTo: { id: 'c', name: 'Ana' } })
-  assert.equal(refused.ok, false)
-  assert.equal(refused.error, 'ALREADY_ASSIGNED')
-  assert.equal(refused.assignedTo?.name, 'Ana')
-  assert.deepEqual(assignAnswerSchema.parse({ ok: true, assignedTo: null }), { ok: true, error: null, assignedTo: null })
+  assert.deepEqual(moveAnswerSchema.parse({ ok: true, status: 'READY' }), { ok: true, error: null, status: 'READY' })
+  assert.equal(moveAnswerSchema.parse({ ok: false, error: 'ORDER_NOT_IN_KITCHEN' }).ok, false)
+})
+
+test('a tap on one product moves only that one, one at a time when there are several', () => {
+  const item = (stage: string, quantity: number, soldByWeight = false) => ({ stage, quantity, soldByWeight })
+  assert.deepEqual(itemMove(item('PENDING', 4), 'IN_PROGRESS'), { step: 'start', label: 'start', quantity: null })
+  assert.deepEqual(itemMove(item('IN_PROGRESS', 4), 'IN_PROGRESS'), { step: 'ready', label: 'oneReady', quantity: 1 })
+  assert.deepEqual(itemMove(item('IN_PROGRESS', 1.25, true), 'IN_PROGRESS'), { step: 'ready', label: 'ready', quantity: null })
+  assert.equal(itemMove(item('READY', 1), 'IN_PROGRESS').step, 'undo')
+  assert.equal(itemMove(item('READY', 1), 'READY').step, 'deliver')
 })

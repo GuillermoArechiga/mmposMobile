@@ -53,7 +53,9 @@ export const STATION_REMOTE_CHANNELS = new Set([
   'order:getAdjustments',
   'order:getAuditLogs',
   'order:getUpdatedSince',
+  'order:getActive',
   'order:getActiveDeliveryOrders',
+  'order:deliver',
   'order:printKitchen',
 
   // Answering delivery orders (Rappi)
@@ -477,6 +479,7 @@ export const HANDHELD_STAFF_CHANNELS = [
   'order:addPayment',
   'order:updateStatus',
   'order:applyDiscount',
+  'order:deliver',
   // Printing on this main's printers (a phone has none)
   'order:printKitchen',
   'order:printReceipt',
@@ -538,6 +541,8 @@ export function prepareHandheldArgs(channel, args = [], staff, { locationId = nu
       return [{ orderId: orderIdOf(first), ...actor }, ...rest]
     case 'order:addPayment':
       return [{ ...pick(first, ['orderId', 'method', 'amount']), ...actor }, ...rest]
+    case 'order:deliver':
+      return [pick(first, ['orderId', 'orderItemId'])]
     case 'order:applyDiscount':
       return [{ ...pick(first, ['orderId', 'discount']), ...actor }, ...rest]
     case 'order:updateStatus': {

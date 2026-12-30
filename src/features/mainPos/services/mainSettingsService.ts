@@ -21,6 +21,7 @@ export const mainSettingsService = {
   orderAreas: (ids: string[]) => rpc.call('admin:orderAreas', [{ ids }], done),
 
   kitchens: () => rpc.call('admin:kitchens', [{}], { schema: kitchensSchema }),
+  trackOrders: (enabled: boolean) => rpc.call('admin:saveKitchenTracking', [{ enabled }], done),
   saveKitchen: (station: Omit<KitchenStation, 'id'> & { id?: string }) => rpc.call('admin:saveKitchen', [station], done),
   deleteKitchen: (id: string) => rpc.call('admin:deleteKitchen', [{ id }], done),
 

@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { addActionFor, filterMenu, isSellable, posKind, weightToQuantity } from './menu.ts'
-import { areItemsLocked, changeFor, evenShares, heldSales, heldTables, isCancelReasonValid, lineTotal, orderForTable, quickCashAmounts, remainingDue, tableStatus } from './orderRules.ts'
+import { areItemsLocked, changeFor, evenShares, heldSales, heldTables, isCancelReasonValid, kitchenSent, kitchenStages, lineTotal, orderForTable, quickCashAmounts, remainingDue, tableStatus } from './orderRules.ts'
 
 const item = (over: Partial<Parameters<typeof isSellable>[0]> = {}) => ({
   id: 'i1',
@@ -174,4 +174,19 @@ test('even split adds up exactly, the last share takes the remainder', () => {
 test('a cancel needs a real reason', () => {
   assert.equal(isCancelReasonValid('no'), false)
   assert.equal(isCancelReasonValid('Cliente se fue'), true)
+})
+
+test('a line says what was already sent to print, and what is left', () => {
+  assert.equal(kitchenSent({ quantity: 2, sentQuantity: 0 }), null)
+  assert.deepEqual(kitchenSent({ quantity: 3, sentQuantity: 2 }), { sent: 2, total: 3, complete: false })
+  assert.equal(kitchenSent({ quantity: 1, sentQuantity: 2 })?.complete, true)
+})
+
+test('a table tells what is ready, preparing and delivered, the ready first', () => {
+  assert.deepEqual(kitchenStages(null), [])
+  assert.deepEqual(kitchenStages({ pending: 0, preparing: 2, ready: 1, delivered: 3 }), [
+    { stage: 'ready', count: 1 },
+    { stage: 'preparing', count: 2 },
+    { stage: 'delivered', count: 3 }
+  ])
 })

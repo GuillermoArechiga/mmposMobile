@@ -119,7 +119,7 @@ the order side by side from 700 dp (restaurant and retail) instead of a bar + sh
 `useWindowClass` (follows rotation and split view), never `Dimensions.get`. `tabletLayout.test.ts` keeps fixed
 two-column grids and portrait-only Modals out of the code.
 
-**D21 The kitchen display is a read-only LAN secondary with its own role.** (2026-12-02)
+**D21 The kitchen display is a read-only LAN secondary with its own role.** (2026-12-02; what it can do: see D40)
 The phone/tablet "Cocina" mode is the desktop's kitchen display: two columns (pending, in progress), oldest first,
 green / amber after 10 min / red after 20 min, live through the main's `/ws` (`x-display-type: kitchen`) plus a 5 s
 poll, screen kept awake. It needs a PIN made for the new **`kitchen`** role (Electron `ROLE_KITCHEN`, LAN API
@@ -140,7 +140,7 @@ main now keeps the last snapshot (`customerSnapshot.js`), serves it at `/display
 the `customer` live channel. It mirrors the main POS's own cashier window: a sale rung up on a handheld phone is not
 shown (the phone is not the main's cashier window).
 
-**D23 The kitchen has stations, and a cook takes an order with their own PIN.** (2026-12-02)
+**D23 The kitchen has stations, and a cook takes an order with their own PIN.** (2026-12-02; the PIN: replaced by D40)
 New user roles **CHEF** and **KITCHEN_HELPER** (kitchen staff: they have a PIN, they do not sell; their PIN does not
 open the POS or the handheld). On a kitchen display a cook taps "Take order" and types their PIN; the main checks it,
 accepts only kitchen staff and records who is preparing that order **at that station**; a helper cannot take what
@@ -164,7 +164,7 @@ self-assigned 169.254 address, so the app said there was no Wi-Fi and could not 
 `modules/lan-address` lists every `en*` address (en0 first) and `shared/lan/lanAddress.ts` takes the first private
 one, falling back to `expo-network`. Changing it needs a native build (`npm run phone`).
 
-**D26 An order is "in preparation" only once a cook starts it.** (2026-12-02)
+**D26 An order is "in preparation" only once a cook starts it.** (2026-12-02; the PIN: replaced by D40)
 The POS creates every order `IN_PROGRESS` (the table is occupied), so the kitchen showed untouched orders as being
 prepared. The kitchen board now derives its stage from the assignment: pending until a cook takes it with their PIN,
 back to pending when they send it back. The order's own status is not changed. A screen nobody can take orders on
@@ -388,3 +388,23 @@ Whoever makes a phone or tablet the main has no computer to manage the business 
 - The desktop's "Invoicing on this device" is left out: the server only obeys it for a desktop.
 - Reports reach back 90 days (`HISTORY_DAYS`): what the first download brings. Older ones are on the web.
 - "Resync data" clears this device only once everything was sent (`clearForResync`).
+
+**D40 The kitchen moves an order with one tap, from pending to delivered.** (2026-12-29)
+Replaces the PIN of D23 and D26, and the read-only screen of D21. Cooks have their hands busy, and the PIN was asked for
+every order.
+- Three columns: pending, in preparation, ready. Each step is one button, and one more sends it back. "Delivered" takes
+  it off the board. Any linked kitchen screen can do it, so nobody's name is recorded.
+- Progress is kept per order line, as quantities, in the main's own `kitchen_line` table (not synced). What is added
+  after delivery comes back alone, with its own waiting time. The order's own status does not change.
+- A tap on one product moves only that one (`itemId`), and of several, one more at a time: quick dishes go out first
+  while the card stays until its last product is ready.
+- What is ready can be delivered from the kitchen or from any till (`order:deliver`), one line or all of it.
+- Each step says which state it started from, so two screens tapping at once do not skip one.
+- A station can also claim single products, before the categories, and have its own printer. A product's own printer
+  still comes first.
+- The tables and each line of the order say how many are ready, being prepared, not started and delivered.
+- LAN API 9. The old calls with a PIN stay for phones that have not updated; a phone with this version needs a main with
+  version 9.
+- The administrator can turn the tracking on the tills off (Settings › Kitchens, `kitchen_order_tracking` in the main's
+  `app_config`). It starts off, any kitchen screen that asks for its board turns it on, and it cannot be turned off
+  until 20 seconds after the last one closed: what the kitchen marks must reach the tills.
