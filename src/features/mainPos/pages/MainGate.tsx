@@ -7,7 +7,6 @@ import { Screen } from '@/shared/ui/Screen'
 import { AuthShell } from '@/features/auth/components/AuthShell'
 import { LoginPage } from '@/features/auth/pages/LoginPage'
 import { useAuthStore } from '@/features/auth/store/useAuthStore'
-import { useChangeMode } from '@/features/setup/hooks/useChangeMode'
 import { LogoutMain } from '../components/LogoutMain'
 import { isOtherBusiness, isPlatformAccount } from '../domain/mainClaim'
 import { useHosting } from '../hooks/useHosting'
@@ -34,7 +33,6 @@ export function MainGate({ children }: { children: ReactNode }) {
   const ready = useMainDataStore((s) => s.phase === 'ready')
   const ended = useMainDataStore((s) => s.data?.subscriptionEnded ?? null)
   const [aboutDevice, setAboutDevice] = useState(false)
-  const changeMode = useChangeMode()
 
   useEffect(() => {
     if (!hydrated) void hydrate()
@@ -70,19 +68,18 @@ export function MainGate({ children }: { children: ReactNode }) {
       </Screen>
     )
   }
-  if (status === 'signedOut') return <LoginPage onBack={() => void changeMode()} />
+  if (status === 'signedOut') return <LoginPage />
   if (status === 'unreachable') {
     return (
-      <AuthShell title={t('chooseTitle')}>
+      <AuthShell home title={t('chooseTitle')}>
         <Alert message={t('errors.offline')} />
         <Button label={t('common:retry')} onPress={() => void retrySession()} />
-        <Button variant="ghost" label={t('nav:changeMode')} onPress={() => void changeMode()} />
       </AuthShell>
     )
   }
   if (isPlatformAccount(user)) {
     return (
-      <AuthShell title={t('chooseTitle')}>
+      <AuthShell home title={t('chooseTitle')}>
         <Alert message={t('platformAccount')} />
         <Button label={t('nav:logout')} onPress={() => void logout()} />
       </AuthShell>

@@ -64,7 +64,7 @@
   "main/lib/localNetworkServer.js": "aad25b1af59bf566a113f18c115ec9d855187bc9c46cfe9443a4635b43e67fb9",
   "main/lib/photos/photoManager.js": "9bd79053e321e8dffd62c67376736cf85f07165a9961ec30efb824cb8a404148",
   "main/lib/stationChannels.js": "1123b23ed5d72b56ce91ab748e976cc2a4f7b44a0eab277b8ae40bf5a88beb2f",
-  "main/lib/stationRpc.js": "84bd24c07869dc4d2ee36c30d86e6f5b9d444e310ef9c66a983f5dbb0bcd79dd",
+  "main/lib/stationRpc.js": "757eb5598f67f4b9c86991d54162ed46f9472e6d14d583abf9bb9c095d87a039",
   "renderer/src/app/customerDisplay/customerDisplaySnapshot.js": "958e5a6c43e1697a3a0081b7914a64a7172960fb82ee675692680fb17bd37445",
   "schema.js": "b9f7c7c3eb49a6a98a56a53aaba4e223534d0eaff09407ccdd3ead3f6344286b",
   "shared/currencies.js": "b969d8f59c0df8e8676b03fc70d5a328e8347a89fa7e105ca9c59f7d9d7eebd0",

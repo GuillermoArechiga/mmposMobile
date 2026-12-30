@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { DEVICE_MODES, MODE_DEFINITIONS, MODE_ROUTES, SETUP_ROUTE, isDeviceMode, isModeOffFor, offeredModes, startRouteFor } from './modes.ts'
+import { DEVICE_MODES, MODE_DEFINITIONS, MODE_ROUTES, SETUP_ROUTE, isDeviceMode, isModeOffFor, menuGroups, offeredModes, startRouteFor } from './modes.ts'
 import { resources } from '../../../i18n/resources.ts'
 
 test('every mode is defined once, with its own route', () => {
@@ -43,6 +43,23 @@ test('the kind of main turns off what it has no use for: the secondary screen in
   assert.deepEqual(off(null), [])
   // Both kinds of business keep stock.
   assert.equal(isModeOffFor('inventory', 'RESTAURANT') || isModeOffFor('inventory', 'RETAIL'), false)
+})
+
+test('the main menu puts each mode under what it needs, and what the phone already has first', () => {
+  const features = { integrations: false, mainPos: true }
+  const menu = (state: Parameters<typeof menuGroups>[0]) => menuGroups(state, features).map((g) => [g.needs, g.ready, g.modes.map((m) => m.id).join(' ')])
+  assert.deepEqual(menu({ linked: false, signedIn: false, posType: null }), [
+    ['account', false, 'manager main'],
+    ['main', false, 'handheld inventory kitchen display']
+  ])
+  assert.deepEqual(menu({ linked: true, signedIn: false, posType: 'RESTAURANT' }), [
+    ['main', true, 'handheld inventory kitchen'],
+    ['account', false, 'manager main']
+  ])
+  assert.deepEqual(menu({ linked: true, signedIn: true, posType: 'RETAIL' }), [
+    ['account', true, 'manager main'],
+    ['main', true, 'handheld inventory display']
+  ])
 })
 
 test('every mode has words in both languages', () => {

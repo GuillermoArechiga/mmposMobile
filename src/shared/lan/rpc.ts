@@ -5,10 +5,7 @@ import { useStaffSession } from './staffSession.ts'
 const remote = createRpcClient({
   getLink: () => useLinkStore.getState().getLink(),
   onUnreachable: () => void useLinkStore.getState().relocate(),
-  onUnlinked: () => {
-    useStaffSession.getState().end('main')
-    useLinkStore.getState().markUnlinked()
-  },
+  onUnlinked: () => useLinkStore.getState().refused(),
   getStaffSession: () => useStaffSession.getState().session,
   onStaffLocked: () => useStaffSession.getState().end('main')
 })

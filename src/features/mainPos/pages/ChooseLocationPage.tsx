@@ -7,12 +7,10 @@ import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { SelectField } from '@/shared/ui/SelectField'
 import { EmptyState, LoadingState } from '@/shared/ui/StateViews'
 import { Text } from '@/shared/ui/Text'
-import { TextLink } from '@/shared/ui/TextLink'
 import { AuthShell } from '@/features/auth/components/AuthShell'
 import { useAuthStore } from '@/features/auth/store/useAuthStore'
 import { effectiveLocationId, pickableLocations } from '@/features/location/domain/pickerFilter'
 import { useLocationStore } from '@/features/location/store/useLocationStore'
-import { useChangeMode } from '@/features/setup/hooks/useChangeMode'
 import { businessOf, type PosType } from '../domain/mainClaim'
 import { useMainPosStore } from '../store/useMainPosStore'
 
@@ -22,7 +20,6 @@ export function ChooseLocationPage() {
   const { locations, loaded, error: loadError, fetchLocations } = useLocationStore()
   const { claim, busy, error, clearError } = useMainPosStore()
   const businessId = useAuthStore((s) => businessOf(s.user))
-  const changeMode = useChangeMode()
   const [chosenId, setChosenId] = useState<string | null>(null)
   const [posType, setPosType] = useState<PosType>('RETAIL')
 
@@ -79,7 +76,7 @@ export function ChooseLocationPage() {
   }
 
   return (
-    <AuthShell title={t('chooseTitle')} subtitle={t('chooseBody')} below={<TextLink label={t('nav:changeMode')} onPress={() => void changeMode()} />}>
+    <AuthShell title={t('chooseTitle')} subtitle={t('chooseBody')} home>
       {body()}
     </AuthShell>
   )

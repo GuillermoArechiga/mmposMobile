@@ -6,13 +6,14 @@ import { Brand } from '@/shared/ui/Brand'
 import { LegalFooter } from '@/shared/ui/LegalFooter'
 import { Screen } from '@/shared/ui/Screen'
 import { Text } from '@/shared/ui/Text'
+import { HomeButton } from '@/features/setup/components/HomeButton'
 import { AppLanguageSwitcher } from '@/features/shell/components/AppLanguageSwitcher'
 
 /**
  * The frame of the sign-in and password-reset screens (the web's AuthShell on a phone): brand row with the language
  * flag on the right, the title block, the form, and the small footer, always at the bottom of the screen.
  */
-export function AuthShell({ title, subtitle, children, below }: { title: string; subtitle?: string | null; children: ReactNode; below?: ReactNode }) {
+export function AuthShell({ title, subtitle, children, below, home = false }: { title: string; subtitle?: string | null; children: ReactNode; below?: ReactNode; /** This device is not in use yet: the main menu is one tap away. */ home?: boolean }) {
   // Logo and language stay put; only what is under them scrolls.
   return (
     <Screen
@@ -24,6 +25,7 @@ export function AuthShell({ title, subtitle, children, below }: { title: string;
       footer={<LegalFooter />}
     >
       <View style={styles.column}>
+        {home ? <HomeButton /> : null}
         <View style={styles.titles}>
           <Text variant="title">{title}</Text>
           {subtitle ? (

@@ -2,6 +2,7 @@ import { createContext, useContext, type ReactNode } from 'react'
 import { LogOut, type LucideIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { useAuthStore } from '@/features/auth/store/useAuthStore'
+import { HomeButton } from '@/features/setup/components/HomeButton'
 import { AppLanguageSwitcher } from './components/AppLanguageSwitcher'
 import { menuFor, type MenuSection } from './domain/menu'
 
@@ -37,6 +38,11 @@ export function useShellFrame(): ShellFrame {
     place: user?.business?.name ?? t('adminConsole'),
     person: { name: [user?.name, user?.lastName].filter(Boolean).join(' ') || user?.email || '', role: user?.role ?? '' },
     leave: { label: t('logout'), icon: LogOut, onPress: () => void logout() },
-    actions: <AppLanguageSwitcher />
+    actions: (
+      <>
+        <HomeButton compact />
+        <AppLanguageSwitcher />
+      </>
+    )
   }
 }

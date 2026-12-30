@@ -8,6 +8,7 @@ import { theme } from '@/shared/theme/theme'
 import { IconButton } from '@/shared/ui/IconButton'
 import { Text } from '@/shared/ui/Text'
 import { DeviceOptions } from '@/features/link/components/DeviceOptions'
+import { HomeButton } from '@/features/setup/components/HomeButton'
 import { useIdleLock } from '../hooks/useIdleLock'
 import { posService } from '../services/posService'
 
@@ -21,13 +22,13 @@ type Props = {
   children: ReactNode
 }
 
-/** Around an unlocked staff screen: who is unlocked, lock and options on top, and the idle auto-lock. */
+/** Around an unlocked staff screen: the main menu, who is unlocked, lock and options on top, and the idle auto-lock. */
 export function StaffFrame({ offline = false, actions, children }: Props) {
   const touches = useIdleLock(IDLE_LOCK_MS)
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
       <View style={styles.fill} {...touches}>
-        <TopBar offline={offline} actions={actions ?? <StaffOptions />} />
+        <TopBar offline={offline} actions={actions ?? <DeviceOptions />} />
         {children}
       </View>
     </SafeAreaView>
@@ -42,11 +43,7 @@ function TopBar({ offline, actions }: { offline: boolean; actions: ReactNode }) 
   return (
     <View>
       <View style={styles.bar}>
-        <View style={styles.avatar}>
-          <Text weight="bold" style={styles.avatarText}>
-            {(user?.name?.[0] ?? '?').toUpperCase()}
-          </Text>
-        </View>
+        <HomeButton compact />
         <View style={styles.fill}>
           <Text weight="semibold" numberOfLines={1}>
             {name || '—'}
@@ -70,11 +67,6 @@ function TopBar({ offline, actions }: { offline: boolean; actions: ReactNode }) 
   )
 }
 
-/** The ⋮ menu of a staff screen: leaving locks first. `extra` adds the screen's own settings. */
-export function StaffOptions({ extra }: { extra?: () => ReactNode }) {
-  return <DeviceOptions extra={extra} onBeforeLeave={() => posService.lock('user')} />
-}
-
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: theme.color.page },
   fill: { flex: 1 },
@@ -87,15 +79,6 @@ const styles = StyleSheet.create({
     borderBottomWidth: theme.borderWidth,
     borderBottomColor: theme.color.border
   },
-  avatar: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: theme.color.primary
-  },
-  avatarText: { color: theme.color.on.primary },
   offline: {
     flexDirection: 'row',
     alignItems: 'center',

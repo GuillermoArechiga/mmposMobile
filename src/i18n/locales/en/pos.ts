@@ -17,8 +17,7 @@ export default {
     unlink: 'Unlink this phone',
     unlinkConfirmTitle: 'Unlink this phone?',
     unlinkConfirmBody: 'To sell again you will need a new PIN from the main device.',
-    changeMode: 'Change mode',
-    switchFailedTitle: 'Could not change mode',
+    switchFailedTitle: 'Could not open this screen',
     switchFailedBody: 'Update the main POS and try again, or unlink this phone from the ⋮ menu and link it again.'
   },
   lock: {

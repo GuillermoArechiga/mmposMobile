@@ -64,6 +64,12 @@ test('401 means the main forgot this device: UNLINKED and the app is told once',
   assert.equal(unlinkedCount(), 1)
 })
 
+test('401 from another main that took the address: not reached, never UNLINKED', async () => {
+  const rpc = createRpcClient({ getLink: async () => ({ url: 'http://main:45678', token: 'tok' }), onUnlinked: async () => false, fetchImpl: (async () => json({ ok: false }, 401)) as unknown as typeof fetch })
+  assert.equal(await code(rpc.call('x')), 'NETWORK')
+  assert.equal(await code(rpc.post('/kitchen/progress', {})), 'NETWORK')
+})
+
 test('403 is FORBIDDEN, 409 is MAIN_SUPERSEDED, other statuses are SERVER', async () => {
   assert.equal(await code(client(() => json({}, 403)).rpc.call('x')), 'FORBIDDEN')
   assert.equal(await code(client(() => json({}, 409)).rpc.call('x')), 'MAIN_SUPERSEDED')

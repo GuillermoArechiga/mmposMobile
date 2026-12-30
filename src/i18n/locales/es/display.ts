@@ -7,7 +7,7 @@ export default {
     summary: { title: 'Resumen del POS', description: 'Para el personal: el turno, sus ventas y las más recientes.' }
   },
   restaurantTitle: 'La pantalla secundaria no se usa en restaurantes',
-  restaurantBody: 'El POS principal es de restaurante. Elige otro modo; este celular sigue vinculado.',
+  restaurantBody: 'El POS principal es de restaurante. Elige otra opción en el menú principal; este celular sigue vinculado.',
   changeScreen: 'Cambiar pantalla',
   offline: 'Sin conexión con el principal. Reintentando…',
   customer: {

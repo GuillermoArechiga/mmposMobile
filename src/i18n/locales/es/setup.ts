@@ -1,6 +1,6 @@
 export default {
   title: '¿Cómo se usará este dispositivo?',
-  subtitle: 'Administra tu negocio desde cualquier lugar con tu cuenta mmPOS, o trabaja junto a tu computadora principal en el mismo Wi-Fi. Puedes cambiarlo después.',
+  subtitle: 'Administra tu negocio desde cualquier lugar con tu cuenta mmPOS, o trabaja junto a tu computadora principal en el mismo Wi-Fi. Puedes cambiarlo cuando quieras desde el menú principal.',
   language: 'Idioma',
   soonBadge: 'Próximamente',
   modes: {
@@ -30,5 +30,19 @@ export default {
       description: 'Para tiendas: muestra al cliente su cuenta y el cambio, o un resumen de las ventas del turno.'
     }
   },
-  changeMode: 'Cambiar modo'
+  menuSubtitle: 'Elige qué quieres hacer con este dispositivo.',
+  lastUsed: 'Último usado',
+  groups: {
+    account: 'Con tu cuenta mmPOS',
+    main: 'Junto al equipo principal',
+    mainReady: 'Cambia de una pantalla a otra cuando quieras, sin otro PIN de enlace.',
+    mainToLink: 'Se vincula una sola vez, con un PIN y en el mismo Wi-Fi.'
+  },
+  account: {
+    yours: 'Tu cuenta',
+    signedIn: 'Sesión iniciada · {{business}}',
+    offline: 'Sesión iniciada, sin conexión a internet',
+    logoutTitle: '¿Cerrar sesión?',
+    logoutBody: 'Tu cuenta sale de este dispositivo. El enlace con el equipo principal se conserva.'
+  }
 }

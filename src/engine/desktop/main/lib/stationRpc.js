@@ -52,6 +52,12 @@ export async function invokeOnMain(channel, args = []) {
     throw new Error(MAIN_DEVICE_UNREACHABLE)
   }
 
+  // Unlinked, or another main took its address: the connection check says which (mainLocator.whoAnswered).
+  if (res.status === 401) {
+    relocateMain()
+    throw new Error(MAIN_DEVICE_UNREACHABLE)
+  }
+
   let data
   try {
     data = await res.json()

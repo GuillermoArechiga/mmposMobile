@@ -18,11 +18,14 @@ import { DefaultPinPage } from './DefaultPinPage'
 export function LockScreen({
   title,
   subtitle,
+  top,
   footer,
   roleMessage
 }: {
   title: string
   subtitle?: string | null
+  /** A linked phone's ways out, above the pad. */
+  top?: React.ReactNode
   footer?: React.ReactNode
   roleMessage?: string
 }) {
@@ -52,6 +55,7 @@ export function LockScreen({
 
   return (
     <SafeAreaView style={styles.safe}>
+      {top ? <View style={styles.top}>{top}</View> : null}
       <View style={styles.center}>
         <View style={styles.card}>
           <View style={styles.header}>
@@ -82,6 +86,7 @@ export function LockScreen({
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: theme.color.page, paddingHorizontal: theme.gutter },
+  top: { paddingTop: theme.space.lg },
   center: { flex: 1, justifyContent: 'center' },
   card: {
     width: '100%',

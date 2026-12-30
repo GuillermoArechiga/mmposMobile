@@ -17,7 +17,7 @@ test('logging out with the shift open says so, loses nothing, and the owner then
   await phone.find('A shift is open')
   await phone.findAndTap('Logout', { button: true, index: -1 })
   await phone.keys(ADMIN_PIN)
-  await phone.see('How will this device be used?', 60_000)
+  await phone.see('Main menu', 60_000)
   const [shift, sales] = await Promise.all([
     cloud.shift.findFirst({ where: { businessId: shop.businessId } }),
     cloud.order.count({ where: { businessId: shop.businessId, status: 'PAID' } })

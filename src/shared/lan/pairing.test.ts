@@ -24,9 +24,9 @@ test('device ids are RFC 4122 v4 and built from the injected bytes', () => {
 test('health: only a mmPos main device is accepted', async () => {
   const ok = await fetchMainHealth(
     'http://main:45678',
-    fakeFetch(() => json({ ok: true, role: 'main_server', deviceName: 'Caja 1', posType: 'restaurant' }))
+    fakeFetch(() => json({ ok: true, role: 'main_server', deviceName: 'Caja 1', posType: 'restaurant', deviceId: 'caja-1' }))
   )
-  assert.deepEqual(ok, { name: 'Caja 1', posType: 'restaurant', apiVersion: 1 })
+  assert.deepEqual(ok, { name: 'Caja 1', posType: 'restaurant', apiVersion: 1, deviceId: 'caja-1' })
 
   const other = fakeFetch(() => json({ ok: true, role: 'something_else' }))
   assert.equal(await errorCode(fetchMainHealth('http://x:1', other)), 'SERVER')

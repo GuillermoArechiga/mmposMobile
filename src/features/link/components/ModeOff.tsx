@@ -1,35 +1,29 @@
 import { StyleSheet, View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { House } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { theme } from '@/shared/theme/theme'
 import { Button } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
-import { ContentColumn } from '@/shared/ui/ContentColumn'
+import { Screen } from '@/shared/ui/Screen'
 import { Text } from '@/shared/ui/Text'
-import { useChangeMode } from '@/features/setup/hooks/useChangeMode'
-import { DeviceOptions } from './DeviceOptions'
+import { useGoHome } from '@/features/setup/hooks/useGoHome'
+import { LinkTopBar } from './LinkTopBar'
 
-/** The phone is in a mode its main has no use for (D28): says why and offers another one, keeping the link. */
+/** The phone is in a mode its main has no use for (D28): says why and offers the others, keeping the link. */
 export function ModeOff({ title, body }: { title: string; body: string }) {
-  const { t } = useTranslation('pos')
-  const changeMode = useChangeMode()
+  const { t } = useTranslation('nav')
+  const goHome = useGoHome()
   return (
-    <SafeAreaView style={styles.safe}>
-      <ContentColumn max="form">
-        <Card>
-          <View style={styles.body}>
-            <Text variant="heading">{title}</Text>
-            <Text tone="secondary">{body}</Text>
-            <Button label={t('gate.changeMode')} onPress={() => void changeMode()} />
-            <DeviceOptions />
-          </View>
-        </Card>
-      </ContentColumn>
-    </SafeAreaView>
+    <Screen header={<LinkTopBar />}>
+      <Card>
+        <View style={styles.body}>
+          <Text variant="heading">{title}</Text>
+          <Text tone="secondary">{body}</Text>
+          <Button icon={House} label={t('goToMainMenu')} onPress={() => void goHome()} />
+        </View>
+      </Card>
+    </Screen>
   )
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, justifyContent: 'center', padding: theme.gutter, backgroundColor: theme.color.page },
-  body: { gap: theme.space.lg }
-})
+const styles = StyleSheet.create({ body: { gap: theme.space.lg } })

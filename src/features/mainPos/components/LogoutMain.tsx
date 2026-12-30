@@ -7,7 +7,7 @@ import { Button } from '@/shared/ui/Button'
 import { SheetModal } from '@/shared/ui/SheetModal'
 import { Text } from '@/shared/ui/Text'
 import { useAuthStore } from '@/features/auth/store/useAuthStore'
-import { useChangeMode } from '@/features/setup/hooks/useChangeMode'
+import { useGoHome } from '@/features/setup/hooks/useGoHome'
 import { maySync, type ClaimedMain } from '../domain/mainClaim'
 import { askPhoneLock, hasPhoneLock } from '../services/phoneLock'
 import { useMainDataStore } from '../store/useMainDataStore'
@@ -39,7 +39,7 @@ export function LogoutSheet({ claimed, locked = false, onCloseShift, visible, on
   const phase = useMainDataStore((s) => s.phase)
   const { leave, busy, clearError } = useMainPosStore()
   const signOut = useAuthStore((s) => s.logout)
-  const changeMode = useChangeMode()
+  const goHome = useGoHome()
   // Only this business's own session may send what is waiting here.
   const cannotSend = useAuthStore((s) => locked && s.status !== 'unreachable' && !maySync(claimed, s))
   /** One sheet for both steps: iOS may not open a second one while the first is closing. */
@@ -57,7 +57,7 @@ export function LogoutSheet({ claimed, locked = false, onCloseShift, visible, on
     // Freeing the location needs the account: it signs out only once that is done.
     if (!(await leave(options))) return
     onClose()
-    await changeMode()
+    await goHome()
     await signOut()
   }
   // Data that never arrived or cannot be opened has no PINs to check: only then does it log out without one.

@@ -5,7 +5,6 @@ import { useLinkStore } from '@/shared/lan/linkStore'
 import type { PairingKind } from '@/shared/lan/pairing'
 import { useFollowMain } from '@/shared/lan/useFollowMain'
 import { LoadingState } from '@/shared/ui/StateViews'
-import { useChangeMode } from '@/features/setup/hooks/useChangeMode'
 import { LinkPage } from '../pages/LinkPage'
 import { LinkedSuccess } from './LinkedSuccess'
 import { MainStatus } from './MainStatus'
@@ -27,7 +26,6 @@ export function LinkGate({ minApiVersion, wants, children }: { minApiVersion: nu
   const ackLinked = useLinkStore((s) => s.ackLinked)
   const mainName = useLinkStore((s) => s.mainName)
   const deviceName = useLinkStore((s) => s.deviceName)
-  const changeMode = useChangeMode()
 
   useEffect(() => {
     if (status === 'loading') void hydrate()
@@ -58,7 +56,7 @@ export function LinkGate({ minApiVersion, wants, children }: { minApiVersion: nu
   }, [switching, failure])
 
   if (status === 'loading') return <LoadingState />
-  if (status === 'unlinked') return <LinkPage minApiVersion={minApiVersion} wants={wants} onBack={changeMode} />
+  if (status === 'unlinked') return <LinkPage minApiVersion={minApiVersion} wants={wants} />
   // Just linked: say so (and to which main) for a moment before the mode opens.
   if (justLinked) return <LinkedSuccess mainName={mainName} deviceName={deviceName} onDone={ackLinked} />
   if (switching) return <Switching failure={failure} onRetry={() => setAttempt((n) => n + 1)} />

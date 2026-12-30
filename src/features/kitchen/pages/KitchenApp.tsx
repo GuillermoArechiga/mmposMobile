@@ -1,5 +1,4 @@
 import { useEffect } from 'react'
-import { StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { userMessageKey } from '@/shared/api/errors'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
@@ -8,8 +7,8 @@ import { KITCHEN_MIN_API_VERSION } from '@/shared/lan/pairing'
 import { queryKey } from '@/shared/query/queryState'
 import { Screen } from '@/shared/ui/Screen'
 import { LoadingState } from '@/shared/ui/StateViews'
-import { DeviceOptions } from '@/features/link/components/DeviceOptions'
 import { LinkGate } from '@/features/link/components/LinkGate'
+import { LinkTopBar } from '@/features/link/components/LinkTopBar'
 import { MainStatus } from '@/features/link/components/MainStatus'
 import { ModeOff } from '@/features/link/components/ModeOff'
 import { isModeOffFor } from '@/features/setup/domain/modes'
@@ -61,11 +60,7 @@ function KitchenHome() {
   const choice = resolveStation(stations.data, stored)
   if (choice.kind === 'choose') {
     return (
-      <Screen>
-        {/* The ⋮ menu: a device whose main is not there must be able to leave before choosing. */}
-        <View style={styles.pickerBar}>
-          <DeviceOptions />
-        </View>
+      <Screen header={<LinkTopBar />}>
         <StationPicker stations={stations.data} onPick={(value) => void choose(value)} />
       </Screen>
     )
@@ -80,5 +75,3 @@ function KitchenForRestaurants() {
   if (isModeOffFor('kitchen', posType)) return <ModeOff title={t('retailTitle')} body={t('retailBody')} />
   return <KitchenHome />
 }
-
-const styles = StyleSheet.create({ pickerBar: { alignItems: 'flex-end' } })

@@ -9,7 +9,7 @@ import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
 import { AuthShell } from '@/features/auth/components/AuthShell'
 import { useAuthStore } from '@/features/auth/store/useAuthStore'
-import { useChangeMode } from '@/features/setup/hooks/useChangeMode'
+import { useGoHome } from '@/features/setup/hooks/useGoHome'
 import type { MainConflict } from '../store/createMainStore'
 import { LeaveProblem } from '../components/LeaveProblem'
 import { useMainPosStore } from '../store/useMainPosStore'
@@ -23,7 +23,7 @@ export function MainConflictPage({ conflict }: { conflict: MainConflict }) {
   const { dateTime } = useFormatters()
   const { transfer, leave, dismissConflict, clearError, busy, error } = useMainPosStore()
   const logout = useAuthStore((s) => s.logout)
-  const changeMode = useChangeMode()
+  const goHome = useGoHome()
   const [taking, setTaking] = useState(false)
   const [password, setPassword] = useState('')
   const { main, source } = conflict
@@ -32,7 +32,7 @@ export function MainConflictPage({ conflict }: { conflict: MainConflict }) {
   async function connectAsSecondary(options?: { discard: boolean }) {
     if (!(await leave(options))) return
     await logout()
-    await changeMode()
+    await goHome()
   }
   function closeTransfer() {
     setTaking(false)

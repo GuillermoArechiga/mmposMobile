@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { phonePin, startDesktopTill, startStationOf, tillSays } from '../support/desktopTill.mjs'
-import { ADMIN_PIN, eventually, goTo, openShift, payCash, pick, saleDone, serverOrders, serverStock, test, unlock } from '../support/fixtures.mjs'
+import { phonePin, startDesktopTill, startStationOf, startStranger, tillSays } from '../support/desktopTill.mjs'
+import { ADMIN_PIN, eventually, goTo, openShift, payCash, pick, saleDone, serverOrders, serverStock, signIn, test, unlock } from '../support/fixtures.mjs'
 
 /** A story with a desktop till as the main and the phone still to be linked. */
 const linkedTest = (name, { kind, mode }, story) =>
@@ -35,8 +35,57 @@ linkedTest('a phone linked to a desktop store sells on it, and says so when the 
 
   await till.stop()
   await phone.see('No connection to the main device. Retrying…', 60_000)
+  // Another computer with mmPOS gets that address: it cannot unlink the phone.
+  const stranger = await startStranger()
+  try {
+    await phone.tap('Main menu', { button: true })
+    await phone.see(/Not answering\. Looking for it on the network…$/, 60_000)
+    await phone.tap('Mobile POS, Last used', { button: true })
+    await phone.see('Enter your PIN', 30_000)
+    assert.equal(await phone.has('This device was unlinked'), false)
+  } finally {
+    await stranger.stop()
+  }
   await till.start()
+  await phone.tap('Main menu', { button: true })
+  await phone.see(/· Connected$/, 60_000)
+  await phone.tap('Mobile POS, Last used', { button: true })
+  await unlock(phone, ADMIN_PIN)
   await phone.gone('No connection to the main device. Retrying…', 60_000)
+})
+
+linkedTest('from the main menu a linked phone changes its use with no new pairing PIN', { kind: 'Store', mode: 'Mobile POS' }, async ({ phone, till, shop }) => {
+  await phone.see('Enter your PIN', 30_000)
+  await phone.tap('Main menu', { button: true })
+  await phone.see(/^Linked to /)
+  await phone.see(/· Connected$/, 30_000)
+  await phone.see('Mobile POS, Last used', 5000, { button: true })
+  // A store has no kitchen.
+  assert.equal(await phone.has('Kitchen display'), false)
+
+  await phone.findAndTap('Second display', { button: true })
+  await phone.tap(/^Customer display/)
+  await phone.see('Welcome!', 30_000)
+  await till.goTo('/settings/pairing')
+  // The main lists the phone with its new use.
+  await till.page.getByText('Display', { exact: true }).waitFor({ timeout: 30_000 })
+  await phone.tap('Options', { button: true })
+  await phone.tap('Main menu', { button: true })
+
+  // The account is the other half: the way back is there before and after signing in, and the link stays.
+  await phone.findAndTap('Manage my business', { button: true })
+  await phone.see('Sign in')
+  await phone.tap('Main menu', { button: true })
+  await phone.findAndTap('Manage my business, Last used', { button: true })
+  await signIn(phone, { email: shop.admin.email })
+  await phone.see('Statistics', 60_000)
+  await phone.tap('Main menu', { button: true })
+  await phone.see(/^Signed in · /)
+  await phone.see(/^Linked to /)
+  await phone.findAndTap('Quick inventory', { button: true })
+  await phone.see('Enter your PIN', 30_000)
+  await unlock(phone, ADMIN_PIN)
+  await phone.fill('Search by name, SKU or barcode…', 'Cola')
 })
 
 linkedTest('a phone as the kitchen display follows each order until it is delivered', { kind: 'Restaurant', mode: 'Kitchen display' }, async ({ phone, till }) => {

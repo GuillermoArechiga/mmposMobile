@@ -415,3 +415,19 @@ every order.
 - Copies are printed now (1 to 5, `withCopies`): the setting was saved but never used.
 - The desktop no longer offers Bluetooth as a connection: nothing was ever sent to such a printer. One paired with the
   computer is chosen under "On this computer".
+
+**D42 "Change mode" is now a main menu, one tap away.** (2026-12-30)
+- "Mode" is our word, not the user's. The list of uses is the app's home ("Menú principal"), and a house at the top of
+  every screen leads to it: named where there is room, the icon alone in a bar full of buttons.
+- The home says what the device already has: the account signed in and the main it is linked to, whether it answers, and
+  how to leave each. Signing out keeps the link, and unlinking keeps the account.
+- The uses are split by what they need: the mmPOS account, or the main device. A linked phone goes from one linked
+  screen to another with no new pairing PIN (D27); selling and stock still ask for the person's PIN.
+- Going home locks whoever was unlocked. An unfinished sale is on the main and is found again.
+- Two exceptions: the customer's screen keeps it in the ⋮ menu, where a customer will not press it, and a device that is
+  the main POS has none, because leaving it means logging out (its data is sent and deleted).
+
+**D43 Only its own main can unlink a device.** (2026-12-30)
+The router can give the main's address to another computer with mmPOS, which refuses the token like a main that unlinked
+it. Linked tills and phones remember their main's `deviceId`: a refusal from any other one keeps the link and looks for
+theirs. On a phone this matters more, because unlinking erases the token.

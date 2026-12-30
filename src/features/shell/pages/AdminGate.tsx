@@ -1,5 +1,4 @@
 import { useEffect, type ReactNode } from 'react'
-import { useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/shared/ui/Button'
 import { Screen } from '@/shared/ui/Screen'
@@ -8,8 +7,7 @@ import { LoadingState } from '@/shared/ui/StateViews'
 import { LoginPage } from '@/features/auth/pages/LoginPage'
 import { useAuthStore } from '@/features/auth/store/useAuthStore'
 import { useLocationStore } from '@/features/location/store/useLocationStore'
-import { SETUP_ROUTE } from '@/features/setup/domain/modes'
-import { useDeviceModeStore } from '@/features/setup/store/useDeviceModeStore'
+import { HomeButton } from '@/features/setup/components/HomeButton'
 import { useSalesWidget } from '@/features/widget/hooks/useSalesWidget'
 
 /**
@@ -18,12 +16,10 @@ import { useSalesWidget } from '@/features/widget/hooks/useSalesWidget'
  */
 export function AdminGate({ children }: { children: ReactNode }) {
   const { t } = useTranslation()
-  const router = useRouter()
   const status = useAuthStore((s) => s.status)
   const hydrate = useAuthStore((s) => s.hydrate)
   const logout = useAuthStore((s) => s.logout)
   const fetchLocations = useLocationStore((s) => s.fetchLocations)
-  const clearMode = useDeviceModeStore((s) => s.clearMode)
   useSalesWidget()
 
   useEffect(() => {
@@ -41,6 +37,7 @@ export function AdminGate({ children }: { children: ReactNode }) {
   if (status === 'unreachable') {
     return (
       <Screen>
+        <HomeButton />
         <Text variant="title">{t('errors:network')}</Text>
         <Button label={t('retry')} onPress={() => void hydrate()} />
         <Button variant="ghost" label={t('nav:logout')} onPress={() => void logout()} />
@@ -48,16 +45,7 @@ export function AdminGate({ children }: { children: ReactNode }) {
     )
   }
 
-  if (status === 'signedOut') {
-    return (
-      <LoginPage
-        onBack={() => {
-          void clearMode()
-          router.replace(SETUP_ROUTE)
-        }}
-      />
-    )
-  }
+  if (status === 'signedOut') return <LoginPage />
 
   return <>{children}</>
 }

@@ -9,7 +9,7 @@ import { Card } from '@/shared/ui/Card'
 import { ContentColumn } from '@/shared/ui/ContentColumn'
 import { LinesSkeleton } from '@/shared/ui/Skeleton'
 import { Text } from '@/shared/ui/Text'
-import { DeviceOptions } from './DeviceOptions'
+import { LinkTopBar } from './LinkTopBar'
 
 type Props = {
   title: string
@@ -24,8 +24,8 @@ type Props = {
 }
 
 /**
- * A LAN mode with nothing to show yet: connecting to the main, or why it cannot. It always keeps a way out (retry and
- * the ⋮ menu) inside the safe area, and scrolls on a small screen, so a device is never stuck here.
+ * A LAN mode with nothing to show yet: connecting to the main, or why it cannot. It always keeps a way out (retry,
+ * the main menu and ⋮) inside the safe area, and scrolls on a small screen, so a device is never stuck here.
  */
 export function MainStatus({ title, body, onRetry, waiting = false, unreachable = waiting, options }: Props) {
   const { t } = useTranslation('pos')
@@ -39,6 +39,9 @@ export function MainStatus({ title, body, onRetry, waiting = false, unreachable 
   }, [url, onRetry])
   return (
     <SafeAreaView style={styles.safe}>
+      <View style={styles.top}>
+        <LinkTopBar options={options} />
+      </View>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <ContentColumn max="form">
           <Card>
@@ -59,7 +62,6 @@ export function MainStatus({ title, body, onRetry, waiting = false, unreachable 
                 </View>
               ) : null}
               <Button label={t('gate.retry')} onPress={onRetry} />
-              {options ?? <DeviceOptions />}
             </View>
           </Card>
         </ContentColumn>
@@ -70,6 +72,7 @@ export function MainStatus({ title, body, onRetry, waiting = false, unreachable 
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: theme.color.page },
+  top: { paddingHorizontal: theme.gutter, paddingTop: theme.space.lg },
   content: { flexGrow: 1, justifyContent: 'center', padding: theme.gutter },
   body: { gap: theme.space.lg },
   help: { gap: theme.space.xs }

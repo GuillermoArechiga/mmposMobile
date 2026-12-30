@@ -39,7 +39,7 @@ prompt). There is no typed-address field: the QR code is the way in for a main o
 ## Calls
 `POST {url}/rpc` with headers `x-local-token` (and `x-staff-session` once a staff member unlocked) and body
 `{channel, args, undefinedIndexes}`; answer `{ok:true, result}` or `{ok:false, error}`.
-`401` → `UNLINKED`, `403` → `FORBIDDEN`, `409` → `MAIN_SUPERSEDED`, `423` → `STAFF_LOCKED` (show the PIN pad),
+`401` → `UNLINKED` (from our own main only, by its `deviceId`; from another one at that address it is `NETWORK`, D43), `403` → `FORBIDDEN`, `409` → `MAIN_SUPERSEDED`, `423` → `STAFF_LOCKED` (show the PIN pad),
 handler error → `VALIDATION` (carries the main's message), answer failing its zod schema → `CONTRACT`.
 
 ## Handheld staff sessions (D19)

@@ -7,7 +7,7 @@ export default {
     summary: { title: 'POS summary', description: 'For staff: the shift, its sales and the latest ones.' }
   },
   restaurantTitle: 'Restaurants do not use the secondary screen',
-  restaurantBody: 'The main POS is a restaurant one. Choose another mode; this phone stays linked.',
+  restaurantBody: 'The main POS is a restaurant one. Choose something else in the main menu; this phone stays linked.',
   changeScreen: 'Change screen',
   offline: 'Cannot reach the main device. Retrying…',
   customer: {

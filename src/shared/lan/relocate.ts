@@ -19,7 +19,7 @@ export type RelocateDeps = {
   timeoutMs?: number
 }
 
-async function isOurMain(url: string, deps: RelocateDeps): Promise<boolean> {
+export async function isOurMain(url: string, deps: Omit<RelocateDeps, 'currentUrl' | 'localIp'>): Promise<boolean> {
   const nonce = deps.nonce()
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), deps.timeoutMs ?? 4000)

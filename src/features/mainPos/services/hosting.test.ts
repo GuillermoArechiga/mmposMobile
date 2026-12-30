@@ -138,7 +138,7 @@ async function link(wants: PairingKind, deviceId: string = wants) {
   const { token } = await pairWithMain({ url, pin: await newPin(), deviceId, deviceName: `Celular ${wants}`, wants })
   let session: string | null = null
   let unlinked = 0
-  const rpc = createRpcClient({ getLink: async () => ({ url, token }), onUnlinked: () => unlinked++, getStaffSession: () => session })
+  const rpc = createRpcClient({ getLink: async () => ({ url, token }), onUnlinked: () => void unlinked++, getStaffSession: () => session })
   return {
     token,
     rpc,
@@ -178,7 +178,9 @@ function live(token: string, type: string) {
 
 test('a phone finds this main, links with its PIN once, and shows up as linked', async () => {
   assert.equal((await probeMain(url, { timeoutMs: 2000 }))?.name, 'iPad caja')
-  assert.deepEqual(await fetchMainHealth(url), { name: 'iPad caja', posType: 'RESTAURANT', apiVersion: 9 })
+  const { deviceId, ...health } = await fetchMainHealth(url)
+  assert.deepEqual(health, { name: 'iPad caja', posType: 'RESTAURANT', apiVersion: 9 })
+  assert.ok(deviceId, 'which main it is')
   const pin = await newPin()
   assert.equal(isPairingPinWaiting(), true)
   const input = { url, deviceId: 'tel', deviceName: 'Teléfono de Ana', wants: 'handheld' as const }

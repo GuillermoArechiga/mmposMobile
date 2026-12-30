@@ -12,8 +12,8 @@ export type RpcClientDeps = {
   timeoutMs?: number
   /** A request never reached the main (off, or at a new address). */
   onUnreachable?: () => void
-  /** The main said this device is no longer linked (token revoked). */
-  onUnlinked: () => void
+  /** A main refused this device's token. Answering `false` says it was not ours: the link stands, ours is not there. */
+  onUnlinked: () => void | Promise<boolean>
   /** Handheld: the staff session sent as `x-staff-session` (null while nobody is unlocked). */
   getStaffSession?: () => string | null
   /** Handheld: the main answered 423, the staff session ended (idle or locked elsewhere). */
@@ -43,6 +43,7 @@ export function encodeArgs(args: unknown[] = []): { args: unknown[]; undefinedIn
  * AppError and optionally validates the result at the boundary.
  */
 export function createRpcClient(deps: RpcClientDeps) {
+  const refused = async () => new AppError((await deps.onUnlinked()) === false ? 'NETWORK' : 'UNLINKED', 'token refused')
   const fetchImpl = deps.fetchImpl ?? fetch
   const timeoutMs = deps.timeoutMs ?? DEFAULT_TIMEOUT_MS
 
@@ -80,10 +81,7 @@ export function createRpcClient(deps: RpcClientDeps) {
       throw new AppError('SERVER', `HTTP ${res.status}: not JSON`)
     }
 
-    if (res.status === 401) {
-      deps.onUnlinked()
-      throw new AppError('UNLINKED')
-    }
+    if (res.status === 401) throw await refused()
     if (res.status === 423) {
       deps.onStaffLocked?.()
       throw new AppError('STAFF_LOCKED', channel)
@@ -126,10 +124,7 @@ export function createRpcClient(deps: RpcClientDeps) {
     } finally {
       clearTimeout(timer)
     }
-    if (res.status === 401) {
-      deps.onUnlinked()
-      throw new AppError('UNLINKED')
-    }
+    if (res.status === 401) throw await refused()
     if (res.status === 403) throw new AppError('FORBIDDEN', path)
     let body: unknown
     try {

@@ -1,3 +1,3 @@
-import { ModePickerPage } from '@/features/setup/pages/ModePickerPage'
+import { MainMenuPage } from '@/features/setup/pages/MainMenuPage'
 
-export default ModePickerPage
+export default MainMenuPage

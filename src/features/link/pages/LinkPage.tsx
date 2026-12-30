@@ -15,6 +15,7 @@ import { Card } from '@/shared/ui/Card'
 import { Screen } from '@/shared/ui/Screen'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
+import { HomeButton } from '@/features/setup/components/HomeButton'
 import { FoundMains } from '../components/FoundMains'
 import { PinBoxes } from '../components/PinBoxes'
 import { defaultDeviceName, MAX_DEVICE_NAME } from '../domain/linkForm'
@@ -24,7 +25,7 @@ import { defaultDeviceName, MAX_DEVICE_NAME } from '../domain/linkForm'
  * choose it and type the 6-digit PIN it shows: the sixth digit links, there is no button. Or scan its QR code, which carries the address and the PIN (also
  * the way in for a main on another network). Local only, no account sign-in.
  */
-export function LinkPage({ onBack, minApiVersion = 1, wants }: { onBack?: () => void; minApiVersion?: number; wants?: PairingKind }) {
+export function LinkPage({ minApiVersion = 1, wants }: { minApiVersion?: number; wants?: PairingKind }) {
   const { t } = useTranslation()
   const reason = useLinkStore((s) => s.reason)
   const savedUrl = useLinkStore((s) => s.url)
@@ -87,7 +88,7 @@ export function LinkPage({ onBack, minApiVersion = 1, wants }: { onBack?: () => 
   }
 
   return (
-    <Screen>
+    <Screen header={<HomeButton />}>
       <View style={styles.header}>
         <Text variant="title">{t('link:title')}</Text>
         <Text tone="muted">{t('link:subtitle')}</Text>
@@ -135,7 +136,6 @@ export function LinkPage({ onBack, minApiVersion = 1, wants }: { onBack?: () => 
         </Text>
       ) : null}
       <BarcodeScanner visible={scanning} kind="qr" onScan={onScan} onClose={() => setScanning(false)} />
-      {onBack ? <Button variant="ghost" label={t('nav:changeMode')} onPress={onBack} /> : null}
     </Screen>
   )
 }

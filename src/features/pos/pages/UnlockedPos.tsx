@@ -5,9 +5,10 @@ import { useTranslation } from 'react-i18next'
 import { staffMay, staffReceives } from '@/shared/lan/staffPermissions'
 import { useStaffSession } from '@/shared/lan/staffSession'
 import { IconButton } from '@/shared/ui/IconButton'
+import { DeviceOptions } from '@/features/link/components/DeviceOptions'
 import { MainQuickInventory } from '@/features/inventory/components/MainQuickInventory'
 import { MenuPhotosSwitch } from '../components/MenuPhotosSwitch'
-import { StaffFrame, StaffOptions } from '../components/StaffFrame'
+import { StaffFrame } from '../components/StaffFrame'
 import { SellContent } from './SellContent'
 
 /**
@@ -24,7 +25,7 @@ export function UnlockedPos({ locationId, offline }: { locationId: string; offli
   const buttons = (
     <>
       {receives && sells ? <IconButton icon={receiving ? ArrowLeft : PackagePlus} label={t(receiving ? 'receiveBack' : 'receiveTitle')} onPress={() => setReceiving(!receiving)} /> : null}
-      <StaffOptions extra={() => (sells ? <MenuPhotosSwitch /> : null)} />
+      <DeviceOptions extra={() => (sells ? <MenuPhotosSwitch /> : null)} />
     </>
   )
   return (

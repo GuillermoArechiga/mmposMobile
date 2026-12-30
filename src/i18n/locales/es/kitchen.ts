@@ -25,5 +25,5 @@ export default {
     current: 'Estación: {{name}}'
   },
   retailTitle: 'La cocina es para restaurantes',
-  retailBody: 'El POS principal es de tienda, así que no tiene cocina. Elige otro modo; este celular sigue vinculado.'
+  retailBody: 'El POS principal es de tienda, así que no tiene cocina. Elige otra opción en el menú principal; este celular sigue vinculado.'
 }

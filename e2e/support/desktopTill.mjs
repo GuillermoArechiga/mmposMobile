@@ -33,6 +33,14 @@ export async function startDesktopTill(shop, { kind = 'Store' } = {}) {
   return till
 }
 
+/** Another shop's computer that took the address of the main: it does not know this phone. */
+export async function startStranger() {
+  const till = new Till({ buildDir: wiredApp(), dataDir: mkdtempSync(join(TMP_DIR, 'till-')), lanPort: LAN_PORT })
+  await till.start()
+  await till.chooseMain()
+  return till
+}
+
 /** A second computer, linked as a till to the phone, which is the main. */
 export async function startStationOf(phonePairingPin) {
   // It listens to nobody, but two copies on one computer cannot share a port.

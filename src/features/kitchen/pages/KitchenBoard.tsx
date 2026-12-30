@@ -20,6 +20,7 @@ import { Button } from '@/shared/ui/Button'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { ErrorState, LoadingState } from '@/shared/ui/StateViews'
 import { Text } from '@/shared/ui/Text'
+import { HomeButton } from '@/features/setup/components/HomeButton'
 import { DeviceOptions } from '@/features/link/components/DeviceOptions'
 import { KitchenColumn } from '../components/KitchenColumn'
 import type { MovedItem } from '../components/KitchenOrderCard'
@@ -105,6 +106,7 @@ export function KitchenBoard({ stationId, stationName }: { stationId: string | n
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
       <View style={styles.bar}>
+        <HomeButton compact />
         <View style={styles.tile}>
           <ChefHat size={20} color={theme.color.warning} />
         </View>

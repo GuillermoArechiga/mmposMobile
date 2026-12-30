@@ -6,8 +6,8 @@ import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { useLinkStore } from '@/shared/lan/linkStore'
 import { useStaffSession } from '@/shared/lan/staffSession'
 import { queryKey } from '@/shared/query/queryState'
+import { LinkTopBar } from '@/features/link/components/LinkTopBar'
 import { MainStatus } from '@/features/link/components/MainStatus'
-import { StaffOptions } from '../components/StaffFrame'
 import { posKind } from '../domain/menu'
 import type { PosContext } from '../schemas'
 import { posService } from '../services/posService'
@@ -51,14 +51,13 @@ export function StaffGate({ roleMessage, children }: { roleMessage?: string; chi
         waiting={!error}
         unreachable={!error || error.isConnectivity}
         onRetry={() => void context.refetch()}
-        options={<StaffOptions />}
       />
     )
   }
-  if (!context.data.signedIn) return <MainStatus title={t('gate.notSignedInTitle')} body={t('gate.notSignedInBody')} onRetry={() => void context.refetch()} options={<StaffOptions />} />
-  if (!device?.locationId) return <MainStatus title={t('gate.noLocationTitle')} body={t('gate.noLocationBody')} onRetry={() => void context.refetch()} options={<StaffOptions />} />
+  if (!context.data.signedIn) return <MainStatus title={t('gate.notSignedInTitle')} body={t('gate.notSignedInBody')} onRetry={() => void context.refetch()} />
+  if (!device?.locationId) return <MainStatus title={t('gate.noLocationTitle')} body={t('gate.noLocationBody')} onRetry={() => void context.refetch()} />
 
   const title = business?.name || mainName || 'mmPos'
-  if (!staff) return <LockScreen title={title} subtitle={mainName} footer={<StaffOptions />} roleMessage={roleMessage} />
+  if (!staff) return <LockScreen title={title} subtitle={mainName} top={<LinkTopBar />} roleMessage={roleMessage} />
   return <>{children(device.locationId)}</>
 }

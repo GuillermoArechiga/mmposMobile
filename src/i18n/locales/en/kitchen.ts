@@ -25,5 +25,5 @@ export default {
     current: 'Station: {{name}}'
   },
   retailTitle: 'The kitchen is for restaurants',
-  retailBody: 'The main POS is a retail one, so it has no kitchen. Choose another mode; this phone stays linked.'
+  retailBody: 'The main POS is a retail one, so it has no kitchen. Choose something else in the main menu; this phone stays linked.'
 }

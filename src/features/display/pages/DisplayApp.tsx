@@ -21,9 +21,11 @@ import { useLanguageStore } from '@/i18n/languageStore'
 import { useLinkStore } from '@/shared/lan/linkStore'
 import { DeviceOptions } from '@/features/link/components/DeviceOptions'
 import { LinkGate } from '@/features/link/components/LinkGate'
+import { LinkTopBar } from '@/features/link/components/LinkTopBar'
 import { MainStatus } from '@/features/link/components/MainStatus'
 import { ModeOff } from '@/features/link/components/ModeOff'
 import { isModeOffFor } from '@/features/setup/domain/modes'
+import { HomeButton } from '@/features/setup/components/HomeButton'
 import type { PosState } from '@/features/pos/schemas'
 import { posService } from '@/features/pos/services/posService'
 import { CustomerScreen } from '../components/CustomerScreen'
@@ -61,11 +63,7 @@ function DisplayHome() {
   if (!hydrated) return <LoadingState />
   if (!kind) {
     return (
-      <Screen>
-        {/* The ⋮ menu: a device whose main is not there must be able to leave before choosing. */}
-        <View style={styles.pickerBar}>
-          <DeviceOptions />
-        </View>
+      <Screen header={<LinkTopBar />}>
         <DisplayKindPicker />
       </Screen>
     )
@@ -87,6 +85,7 @@ function Frame({ children, offline, title }: { children: ReactNode; offline: boo
       <View style={styles.fill}>
         {title ? (
           <View style={styles.bar}>
+            <HomeButton compact />
             <Text variant="heading" style={styles.fill} numberOfLines={1}>
               {title}
             </Text>
@@ -192,7 +191,6 @@ function LiveSummary() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: theme.color.page },
   fill: { flex: 1 },
-  pickerBar: { alignItems: 'flex-end' },
   bar: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md, paddingHorizontal: theme.gutter, paddingTop: theme.space.sm },
   // Level with the customer screen's business name (its header leaves room for it).
   options: { position: 'absolute', top: theme.space.xl, right: theme.space.lg, opacity: 0.7 },

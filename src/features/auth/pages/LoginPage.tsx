@@ -13,7 +13,7 @@ import { buildIdentifier, languageForPrefix, loginErrorKey, validateLogin, type 
 import { useAuthStore } from '../store/useAuthStore'
 import { ForgotPasswordPage } from './ForgotPasswordPage'
 
-/** Sign in exactly like the web: phone (with country code) or email, plus password. */
+/** Sign in exactly like the web: phone (with country code) or email, plus password. `onBack`: opened from a main POS, which it goes back to; the main menu otherwise. */
 export function LoginPage({ onBack }: { onBack?: () => void }) {
   const { t, i18n } = useTranslation('auth')
   const login = useAuthStore((s) => s.login)
@@ -48,7 +48,7 @@ export function LoginPage({ onBack }: { onBack?: () => void }) {
   const serverError = error ? (error.code === 'VALIDATION' ? t(loginErrorKey(error.serverMessage)) : t(error.isConnectivity ? 'errors:network' : 'loginFailed')) : null
 
   return (
-    <AuthShell title={t('signIn')} subtitle={t('enterCredentials')} below={onBack ? <TextLink label={t('nav:changeMode')} onPress={onBack} /> : undefined}>
+    <AuthShell title={t('signIn')} subtitle={t('enterCredentials')} home={!onBack} below={onBack ? <TextLink label={`‹ ${t('common:back')}`} onPress={onBack} /> : undefined}>
       {reason === 'expired' ? <Alert kind="warning" message={t('errors:sessionExpired')} /> : null}
       <SegmentedControl
         options={[
