@@ -818,6 +818,32 @@ export function unblockDependencyFailures(tableNames, nowIso = new Date().toISOS
   )
 }
 
+// What a row belongs to, and the actions that send that parent for the first time.
+const SENT_AFTER = {
+  order: { parent: 'shift', field: '$.shiftId', actions: ['CREATE', 'OPEN'] },
+  order_audit_log: { parent: 'order', field: '$.orderId', actions: ['CREATE'] }
+}
+
+/**
+ * Keeps a row out of the batch while its parent still waits to be sent for the first time.
+ * The order of SYNC_TABLES is not enough: two syncs can overlap (the delivery check sends
+ * orders on its own), and the server then refused the history of an order still on its way.
+ * A parent the server refused for good holds nothing: the server may already have it.
+ */
+function heldForParent(table) {
+  const rule = SENT_AFTER[table]
+  if (!rule) return ''
+  return `AND NOT EXISTS (
+             SELECT 1 FROM outbox parent
+             WHERE parent.tableName = '${rule.parent}'
+               AND parent.action IN (${rule.actions.map((action) => `'${action}'`).join(', ')})
+               AND parent.processedAt IS NULL
+               AND (parent.retries = 0 OR parent.nextAttemptAt IS NOT NULL)
+               AND CASE WHEN json_valid(parent.payload) THEN json_extract(parent.payload, '$.id') END
+                 = CASE WHEN json_valid(outbox.payload) THEN json_extract(outbox.payload, '${rule.field}') END
+           )`
+}
+
 /**
  * Rows excluded from batches (retries >= MAX_RETRIES) must never vanish
  * silently — they are real, unsynced business data. They stay in the outbox
@@ -997,6 +1023,7 @@ export const SyncService = {
              (nextAttemptAt IS NULL AND retries < ?)
              OR (nextAttemptAt IS NOT NULL AND nextAttemptAt <= ?)
            )
+           ${heldForParent(config.local)}
          ORDER BY createdAt ASC
          LIMIT 50`,
         [...tableNames, MAX_RETRIES, nowIso]
