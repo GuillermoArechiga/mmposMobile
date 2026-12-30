@@ -700,8 +700,10 @@ export class PrintService {
   /**
    * Prints a consolidated kitchen order ticket for all active items in the order.
    * Groups items by their assigned printer and sends one ticket per printer.
+   * `failed`: the printers that did not print. Their items stay unsent, so asking again prints those and no others.
    */
   async printKitchenOrder(orderId) {
+    const failed = []
     try {
       this._ensureMigrations()
       console.log(`[Print] 🔍 Kitchen button pressed — order: ${orderId}`)
@@ -726,7 +728,7 @@ export class PrintService {
       const rows = allItems.filter((r) => r.quantity - r.sentQuantity > 0)
       if (!rows.length) {
         console.log(`[Print] ⚠️  All items already sent to kitchen`)
-        return
+        return { failed }
       }
 
       // Fallback: kitchen-type printer for items with no specific printer assigned
@@ -800,20 +802,27 @@ export class PrintService {
         console.log(
           `[Print] 🖨️  Sending to "${printer.name}" (${printer.connection}):\n${itemLines}`
         )
-        if (printer.connection === 'system' && printer.systemName) {
-          const html = this._kitchenSystemHtml({
-            kind,
-            locale,
-            stationName,
-            items,
-            orderId,
-            order,
-            design,
-            paperWidth: printer.paperWidth ?? 80
-          })
-          await this._sendSystem(printer, html)
-        } else {
-          await this._send(printer, buffer)
+        // One printer that is off must not leave the other places without their ticket.
+        try {
+          if (printer.connection === 'system' && printer.systemName) {
+            const html = this._kitchenSystemHtml({
+              kind,
+              locale,
+              stationName,
+              items,
+              orderId,
+              order,
+              design,
+              paperWidth: printer.paperWidth ?? 80
+            })
+            await this._sendSystem(printer, html)
+          } else {
+            await this._send(printer, buffer)
+          }
+        } catch (err) {
+          console.error(`[Print] ❌ Kitchen ticket → "${printer.name}" failed:`, err.message)
+          failed.push(printer.name)
+          continue
         }
         console.log(`[Print] ✅ Kitchen ticket (${items.length} items) → "${printer.name}")`)
 
@@ -825,6 +834,7 @@ export class PrintService {
     } catch (err) {
       console.error(`[Print] ❌ printKitchenOrder failed:`, err.message)
     }
+    return { failed: [...new Set(failed)] }
   }
 
   /** The receipt printer this device prints customer tickets on, or null. */

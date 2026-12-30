@@ -103,9 +103,14 @@ export class CategoryService {
     if (!name) throw new Error('Category name is required')
 
     const existing = db.get(
-      `SELECT id FROM category WHERE LOWER(name)=LOWER(?) AND deletedAt IS NULL LIMIT 1`,
+      `SELECT id, isActive FROM category WHERE LOWER(name)=LOWER(?) AND deletedAt IS NULL LIMIT 1`,
       [name]
     )
+
+    // Deleting a category only turns it off, and it leaves the list: making it again brings it back.
+    if (existing && !existing.isActive) {
+      return this.update({ id: existing.id, name, isActive: true })
+    }
 
     if (existing) throw new Error('Category already exists')
 

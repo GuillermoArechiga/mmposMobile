@@ -134,7 +134,7 @@ export default {
     seats: 'Asientos',
     area: 'Área',
     editNamePlaceholder: 'ej. Mesa 1, Patio A',
-    uncategorized: 'Sin categoría',
+    uncategorized: 'Sin área',
     noTablesYet: 'Sin mesas aún. Agrega la primera.',
     noTablesInArea: 'Sin mesas en "{{area}}".',
     allAreas: 'Todas',

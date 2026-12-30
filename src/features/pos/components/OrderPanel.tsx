@@ -9,6 +9,7 @@ import { staffMay } from '@/shared/lan/staffPermissions'
 import { useStaffSession } from '@/shared/lan/staffSession'
 import { withOpacity } from '@/shared/theme/color'
 import { theme } from '@/shared/theme/theme'
+import { Alert } from '@/shared/ui/Alert'
 import { Button } from '@/shared/ui/Button'
 import { SheetModal } from '@/shared/ui/SheetModal'
 import { Text } from '@/shared/ui/Text'
@@ -47,6 +48,8 @@ export function OrderPanel({ order, kind, tableName, busy, error, run, onDone, f
   const { t } = useTranslation('pos')
   const format = useFormatters()
   const [sheet, setSheet] = useState<'pay' | 'split' | 'discount' | 'bill' | 'cancel' | null>(null)
+  // The kitchen printers that did not print, by name.
+  const [unprinted, setUnprinted] = useState<string | null>(null)
   const openSheet = (next: typeof sheet) => {
     setSheet(next)
     onPaying?.(next === 'pay' || next === 'split')
@@ -76,10 +79,12 @@ export function OrderPanel({ order, kind, tableName, busy, error, run, onDone, f
   const remove = (line: OrderItem) => void run(() => posService.removeLine(line.id))
 
   async function kitchen() {
+    setUnprinted(null)
     const next = await run(() => posService.setStatus(order.id, 'IN_PROGRESS'))
     if (!next) return
-    void posService.printKitchen(order.id).catch(() => {})
     flash(t('toast.kitchen'), 'kitchen')
+    const printed = await posService.printKitchen(order.id).catch(() => null)
+    setUnprinted(printed?.failed.join(', ') || null)
   }
   async function hold() {
     if (await run(() => posService.setStatus(order.id, 'SERVED'))) {
@@ -129,6 +134,7 @@ export function OrderPanel({ order, kind, tableName, busy, error, run, onDone, f
       {restaurant && readyLines > 1 ? (
         <Button variant="outline" icon={HandPlatter} label={t('tables.kitchen.deliverAll', { total: order.kitchen?.ready })} disabled={busy} onPress={() => void run(() => posService.deliver(order.id, null))} />
       ) : null}
+      {unprinted ? <Alert kind="warning" message={t('toast.kitchenNotPrinted', { printers: unprinted })} /> : null}
       {failure && sheet === null ? (
         <Text variant="caption" tone="error">
           {failure}

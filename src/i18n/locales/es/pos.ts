@@ -146,6 +146,7 @@ export default {
   },
   toast: {
     kitchen: 'Enviado a cocina',
+    kitchenNotPrinted: 'No se imprimió en: {{printers}}. Revisa la impresora y presiona Cocina otra vez.',
     held: 'Orden en espera',
     bill: 'Cuenta solicitada',
     reprinted: 'Cuenta reimpresa',

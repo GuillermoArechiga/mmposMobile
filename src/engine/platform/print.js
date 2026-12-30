@@ -60,10 +60,12 @@ export function forgetPrintProblems() {
 
 async function run(key, print) {
   const job = new Job()
-  await print(job)
+  const printed = await print(job)
+  const had = problems.has(key)
   if (job.failedOn) problems.set(key, { printer: job.failedOn, retry: () => run(key, print) })
-  else if (!problems.delete(key)) return
-  tell()
+  else problems.delete(key)
+  if (job.failedOn || had) tell()
+  return printed
 }
 
 export async function retryPrints() {

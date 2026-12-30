@@ -119,7 +119,8 @@ export const posService = {
   deliver: (orderId: string, orderItemId: string | null) => rpc.call('order:deliver', [{ orderId, orderItemId }], order),
 
   // ── printing on the main's printers ─────────────────────────────────────
-  printKitchen: (orderId: string) => rpc.call('order:printKitchen', [orderId], { schema: z.unknown() }),
+  /** `failed`: the printers that did not print it. A main from before does not say. */
+  printKitchen: (orderId: string) => rpc.call('order:printKitchen', [orderId], { schema: z.object({ failed: z.array(z.string()).default([]) }) }),
   printReceipt: (orderId: string) => rpc.call('order:printReceipt', [{ orderId }], { schema: z.unknown() }),
   printPreTicket: (orderId: string) => rpc.call('order:printPreTicket', [{ orderId }], { schema: z.unknown() })
 }

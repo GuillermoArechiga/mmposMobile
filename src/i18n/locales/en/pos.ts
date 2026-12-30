@@ -146,6 +146,7 @@ export default {
   },
   toast: {
     kitchen: 'Sent to the kitchen',
+    kitchenNotPrinted: 'Not printed on: {{printers}}. Check the printer and press Kitchen again.',
     held: 'Order on hold',
     bill: 'Bill requested',
     reprinted: 'Bill reprinted',

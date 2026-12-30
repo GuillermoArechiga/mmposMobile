@@ -158,7 +158,8 @@ test('what did not print is remembered until it is printed again', async () => {
   let told = 0
   const stop = onPrintProblems(() => told++)
   const { shiftId, orderId } = await openSale()
-  await callPos('order:printKitchen', [orderId])
+  const answer = (await callPos('order:printKitchen', [orderId])) as { failed: string[] }
+  assert.equal(answer.failed.length, 1, 'a linked phone is told which printer did not print')
   await callPos('order:addItem', [{ orderId, itemId: 'i1', variationId: null, unitPrice: 20, quantity: 1, modifiers: [] }])
   assert.deepEqual(printProblems(), ['kitchen'])
   await callPos('order:printReceipt', [{ orderId }])

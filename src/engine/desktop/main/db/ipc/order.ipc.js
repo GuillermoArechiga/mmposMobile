@@ -247,11 +247,13 @@ export function registerOrderIPC() {
   ipcMain.handle('order:printKitchen', async (_, orderId) => {
     if (!orderId) return { ok: false }
     try {
-      await printService.printKitchenOrder(orderId)
+      // The till says which printers did not answer: nobody else would tell the kitchen.
+      const { failed = [] } = (await printService.printKitchenOrder(orderId)) ?? {}
+      return { ok: true, failed }
     } catch (err) {
       console.error('[Print] order:printKitchen suppressed:', err.message)
+      return { ok: true, failed: [] }
     }
-    return { ok: true }
   })
 
   // What is ready was taken to the table: one line of the order, or (without one) everything that is ready.
