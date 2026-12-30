@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Ban, ChevronDown, FileText, Package, Table2, Wallet } from 'lucide-react-native'
+import { extrasText } from '@/shared/format/extras'
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { theme } from '@/shared/theme/theme'
 import { Button } from '@/shared/ui/Button'
@@ -87,9 +88,9 @@ export function OrderCard({ order, expanded, onToggle, showTable, canCancel, onC
                     <Text weight="medium" numberOfLines={2} style={item.isActive ? undefined : styles.struck}>
                       {item.name ?? t('itemsTable.unknown')}
                     </Text>
-                    {item.variationName || item.notes ? (
-                      <Text variant="caption" tone="muted" numberOfLines={2}>
-                        {[item.variationName, item.notes].filter(Boolean).join(' · ')}
+                    {item.variationName || item.modifiers.length > 0 || item.notes ? (
+                      <Text variant="caption" tone="muted" >
+                        {[item.variationName, extrasText(item.modifiers, format.money), item.notes].filter(Boolean).join(' · ')}
                       </Text>
                     ) : null}
                     <Text variant="label">{format.money(item.unitPrice)}</Text>

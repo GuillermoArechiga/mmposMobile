@@ -12,7 +12,7 @@ const ORDER_FIELDS = `
   id businessId locationId userId shiftId status subtotal tax discount total notes createdAt updatedAt paidAt
   canceledAt cancelReason canceledById paymentMethod
   restaurantTable { id name }
-  items { id itemId variationId name variationName quantity soldByWeight unitPrice cost subtotal total notes isActive }
+  items { id itemId variationId name variationName modifiers { id name action price } quantity soldByWeight unitPrice cost subtotal total notes isActive }
   payments { id method amount }
 `
 

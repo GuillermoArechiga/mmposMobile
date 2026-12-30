@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { ChevronLeft, X } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
@@ -8,6 +8,16 @@ import { useWindowClass } from '../layout/useWindowClass.ts'
 import { Text } from './Text'
 
 type Props = { visible: boolean; title: string; onClose: () => void; /** Content in two columns on a tablet. */ wide?: boolean; /** One step back inside the sheet. */ onBack?: () => void; /** Over the sheet: a short confirmation. */ overlay?: ReactNode; children: ReactNode }
+
+const PinContext = createContext<(footer: ReactNode) => void>(() => {})
+
+/** What always stays in sight at the bottom of the sheet, above the keyboard: the button that ends it. */
+export function SheetFooter({ children }: { children: ReactNode }) {
+  const pin = useContext(PinContext)
+  useEffect(() => pin(children), [pin, children])
+  useEffect(() => () => pin(null), [pin])
+  return null
+}
 
 /** Widest a dialog grows on a tablet. */
 const DIALOG_MAX_WIDTH = 600
@@ -21,6 +31,7 @@ const WIDE_DIALOG_MAX_WIDTH = 900
 export function SheetModal({ visible, title, onClose, wide = false, onBack, overlay, children }: Props) {
   const { width } = useWindowClass()
   const { t } = useTranslation('common')
+  const [footer, setFooter] = useState<ReactNode>(null)
   const dialog = windowClassFor(width) !== 'compact'
   return (
     <Modal visible={visible} transparent animationType={dialog ? 'fade' : 'slide'} onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
@@ -41,8 +52,9 @@ export function SheetModal({ visible, title, onClose, wide = false, onBack, over
             </Pressable>
           </View>
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-            {children}
+            <PinContext value={setFooter}>{children}</PinContext>
           </ScrollView>
+          {footer ? <View style={styles.footer}>{footer}</View> : null}
         </View>
       </KeyboardAvoidingView>
       {overlay}
@@ -74,5 +86,6 @@ const styles = StyleSheet.create({
     borderBottomColor: theme.color.border
   },
   title: { flex: 1 },
+  footer: { padding: theme.gutter, gap: theme.space.md, paddingBottom: theme.space.x3, borderTopWidth: theme.borderWidth, borderTopColor: theme.color.border },
   body: { padding: theme.gutter, gap: theme.space.lg, paddingBottom: theme.space.x5 }
 })

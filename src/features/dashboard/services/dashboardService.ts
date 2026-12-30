@@ -56,7 +56,7 @@ const TODAY_ORDERS_QUERY = `
     recentOrders(filters: $filters, page: $page, limit: $limit) {
       items {
         id status total reportedAt createdAt tableName userName paymentMethods
-        items { id name variationName quantity unitPrice total deletedAt }
+        items { id name variationName modifiers { id name action price } quantity unitPrice total deletedAt }
       }
       total
     }

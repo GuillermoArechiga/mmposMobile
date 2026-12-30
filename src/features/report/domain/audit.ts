@@ -26,10 +26,14 @@ export function auditDiffEntries(diff: Diff | null | undefined): [string, { befo
     .map(([field, values]) => [field, (values ?? {}) as { before: unknown; after: unknown }])
 }
 
-/** A value of an audit diff in words: statuses translated, numbers as money when fractional. */
-export function formatAuditValue(value: unknown, field: string | null, input: { lookup: Lookup; money: (n: number) => string }): string {
+const MONEY_FIELDS = new Set(['subtotal', 'tax', 'discount', 'total', 'unitPrice'])
+
+/** A value of an audit diff in words: statuses translated, amounts as money, moments as a date. */
+export function formatAuditValue(value: unknown, field: string | null, input: { lookup: Lookup; money: (n: number) => string; dateTime: (value: string) => string }): string {
   if (value === null || value === undefined || value === '') return '-'
   if (field === 'status') return translatedLookup('status', String(value), input.lookup)
+  if (field && MONEY_FIELDS.has(field)) return input.money(Number(value))
+  if (field?.endsWith('At')) return input.dateTime(String(value))
   if (typeof value === 'number') return Number.isInteger(value) ? String(value) : input.money(value)
   if (typeof value === 'boolean') return value ? 'true' : 'false'
   if (Array.isArray(value)) return `${value.length}`

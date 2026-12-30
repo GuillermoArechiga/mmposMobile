@@ -79,14 +79,14 @@ export function MenuBrowser({ items, categories, locationId, inCart = {}, onPick
     <View style={styles.wrap} onLayout={(e: LayoutChangeEvent) => setPaneWidth(e.nativeEvent.layout.width)}>
       <View style={styles.searchRow}>
         <View style={styles.flex}>
-          <TextField icon={Search} placeholder={t('menu.search')} value={search} onChangeText={setSearch} onClear={() => setSearch('')} autoCorrect={false} returnKeyType="search" submitBehavior="submit" onSubmitEditing={() => void submit()} />
+          <TextField icon={Search} placeholder={t('menu.search')} value={search} onChangeText={setSearch} onClear={() => setSearch('')} autoCorrect={false} returnKeyType="search" forReader onSubmitEditing={() => void submit()} />
         </View>
         <IconButton icon={ScanLine} tone="primary" label={t('menu.scan')} onPress={onScan} />
       </View>
 
       {/* A fixed-height strip: a horizontal ScrollView on its own took whatever height the layout left it and clipped the chips. */}
       <View style={styles.chipStrip}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.chips}>
           <Chip label={t('menu.all')} selected={categoryId === null} onPress={() => setCategoryId(null)} />
           {usedCategories.map((c) => (
             <Chip key={c.id} label={c.name} selected={categoryId === c.id} onPress={() => setCategoryId(c.id)} />

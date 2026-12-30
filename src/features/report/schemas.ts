@@ -164,6 +164,7 @@ export const orderLineSchema = z.object({
   variationId: optStr,
   name: str,
   variationName: optStr,
+  modifiers: list(z.object({ id: str, name: str, action: optStr, price: num })),
   quantity: num,
   unitPrice: num,
   subtotal: num,

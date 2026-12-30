@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { ChevronDown } from 'lucide-react-native'
+import { extrasText } from '@/shared/format/extras'
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { usePaymentMethodLabel } from '@/shared/hooks/usePaymentMethodLabel'
 import { theme } from '@/shared/theme/theme'
@@ -36,6 +37,7 @@ function OrderLines({ items }: { items: FeedOrder['items'] }) {
             <Text variant="caption" numberOfLines={2} style={[styles.flex, removed ? styles.struck : null]}>
               {item.name}
               {item.variationName ? ` · ${item.variationName}` : ''}
+              {item.modifiers.length > 0 ? ` · ${extrasText(item.modifiers, format.money)}` : ''}
             </Text>
             <Text variant="caption" weight="semibold">
               {format.money(item.total)}

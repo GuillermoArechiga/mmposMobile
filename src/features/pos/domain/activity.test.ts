@@ -10,9 +10,9 @@ test('with nothing open, the status is about the sale', () => {
   assert.equal(retailActivity({ ...idle, hasItems: true }), 'selling')
 })
 
-test('a code that was not found shows even during a sale, until something else is done', () => {
+test('a code that was not found shows even during a sale and with the code still in the search box', () => {
   assert.equal(retailActivity({ ...idle, hasItems: true, notFound: true }), 'notFound')
-  assert.equal(retailActivity({ ...idle, notFound: true, searching: true }), 'search')
+  assert.equal(retailActivity({ ...idle, notFound: true, searching: true }), 'notFound')
 })
 
 test('what is open on top wins', () => {

@@ -8,6 +8,7 @@ export const orderItemSchema = z.object({
   variationId: optStr,
   name: optStr,
   variationName: optStr,
+  modifiers: list(z.object({ id: str, name: str, action: optStr, price: num })),
   quantity: num,
   soldByWeight: flag,
   unitPrice: num,

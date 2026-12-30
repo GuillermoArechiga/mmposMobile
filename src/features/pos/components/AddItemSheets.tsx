@@ -13,7 +13,7 @@ import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { SheetModal } from '@/shared/ui/SheetModal'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
-import { activeModifiers, activeVariations, addActionFor, MAX_UNIT_PRICE, weightToQuantity } from '../domain/menu'
+import { activeModifiers, activeVariations, addActionFor, asksPrice, isUnitPrice, MAX_UNIT_PRICE, weightToQuantity } from '../domain/menu'
 import type { MenuItem, MenuVariation } from '../schemas'
 
 /** What `order:addItem` needs for one tap (the desktop's payload; the main adds who and where). */
@@ -83,7 +83,12 @@ function OptionsForm({ item, preset, onDone }: { item: MenuItem; preset: MenuVar
   const [picked, setPicked] = useState<string[]>([])
   const [submitted, setSubmitted] = useState(false)
   const variation = variations.find((v) => v.id === variationId) ?? null
-  const base = variation?.price ?? item.price
+  // An open price is typed here too: its own is only a placeholder.
+  const openPrice = asksPrice(item)
+  const [priceText, setPriceText] = useState('')
+  const typedPrice = parseDecimal(priceText)
+  const missingPrice = openPrice && !isUnitPrice(typedPrice)
+  const base = openPrice ? (isUnitPrice(typedPrice) ? typedPrice : 0) : (variation?.price ?? item.price)
   const chosen = modifiers.filter((m) => picked.includes(m.id))
   const total = base + chosen.reduce((s, m) => s + (m.modifier?.price ?? 0), 0)
   const missingVariation = variations.length > 0 && !variation
@@ -93,6 +98,7 @@ function OptionsForm({ item, preset, onDone }: { item: MenuItem; preset: MenuVar
 
   return (
     <>
+      {openPrice ? <OpenPriceField value={priceText} onChange={setPriceText} submitted={submitted} /> : null}
       {variations.length > 0 ? (
         <View style={styles.group}>
           <Text variant="label">{t('options.variation')}</Text>
@@ -127,7 +133,7 @@ function OptionsForm({ item, preset, onDone }: { item: MenuItem; preset: MenuVar
         label={t('options.add', { total: format.money(total) })}
         onPress={() => {
           setSubmitted(true)
-          if (missingVariation) return
+          if (missingVariation || missingPrice) return
           onDone({
             itemId: item.id,
             variationId: variation?.id ?? null,
@@ -233,21 +239,28 @@ function WeightForm({ item, variation, onDone }: { item: MenuItem; variation: Me
   )
 }
 
-function PriceForm({ item, onDone }: { item: MenuItem; onDone: (line: NewLine) => void }) {
+/** The price of a product without a fixed one. */
+function OpenPriceField({ value, onChange, submitted }: { value: string; onChange: (text: string) => void; submitted: boolean }) {
   const { t } = useTranslation('pos')
   const { moneySymbol } = useFormatters()
+  const price = parseDecimal(value)
+  const problem = submitted && !isUnitPrice(price) ? t(price !== null && price > MAX_UNIT_PRICE ? 'weight.scanned' : 'price.invalid') : null
+  return <TextField big prefix={moneySymbol} label={t('price.label')} value={value} onChangeText={onChange} keyboardType="decimal-pad" autoFocus placeholder="0.00" error={problem} />
+}
+
+function PriceForm({ item, onDone }: { item: MenuItem; onDone: (line: NewLine) => void }) {
+  const { t } = useTranslation('pos')
   const [value, setValue] = useState('')
   const [submitted, setSubmitted] = useState(false)
   const price = parseDecimal(value)
-  const valid = price !== null && price <= MAX_UNIT_PRICE
   return (
     <>
-      <TextField big prefix={moneySymbol} label={t('price.label')} value={value} onChangeText={setValue} keyboardType="decimal-pad" autoFocus placeholder="0.00" error={submitted && !valid ? t(price !== null ? 'weight.scanned' : 'price.invalid') : null} />
+      <OpenPriceField value={value} onChange={setValue} submitted={submitted} />
       <Button
         label={t('weight.add')}
         onPress={() => {
           setSubmitted(true)
-          if (valid && price !== null)
+          if (isUnitPrice(price))
             onDone({
               itemId: item.id,
               variationId: null,

@@ -33,6 +33,7 @@ export function SelectField<T extends string>({
         onPress={() => setOpen(true)}
         accessibilityRole="button"
         accessibilityLabel={label}
+        accessibilityValue={{ text: selected?.label ?? placeholder }}
         style={[styles.field, error ? { borderColor: theme.color.error } : null]}
       >
         <Text tone={selected ? 'default' : 'muted'} style={styles.value} numberOfLines={1}>

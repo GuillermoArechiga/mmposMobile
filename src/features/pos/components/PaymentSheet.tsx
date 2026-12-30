@@ -13,7 +13,7 @@ import { Alert } from '@/shared/ui/Alert'
 import { Badge } from '@/shared/ui/Badge'
 import { Button } from '@/shared/ui/Button'
 import { Chip } from '@/shared/ui/Chip'
-import { SheetModal } from '@/shared/ui/SheetModal'
+import { SheetFooter, SheetModal } from '@/shared/ui/SheetModal'
 import { CardGridSkeleton } from '@/shared/ui/Skeleton'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
@@ -187,8 +187,10 @@ function Cash({ due, busy, onPay }: { due: number; busy: boolean; onPay: Pay }) 
           <Chip key={amount} label={format.money(amount)} selected={received === amount} onPress={() => setText(amount.toFixed(2))} />
         ))}
       </View>
-      <Figure label={t('pay.change')} value={format.money(change)} color={received === null || enough ? theme.color.success : theme.color.error} />
-      <Button label={t('pay.confirm')} loading={busy} disabled={!enough} onPress={() => void onPay('CASH', due, { total: due, received, change })} />
+      <SheetFooter>
+        <Figure row label={t('pay.change')} value={format.money(change)} color={received === null || enough ? theme.color.success : theme.color.error} />
+        <Button label={t('pay.confirm')} loading={busy} disabled={!enough} onPress={() => void onPay('CASH', due, { total: due, received, change })} />
+      </SheetFooter>
     </>
   )
 }
@@ -234,15 +236,17 @@ function Mix({ due, methods, busy, onPay }: { due: number; methods: Method[]; bu
         )
       })}
       {left < 0 ? <Alert message={t('pay.over')} /> : null}
-      <Button label={t('pay.confirm')} loading={busy} disabled={left !== 0} onPress={() => void charge()} />
+      <SheetFooter>
+        <Button label={t('pay.confirm')} loading={busy} disabled={left !== 0} onPress={() => void charge()} />
+      </SheetFooter>
     </>
   )
 }
 
 /** An amount that changes as one types, coloured by what it means. */
-export function Figure({ label, value, color }: { label: string; value: string; color: string }) {
+export function Figure({ label, value, color, row = false }: { label: string; value: string; color: string; /** Side by side, where there is little height. */ row?: boolean }) {
   return (
-    <View style={[styles.figure, { backgroundColor: withOpacity(color, 0.1) }]}>
+    <View style={[styles.figure, row ? styles.figureRow : null, { backgroundColor: withOpacity(color, 0.1) }]}>
       <Text variant="caption" tone="secondary">
         {label}
       </Text>
@@ -279,5 +283,6 @@ const styles = StyleSheet.create({
   mixRow: { flexDirection: 'row', alignItems: 'flex-end', gap: theme.space.sm },
   fillLeft: { minHeight: theme.touch.minTarget, minWidth: 96, alignItems: 'center', justifyContent: 'center', paddingHorizontal: theme.space.md, borderRadius: theme.radius.field, borderWidth: theme.borderWidth },
   figure: { alignItems: 'center', gap: theme.space.xs, padding: theme.space.lg, borderRadius: theme.radius.box },
+  figureRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: theme.space.sm },
   figureValue: { fontVariant: ['tabular-nums'] }
 })

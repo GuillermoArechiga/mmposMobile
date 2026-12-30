@@ -211,6 +211,8 @@ export function useQuickInventory(source: QuickInventorySource): { content: Reac
             onChangeText={setQuery}
             onClear={() => setQuery('')}
             clearLabel={t('quickClearSearch')}
+            onSubmitEditing={() => void (query.trim() && handleScan(query.trim()))}
+            forReader
             autoCapitalize="none"
             autoCorrect={false}
             returnKeyType="search"

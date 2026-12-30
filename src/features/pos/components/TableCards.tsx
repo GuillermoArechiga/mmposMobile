@@ -72,7 +72,7 @@ export function AreaChips({ areas, busy, selected, onSelect, noAreaLabel }: { ar
   if (areas.length === 0 || (areas.length === 1 && areas[0] === '')) return null
   return (
     <View style={styles.chipStrip}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.chips}>
         {areas.map((area) => (
           <Chip key={area || '-'} label={area || noAreaLabel} note={busy[area] ? `${busy[area].taken}/${busy[area].total}` : undefined} alert={(busy[area]?.taken ?? 0) > 0} selected={selected === area} onPress={() => onSelect(area)} />
         ))}

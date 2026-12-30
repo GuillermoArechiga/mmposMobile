@@ -146,19 +146,21 @@ export function RetailPos({ shiftId }: { shiftId: string }) {
     setNotFound(false)
     setSearch(text)
   }
+  // A sale left without products looks like a new one; the next product goes to the same order.
+  const selling = current?.items.some((line) => line.isActive) ?? false
   const activity = retailActivity({
     paying: current !== null && payingId === current.id,
     checkingPrice,
     choosingHeld: heldOpen,
     searching: search.trim() !== '',
     notFound,
-    hasItems: Boolean(current?.items.some((l) => l.isActive))
+    hasItems: selling
   })
 
   const searchRow = (
     <View style={styles.top}>
       <ActivityBar activity={activity} onScan={openScanner} />
-      <TextField icon={Search} placeholder={t('retail.search')} value={search} onChangeText={changeSearch} onClear={() => changeSearch('')} autoCorrect={false} returnKeyType="search" submitBehavior="submit" onSubmitEditing={() => void submitSearch()} />
+      <TextField icon={Search} placeholder={t('retail.search')} value={search} onChangeText={changeSearch} onClear={() => changeSearch('')} autoCorrect={false} returnKeyType="search" forReader onSubmitEditing={() => void submitSearch()} />
       {/* Always the same two tools, even with nothing on hold: the bar never changes shape while selling. */}
       <View style={styles.tools}>
         <View style={styles.fill}>
@@ -226,7 +228,7 @@ export function RetailPos({ shiftId }: { shiftId: string }) {
     </Text>
   ) : null
 
-  const salePanel = current ? <OrderPanel order={current} kind="retail" busy={busy} error={error} run={run} flash={flash} onPaying={(open) => setPayingId(open ? current.id : null)} onDone={() => setSaleId(null)} /> : null
+  const salePanel = current && selling ? <OrderPanel order={current} kind="retail" busy={busy} error={error} run={run} flash={flash} onPaying={(open) => setPayingId(open ? current.id : null)} onDone={() => setSaleId(null)} /> : null
 
   const sheetsAndModals = (
     <>
@@ -311,19 +313,19 @@ export function RetailPos({ shiftId }: { shiftId: string }) {
 
       <ScrollView
         style={styles.fill}
-        contentContainerStyle={[styles.body, !search.trim() && !current ? styles.bodyCentered : null]}
+        contentContainerStyle={[styles.body, !search.trim() && !salePanel ? styles.bodyCentered : null]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
         {search.trim() ? (
           resultsList
-        ) : current ? (
-          salePanel
         ) : (
-          <>
-            <ScanReady icon={ShoppingCart} label={t('retail.empty')} />
-            {errorLine}
-          </>
+          (salePanel ?? (
+            <>
+              <ScanReady icon={ShoppingCart} label={t('retail.empty')} />
+              {errorLine}
+            </>
+          ))
         )}
       </ScrollView>
 

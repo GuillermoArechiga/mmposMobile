@@ -1289,21 +1289,24 @@ export class OrderService {
     const statusOrder = await this.getById(orderId)
     const actorId = userId ?? canceledById ?? null
     const actorRole = userRole ?? cancellerRole ?? null
-    this.logOrderAudit({
-      orderId,
-      userId: actorId,
-      userRole: actorRole,
-      action: status === 'CANCELED' ? 'ORDER_CANCELED' : 'ORDER_STATUS_CHANGED',
-      entityType: 'ORDER',
-      entityId: orderId,
-      summary:
-        status === 'CANCELED'
-          ? 'Order canceled'
-          : `Order status changed from ${existing.status} to ${status}`,
-      before: this._snapshotOrder(existing),
-      after: this._snapshotOrder(statusOrder),
-      metadata: { cancelReason: cancelReason ?? null, canceledById: canceledById ?? null }
-    })
+    // Pressing "Cocina" again sets the same status: nothing happened worth a line in the history.
+    if (existing.status !== status) {
+      this.logOrderAudit({
+        orderId,
+        userId: actorId,
+        userRole: actorRole,
+        action: status === 'CANCELED' ? 'ORDER_CANCELED' : 'ORDER_STATUS_CHANGED',
+        entityType: 'ORDER',
+        entityId: orderId,
+        summary:
+          status === 'CANCELED'
+            ? 'Order canceled'
+            : `Order status changed from ${existing.status} to ${status}`,
+        before: this._snapshotOrder(existing),
+        after: this._snapshotOrder(statusOrder),
+        metadata: { cancelReason: cancelReason ?? null, canceledById: canceledById ?? null }
+      })
+    }
     queueOrderSync(statusOrder)
     return statusOrder
   }

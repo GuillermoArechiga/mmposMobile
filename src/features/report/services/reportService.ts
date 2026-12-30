@@ -19,7 +19,7 @@ const RECENT_ORDERS = `
     recentOrders(filters: $filters, page: $page, limit: $limit) {
       items {
         id status subtotal tax discount total reportedAt createdAt locationName tableName userName paymentMethods
-        items { id itemId variationId name variationName quantity unitPrice subtotal total isActive deletedAt }
+        items { id itemId variationId name variationName modifiers { id name action price } quantity unitPrice subtotal total isActive deletedAt }
         auditLogs { id action entityType entityId summary userName userRole createdAt diff metadata }
       }
       total page limit pages

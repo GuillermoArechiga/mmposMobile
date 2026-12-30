@@ -7,6 +7,13 @@ export type DiscoveryStatus =
   | 'done' // finished: `found` is everything the network answered
   | 'noWifi' // not on a Wi-Fi/Ethernet network (or no usable address), so there is nothing to scan
 
+/**
+ * A main on this same computer, only for a simulator: it shares the computer's address, which a search leaves out as
+ * the phone's own. Never set in an app that is published.
+ */
+const SAME_COMPUTER = process.env.EXPO_PUBLIC_LAN_MAIN
+const alwaysAsk = SAME_COMPUTER ? [SAME_COMPUTER] : []
+
 // A search asked for by hand lasts at least this long: an instant answer would blink instead of showing it looked.
 const MIN_SEARCH_MS = 900
 
@@ -37,7 +44,7 @@ export function useDiscoverMains(priorityUrls: string[] = []) {
     for (let pass = 0; pass < 2 && mains.length === 0 && !signal.aborted; pass++) {
       mains = await discoverMains({
         localIp,
-        priorityUrls: priority.current,
+        priorityUrls: [...alwaysAsk, ...priority.current],
         signal,
         onFound: (main) => setFound((list) => upsertMain(list, main))
       })

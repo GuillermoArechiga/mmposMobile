@@ -52,21 +52,15 @@ export function OrderAuditTrail({ auditLogs }: { auditLogs: AuditLog[] }) {
                 <Chip text={`${format.money(payment.amount)} · ${translatedLookup('orders:method', payment.method, lookup)}`} tone="info" />
               ) : null}
               {total ? <Chip text={`${t('report:sections.orderTotal')}: ${total}`} tone="primary" /> : null}
-              {changes.length === 0 ? (
-                payment ? null : (
-                  <Text variant="caption" tone="muted">
-                    {log.summary || '-'}
-                  </Text>
-                )
-              ) : (
+              {changes.length === 0 ? null : (
                 <View style={styles.changes}>
                   {changes.map(([field, values]) => (
                     <Text key={`${log.id}-${field}`} variant="caption" style={styles.change}>
                       <Text variant="caption" weight="semibold">
                         {fieldLabel(field, log, lookup, t)}
                       </Text>
-                      : {formatAuditValue(values.before, field, { lookup: lookupIn('orders'), money: format.money })} {'->'}{' '}
-                      {formatAuditValue(values.after, field, { lookup: lookupIn('orders'), money: format.money })}
+                      : {formatAuditValue(values.before, field, { lookup: lookupIn('orders'), money: format.money, dateTime: format.dateTime })} {'->'}{' '}
+                      {formatAuditValue(values.after, field, { lookup: lookupIn('orders'), money: format.money, dateTime: format.dateTime })}
                     </Text>
                   ))}
                 </View>

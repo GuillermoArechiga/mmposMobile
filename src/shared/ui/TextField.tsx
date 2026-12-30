@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ComponentRef, type ReactNode } from 'react'
 import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'react-native'
 import { Eye, EyeOff, X, type LucideIcon } from 'lucide-react-native'
 import { withOpacity } from '../theme/color'
@@ -28,13 +28,16 @@ type Props = Omit<TextInputProps, 'style'> & {
   clearLabel?: string
   /** A camera button inside the field that scans a barcode into it (barcode fields, product searches). */
   onScan?: (code: string) => void
+  /** Where a barcode reader types: after its Enter the field keeps the cursor, and the next code replaces this one. */
+  forReader?: boolean
 }
 
 /**
  * The web's form field: label row (with an optional aside), a 44px bordered input with an optional leading icon,
  * a primary border + soft ring on focus, and the error below in words.
  */
-export function TextField({ label, labelAside, error, hint, icon: Icon, prefix, big, secret, showLabel, hideLabel, onClear, clearLabel, onScan, onFocus, onBlur, ...input }: Props) {
+export function TextField({ label, labelAside, error, hint, icon: Icon, prefix, big, secret, showLabel, hideLabel, onClear, clearLabel, onScan, forReader, onFocus, onBlur, onSubmitEditing, ...input }: Props) {
+  const inputRef = useRef<ComponentRef<typeof TextInput>>(null)
   const [hidden, setHidden] = useState(Boolean(secret))
   const [focused, setFocused] = useState(false)
   return (
@@ -59,7 +62,13 @@ export function TextField({ label, labelAside, error, hint, icon: Icon, prefix, 
           </Text>
         ) : null}
         <TextInput
+          submitBehavior={forReader ? 'submit' : undefined}
           {...input}
+          ref={inputRef}
+          onSubmitEditing={(e) => {
+            if (forReader) inputRef.current?.setSelection(0, e.nativeEvent.text.length)
+            onSubmitEditing?.(e)
+          }}
           onFocus={(e) => {
             setFocused(true)
             onFocus?.(e)
@@ -72,7 +81,7 @@ export function TextField({ label, labelAside, error, hint, icon: Icon, prefix, 
           placeholderTextColor={withOpacity(theme.color.text, 0.3)}
           selectionColor={theme.color.primary}
           style={[styles.input, big ? styles.big : null]}
-          accessibilityLabel={label ?? input.placeholder}
+          accessibilityLabel={input.accessibilityLabel ?? label ?? input.placeholder}
         />
         {onClear && input.value ? (
           <Pressable onPress={onClear} hitSlop={10} accessibilityRole="button" accessibilityLabel={clearLabel} style={styles.clear}>

@@ -72,7 +72,7 @@ function Finder({ restock }: { restock: Restock }) {
           onScan={(code) => void scan(code)}
           // A barcode reader types the code and presses Enter; the next code is read without touching the screen.
           onSubmitEditing={() => void scan(query)}
-          submitBehavior="submit"
+          forReader
           autoCapitalize="none"
           autoCorrect={false}
           returnKeyType="search"

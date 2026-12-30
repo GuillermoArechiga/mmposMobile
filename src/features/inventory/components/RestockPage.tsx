@@ -71,6 +71,8 @@ export function RestockPage({ stock, onDone }: { stock: StockEntry[]; onDone: ()
         onClear={() => setQuery('')}
         clearLabel={t('quickClearSearch')}
         onScan={(code) => void scan(code)}
+        onSubmitEditing={() => void scan(query)}
+        forReader
         autoCapitalize="none"
         autoCorrect={false}
         returnKeyType="search"

@@ -80,6 +80,12 @@ export function addActionFor(item: ItemLike): 'weight' | 'price' | 'options' | '
   return options ? 'options' : 'direct'
 }
 
+/** Its price is typed at the sale. Variations carry prices of their own. */
+export const asksPrice = (item: { variablePrice: boolean; productType: string | null; variations: readonly VariationLike[] }): boolean => item.variablePrice && activeVariations(item).length === 0
+
+/** A price that can be charged: not a scanned barcode. */
+export const isUnitPrice = (price: number | null): price is number => price !== null && price >= 0 && price <= MAX_UNIT_PRICE
+
 /** Weighed sale: grams → kg, or an amount of money → kg at the price per kg. Null when it is not a usable quantity. */
 export function weightToQuantity(input: { mode: 'grams' | 'amount'; value: number; pricePerKg: number }): number | null {
   if (!Number.isFinite(input.value) || input.value <= 0) return null

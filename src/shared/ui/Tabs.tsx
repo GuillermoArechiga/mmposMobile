@@ -9,7 +9,7 @@ type Tab<T extends string> = { value: T; label: string; icon?: LucideIcon; count
 export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: readonly Tab<T>[]; value: T; onChange: (value: T) => void }) {
   return (
     <View style={styles.rule}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row} accessibilityRole="tablist">
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.row} accessibilityRole="tablist">
         {tabs.map(({ value: v, label, icon: Icon, count }) => {
           const selected = v === value
           const color = selected ? theme.color.primary : theme.color.textSubtle

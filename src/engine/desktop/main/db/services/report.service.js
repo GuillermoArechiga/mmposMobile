@@ -1083,6 +1083,21 @@ export class ReportService {
       orderIds
     )
 
+    const extras = Map.groupBy(
+      await db.all(
+        `
+        SELECT oim.id, oim.orderItemId, oim.action, oim.price, m.name
+        FROM order_item_modifier oim
+        JOIN order_item oi ON oi.id = oim.orderItemId
+        LEFT JOIN modifier m ON m.id = oim.modifierId
+        WHERE oi.orderId IN (${placeholders}) AND oim.deletedAt IS NULL
+        ORDER BY datetime(oim.createdAt) ASC
+        `,
+        orderIds
+      ),
+      (row) => row.orderItemId
+    )
+
     for (const row of itemRows) {
       const rows = itemsByOrder.get(row.orderId) ?? []
       rows.push({
@@ -1091,6 +1106,12 @@ export class ReportService {
         variationId: row.variationId,
         name: row.name ?? 'Unknown item',
         variationName: row.variationName ?? null,
+        modifiers: (extras.get(row.id) ?? []).map((extra) => ({
+          id: extra.id,
+          name: extra.name ?? '',
+          action: extra.action,
+          price: roundMoney(extra.price)
+        })),
         quantity: toNumber(row.quantity),
         unitPrice: roundMoney(row.unitPrice),
         subtotal: roundMoney(row.subtotal),

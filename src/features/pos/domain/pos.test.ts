@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { addActionFor, filterMenu, isSellable, posKind, weightToQuantity } from './menu.ts'
+import { addActionFor, asksPrice, filterMenu, isSellable, isUnitPrice, posKind, weightToQuantity } from './menu.ts'
 import { areItemsLocked, changeFor, evenShares, heldSales, heldTables, isCancelReasonValid, kitchenSent, kitchenStages, lineTotal, orderForTable, quickCashAmounts, remainingDue, tableStatus } from './orderRules.ts'
 
 const item = (over: Partial<Parameters<typeof isSellable>[0]> = {}) => ({
@@ -86,6 +86,17 @@ test('tapping a product: weigh, type a price, choose options, or add', () => {
   // An item with modifiers but no variations can still get its modifiers (the desktop cannot).
   assert.equal(addActionFor(item({ modifiers: [{ isActive: true, modifier: { isActive: true } }] })), 'options')
   assert.equal(addActionFor(item()), 'direct')
+})
+
+test('an open-price product with extras asks for its price with them: its own is only a placeholder', () => {
+  const service = item({ variablePrice: true, modifiers: [{ isActive: true, modifier: { isActive: true } }] })
+  assert.equal(addActionFor(service), 'options')
+  assert.equal(asksPrice(service), true)
+  assert.equal(asksPrice(item()), false)
+  assert.equal(asksPrice(item({ variablePrice: true, productType: 'VARIATION', variations: [{ id: 'v', isActive: true, price: 30 }] })), false)
+  assert.equal(isUnitPrice(null), false)
+  assert.equal(isUnitPrice(250), true)
+  assert.equal(isUnitPrice(7501000000001), false)
 })
 
 test('weighed sales: grams or an amount of money become kilograms', () => {

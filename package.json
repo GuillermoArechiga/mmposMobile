@@ -60,6 +60,7 @@
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
     "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"src/**/*.test.ts\" \"scripts/**/*.test.mjs\"",
+    "test:e2e": "node e2e/run.mjs",
     "tokens": "node scripts/build-native-tokens.mjs",
     "tokens:check": "node scripts/build-native-tokens.mjs --check",
     "check": "npm run tokens:check && npm run engine:check && npm run typecheck && npm run lint && npm test",

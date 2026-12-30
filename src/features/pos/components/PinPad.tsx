@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { theme } from '@/shared/theme/theme'
 import { Text } from '@/shared/ui/Text'
@@ -23,7 +23,13 @@ export function PinPad({
   onSubmit: (pin: string) => void | Promise<void>
   onClearMessage?: () => void
 }) {
-  const [pin, setPin] = useState('')
+  const [pin, setDots] = useState('')
+  // Two quick taps can come before the pad is drawn again: each one builds on what was typed, not on what is drawn.
+  const typed = useRef('')
+  const setPin = (value: string) => {
+    typed.current = value
+    setDots(value)
+  }
 
   function press(key: KeypadKey) {
     if (busy) return
@@ -32,8 +38,10 @@ export function PinPad({
       onClearMessage?.()
       return
     }
-    if (key === 'back') return setPin((p) => p.slice(0, -1))
-    const next = (pin + key).slice(0, PIN_LENGTH)
+    if (key === 'back') return setPin(typed.current.slice(0, -1))
+    // Already sent, and being checked.
+    if (typed.current.length === PIN_LENGTH) return
+    const next = typed.current + key
     setPin(next)
     if (next.length === PIN_LENGTH) void Promise.resolve(onSubmit(next)).finally(() => setPin(''))
   }

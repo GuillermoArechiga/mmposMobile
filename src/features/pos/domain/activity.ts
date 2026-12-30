@@ -8,7 +8,7 @@ export function retailActivity(s: { paying: boolean; checkingPrice: boolean; cho
   if (s.paying) return 'paying'
   if (s.checkingPrice) return 'price'
   if (s.choosingHeld) return 'held'
-  if (s.searching) return 'search'
   if (s.notFound) return 'notFound'
+  if (s.searching) return 'search'
   return s.hasItems ? 'selling' : 'ready'
 }

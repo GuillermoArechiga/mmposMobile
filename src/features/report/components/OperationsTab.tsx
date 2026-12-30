@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { ChevronDown, ChevronRight, Clock } from 'lucide-react-native'
+import { extrasText } from '@/shared/format/extras'
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { usePaymentMethodLabel } from '@/shared/hooks/usePaymentMethodLabel'
@@ -265,6 +266,11 @@ function ExpandedOrder({ order }: { order: ReportOrder }) {
                   {item.variationName ? (
                     <Text variant="caption" tone="muted">
                       {item.variationName}
+                    </Text>
+                  ) : null}
+                  {item.modifiers.length > 0 ? (
+                    <Text variant="caption" tone="muted">
+                      {extrasText(item.modifiers, format.money)}
                     </Text>
                   ) : null}
                   <Text variant="caption" tone="muted">

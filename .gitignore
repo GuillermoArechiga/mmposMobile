@@ -42,3 +42,6 @@ yarn-error.*
 
 # Local iPhone signing (scripts/phone.sh); this repo is public
 .phone.local
+
+# What the phone tests leave behind when one fails
+/e2e/.results

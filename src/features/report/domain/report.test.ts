@@ -58,11 +58,13 @@ test('audit: system fields are hidden, at most six changes shown', () => {
 })
 
 test('audit values: statuses translated, fractions as money, lists as counts', () => {
-  const input = { lookup: (k: string) => (k === 'status.PAID' ? 'Pagada' : null), money: (n: number) => `$${n.toFixed(2)}` }
+  const input = { lookup: (k: string) => (k === 'status.PAID' ? 'Pagada' : null), money: (n: number) => `$${n.toFixed(2)}`, dateTime: () => '29 dic' }
   assert.equal(formatAuditValue('PAID', 'status', input), 'Pagada')
   assert.equal(formatAuditValue('NEW', 'status', input), 'NEW')
   assert.equal(formatAuditValue(3, 'quantity', input), '3')
   assert.equal(formatAuditValue(3.5, 'total', input), '$3.50')
+  assert.equal(formatAuditValue(35, 'total', input), '$35.00')
+  assert.equal(formatAuditValue('2026-12-30T03:08:58.537Z', 'paidAt', input), '29 dic')
   assert.equal(formatAuditValue([1, 2], null, input), '2')
   assert.equal(formatAuditValue(null, null, input), '-')
   assert.equal(translatedLookup('auditActions', 'ORDER_PAID', () => null, true), 'order paid')

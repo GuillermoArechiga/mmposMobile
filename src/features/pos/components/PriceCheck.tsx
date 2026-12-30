@@ -91,7 +91,7 @@ function PriceCheckBody() {
       <Text variant="caption" tone="muted">
         {t('priceCheck.hint')}
       </Text>
-      <TextField icon={Search} placeholder={t('retail.scanOrSearch')} value={query} onChangeText={setQuery} onClear={() => setQuery('')} autoCorrect={false} />
+      <TextField icon={Search} placeholder={t('retail.scanOrSearch')} value={query} onChangeText={setQuery} onClear={() => setQuery('')} autoCorrect={false} returnKeyType="search" forReader />
       <Button icon={ScanLine} label={t('menu.scan')} onPress={() => setScanning(true)} />
 
       {errorKey ? (
