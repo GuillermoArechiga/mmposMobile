@@ -14,6 +14,8 @@ export const userSchema = z.object({
   locationId: optStr,
   business: z.object({ id: str, name: str, language: optStr }).nullish().transform((b) => b ?? null),
   location: z.object({ id: str, name: str }).nullish().transform((l) => l ?? null),
+  /** Only the server says it: whether they have a PIN to unlock a till with. */
+  hasPin: z.boolean().optional(),
   /** Only a main says it: whether they have a card to unlock the till with. */
   hasRfid: z.boolean().optional(),
   isActive: flag,

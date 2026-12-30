@@ -283,6 +283,14 @@ function ExpandedOrder({ order }: { order: ReportOrder }) {
               </View>
             ))
           )}
+          {order.discount > 0 ? (
+            <View style={styles.orderHead}>
+              <Text style={styles.flex}>{t('orders:itemsTable.discount')}</Text>
+              <Text variant="money" style={{ fontSize: theme.fontSize.base }}>
+                −{format.money(order.discount)}
+              </Text>
+            </View>
+          ) : null}
         </View>
         <OrderAuditTrail auditLogs={order.auditLogs} />
       </ResponsiveGrid>

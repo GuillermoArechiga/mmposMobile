@@ -41,6 +41,8 @@ export default {
     pin: '4-digit PIN',
     pinHint: 'Used to unlock the terminal. Optional.',
     pinKeep: 'Leave blank to keep the existing PIN.',
+    pinOnlyHint: 'The PIN they unlock the till with.',
+    pinNone: 'No PIN yet: they cannot unlock the till.',
     pinDigits: 'The PIN must be exactly 4 digits',
     pinUpdated: 'PIN updated.',
     setPin: 'Set PIN',

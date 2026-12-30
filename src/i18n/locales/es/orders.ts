@@ -45,6 +45,7 @@ export default {
     qty:     'Cant.',
     price:   'Precio',
     total:   'Total',
+    discount: 'Descuento',
     empty:   'No hay productos registrados en esta orden',
     unknown: 'Producto desconocido',
   },

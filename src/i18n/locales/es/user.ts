@@ -41,6 +41,8 @@ export default {
     pin: 'PIN de 4 dígitos',
     pinHint: 'Usado para desbloquear la terminal. Opcional.',
     pinKeep: 'Dejar en blanco para mantener el PIN actual.',
+    pinOnlyHint: 'El PIN con que desbloquea la caja.',
+    pinNone: 'Aún no tiene PIN: no puede desbloquear la caja.',
     pinDigits: 'El PIN debe tener exactamente 4 dígitos',
     pinUpdated: 'PIN actualizado.',
     setPin: 'Establecer PIN',

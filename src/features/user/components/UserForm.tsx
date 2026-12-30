@@ -1,13 +1,15 @@
 import { useState } from 'react'
-import { AtSign, BriefcaseBusiness, User } from 'lucide-react-native'
+import { AtSign, BriefcaseBusiness, KeyRound, User } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { serverText } from '@/i18n/serverText'
 import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
 import { Button } from '@/shared/ui/Button'
 import { PhoneField } from '@/shared/ui/PhoneField'
+import { SelectField } from '@/shared/ui/SelectField'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
-import { validateUserForm, type UserFormValues } from '../domain/userRules'
+import { useLocationStore } from '@/features/location/store/useLocationStore'
+import { cleanPin, isAdminRole, isPin, validateUserForm, type TillAccess, type UserFormValues } from '../domain/userRules'
 import { LockedPhoneField } from './LockedPhoneField'
 import { FormSection, LockedRole, RolePicker, UserHero } from './UserFormParts'
 
@@ -20,28 +22,34 @@ type FieldProps = {
 
 type Props = FieldProps & {
   initial: UserFormValues
+  /** The location they work at, '' for all of them. */
+  locationId: string
+  /** Whether they already have a PIN; undefined when adding someone. */
+  hasPin?: boolean
   submitLabel: string
-  onSubmit: (values: UserFormValues) => Promise<void>
+  onSubmit: (values: UserFormValues, access: TillAccess) => Promise<void>
   onCancel?: () => void
 }
 
-/** The one user form (add, edit someone): name, email, phone, role. */
-export function UserForm({ initial, roles, submitLabel, onSubmit, onCancel, lockPhone }: Props) {
+/** The one user form (add, edit someone): name, email, phone, role, location and the PIN for the till. */
+export function UserForm({ initial, locationId, hasPin, roles, submitLabel, onSubmit, onCancel, lockPhone }: Props) {
   const { t } = useTranslation('user')
   const [values, setValues] = useState(initial)
-  const [errors, setErrors] = useState<Partial<Record<'name' | 'email', string>>>({})
+  const [access, setAccess] = useState<TillAccess>({ locationId, pin: '' })
+  const [errors, setErrors] = useState<Partial<Record<'name' | 'email' | 'pin', string>>>({})
+  const locations = useLocationStore((s) => s.locations).filter((location) => location.isActive || location.id === locationId)
   const [failure, setFailure] = useState<AppError | null>(null)
   const [busy, setBusy] = useState(false)
   const set = (patch: Partial<UserFormValues>) => setValues((v) => ({ ...v, ...patch }))
 
   async function submit() {
-    const found = validateUserForm(values)
+    const found = { ...validateUserForm(values), ...(access.pin && !isPin(access.pin) ? { pin: 'access.pinDigits' } : null) }
     setErrors(found)
     if (Object.keys(found).length > 0) return
     setBusy(true)
     setFailure(null)
     try {
-      await onSubmit(values)
+      await onSubmit(values, access)
     } catch (err) {
       setFailure(toAppError(err))
     } finally {
@@ -52,6 +60,33 @@ export function UserForm({ initial, roles, submitLabel, onSubmit, onCancel, lock
   return (
     <>
       <UserFields values={values} onChange={set} errors={errors} roles={roles} lockPhone={lockPhone} />
+      {roles && !isAdminRole(values.role) && locations.length > 0 ? (
+        <SelectField
+          label={t('form.location')}
+          value={access.locationId}
+          options={[{ value: '', label: t('form.noLocation') }, ...locations.map(({ id, name }) => ({ value: id, label: name }))]}
+          onChange={(next) => setAccess((a) => ({ ...a, locationId: next }))}
+        />
+      ) : null}
+      {roles || lockPhone ? (
+        <FormSection icon={KeyRound} title={t('access.title')} description={t('access.pinOnlyHint')}>
+          <TextField
+            label={t('access.pin')}
+            placeholder="••••"
+            value={access.pin}
+            onChangeText={(text) => setAccess((a) => ({ ...a, pin: cleanPin(text) }))}
+            secret
+            showLabel={t('auth:showPassword')}
+            hideLabel={t('auth:hidePassword')}
+            keyboardType="number-pad"
+            // Not a password of whoever holds the phone: the keychain must not offer or keep it.
+            textContentType="oneTimeCode"
+            autoComplete="off"
+            error={errors.pin ? t(errors.pin) : null}
+            hint={t(hasPin === undefined ? 'access.pinHint' : hasPin ? 'access.pinKeep' : 'access.pinNone')}
+          />
+        </FormSection>
+      ) : null}
       {failure ? (
         <Text variant="caption" tone="error">
           {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}

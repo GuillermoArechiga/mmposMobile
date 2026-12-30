@@ -100,6 +100,14 @@ export function OrderCard({ order, expanded, onToggle, showTable, canCancel, onC
                   </Text>
                 </View>
               ))}
+              {order.discount > 0 ? (
+                <View style={styles.lineRow}>
+                  <Text style={styles.flex}>{t('itemsTable.discount')}</Text>
+                  <Text weight="semibold" style={styles.itemTotal}>
+                    −{format.money(order.discount)}
+                  </Text>
+                </View>
+              ) : null}
             </View>
           )}
 

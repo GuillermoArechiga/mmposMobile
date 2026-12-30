@@ -2,8 +2,8 @@ import { AppError } from '../../../shared/api/errors.ts'
 import { gql } from '../../../shared/api/gql.ts'
 import { userMutationSchema, userResponseSchema, usersResponseSchema, type User } from '../schemas.ts'
 
-const FIELDS = 'id name lastName email phone phonePrefix role businessId locationId business { id name language } location { id name } isActive deletedAt createdAt updatedAt'
-const MUTATION_FIELDS = 'id name lastName email phone phonePrefix role businessId locationId location { id name } isActive deletedAt'
+const FIELDS = 'id name lastName email phone phonePrefix role businessId locationId business { id name language } location { id name } isActive hasPin deletedAt createdAt updatedAt'
+const MUTATION_FIELDS = 'id name lastName email phone phonePrefix role businessId locationId location { id name } isActive hasPin deletedAt'
 
 const USERS = `query Users { users { ${FIELDS} } }`
 const USER = `query User($id: ID!) { user(id: $id) { ${FIELDS} } }`

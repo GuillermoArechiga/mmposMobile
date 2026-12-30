@@ -45,6 +45,7 @@ export default {
     qty:     'Qty',
     price:   'Price',
     total:   'Total',
+    discount: 'Discount',
     empty:   'No products recorded for this order',
     unknown: 'Unknown product',
   },

@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { assignableRoles, canManage, rolesFor, meFirst, emptyUserForm, formFromUser, fullName, toCreateInput, toUpdateInput, usersFor, validateUserForm } from './userRules.ts'
+import { assignableRoles, canManage, rolesFor, meFirst, emptyUserForm, formFromUser, fullName, isPin, cleanPin, toAccessInput, toCreateInput, toUpdateInput, usersFor, validateUserForm } from './userRules.ts'
 
 test('only the platform super admin can create admins', () => {
   assert.deepEqual(assignableRoles('ADMIN'), ['MANAGER', 'CASHIER', 'WAITER', 'ACCOUNTER', 'CHEF', 'KITCHEN_HELPER'])
@@ -70,4 +70,16 @@ test('the signed-in user is always first; the rest keep their order', () => {
   assert.deepEqual(meFirst(list, 'me').map((u) => u.id), ['me', 'a', 'b', 'c'])
   assert.deepEqual(meFirst(list, 'x').map((u) => u.id), ['a', 'b', 'me', 'c'])
   assert.deepEqual(meFirst(list, null).map((u) => u.id), ['a', 'b', 'me', 'c'])
+})
+
+test('a PIN is 4 digits, whatever is typed', () => {
+  assert.equal(cleanPin('12a 345'), '1234')
+  assert.equal(isPin('1234'), true)
+  assert.equal(isPin('123'), false)
+})
+
+test('till access: a blank PIN is not sent, no location means all, and an administrator has none', () => {
+  assert.deepEqual(toAccessInput({ locationId: 'centro', pin: '3333' }, 'CASHIER'), { locationId: 'centro', pin: '3333' })
+  assert.deepEqual(toAccessInput({ locationId: '', pin: '' }, 'CASHIER'), { locationId: null })
+  assert.deepEqual(toAccessInput({ locationId: 'centro', pin: '3333' }, 'ADMIN'), { pin: '3333' })
 })

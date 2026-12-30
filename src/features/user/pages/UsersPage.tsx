@@ -27,7 +27,7 @@ import { useActingUser } from '@/features/auth/hooks/useActingUser'
 import { AppScreen } from '@/features/shell/components/AppScreen'
 import { RolePermissions } from '../components/RolePermissions'
 import { UserForm } from '../components/UserForm'
-import { assignableRoles, canManage, rolesFor, meFirst, emptyUserForm, formFromUser, fullName, toCreateInput, toUpdateInput, usersFor } from '../domain/userRules'
+import { assignableRoles, canManage, rolesFor, meFirst, emptyUserForm, formFromUser, fullName, toAccessInput, toCreateInput, toUpdateInput, usersFor } from '../domain/userRules'
 import { initialsOf } from '@/features/settings/domain/profile'
 import { userService } from '../services/userService'
 import type { User } from '../schemas'
@@ -127,12 +127,15 @@ export function UsersPage({ form }: { /** The form of a main POS, in place of th
           <UserForm
             key={target === 'new' ? 'new' : target.id}
             initial={target === 'new' ? emptyUserForm(assignableRoles(me?.role)[0]) : formFromUser(target, target.id === me?.id)}
+            locationId={target === 'new' ? '' : (target.locationId ?? '')}
+            hasPin={target === 'new' ? undefined : target.hasPin === true}
             roles={target === 'new' ? assignableRoles(me?.role) : rolesFor(me, target)}
             lockPhone={target !== 'new' && target.id === me?.id}
             submitLabel={target === 'new' ? t('form.saveUser') : t('form.updateUser')}
-            onSubmit={async (values) => {
-              if (target === 'new') await userService.create(toCreateInput(values))
-              else await userService.update(toUpdateInput(target.id, values, target.id === me?.id))
+            onSubmit={async (values, access) => {
+              const till = toAccessInput(access, values.role)
+              if (target === 'new') await userService.create({ ...toCreateInput(values), ...till })
+              else await userService.update({ ...toUpdateInput(target.id, values, target.id === me?.id), ...till })
               setTarget(null)
               await state.refetch()
             }}

@@ -23,10 +23,12 @@ import {
   assignableRoles,
   canEditPerson,
   canManage,
+  cleanPin,
   emptyUserForm,
   formFromUser,
   fullName,
   isAdminRole,
+  isPin,
   toCreateInput,
   toUpdateInput,
   validateUserForm,
@@ -35,7 +37,7 @@ import {
 import type { UserFormProps } from '@/features/user/pages/UsersPage'
 import type { User } from '@/features/user/schemas'
 import { userService } from '@/features/user/services/userService'
-import { cleanPin, isPin, PIN_ERRORS, RFID_ERRORS } from '../domain/userAccess'
+import { PIN_ERRORS, RFID_ERRORS } from '../domain/userAccess'
 import { useErrorText } from '../hooks/useWork'
 import { userAccessService } from '../services/userAccessService'
 import { useMainDataStore } from '../store/useMainDataStore'

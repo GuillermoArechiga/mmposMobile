@@ -15,7 +15,7 @@ import { OrderStatusBadge } from '@/features/order/components/OrderStatusBadge'
 import type { FeedOrder } from '@/features/report/schemas'
 
 /** What was sold on one order; removed lines stay visible, struck through. */
-function OrderLines({ items }: { items: FeedOrder['items'] }) {
+function OrderLines({ items, discount }: Pick<FeedOrder, 'items' | 'discount'>) {
   const { t } = useTranslation('reportToday')
   const format = useFormatters()
   if (items.length === 0) {
@@ -45,6 +45,16 @@ function OrderLines({ items }: { items: FeedOrder['items'] }) {
           </View>
         )
       })}
+      {discount > 0 ? (
+        <View style={styles.lineRow}>
+          <Text variant="caption" style={[styles.flex, styles.discount]}>
+            {t('orders:itemsTable.discount')}
+          </Text>
+          <Text variant="caption" weight="semibold">
+            −{format.money(discount)}
+          </Text>
+        </View>
+      ) : null}
     </View>
   )
 }
@@ -92,7 +102,7 @@ export function TodayOrders({ orders, total }: { orders: FeedOrder[]; total: num
                   </View>
                   <ChevronDown size={14} color={theme.color.textMuted} style={open ? styles.flip : undefined} />
                 </Pressable>
-                {open ? <OrderLines items={o.items} /> : null}
+                {open ? <OrderLines items={o.items} discount={o.discount} /> : null}
               </View>
             )
           })}
@@ -114,5 +124,6 @@ const styles = StyleSheet.create({
   flip: { transform: [{ rotate: '180deg' }] },
   lines: { gap: theme.space.sm, paddingLeft: 52 },
   lineRow: { flexDirection: 'row', alignItems: 'baseline', gap: theme.space.sm },
-  qty: { width: 34 }
+  qty: { width: 34 },
+  discount: { paddingLeft: 34 + theme.space.sm }
 })

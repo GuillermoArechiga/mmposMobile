@@ -55,7 +55,7 @@ const TODAY_ORDERS_QUERY = `
   query TodayOrders($filters: ReportFiltersInput, $page: Int, $limit: Int) {
     recentOrders(filters: $filters, page: $page, limit: $limit) {
       items {
-        id status total reportedAt createdAt tableName userName paymentMethods
+        id status discount total reportedAt createdAt tableName userName paymentMethods
         items { id name variationName modifiers { id name action price } quantity unitPrice total deletedAt }
       }
       total

@@ -45,6 +45,18 @@ export function validateUserForm(v: UserFormValues): Partial<Record<'name' | 'em
   return errors
 }
 
+/** What can be typed in the PIN's field: up to 4 digits. */
+export const cleanPin = (text: string): string => text.replace(/\D/g, '').slice(0, 4)
+export const isPin = (pin: string): boolean => /^\d{4}$/.test(pin)
+
+/** What unlocks a till: the location whose tills they use ('' = all of them) and a new PIN ('' = as it is). */
+export type TillAccess = { locationId: string; pin: string }
+
+/** What it adds to a create or an edit. An administrator belongs to every location, so theirs is never sent. */
+export function toAccessInput({ locationId, pin }: TillAccess, role: string): Record<string, unknown> {
+  return { ...(isAdminRole(role) ? null : { locationId: locationId || null }), ...(pin ? { pin } : null) }
+}
+
 const orNull = (text: string): string | null => text.trim() || null
 
 export function toCreateInput(v: UserFormValues) {

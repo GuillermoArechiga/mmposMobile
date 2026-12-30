@@ -176,6 +176,7 @@ export const orderLineSchema = z.object({
 export const feedOrderSchema = z.object({
   id: z.string(),
   status: str,
+  discount: num,
   total: num,
   reportedAt: optStr,
   createdAt: optStr,
