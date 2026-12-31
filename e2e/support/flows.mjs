@@ -22,6 +22,16 @@ export async function unlock(phone, pin = ADMIN_PIN) {
   }
 }
 
+/** Ends at the PIN. The window where iOS offers to keep the password can open over the button and take the touch. */
+export async function pressUseAsMain(phone) {
+  const windows = phone.passwordWindows
+  await phone.findAndTap('Use as main')
+  const asked = await phone.see('Enter your PIN', 20_000).then(() => true, () => false)
+  if (asked) return
+  if (phone.passwordWindows > windows && (await phone.has('Use as main', { button: true }))) await phone.tap('Use as main')
+  await phone.see('Enter your PIN', 60_000)
+}
+
 /** From the first screen to the unlocked till of its location. */
 export async function becomeMain(phone, shop, { kind = 'Store' } = {}) {
   await phone.tap('Main POS')
@@ -33,7 +43,7 @@ export async function becomeMain(phone, shop, { kind = 'Store' } = {}) {
     await phone.findAndTap('Location', { button: true })
     await phone.tap(new RegExp(shop.location.name), { button: true })
   }
-  await phone.findAndTap('Use as main')
+  await pressUseAsMain(phone)
   await unlock(phone)
 }
 

@@ -61,7 +61,15 @@ let diskFullUntil = 0
 let generation = 0
 const downloadWaits = new Map() // photoId → { failures, until }
 const fullDownloads = new Map() // photoId → promise
+const writing = new Set() // promises
 const listeners = new Set()
+
+/** Every file goes through here, so that logout can wait for the ones half done. */
+function writeFile(name, bytes) {
+  const write = photoStore.write(name, bytes).finally(() => writing.delete(write))
+  writing.add(write)
+  return write
+}
 
 // ── Events ───────────────────────────────────────────────────────────────────
 
@@ -120,8 +128,11 @@ export async function savePhoto(input) {
   if (!photoType(bytes)) return { success: false, message: 'PHOTO_INVALID' }
 
   const photoId = newId()
+  const startedIn = generation
   try {
-    await photoStore.write(originalName(photoId), bytes)
+    await writeFile(originalName(photoId), bytes)
+    // Logged out meanwhile: the product it was for is gone too.
+    if (startedIn !== generation) return { success: false, message: 'PHOTO_SAVE_FAILED' }
     queuePhotoUpload(photoId, currentBusinessId())
   } catch (err) {
     console.error('❌ Could not save a photo:', err?.message)
@@ -172,7 +183,7 @@ function downloadFull(photoId) {
       .then(async (bytes) => {
         if (!bytes || startedIn !== generation) return null
         // No room to keep it is no reason not to show it.
-        await photoStore.write(sizeName(photoId, 'full'), bytes).catch(() => {})
+        await writeFile(sizeName(photoId, 'full'), bytes).catch(() => {})
         return { bytes, type: 'image/webp', final: true }
       })
       .catch(() => null)
@@ -261,7 +272,7 @@ async function downloadMissing() {
           waitForDownload(photoId)
           continue
         }
-        await photoStore.write(sizeName(photoId, 'thumb'), bytes)
+        await writeFile(sizeName(photoId, 'thumb'), bytes)
         downloadWaits.delete(photoId)
         if (!files.has(originalName(photoId))) announcePhoto(photoId)
       } catch (err) {
@@ -349,6 +360,8 @@ export async function forgetPhotos() {
   generation += 1
   statusCheckedAt = cleanedAt = 0
   downloadWaits.clear()
+  // One still being written would bring the folder back after it is deleted.
+  await Promise.allSettled([...writing])
   await photoStore
     .removeAll()
     .catch((err) => console.warn('Could not delete the photos:', err?.message))

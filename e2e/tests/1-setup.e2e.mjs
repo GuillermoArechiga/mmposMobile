@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { ADMIN_PIN, DEFAULT_PIN, cloud, eventually, goTo, signIn, test, unlock } from '../support/fixtures.mjs'
+import { ADMIN_PIN, DEFAULT_PIN, cloud, eventually, goTo, signIn, test, unlock, pressUseAsMain } from '../support/fixtures.mjs'
 
 test('a new phone: a wrong password is refused, the right one makes it the main till, and it stays so after closing the app', { start: 'fresh' }, async ({ phone, shop }) => {
   await phone.tap('Main POS')
@@ -10,9 +10,8 @@ test('a new phone: a wrong password is refused, the right one makes it the main 
   await phone.see(/^Which location is this/, 30_000)
   await phone.see('Downtown')
   await phone.tap('Store')
-  await phone.tap('Use as main')
+  await pressUseAsMain(phone)
 
-  await phone.see('Enter your PIN', 60_000)
   await phone.keys('9999')
   await phone.see('Wrong PIN.')
   await phone.keys(ADMIN_PIN)
@@ -49,8 +48,7 @@ test('an administrator who never chose a PIN has to choose one first', { start: 
   await signIn(phone, { email: shop.admin.email })
   await phone.see(/^Which location is this/, 30_000)
   await phone.tap('Store')
-  await phone.tap('Use as main')
-  await phone.see('Enter your PIN', 60_000)
+  await pressUseAsMain(phone)
   await phone.keys(DEFAULT_PIN)
   await phone.see('Create your own PIN')
   await phone.keys('1357')

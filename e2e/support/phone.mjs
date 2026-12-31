@@ -33,6 +33,7 @@ export class Phone {
   #done = []
 
   constructor(udid) {
+    this.passwordWindows = 0
     this.udid = udid
   }
 
@@ -156,6 +157,7 @@ export class Phone {
   /** iOS offers to keep the password in its own window, some moment after signing in. */
   async #refuseSavedPassword() {
     if (!(await this.#match('Save Password?'))) return
+    this.passwordWindows += 1
     const no = await this.#match('Not Now')
     if (no) await this.tapAt(no.x + no.w / 2, no.y + no.h / 2)
   }
