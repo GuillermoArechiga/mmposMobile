@@ -1,15 +1,16 @@
 import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { Check, ChevronDown, Layers, MapPin, Search, Star, X } from 'lucide-react-native'
+import { ChevronDown, Layers, MapPin, Star, X } from 'lucide-react-native'
 import { withOpacity } from '@/shared/theme/color'
 import { identityColors, initialsFor } from '@/shared/theme/identity'
 import { theme } from '@/shared/theme/theme'
+import { ChoiceRow } from '@/shared/ui/ChoicePicker'
 import { EmptyNote } from '@/shared/ui/EmptyNote'
 import { SheetModal } from '@/shared/ui/SheetModal'
 import { Text } from '@/shared/ui/Text'
-import { TextField } from '@/shared/ui/TextField'
 import { isAnsweredHere } from '@/shared/lan/rpc'
+import { SearchField } from '@/shared/ui/SearchField'
 import { pickableLocations, showsPicker, showsSearch } from '../domain/pickerFilter'
 import { favoriteLocation, type LocationSection } from '../domain/sectionLocation'
 import { useLocationStore, useSectionLocation } from '../store/useLocationStore'
@@ -65,7 +66,7 @@ export function LocationPicker({ section }: { section: LocationSection }) {
       </Pressable>
 
       <SheetModal visible={open} title={t('locationFilter')} onClose={() => { setOpen(false); setSearch('') }}>
-        {showsSearch(activeCount) ? <TextField icon={Search} placeholder={t('searchLocations')} value={search} onChangeText={setSearch} autoCorrect={false} /> : null}
+        {showsSearch(activeCount) ? <SearchField placeholder={t('searchLocations')} value={search} onChangeText={setSearch} /> : null}
         <View style={styles.list}>
           {!search ? (
             <Option favorite={!favorite} onFavorite={() => void setFavorite(section, null)} selected={!selectedId} onPress={() => choose(null)} leading={<IconTile icon={Layers} />} title={t('allLocations')} subtitle={t('locationsCount', { count: activeCount })} />
@@ -95,20 +96,9 @@ function Option({ favorite, onFavorite, selected, onPress, leading, title, subti
   const { t } = useTranslation('nav')
   return (
     <View style={styles.optionRow}>
-      <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected }} style={({ pressed }) => [styles.option, selected ? styles.optionOn : null, pressed && !selected ? styles.pressed : null, dim ? styles.dim : null]}>
-        {leading}
-        <View style={styles.flex}>
-          <Text weight={selected ? 'semibold' : 'medium'} tone={selected ? 'primary' : 'default'} numberOfLines={1}>
-            {title}
-          </Text>
-          {subtitle ? (
-            <Text variant="caption" tone="muted" numberOfLines={1}>
-              {subtitle}
-            </Text>
-          ) : null}
-        </View>
-        {selected ? <Check size={18} color={theme.color.primary} /> : null}
-      </Pressable>
+      <View style={styles.flex}>
+        <ChoiceRow left={leading} label={title} subtitle={subtitle} selected={selected} dim={dim} onPress={onPress} />
+      </View>
       <Pressable onPress={onFavorite} accessibilityRole="button" accessibilityState={{ selected: favorite }} accessibilityLabel={`${title}: ${t(favorite ? 'favoriteLocation' : 'setFavoriteLocation')}`} style={({ pressed }) => [styles.star, pressed ? styles.pressed : null]}>
         <Star size={20} color={favorite ? theme.color.warning : theme.color.textMuted} fill={favorite ? theme.color.warning : 'transparent'} />
       </Pressable>
@@ -155,9 +145,6 @@ const styles = StyleSheet.create({
   list: { gap: theme.space.xs },
   optionRow: { flexDirection: 'row', alignItems: 'center', gap: theme.space.xs },
   star: { width: theme.touch.minTarget, height: theme.touch.minTarget, alignItems: 'center', justifyContent: 'center' },
-  option: { flex: 1, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: theme.space.md, paddingHorizontal: theme.space.md, borderRadius: theme.radius.box },
-  optionOn: { backgroundColor: theme.color.primaryTint },
-  dim: { opacity: 0.6 },
   tile: { width: 36, height: 36, borderRadius: theme.radius.box, alignItems: 'center', justifyContent: 'center', borderWidth: theme.borderWidth },
   iconTile: { borderColor: theme.color.border, backgroundColor: theme.color.page }
 })

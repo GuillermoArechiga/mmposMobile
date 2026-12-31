@@ -58,6 +58,6 @@ export function StaffGate({ roleMessage, children }: { roleMessage?: string; chi
   if (!device?.locationId) return <MainStatus title={t('gate.noLocationTitle')} body={t('gate.noLocationBody')} onRetry={() => void context.refetch()} />
 
   const title = business?.name || mainName || 'mmPos'
-  if (!staff) return <LockScreen title={title} subtitle={mainName} top={<LinkTopBar />} roleMessage={roleMessage} />
+  if (!staff) return <LockScreen title={title} subtitle={mainName} bar={<LinkTopBar />} roleMessage={roleMessage} />
   return <>{children(device.locationId)}</>
 }

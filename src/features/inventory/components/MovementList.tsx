@@ -6,7 +6,6 @@ import { ArrowLeftRight, ListFilter, PackagePlus, ShoppingCart, SlidersHorizonta
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { queryKey } from '@/shared/query/queryState'
-import { withOpacity } from '@/shared/theme/color'
 import { theme } from '@/shared/theme/theme'
 import { Card } from '@/shared/ui/Card'
 import { ChoicePicker } from '@/shared/ui/ChoicePicker'
@@ -14,6 +13,7 @@ import { Pager } from '@/shared/ui/Pager'
 import { QueryBoundary } from '@/shared/ui/QueryBoundary'
 import { Text } from '@/shared/ui/Text'
 import { toneColors } from '@/shared/ui/tone'
+import { IconTile } from '@/shared/ui/IconTile'
 import { useSectionLocation } from '@/features/location/store/useLocationStore'
 import { localDay } from '@/features/order/domain/orderFilters'
 import { MOVEMENTS_PAGE_SIZE, MOVEMENT_TYPES, TYPE_LABEL_KEY, TYPE_TONE, formatMovementQty, groupByDay, movementDirection, movementsPage, movementsPages, systemReasonKey } from '../domain/movements'
@@ -99,9 +99,7 @@ function MovementRow({ movement: m, first }: { movement: Movement; first: boolea
 
   return (
     <View style={[styles.row, first ? null : styles.divider]}>
-      <View style={[styles.icon, { backgroundColor: withOpacity(fg, 0.12) }]}>
-        <Icon size={16} color={fg} />
-      </View>
+      <IconTile icon={Icon} color={fg} />
       <View style={styles.main}>
         <Text weight="semibold" numberOfLines={1}>
           {m.itemName}
@@ -132,7 +130,6 @@ const styles = StyleSheet.create({
   flush: { padding: 0, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: theme.space.md, paddingHorizontal: theme.space.lg, paddingVertical: theme.space.md },
   divider: { borderTopWidth: theme.borderWidth, borderTopColor: theme.color.border },
-  icon: { width: 34, height: 34, borderRadius: theme.radius.box, alignItems: 'center', justifyContent: 'center' },
   main: { flex: 1, gap: 2 },
   right: { alignItems: 'flex-end', gap: 2 },
   amount: { fontSize: theme.fontSize.base }

@@ -2,13 +2,13 @@ import { useState, type ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { Mail, User, type LucideIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
-import { serverText } from '@/i18n/serverText'
-import { toAppError, userMessageKey } from '@/shared/api/errors'
+import { toAppError } from '@/shared/api/errors'
 import { useAutoSave } from '@/shared/hooks/useAutoSave'
 import { theme } from '@/shared/theme/theme'
 import { AutoSaveStatus } from '@/shared/ui/AutoSaveStatus'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
+import { useErrorText } from '@/shared/hooks/useErrorText'
 import type { AuthUser } from '@/features/auth/schemas'
 import { useAuthStore } from '@/features/auth/store/useAuthStore'
 import { LockedPhoneField } from '@/features/user/components/LockedPhoneField'
@@ -21,6 +21,7 @@ import { userService } from '@/features/user/services/userService'
  * mid-edit still saves the last change (useAutoSave flushes on unmount).
  */
 export function ProfileEditor({ user }: { user: AuthUser }) {
+  const errorText = useErrorText()
   const { t } = useTranslation('settings')
   const { t: tUser } = useTranslation('user')
   const patchUser = useAuthStore((s) => s.patchUser)
@@ -41,7 +42,7 @@ export function ProfileEditor({ user }: { user: AuthUser }) {
   return (
     <>
       <View style={styles.status}>
-        <AutoSaveStatus saving={saving} invalid={invalid} error={failure ? (serverText(failure.serverMessage) ?? tUser(userMessageKey(failure))) : null} />
+        <AutoSaveStatus saving={saving} invalid={invalid} error={errorText(failure)} />
       </View>
 
       <Group icon={User} title={t('profile.personal')} hint={t('profile.personalHint')}>

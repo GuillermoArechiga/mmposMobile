@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { Pressable, StyleSheet, TextInput, View } from 'react-native'
-import { Check, ChevronDown } from 'lucide-react-native'
+import { ChevronDown } from 'lucide-react-native'
 import { PHONE_PREFIXES } from '../data/phonePrefixes'
 import { regionNamer } from '../format/countryNames.ts'
 import { withOpacity } from '../theme/color'
 import { theme } from '../theme/theme'
+import { ChoiceRow, choiceListStyle } from './ChoicePicker'
 import { CountryFlag } from './CountryFlag'
 import { fieldStyles } from './TextField'
 import { SheetModal } from './SheetModal'
@@ -65,30 +66,21 @@ export function PhoneInput({ label, prefix, number, onPrefixChange, onNumberChan
         </Text>
       ) : null}
       <SheetModal visible={open} title={pickerTitle} onClose={() => setOpen(false)}>
-        {PHONE_PREFIXES.map((p) => {
-          const on = p.value === selected.value
-          return (
-            <Pressable
+        <View style={choiceListStyle}>
+          {PHONE_PREFIXES.map((p) => (
+            <ChoiceRow
               key={p.value}
-              accessibilityRole="button"
-              accessibilityState={{ selected: on }}
+              left={<CountryFlag iso={p.iso} />}
+              label={countryName(p.iso)}
+              detail={p.value}
+              selected={p.value === selected.value}
               onPress={() => {
                 onPrefixChange(p.value)
                 setOpen(false)
               }}
-              style={[styles.option, on ? styles.optionOn : null]}
-            >
-              <CountryFlag iso={p.iso} />
-              <Text tone={on ? 'primary' : 'default'} style={styles.flex} numberOfLines={1}>
-                {countryName(p.iso)}
-              </Text>
-              <Text variant="caption" tone="muted">
-                {p.value}
-              </Text>
-              {on ? <Check size={14} color={theme.color.primary} /> : null}
-            </Pressable>
-          )
-        })}
+            />
+          ))}
+        </View>
       </SheetModal>
     </View>
   )
@@ -102,8 +94,5 @@ const styles = StyleSheet.create({
   prefix: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, paddingLeft: theme.space.md, paddingRight: theme.space.md, alignSelf: 'stretch' },
   code: { color: withOpacity(theme.color.text, 0.8), fontVariant: ['tabular-nums'] },
   divider: { width: 1, alignSelf: 'stretch', marginVertical: theme.space.md, backgroundColor: withOpacity(theme.color.text, 0.15) },
-  input: { flex: 1, minWidth: 0, paddingHorizontal: theme.space.md, paddingVertical: theme.space.md, color: theme.color.text, fontFamily: theme.font.regular, fontSize: 15, fontVariant: ['tabular-nums'] },
-  option: { minHeight: theme.touch.minTarget, flexDirection: 'row', alignItems: 'center', gap: theme.space.md, paddingHorizontal: theme.space.md, borderRadius: theme.radius.selector },
-  optionOn: { backgroundColor: theme.color.primaryTint },
-  flex: { flex: 1 }
+  input: { flex: 1, minWidth: 0, paddingHorizontal: theme.space.md, paddingVertical: theme.space.md, color: theme.color.text, fontFamily: theme.font.regular, fontSize: 15, fontVariant: ['tabular-nums'] }
 })

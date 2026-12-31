@@ -1,8 +1,6 @@
-import { serverText } from '@/i18n/serverText'
 import { ListSkeleton } from '@/shared/ui/Skeleton'
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
-import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
 import type { PageControls } from '@/shared/hooks/pageControls'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { queryKey } from '@/shared/query/queryState'
@@ -12,8 +10,9 @@ import { Card } from '@/shared/ui/Card'
 import { QueryBoundary } from '@/shared/ui/QueryBoundary'
 import { Row } from '@/shared/ui/Row'
 import { SheetModal } from '@/shared/ui/SheetModal'
-import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
+import { ErrorText } from '@/shared/ui/ErrorText'
+import { useWork } from '@/shared/hooks/useWork'
 import { DesktopCategoryList } from '../components/DesktopCategoryList'
 import { categoryApi } from '../services/categoryService'
 import type { CategoryRow } from '../schemas'
@@ -69,20 +68,13 @@ function CategoryForm({ target, onDone, onCancel }: { target: CategoryRow | 'new
   const editing = target === 'new' ? null : target
   const [name, setName] = useState(editing?.name ?? '')
   const [error, setError] = useState<string | null>(null)
-  const [failure, setFailure] = useState<AppError | null>(null)
-  const [busy, setBusy] = useState(false)
+  const { busy, failure, run: attempt } = useWork()
 
   async function run(action: () => Promise<unknown>) {
-    setBusy(true)
-    setFailure(null)
-    try {
+    await attempt(async () => {
       await action()
       onDone()
-    } catch (err) {
-      setFailure(toAppError(err))
-    } finally {
-      setBusy(false)
-    }
+    })
   }
 
   function save() {
@@ -95,11 +87,7 @@ function CategoryForm({ target, onDone, onCancel }: { target: CategoryRow | 'new
   return (
     <>
       <TextField label={t('categoryName')} value={name} onChangeText={setName} error={error} />
-      {failure ? (
-        <Text variant="caption" tone="error">
-          {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
-        </Text>
-      ) : null}
+      <ErrorText error={failure} />
       <Button label={t('categorySave')} onPress={save} loading={busy} />
       {editing ? (
         <Button

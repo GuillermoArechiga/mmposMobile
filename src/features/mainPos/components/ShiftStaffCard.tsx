@@ -8,6 +8,7 @@ import { EmptyNote } from '@/shared/ui/EmptyNote'
 import { ProgressBar } from '@/shared/ui/ProgressBar'
 import { SectionCard } from '@/shared/ui/SectionCard'
 import { Text } from '@/shared/ui/Text'
+import { Avatar } from '@/shared/ui/Avatar'
 import { initialsOf } from '@/features/settings/domain/profile'
 import { fullName, handledBy } from '../domain/shiftTeam'
 import type { ShiftSummary } from '../schemas'
@@ -40,11 +41,7 @@ export function ShiftStaffCard({ staff, orders, totals }: Pick<ShiftSummary, 'st
           const { count, sold } = handledBy(member, orders)
           return (
             <View key={member.id} style={styles.member}>
-              <View style={[styles.avatar, { backgroundColor: withOpacity(color, 0.2) }]}>
-                <Text weight="bold" style={{ color }}>
-                  {initialsOf(member)}
-                </Text>
-              </View>
+              <Avatar initials={initialsOf(member)} color={color} />
               <View style={styles.words}>
                 <Text weight="semibold" numberOfLines={1}>
                   {fullName(member) || t('mainAdmin:history.unknownUser')}
@@ -73,7 +70,6 @@ const styles = StyleSheet.create({
   progress: { flexDirection: 'row' },
   list: { gap: theme.space.md },
   member: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md, padding: theme.space.md, borderRadius: theme.radius.card, borderWidth: theme.borderWidth, borderColor: theme.color.border, backgroundColor: theme.color.page },
-  avatar: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   words: { flex: 1, minWidth: 0, gap: theme.space.xs },
   role: { alignSelf: 'flex-start', overflow: 'hidden', paddingHorizontal: theme.space.md, paddingVertical: theme.space.xs, borderRadius: theme.radius.pill },
   right: { alignItems: 'flex-end' },

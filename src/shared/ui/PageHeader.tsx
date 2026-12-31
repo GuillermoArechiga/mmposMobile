@@ -4,6 +4,7 @@ import type { LucideIcon } from 'lucide-react-native'
 import { withOpacity } from '../theme/color'
 import { theme } from '../theme/theme'
 import { Button } from './Button'
+import { IconTile } from './IconTile'
 import { Text } from './Text'
 
 export type Hue = keyof typeof theme.color.hue | 'primary'
@@ -22,9 +23,7 @@ export function PageHeader({ icon: Icon, hue = 'primary', title, subtitle, actio
   return (
     <View style={styles.wrap}>
       <View style={styles.titleRow}>
-        <View style={[styles.tile, { backgroundColor: withOpacity(color, 0.1) }]}>
-          <Icon size={17} color={color} />
-        </View>
+        <IconTile icon={Icon} color={color} />
         <View style={styles.titles}>
           <Text variant="heading" weight="bold" numberOfLines={1}>
             {title}
@@ -62,7 +61,6 @@ export function PageHeader({ icon: Icon, hue = 'primary', title, subtitle, actio
 const styles = StyleSheet.create({
   wrap: { gap: theme.space.lg },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md },
-  tile: { width: 36, height: 36, borderRadius: theme.radius.box, alignItems: 'center', justifyContent: 'center' },
   titles: { flexShrink: 1 },
   subtitle: { color: withOpacity(theme.color.text, 0.4) },
   actions: { flexDirection: 'row', gap: theme.space.md },

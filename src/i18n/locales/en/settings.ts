@@ -37,8 +37,6 @@ export default {
     removes: 'This permanently removes your name, email, phone, PIN and password. You will not be able to sign in again, and it cannot be undone.',
     keeps: 'Sales, shifts and other records of the business stay with the business, no longer showing your name.',
     password: 'Your password',
-    showPassword: 'Show password',
-    hidePassword: 'Hide password',
     button: 'Delete my account',
     confirmTitle: 'Delete your account?',
     confirmBody: 'This cannot be undone.',

@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
-import { AppState } from 'react-native'
 import { useAuthStore } from '@/features/auth/store/useAuthStore'
+import { onForeground } from '@/shared/hooks/onForeground'
 import { maySync, type ClaimedMain } from '../domain/mainClaim'
 import { useMainDataStore } from '../store/useMainDataStore'
 import { useMainPosStore } from '../store/useMainPosStore'
@@ -40,13 +40,11 @@ export function useMainUpkeep(claimed: ClaimedMain | null) {
     void everything()
     const syncTimer = setInterval(() => void sync(), SYNC_EVERY_MS)
     const checkTimer = setInterval(() => void check(), CHECK_EVERY_MS)
-    const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void everything()
-    })
+    const stopListening = onForeground(() => void everything())
     return () => {
       clearInterval(syncTimer)
       clearInterval(checkTimer)
-      subscription.remove()
+      stopListening()
     }
   }, [claimed, signedIn])
 }

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { theme } from '@/shared/theme/theme'
 import { withOpacity } from '@/shared/theme/color'
-import { Brand } from '@/shared/ui/Brand'
+import { AppBar } from '@/shared/ui/AppBar'
 import { LegalFooter } from '@/shared/ui/LegalFooter'
 import { Screen } from '@/shared/ui/Screen'
 import { Text } from '@/shared/ui/Text'
@@ -10,22 +10,17 @@ import { HomeButton } from '@/features/setup/components/HomeButton'
 import { AppLanguageSwitcher } from '@/features/shell/components/AppLanguageSwitcher'
 
 /**
- * The frame of the sign-in and password-reset screens (the web's AuthShell on a phone): brand row with the language
+ * The frame of the sign-in and password-reset screens (the web's AuthShell on a phone): the app's bar with the language
  * flag on the right, the title block, the form, and the small footer, always at the bottom of the screen.
  */
 export function AuthShell({ title, subtitle, children, below, home = false }: { title: string; subtitle?: string | null; children: ReactNode; below?: ReactNode; /** This device is not in use yet: the main menu is one tap away. */ home?: boolean }) {
   // Logo and language stay put; only what is under them scrolls.
   return (
     <Screen
-      header={
-        <View style={styles.brand}>
-          <Brand size="lg" right={<AppLanguageSwitcher />} />
-        </View>
-      }
+      bar={<AppBar leading={home ? <HomeButton /> : undefined} actions={<AppLanguageSwitcher />} />}
       footer={<LegalFooter />}
     >
       <View style={styles.column}>
-        {home ? <HomeButton /> : null}
         <View style={styles.titles}>
           <Text variant="title">{title}</Text>
           {subtitle ? (
@@ -42,8 +37,7 @@ export function AuthShell({ title, subtitle, children, below, home = false }: { 
 }
 
 const styles = StyleSheet.create({
-  brand: { width: '100%', maxWidth: 400, alignSelf: 'center', paddingTop: theme.space.lg },
-  column: { width: '100%', maxWidth: 400, alignSelf: 'center', gap: theme.space.x3 },
+  column: { width: '100%', maxWidth: 420, alignSelf: 'center', gap: theme.space.x3, paddingTop: theme.space.lg },
   titles: { gap: theme.space.sm },
   subtitle: { color: withOpacity(theme.color.text, 0.5) },
   form: { gap: theme.space.xl },

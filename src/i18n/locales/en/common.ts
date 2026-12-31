@@ -18,6 +18,7 @@ export default {
     notSaved: 'Not saved: check the fields',
   },
   close: 'Close',
+  clearSearch: 'Clear search',
   back: 'Back',
   confirm: 'Confirm',
   search: 'Search',

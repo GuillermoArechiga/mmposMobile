@@ -2,15 +2,16 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import * as Crypto from 'expo-crypto'
 import { useTranslation } from 'react-i18next'
-import { serverText } from '@/i18n/serverText'
-import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
+import { toAppError, type AppError } from '@/shared/api/errors'
 import { SelectField } from '@/shared/ui/SelectField'
 import { theme } from '@/shared/theme/theme'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
 import { isAnsweredHere } from '@/shared/lan/rpc'
+import { ErrorText } from '@/shared/ui/ErrorText'
+import { useWork } from '@/shared/hooks/useWork'
 import { useEffectiveLocationId, useLocationStore } from '@/features/location/store/useLocationStore'
-import { FormActions } from '@/features/item/components/form/FormActions'
+import { FormActions } from '@/shared/ui/FormActions'
 import { itemService } from '@/features/item/services/itemService'
 import { parseCost, planQuickSave, quickAmount } from '../domain/quickInventory'
 import { countDelta, parseCount, parseThreshold } from '../domain/stock'
@@ -117,11 +118,7 @@ export function AdjustForm({ entry, onClose, onDone }: { entry: StockEntry; onCl
       <LocationSelect value={locationId} onChange={setLocationId} />
       <QuantityField label={t('exactQtyLabel')} value={typed} onChange={setTyped} weight={weight} unit={unit} onUnitChange={changeUnit} placeholder={show(record?.quantity ?? 0, weight, unit)} delta={delta} loading={loading} />
       <TextField label={`${t('reasonLabel')} ${t('reasonRequired')}`} value={reason} onChangeText={setReason} placeholder={t('exactQtyPlaceholderReason')} error={error} />
-      {failure ? (
-        <Text variant="caption" tone="error">
-          {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
-        </Text>
-      ) : null}
+      <ErrorText error={failure} />
       <FormActions label={t('save')} onConfirm={() => void save()} onCancel={onClose} loading={busy} disabled={loading || delta === null || delta === 0} />
     </>
   )
@@ -194,11 +191,7 @@ export function ThresholdsForm({ entry, onClose, onDone }: { entry: StockEntry; 
         {t('minStockHint')}
       </Text>
       <TextField label={t('maxStockLabel')} value={max} onChangeText={setMax} keyboardType="decimal-pad" placeholder={t('maxStockPlaceholder')} editable={!loading} />
-      {failure ? (
-        <Text variant="caption" tone="error">
-          {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
-        </Text>
-      ) : null}
+      <ErrorText error={failure} />
       <FormActions label={t('save')} onConfirm={() => void save()} onCancel={onClose} loading={busy} disabled={loading || !Number.isFinite(counted)} />
     </>
   )
@@ -216,8 +209,7 @@ export function AddStockForm({ entry, onClose, onDone }: { entry: StockEntry; on
   const [cost, setCost] = useState('')
   const [note, setNote] = useState('')
   const [invalid, setInvalid] = useState(false)
-  const [failure, setFailure] = useState<AppError | null>(null)
-  const [busy, setBusy] = useState(false)
+  const { busy, failure, run } = useWork()
   // Pressing save again after an error never adds the stock twice; once it is in, only the cost is left.
   const requestIdRef = useRef<string | null>(null)
   const [stockSaved, setStockSaved] = useState(false)
@@ -235,9 +227,7 @@ export function AddStockForm({ entry, onClose, onDone }: { entry: StockEntry; on
     if (!locationId) return
     if (!stockSaved && plan.kind !== 'restock') return setInvalid(true)
     setInvalid(false)
-    setBusy(true)
-    setFailure(null)
-    try {
+    await run(async () => {
       if (!stockSaved && plan.kind === 'restock') {
         requestIdRef.current ??= Crypto.randomUUID()
         await inventoryService.batchRestock({ locationId, items: [{ itemId: entry.itemId, variationId: entry.variationId, quantity: plan.quantity, movementDate: null }], reason: note.trim() || null, requestId: requestIdRef.current })
@@ -249,11 +239,7 @@ export function AddStockForm({ entry, onClose, onDone }: { entry: StockEntry; on
         else await itemService.update({ id: entry.itemId, cost: newCost })
       }
       onDone()
-    } catch (err) {
-      setFailure(toAppError(err))
-    } finally {
-      setBusy(false)
-    }
+    })
   }
 
   return (
@@ -280,11 +266,7 @@ export function AddStockForm({ entry, onClose, onDone }: { entry: StockEntry; on
       ) : null}
       <TextField label={t('restockColumnCost')} value={cost} onChangeText={setCost} keyboardType="decimal-pad" placeholder={t('quickAddCostPlaceholder')} />
       <TextField label={t('quickAddNoteLabel')} value={note} onChangeText={setNote} placeholder={t('quickAddNotePlaceholder')} />
-      {failure ? (
-        <Text variant="caption" tone="error">
-          {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
-        </Text>
-      ) : null}
+      <ErrorText error={failure} />
       <FormActions label={t('save')} onConfirm={() => void save()} onCancel={onClose} loading={busy} disabled={loading} />
     </>
   )

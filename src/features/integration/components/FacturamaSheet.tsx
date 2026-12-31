@@ -1,9 +1,8 @@
 import { useState } from 'react'
-import { Linking, StyleSheet, Switch, View } from 'react-native'
+import { Linking, StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { ExternalLink, Monitor, Users } from 'lucide-react-native'
-import { serverText } from '@/i18n/serverText'
-import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
+import { toAppError, type AppError } from '@/shared/api/errors'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { queryKey } from '@/shared/query/queryState'
 import { theme } from '@/shared/theme/theme'
@@ -13,6 +12,9 @@ import { SelectField } from '@/shared/ui/SelectField'
 import { SheetModal } from '@/shared/ui/SheetModal'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
+import { Toggle } from '@/shared/ui/Toggle'
+import { ErrorText } from '@/shared/ui/ErrorText'
+import { useWork } from '@/shared/hooks/useWork'
 import { useAuthStore } from '@/features/auth/store/useAuthStore'
 import type { Device } from '@/features/device/schemas'
 import { useLocationStore } from '@/features/location/store/useLocationStore'
@@ -142,15 +144,11 @@ function DeviceAssignment({ integrationId }: { integrationId: string }) {
                 {locations.find((l) => l.id === device.locationId)?.name ?? t('facturama.devices.noLocation')}
               </Text>
             </View>
-            <Switch value={assignedIds.has(device.id)} disabled={saving === device.id} onValueChange={(on) => void toggle(device, on)} accessibilityLabel={device.name ?? device.id} trackColor={{ false: theme.color.neutral, true: theme.color.primary }} thumbColor={theme.color.on.primary} />
+            <Toggle value={assignedIds.has(device.id)} disabled={saving === device.id} onChange={(on) => void toggle(device, on)} label={device.name ?? device.id} />
           </View>
         ))
       )}
-      {failure ? (
-        <Text variant="caption" tone="error">
-          {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
-        </Text>
-      ) : null}
+      <ErrorText error={failure} />
     </View>
   )
 }
@@ -165,8 +163,7 @@ function AccountForm({ connection, connections, locations, onDone, onCancel }: F
   const [apiKey, setApiKey] = useState('')
   const [rfc, setRfc] = useState('')
   const [noLocation, setNoLocation] = useState(false)
-  const [failure, setFailure] = useState<AppError | null>(null)
-  const [busy, setBusy] = useState(false)
+  const { busy, failure, run } = useWork()
   // A new location can use the account another one already connected.
   const hasKey = connection ? !connection.needsKey : connections.some((c) => !c.needsKey)
 
@@ -174,18 +171,12 @@ function AccountForm({ connection, connections, locations, onDone, onCancel }: F
     const missing = !connection && !locationId
     setNoLocation(missing)
     if (missing) return
-    setBusy(true)
-    setFailure(null)
-    try {
+    await run(async () => {
       const account = { apiKey: apiKey.trim() || null, rfc: rfc.trim() || null }
       if (connection) await integrationService.updateFacturama({ id: connection.id, ...account })
       else await integrationService.createFacturama({ businessId: user?.business?.id ?? user?.businessId ?? null, locationId, ...account })
       onDone()
-    } catch (e) {
-      setFailure(toAppError(e))
-    } finally {
-      setBusy(false)
-    }
+    })
   }
 
   return (
@@ -202,13 +193,9 @@ function AccountForm({ connection, connections, locations, onDone, onCancel }: F
           <SelectField label={t('form.location')} placeholder={t('form.selectLocation')} value={locationId} options={locations.map((l) => ({ value: l.id, label: l.name }))} onChange={setLocationId} error={noLocation ? t('errors.locationRequired') : null} />
         </>
       )}
-      <TextField label={t('form.apiKey')} value={apiKey} onChangeText={setApiKey} secret showLabel={t('auth:showPassword')} hideLabel={t('auth:hidePassword')} autoCapitalize="none" autoCorrect={false} hint={hasKey ? t(connection ? 'form.keepKey' : 'form.sameAccount') : null} />
+      <TextField label={t('form.apiKey')} value={apiKey} onChangeText={setApiKey} secret autoCapitalize="none" autoCorrect={false} hint={hasKey ? t(connection ? 'form.keepKey' : 'form.sameAccount') : null} />
       <TextField label={t('form.rfc')} value={rfc} onChangeText={setRfc} placeholder={connection?.rfc ?? undefined} autoCapitalize="characters" autoCorrect={false} maxLength={13} hint={t('form.rfcHint')} />
-      {failure ? (
-        <Text variant="caption" tone="error">
-          {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
-        </Text>
-      ) : null}
+      <ErrorText error={failure} />
       <Button label={t(connection ? 'form.saveChanges' : 'form.save')} onPress={() => void save()} loading={busy} />
       <Button variant="ghost" label={t('form.cancel')} onPress={onCancel} disabled={busy} />
     </>

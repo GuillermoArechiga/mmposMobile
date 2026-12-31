@@ -10,7 +10,7 @@ import { KeyValue } from '@/shared/ui/KeyValue'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
 import { cashDifference, expectedCash, type Difference } from '../domain/shiftClose'
-import { useWork } from '../hooks/useWork'
+import { useWork } from '@/shared/hooks/useWork'
 import type { ShiftSummary } from '../schemas'
 import { mainShiftService } from '../services/mainShiftService'
 

@@ -1,13 +1,12 @@
 import { useState } from 'react'
 import { AtSign, BriefcaseBusiness, KeyRound, User } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
-import { serverText } from '@/i18n/serverText'
-import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
 import { Button } from '@/shared/ui/Button'
 import { PhoneField } from '@/shared/ui/PhoneField'
 import { SelectField } from '@/shared/ui/SelectField'
-import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
+import { ErrorText } from '@/shared/ui/ErrorText'
+import { useWork } from '@/shared/hooks/useWork'
 import { useLocationStore } from '@/features/location/store/useLocationStore'
 import { cleanPin, isAdminRole, isPin, validateUserForm, type TillAccess, type UserFormValues } from '../domain/userRules'
 import { LockedPhoneField } from './LockedPhoneField'
@@ -38,23 +37,14 @@ export function UserForm({ initial, locationId, hasPin, roles, submitLabel, onSu
   const [access, setAccess] = useState<TillAccess>({ locationId, pin: '' })
   const [errors, setErrors] = useState<Partial<Record<'name' | 'email' | 'pin', string>>>({})
   const locations = useLocationStore((s) => s.locations).filter((location) => location.isActive || location.id === locationId)
-  const [failure, setFailure] = useState<AppError | null>(null)
-  const [busy, setBusy] = useState(false)
+  const { busy, failure, run } = useWork()
   const set = (patch: Partial<UserFormValues>) => setValues((v) => ({ ...v, ...patch }))
 
   async function submit() {
     const found = { ...validateUserForm(values), ...(access.pin && !isPin(access.pin) ? { pin: 'access.pinDigits' } : null) }
     setErrors(found)
     if (Object.keys(found).length > 0) return
-    setBusy(true)
-    setFailure(null)
-    try {
-      await onSubmit(values, access)
-    } catch (err) {
-      setFailure(toAppError(err))
-    } finally {
-      setBusy(false)
-    }
+    await run(() => onSubmit(values, access))
   }
 
   return (
@@ -76,8 +66,6 @@ export function UserForm({ initial, locationId, hasPin, roles, submitLabel, onSu
             value={access.pin}
             onChangeText={(text) => setAccess((a) => ({ ...a, pin: cleanPin(text) }))}
             secret
-            showLabel={t('auth:showPassword')}
-            hideLabel={t('auth:hidePassword')}
             keyboardType="number-pad"
             // Not a password of whoever holds the phone: the keychain must not offer or keep it.
             textContentType="oneTimeCode"
@@ -87,11 +75,7 @@ export function UserForm({ initial, locationId, hasPin, roles, submitLabel, onSu
           />
         </FormSection>
       ) : null}
-      {failure ? (
-        <Text variant="caption" tone="error">
-          {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
-        </Text>
-      ) : null}
+      <ErrorText error={failure} />
       <Button label={submitLabel} onPress={() => void submit()} loading={busy} />
       {onCancel ? <Button variant="ghost" label={t('form.cancel')} onPress={onCancel} disabled={busy} /> : null}
     </>

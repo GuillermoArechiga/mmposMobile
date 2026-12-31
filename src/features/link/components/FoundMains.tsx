@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native'
-import { Check, Radar, RefreshCw, Store, UtensilsCrossed, WifiOff, type LucideIcon } from 'lucide-react-native'
+import { Radar, RefreshCw, Store, UtensilsCrossed, WifiOff, type LucideIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import type { FoundMain } from '@/shared/lan/discovery'
 import type { DiscoveryStatus } from '@/shared/lan/useDiscoverMains'
@@ -8,6 +8,8 @@ import { Badge } from '@/shared/ui/Badge'
 import { Button } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
 import { Text } from '@/shared/ui/Text'
+import { IconTile } from '@/shared/ui/IconTile'
+import { SelectMark } from '@/shared/ui/SelectMark'
 import { RadarSearch } from './RadarSearch'
 
 /** "192.168.0.232" for http://192.168.0.232:45678 (the default port is not shown). */
@@ -59,9 +61,7 @@ export function FoundMains({ status, searching, found, selectedUrl, minApiVersio
   return (
     <View style={styles.list}>
       <View style={styles.listHead}>
-        <View style={styles.dot}>
-          <Radar size={14} color={theme.color.primary} />
-        </View>
+        <IconTile icon={Radar} tone="primary" size={26} round />
         <Text weight="semibold" style={styles.flex} accessibilityLiveRegion="polite">
           {found.length === 1 ? t('foundOne') : t('foundMany')}
         </Text>
@@ -98,7 +98,7 @@ function MainCard({ main, selected, tooOld, onPick }: { main: FoundMain; selecte
           ) : null}
         </View>
         {main.posType ? <Badge label={restaurant ? t('posTypeRestaurant') : t('posTypeRetail')} tone={selected ? 'primary' : 'neutral'} /> : null}
-        <View style={[styles.radio, selected ? styles.radioOn : null]}>{selected ? <Check size={14} color={theme.color.on.primary} strokeWidth={3} /> : null}</View>
+        <SelectMark selected={selected} />
       </View>
     </Card>
   )
@@ -111,12 +111,9 @@ const styles = StyleSheet.create({
   heroText: { gap: theme.space.xs, alignItems: 'center' },
   list: { gap: theme.space.sm },
   listHead: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
-  dot: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.color.primaryTint },
   cardRow: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md },
   tile: { width: 42, height: 42, borderRadius: theme.radius.box, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.color.neutral },
   tileOn: { backgroundColor: theme.color.primary },
-  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: theme.color.textFaint, alignItems: 'center', justifyContent: 'center' },
-  radioOn: { borderColor: theme.color.primary, backgroundColor: theme.color.primary },
   selected: { borderColor: theme.color.primary, backgroundColor: theme.color.primaryTint },
   dim: { opacity: 0.6 }
 })

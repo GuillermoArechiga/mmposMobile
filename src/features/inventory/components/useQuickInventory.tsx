@@ -2,14 +2,12 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import * as Crypto from 'expo-crypto'
 import { StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { Package, PackagePlus, ScanBarcode, Search, SlidersHorizontal, X } from 'lucide-react-native'
-import { serverText } from '@/i18n/serverText'
-import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
+import { Package, PackagePlus, ScanBarcode, SlidersHorizontal, X } from 'lucide-react-native'
+import { toAppError, type AppError } from '@/shared/api/errors'
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue'
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { queryKey } from '@/shared/query/queryState'
-import { withOpacity } from '@/shared/theme/color'
 import { theme } from '@/shared/theme/theme'
 import { Alert } from '@/shared/ui/Alert'
 import { useBarcodeScan } from '@/shared/ui/BarcodeScanButton'
@@ -21,6 +19,9 @@ import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { Bone, ListSkeleton, SkeletonGroup } from '@/shared/ui/Skeleton'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
+import { useErrorText } from '@/shared/hooks/useErrorText'
+import { IconTile } from '@/shared/ui/IconTile'
+import { SearchField } from '@/shared/ui/SearchField'
 import { parseCost, planQuickSave, previewDelta, quickAmount, resolveScannedEntry, startingAmount, type Confirmation, type QuickMode, type QuickSaveInput } from '../domain/quickInventory'
 import { entryTitle, type RestockEntry } from '../domain/restock'
 import { defaultWeightUnit, formatKgAs, toKg, type WeightUnit } from '../domain/weightUnits'
@@ -47,6 +48,7 @@ export type QuickInventorySource = {
  * `content`; `refresh` re-reads what is on screen.
  */
 export function useQuickInventory(source: QuickInventorySource): { content: ReactNode; refresh: () => Promise<unknown> } {
+  const errorText = useErrorText()
   const { t } = useTranslation('inventory')
   const { t: tAll } = useTranslation()
   const format = useFormatters()
@@ -188,7 +190,7 @@ export function useQuickInventory(source: QuickInventorySource): { content: Reac
     }
   }
 
-  const failureText = failure ? (serverText(failure.serverMessage) ?? tAll(userMessageKey(failure))) : null
+  const failureText = errorText(failure)
 
   const content = (
     <>
@@ -204,18 +206,12 @@ export function useQuickInventory(source: QuickInventorySource): { content: Reac
             <Text variant="label">{t('quickAddOrSearch')}</Text>
             <View style={styles.rule} />
           </View>
-          <TextField
-            icon={Search}
+          <SearchField
             placeholder={t('quickAddSearchPlaceholder')}
             value={query}
             onChangeText={setQuery}
-            onClear={() => setQuery('')}
-            clearLabel={t('quickClearSearch')}
             onSubmitEditing={() => void (query.trim() && handleScan(query.trim()))}
             forReader
-            autoCapitalize="none"
-            autoCorrect={false}
-            returnKeyType="search"
           />
           {debounced && locationId !== null ? (
             <QueryBoundary state={search} skeleton={<ListSkeleton rows={3} />} onRetry={() => void search.refetch()} isEmpty={(entries) => entries.length === 0} emptyMessage={t('restockNoResults')}>
@@ -232,9 +228,7 @@ export function useQuickInventory(source: QuickInventorySource): { content: Reac
       ) : (
         <Card style={styles.panel}>
           <View style={styles.head}>
-            <View style={styles.iconTile}>
-              <Package size={18} color={theme.color.hue.teal} />
-            </View>
+            <IconTile icon={Package} color={theme.color.hue.teal} size={40} />
             <View style={styles.flex}>
               <Text weight="bold" numberOfLines={2}>
                 {entryTitle(selected)}
@@ -268,7 +262,7 @@ export function useQuickInventory(source: QuickInventorySource): { content: Reac
               <Text variant="money">{weight ? `${formatKgAs(current, unit)} ${unit}` : format.number(current, 3)}</Text>
             )}
           </View>
-          {!known && stock.error ? <Alert message={serverText(stock.error.serverMessage) ?? tAll(userMessageKey(stock.error))} /> : null}
+          {!known && stock.error ? <Alert message={errorText(stock.error)} /> : null}
 
           {/* Once the stock is in, only the cost can still be changed and sent. */}
           <View style={stockSaved ? styles.locked : styles.group} pointerEvents={stockSaved ? 'none' : 'auto'}>
@@ -318,6 +312,5 @@ const styles = StyleSheet.create({
   group: { gap: theme.space.lg },
   locked: { gap: theme.space.lg, opacity: 0.5 },
   head: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md },
-  iconTile: { width: 40, height: 40, borderRadius: theme.radius.box, alignItems: 'center', justifyContent: 'center', backgroundColor: withOpacity(theme.color.hue.teal, 0.12) },
   stock: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48, paddingHorizontal: theme.space.md, borderRadius: theme.radius.box, backgroundColor: theme.color.page }
 })

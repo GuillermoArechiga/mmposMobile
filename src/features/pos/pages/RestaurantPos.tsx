@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
-import { ArrowLeft, ChevronUp, ClipboardList, LayoutGrid, ShoppingBag } from 'lucide-react-native'
+import { ArrowLeft, ChevronUp, ClipboardList, Pencil, ShoppingBag } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
-import { serverText } from '@/i18n/serverText'
 import { toAppError, userMessageKey } from '@/shared/api/errors'
 import { usePullRefresh } from '@/shared/hooks/usePullRefresh'
 import { useFormatters } from '@/shared/hooks/useFormatters'
@@ -23,6 +22,7 @@ import { SheetModal } from '@/shared/ui/SheetModal'
 import { ResponsiveGrid } from '@/shared/ui/ResponsiveGrid'
 import { CardGridSkeleton } from '@/shared/ui/Skeleton'
 import { Text } from '@/shared/ui/Text'
+import { ErrorText } from '@/shared/ui/ErrorText'
 import { useAddItem, type NewLine } from '../components/AddItemSheets'
 import { MenuBrowser } from '../components/MenuBrowser'
 import { PriceCheckButton } from '../components/PriceCheck'
@@ -31,7 +31,7 @@ import { useFlash, type Flash } from '../components/Flash'
 import { OrderPanel } from '../components/OrderPanel'
 import { PendingOrders } from '../components/PendingOrders'
 import { ToolButton } from '../components/PosToolbar'
-import { AreaChips, StatusLine, StatusTiles, TableCard } from '../components/TableCards'
+import { AreaPicker, StatusFilter, StatusLine, TableCard } from '../components/TableCards'
 import { areItemsLocked, heldTables, tableStatus, type TableStatus } from '../domain/orderRules'
 import { areasOf, buildFloor, busyByArea, countByStatus, elapsedLabel, filterFloor, pickArea } from '../domain/tables'
 import type { Area, Category, MenuItem, Order, PosState, Table } from '../schemas'
@@ -72,8 +72,8 @@ export function RestaurantPos({ shiftId, onBackChange, onTables }: { shiftId: st
 }
 
 /**
- * The floor: how many tables are free, taken, on hold or waiting to pay (tap one to filter), the areas, and every
- * table as a card with its status, time open and total. Pull down to refresh; it also updates itself when another
+ * The floor, from the whole to the part: the area, its tables by status (tap to filter) and each table as a card with
+ * its status, time open and total. The tools stay at the bottom of a phone, by the thumb. Pull down to refresh; it also updates itself when another
  * device changes an order.
  */
 function TablesView({ onOpen, onTables }: { onTables?: () => void; onOpen: (table: Table, orderId: string | null) => void }) {
@@ -95,7 +95,9 @@ function TablesView({ onOpen, onTables }: { onTables?: () => void; onOpen: (tabl
     fetcher: () => posService.areas(locationId),
     enabled: Boolean(locationId)
   })
-  const [chosenArea, setChosenArea] = useState<string | null>(null)
+  const chosenArea = usePosSession((s) => s.area)
+  const setChosenArea = usePosSession((s) => s.setArea)
+  const { isCompact: phone } = useWindowClass()
   const [status, setStatus] = useState<TableStatus | null>(null)
   const [pendingOpen, setPendingOpen] = useState(false)
 
@@ -118,43 +120,56 @@ function TablesView({ onOpen, onTables }: { onTables?: () => void; onOpen: (tabl
 
   if (!tables.data) return <View style={styles.pad}>{tables.error ? <Text tone="error">{t(userMessageKey(toAppError(tables.error)))}</Text> : <CardGridSkeleton count={8} height={128} />}</View>
 
+  // Always the same tools, even with nothing pending: they never change place.
+  const tools = (
+    <>
+      <View style={phone ? styles.tool : null}>
+        <PriceCheckButton />
+      </View>
+      <View style={phone ? styles.tool : null}>
+        <ToolButton icon={ClipboardList} label={t('tables.pendingShort')} name={t('tables.pending')} count={pending.length} tone={pending.length > 0 ? 'warning' : 'neutral'} active={pendingOpen} onPress={() => setPendingOpen(true)} />
+      </View>
+    </>
+  )
+
   return (
-    <ScrollView
-      style={styles.fill}
-      contentContainerStyle={styles.pad}
-      showsVerticalScrollIndicator={false}
-      refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={theme.color.primary} />}
-    >
-      <ContentColumn max="pos" style={styles.column}>
-        <View style={styles.titleRow}>
-          <Text variant="title">{t('tables.title')}</Text>
-          <Text variant="caption" tone="muted">
-            {t('tables.summary', { free: counts.FREE, total: inArea.length })}
-          </Text>
-        </View>
-        {/* Always the same tools, even with nothing pending: they never change place. */}
-        <View style={styles.tools}>
-          <PriceCheckButton />
-          <ToolButton icon={ClipboardList} label={t('tables.pending')} count={pending.length} tone={pending.length > 0 ? 'warning' : 'neutral'} active={pendingOpen} onPress={() => setPendingOpen(true)} />
-          {onTables ? <ToolButton icon={LayoutGrid} label={t('tables.manage')} onPress={onTables} /> : null}
-        </View>
-        <StatusTiles counts={counts} selected={status} onSelect={setStatus} />
-        <AreaChips areas={areas} busy={busy} selected={area} onSelect={setChosenArea} noAreaLabel={t('tables.noArea')} />
-        {floor.length === 0 ? (
-          <EmptyNote>{t('tables.empty')}</EmptyNote>
-        ) : shown.length === 0 ? (
-          <View style={styles.none}>
-            <EmptyNote>{t('tables.none')}</EmptyNote>
-            <Button variant="outline" size="sm" block={false} label={t('tables.showAll')} onPress={() => setStatus(null)} />
+    <View style={styles.fill}>
+      <ScrollView
+        style={styles.fill}
+        contentContainerStyle={styles.pad}
+        showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={theme.color.primary} />}
+      >
+        <ContentColumn max="pos" style={styles.column}>
+          <View style={styles.titleRow}>
+            <View style={styles.titleText}>
+              <Text variant="title">{t('tables.title')}</Text>
+              <Text variant="caption" tone="muted">
+                {t('tables.summary', { taken: floor.length - countByStatus(floor).FREE, total: floor.length })}
+              </Text>
+            </View>
+            {phone ? null : <View style={styles.tabletTools}>{tools}</View>}
+            {onTables ? <IconButton icon={Pencil} label={t('tables.manage')} onPress={onTables} /> : null}
           </View>
-        ) : (
-          <ResponsiveGrid minItem={160} max={6}>
-            {shown.map((entry) => (
-              <TableCard key={entry.table.id} entry={entry} now={now} onPress={() => onOpen(entry.table, entry.order?.id ?? null)} />
-            ))}
-          </ResponsiveGrid>
-        )}
-      </ContentColumn>
+          <AreaPicker areas={areas} busy={busy} selected={area} onSelect={setChosenArea} noAreaLabel={t('tables.noArea')} />
+          <StatusFilter counts={counts} total={inArea.length} selected={status} onSelect={setStatus} />
+          {floor.length === 0 ? (
+            <EmptyNote>{t('tables.empty')}</EmptyNote>
+          ) : shown.length === 0 ? (
+            <View style={styles.none}>
+              <EmptyNote>{t('tables.none')}</EmptyNote>
+              <Button variant="outline" size="sm" block={false} label={t('tables.showAll')} onPress={() => setStatus(null)} />
+            </View>
+          ) : (
+            <ResponsiveGrid minItem={160} max={6}>
+              {shown.map((entry) => (
+                <TableCard key={entry.table.id} entry={entry} now={now} onPress={() => onOpen(entry.table, entry.order?.id ?? null)} />
+              ))}
+            </ResponsiveGrid>
+          )}
+        </ContentColumn>
+      </ScrollView>
+      {phone ? <View style={styles.phoneTools}>{tools}</View> : null}
       <PendingOrders
         visible={pendingOpen}
         orders={pending}
@@ -166,7 +181,7 @@ function TablesView({ onOpen, onTables }: { onTables?: () => void; onOpen: (tabl
           if (table) onOpen(table, order.id)
         }}
       />
-    </ScrollView>
+    </View>
   )
 }
 
@@ -262,33 +277,42 @@ function TableOrder({ table, initialOrderId, shiftId, onBack, ownBack, flash, fl
       />
     ) : null
 
+  const header = (
+    <View style={styles.header}>
+      {ownBack ? <IconButton icon={ArrowLeft} label={t('actions.tables')} onPress={onBack} /> : null}
+      <View style={styles.headerText}>
+        <Text variant="heading" numberOfLines={1}>
+          {table.name}
+        </Text>
+        <StatusLine status={tableStatus(order)} elapsed={elapsedLabel(order?.createdAt, now)} kitchen={order?.kitchen} />
+      </View>
+      {/* Beside the order there is no need: the order itself says it. */}
+      {!split && hasLines && order ? <Text variant="money">{format.money(order.total)}</Text> : null}
+      <PriceCheckButton />
+    </View>
+  )
+  const browser = (
+    <MenuBrowser
+      items={menu.data ?? []}
+      categories={categories.data ?? []}
+      locationId={locationId}
+      inCart={units}
+      onPick={(item) => start(item)}
+      onScan={() => setScanning(true)}
+      onCode={typedCode}
+      disabled={busy || locked}
+    />
+  )
+
   // A tablet (iPad, Android tablet): the menu and the order side by side, the order always in view. No bar and no sheet.
   if (split) {
     const ticketWidth = Math.min(TICKET_WIDTH, Math.round(width * 0.42))
     return (
       <View style={styles.fill}>
-        <View style={styles.header}>
-          {ownBack ? <IconButton icon={ArrowLeft} label={t('actions.tables')} onPress={onBack} /> : null}
-          <View style={styles.headerText}>
-            <Text variant="heading" numberOfLines={1}>
-              {table.name}
-            </Text>
-            <StatusLine status={tableStatus(order)} elapsed={elapsedLabel(order?.createdAt, now)} kitchen={order?.kitchen} />
-          </View>
-          <PriceCheckButton />
-        </View>
+        {header}
         <View style={styles.splitRow}>
           <View style={styles.splitMenu}>
-            <MenuBrowser
-              items={menu.data ?? []}
-              categories={categories.data ?? []}
-              locationId={locationId}
-              inCart={units}
-              onPick={(item) => start(item)}
-              onScan={() => setScanning(true)}
-              onCode={typedCode}
-              disabled={busy || locked}
-            />
+            {browser}
           </View>
           <View style={[styles.splitTicket, { width: ticketWidth }]}>
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.splitTicketBody} keyboardShouldPersistTaps="handled">
@@ -297,11 +321,7 @@ function TableOrder({ table, initialOrderId, shiftId, onBack, ownBack, flash, fl
               ) : (
                 <View style={styles.splitEmpty}>
                   <ScanReady icon={ShoppingBag} label={t('ticket.emptyShort')} />
-                  {error ? (
-                    <Text variant="caption" tone="error" style={styles.errorLine}>
-                      {serverText(error.serverMessage) ?? t(userMessageKey(error))}
-                    </Text>
-                  ) : null}
+                  <ErrorText error={error} style={styles.errorLine} />
                 </View>
               )}
             </ScrollView>
@@ -315,36 +335,13 @@ function TableOrder({ table, initialOrderId, shiftId, onBack, ownBack, flash, fl
 
   return (
     <View style={styles.fill}>
-      <View style={styles.header}>
-        {ownBack ? <IconButton icon={ArrowLeft} label={t('actions.tables')} onPress={onBack} /> : null}
-        <View style={styles.headerText}>
-          <Text variant="heading" numberOfLines={1}>
-            {table.name}
-          </Text>
-          <StatusLine status={tableStatus(order)} elapsed={elapsedLabel(order?.createdAt, now)} kitchen={order?.kitchen} />
-        </View>
-        {hasLines && order ? <Text variant="money">{format.money(order.total)}</Text> : null}
-        <PriceCheckButton />
-      </View>
+      {header}
 
       <View style={styles.body}>
-        <MenuBrowser
-          items={menu.data ?? []}
-          categories={categories.data ?? []}
-          locationId={locationId}
-          inCart={units}
-          onPick={(item) => start(item)}
-          onScan={() => setScanning(true)}
-              onCode={typedCode}
-          disabled={busy || locked}
-        />
+        {browser}
       </View>
 
-      {error && !ticketOpen ? (
-        <Text variant="caption" tone="error" style={styles.errorLine}>
-          {serverText(error.serverMessage) ?? t(userMessageKey(error))}
-        </Text>
-      ) : null}
+      <ErrorText error={ticketOpen ? null : error} style={styles.errorLine} />
 
       {/* The order, always in reach: a button once there is something on it, a quiet hint before that. */}
       <Pressable
@@ -395,12 +392,21 @@ const styles = StyleSheet.create({
   },
   titleRow: {
     flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
+    alignItems: 'center',
     gap: theme.space.md
   },
+  titleText: { flex: 1, minWidth: 0 },
   column: { gap: theme.space.lg },
-  tools: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm },
+  tabletTools: { flexDirection: 'row', gap: theme.space.sm },
+  phoneTools: {
+    flexDirection: 'row',
+    gap: theme.space.sm,
+    paddingHorizontal: theme.gutter,
+    paddingVertical: theme.space.sm,
+    borderTopWidth: theme.borderWidth,
+    borderTopColor: theme.color.border
+  },
+  tool: { flex: 1 },
   none: { gap: theme.space.md, alignItems: 'center' },
   pressed: { opacity: 0.85 },
   header: {

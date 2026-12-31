@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { Pressable, StyleSheet } from 'react-native'
 import { Plus, Puzzle } from 'lucide-react-native'
-import { serverText } from '@/i18n/serverText'
-import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
+import { toAppError } from '@/shared/api/errors'
 import { useAutoSave } from '@/shared/hooks/useAutoSave'
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
@@ -18,11 +17,14 @@ import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { SheetModal } from '@/shared/ui/SheetModal'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
+import { ErrorText } from '@/shared/ui/ErrorText'
+import { useWork } from '@/shared/hooks/useWork'
+import { useErrorText } from '@/shared/hooks/useErrorText'
 import { validModifier } from '../../domain/itemForm'
 import { usePhotoUpload } from '../../hooks/usePhotoUpload'
 import { itemService } from '../../services/itemService'
 import type { Modifier } from '../../schemas'
-import { AutoSaveBar, FormActions } from './FormActions'
+import { AutoSaveBar, FormActions } from '@/shared/ui/FormActions'
 import { DashedEmpty, FormSection } from './FormSection'
 import { PartCard, PartGrid } from './PartCard'
 import { PhotoField } from './PhotoField'
@@ -49,15 +51,10 @@ export function ModifiersSection({ rows, usedIn, onAddNew, onLink, onRemove, onE
   const format = useFormatters()
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState<ModifierRow | null>(null)
-  const [failure, setFailure] = useState<AppError | null>(null)
+  const { failure, run } = useWork()
 
   async function remove(row: ModifierRow) {
-    setFailure(null)
-    try {
-      await onRemove(row)
-    } catch (err) {
-      setFailure(toAppError(err))
-    }
+    await run(() => onRemove(row))
   }
 
   return (
@@ -79,11 +76,7 @@ export function ModifiersSection({ rows, usedIn, onAddNew, onLink, onRemove, onE
           ))}
         </PartGrid>
       )}
-      {failure ? (
-        <Text variant="caption" tone="error">
-          {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
-        </Text>
-      ) : null}
+      <ErrorText error={failure} />
 
       <SheetModal visible={adding} title={t('modifiers.addModifier')} onClose={() => setAdding(false)}>
         {adding ? (
@@ -118,25 +111,12 @@ function AddModifier({ linkedIds, onCancel, onAddNew, onLink }: { linkedIds: str
   const [name, setName] = useState('')
   const [price, setPrice] = useState('')
   const [search, setSearch] = useState('')
-  const [busy, setBusy] = useState(false)
   const [submitted, setSubmitted] = useState(false)
-  const [failure, setFailure] = useState<AppError | null>(null)
+  const { busy, failure, run } = useWork()
   const photo = usePhotoUpload(null)
   const photos = useFormPhotos()
   const list = useLiveQuery<Modifier[]>({ cacheKey: queryKey('all', 'modifiers'), fetcher: () => itemService.modifiers(), enabled: tab === 'existing' })
   const options = (list.data ?? []).filter((m) => !linkedIds.includes(m.id) && matchesSearch(search, m.name))
-
-  async function run(action: () => Promise<void>) {
-    setBusy(true)
-    setFailure(null)
-    try {
-      await action()
-    } catch (err) {
-      setFailure(toAppError(err))
-    } finally {
-      setBusy(false)
-    }
-  }
 
   function addNew() {
     setSubmitted(true)
@@ -186,17 +166,14 @@ function AddModifier({ linkedIds, onCancel, onAddNew, onLink }: { linkedIds: str
           )}
         </>
       )}
-      {failure ? (
-        <Text variant="caption" tone="error">
-          {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
-        </Text>
-      ) : null}
+      <ErrorText error={failure} />
     </>
   )
 }
 
 /** Rename / reprice: autosaves. The modifier is shared, so the sheet says every linked product changes. */
 function EditModifier({ row, usedIn, onSave, onPhoto, onClose }: { row: ModifierRow; usedIn: number; onSave: (name: string, price: number) => Promise<void>; onPhoto: (photoId: string | null) => Promise<void>; onClose: () => void }) {
+  const errorText = useErrorText()
   const { t } = useItemsText()
   const [values, setValues] = useState({ name: row.name, price: String(row.price) })
   const { saving, invalid, error } = useAutoSave({
@@ -214,7 +191,7 @@ function EditModifier({ row, usedIn, onSave, onPhoto, onClose }: { row: Modifier
       <Text variant="caption" tone="muted">
         {t('modifiers.sharedHint')}
       </Text>
-      <AutoSaveBar saving={saving} invalid={invalid} error={failure ? (serverText(failure.serverMessage) ?? t(userMessageKey(failure))) : null} onClose={onClose} />
+      <AutoSaveBar saving={saving} invalid={invalid} error={errorText(failure)} onClose={onClose} />
     </>
   )
 }

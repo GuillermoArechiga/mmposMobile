@@ -2,8 +2,7 @@ import { useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { Coins, Package } from 'lucide-react-native'
-import { serverText } from '@/i18n/serverText'
-import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
+import { toAppError, type AppError } from '@/shared/api/errors'
 import { useAutoSave } from '@/shared/hooks/useAutoSave'
 import { theme } from '@/shared/theme/theme'
 import { AutoSaveStatus } from '@/shared/ui/AutoSaveStatus'
@@ -16,6 +15,8 @@ import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
 import { adminRoute } from '@/shared/navigation/adminRoute'
 import { isAnsweredHere } from '@/shared/lan/rpc'
+import { ErrorText } from '@/shared/ui/ErrorText'
+import { useErrorText } from '@/shared/hooks/useErrorText'
 import type { CategoryRow } from '@/features/category/schemas'
 import { inventoryService } from '@/features/inventory/services/inventoryService'
 import { useLocationStore, useSectionLocation } from '@/features/location/store/useLocationStore'
@@ -45,7 +46,7 @@ import { itemService } from '../services/itemService'
 import type { Item } from '../schemas'
 import { CategoryField } from './form/CategoryField'
 import { CostSection } from './form/CostSection'
-import { AutoSaveBar } from './form/FormActions'
+import { AutoSaveBar } from '@/shared/ui/FormActions'
 import { FormSection } from './form/FormSection'
 import { InventorySection } from './form/InventorySection'
 import { ItemDetails, ProductTypeField } from './form/ItemDetails'
@@ -81,6 +82,7 @@ const nextKey = () => `p${++rowKey}`
  * (ItemAdd, ItemEdit), the cloud console as the web.
  */
 export function ItemForm({ target, variationId = null, categories, onClose, onSaved, onChanged, onOpenExisting }: ItemFormProps) {
+  const errorText = useErrorText()
   const { t } = useItemsText()
   const desktop = useDesktopItems() !== null
   const router = useRouter()
@@ -326,7 +328,7 @@ export function ItemForm({ target, variationId = null, categories, onClose, onSa
   const recipeRows: RecipeRow[] = item
     ? item.recipes.map((r) => ({ key: r.id, ingredientId: r.ingredientId, ingredientVariationId: r.ingredientVariationId, name: r.ingredientName ?? '—', variationName: r.ingredientVariationName, quantity: r.quantity }))
     : pendingRecipes
-  const failureText = saveFailure ? (serverText(saveFailure.serverMessage) ?? t(userMessageKey(saveFailure))) : failure ? (serverText(failure.serverMessage) ?? t(userMessageKey(failure))) : null
+  const failureText = saveFailure ? (errorText(saveFailure)) : errorText(failure)
 
   const reactivationRemoved = () => {
     setReactivation(null)
@@ -427,11 +429,7 @@ export function ItemForm({ target, variationId = null, categories, onClose, onSa
   ) : null
   const createFooter = (
     <View style={styles.footer}>
-      {failure ? (
-        <Text variant="caption" tone="error">
-          {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
-        </Text>
-      ) : null}
+      <ErrorText error={failure} />
       {submitted && photo.state.phase === 'failed' ? (
         <Text variant="caption" tone="error" accessibilityLiveRegion="polite">
           {t('photo.saveBlocked')}

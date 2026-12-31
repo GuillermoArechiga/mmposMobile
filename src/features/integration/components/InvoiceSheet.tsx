@@ -1,8 +1,6 @@
-import { serverText } from '@/i18n/serverText'
 import { FormSkeleton } from '@/shared/ui/Skeleton'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
 import { Button } from '@/shared/ui/Button'
 import { SelectField } from '@/shared/ui/SelectField'
 import { SheetModal } from '@/shared/ui/SheetModal'
@@ -10,6 +8,8 @@ import { SwitchRow } from '@/shared/ui/SwitchRow'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
 import { toneColors } from '@/shared/ui/tone'
+import { ErrorText } from '@/shared/ui/ErrorText'
+import { useWork } from '@/shared/hooks/useWork'
 import { emptyReceiver, invoiceView, normalizeRfc, receiverInput, RFC_LOOKUP_MIN_LENGTH, validateReceiver, type Receiver } from '../domain/invoice'
 import { CFDI_USE_OPTIONS, FISCAL_REGIME_OPTIONS } from '../domain/satCatalogs'
 import { integrationService } from '../services/integrationService'
@@ -35,8 +35,7 @@ function InvoiceBody({ orderId, onClose, onInvoiced }: { orderId: string; onClos
   const [receiver, setReceiver] = useState<Receiver>(emptyReceiver())
   const [errors, setErrors] = useState<Partial<Record<keyof Receiver, string>>>({})
   const [rfcFound, setRfcFound] = useState(false)
-  const [failure, setFailure] = useState<AppError | null>(null)
-  const [busy, setBusy] = useState(false)
+  const { busy, failure, run } = useWork()
 
   useEffect(() => {
     let active = true
@@ -72,16 +71,10 @@ function InvoiceBody({ orderId, onClose, onInvoiced }: { orderId: string; onClos
       setErrors(found)
       if (Object.keys(found).length > 0) return
     }
-    setBusy(true)
-    setFailure(null)
-    try {
+    await run(async () => {
       setInvoice(await integrationService.createInvoice(orderId, receiverInput(useRfc, receiver)))
       onInvoiced?.()
-    } catch (err) {
-      setFailure(toAppError(err))
-    } finally {
-      setBusy(false)
-    }
+    })
   }
 
   const view = invoiceView(invoice, loading)
@@ -119,11 +112,7 @@ function InvoiceBody({ orderId, onClose, onInvoiced }: { orderId: string; onClos
           <TextField label={t('invoice.email')} value={receiver.email} onChangeText={(email) => set({ email })} keyboardType="email-address" autoCapitalize="none" error={err('email')} />
         </>
       )}
-      {failure ? (
-        <Text variant="caption" tone="error">
-          {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
-        </Text>
-      ) : null}
+      <ErrorText error={failure} />
       <Button label={t('invoice.generate')} onPress={() => void generate()} loading={busy} />
       <Button variant="ghost" label={t('form.cancel')} onPress={onClose} disabled={busy} />
     </>

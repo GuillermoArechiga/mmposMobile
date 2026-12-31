@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { RefreshControl, StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useKeepAwake } from 'expo-keep-awake'
-import { ChefHat, Wifi, WifiOff } from 'lucide-react-native'
+import { ChefHat, Wifi } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { toAppError, userMessageKey } from '@/shared/api/errors'
 import { useFormatters } from '@/shared/hooks/useFormatters'
@@ -15,8 +15,9 @@ import { useMainLive } from '@/shared/lan/useMainLive'
 import { queryKey } from '@/shared/query/queryState'
 import { theme } from '@/shared/theme/theme'
 import { Alert } from '@/shared/ui/Alert'
+import { AppBar } from '@/shared/ui/AppBar'
+import { OptionRow } from '@/shared/ui/OptionList'
 import { Badge } from '@/shared/ui/Badge'
-import { Button } from '@/shared/ui/Button'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { ErrorState, LoadingState } from '@/shared/ui/StateViews'
 import { Text } from '@/shared/ui/Text'
@@ -104,54 +105,17 @@ export function KitchenBoard({ stationId, stationName }: { stationId: string | n
   }
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
-      <View style={styles.bar}>
-        <HomeButton compact />
-        <View style={styles.tile}>
-          <ChefHat size={20} color={theme.color.warning} />
-        </View>
-        <View style={styles.titles}>
-          <View style={styles.titleRow}>
-            <Text variant="heading" numberOfLines={1}>
-              {t('title')}
-            </Text>
-            {total > 0 ? <Badge label={String(total)} tone="warning" /> : null}
-          </View>
-          {stationName ? (
-            <Text variant="caption" tone="muted" numberOfLines={1}>
-              {t('station.current', { name: stationName })}
-            </Text>
-          ) : null}
-          <View style={styles.status} accessibilityLiveRegion="polite">
-            {disconnected ? <WifiOff size={14} color={theme.color.error} /> : <Wifi size={14} color={theme.color.success} />}
-            <Text variant="caption" tone={disconnected ? 'error' : 'muted'} numberOfLines={1} style={styles.statusText}>
-              {disconnected ? t('offline') : t('live', { main: mainName ?? 'mmPos' })}
-            </Text>
-          </View>
-          {/* How old the board is only matters when it has stopped updating. */}
-          {disconnected && board.savedAt ? (
-            <Text variant="label" numberOfLines={1}>
-              {t('updated', { time: format.time(new Date(board.savedAt).toISOString()) })}
-            </Text>
-          ) : null}
-        </View>
-        <DeviceOptions
-          extra={
-            stationName
-              ? (close) => (
-                  <Button
-                    variant="outline"
-                    label={t('station.change')}
-                    onPress={() => {
-                      close()
-                      void forgetStation()
-                    }}
-                  />
-                )
-              : undefined
-          }
-        />
-      </View>
+    <SafeAreaView style={styles.safe} edges={['left', 'right', 'bottom']}>
+      <AppBar
+        leading={<HomeButton />}
+        title={stationId && stationName ? `${t('title')} · ${stationName}` : t('title')}
+        badge={total > 0 ? <Badge label={String(total)} tone="warning" /> : null}
+        subtitle={disconnected ? null : t('live', { main: mainName ?? 'mmPos' })}
+        subtitleIcon={<Wifi size={12} color={theme.color.success} />}
+        // How old the board is only matters when it has stopped updating.
+        offline={disconnected ? [t('offline'), board.savedAt ? t('updated', { time: format.time(new Date(board.savedAt).toISOString()) }) : null].filter(Boolean).join(' · ') : null}
+        actions={<DeviceOptions>{stationName ? <OptionRow icon={ChefHat} title={t('station.change')} hint={stationName} onPress={() => void forgetStation()} /> : null}</DeviceOptions>}
+      />
       <View style={styles.body}>
         {failure ? <Alert message={failure} /> : null}
         {body}
@@ -163,21 +127,6 @@ export function KitchenBoard({ stationId, stationName }: { stationId: string | n
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: theme.color.page },
   fill: { flex: 1 },
-  bar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.space.md,
-    paddingHorizontal: theme.gutter,
-    paddingVertical: theme.space.sm,
-    backgroundColor: theme.color.surface,
-    borderBottomWidth: theme.borderWidth,
-    borderBottomColor: theme.color.border
-  },
-  titles: { flex: 1, minWidth: 0 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
-  tile: { width: 36, height: 36, borderRadius: theme.radius.box, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.color.warningTint },
-  status: { flexDirection: 'row', alignItems: 'center', gap: theme.space.xs },
-  statusText: { flexShrink: 1 },
   body: { flex: 1, padding: theme.gutter },
   columns: { flex: 1, flexDirection: 'row', gap: theme.space.lg },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: theme.space.md }

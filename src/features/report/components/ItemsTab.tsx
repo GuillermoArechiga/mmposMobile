@@ -1,7 +1,6 @@
 import { ListSkeleton } from '@/shared/ui/Skeleton'
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
-import { Search } from 'lucide-react-native'
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue'
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
@@ -11,8 +10,8 @@ import type { Column } from '@/shared/ui/DataTable'
 import { QueryBoundary } from '@/shared/ui/QueryBoundary'
 import { Split } from '@/shared/ui/Split'
 import { Text } from '@/shared/ui/Text'
-import { TextField } from '@/shared/ui/TextField'
 import { toneColors } from '@/shared/ui/tone'
+import { SearchField } from '@/shared/ui/SearchField'
 import { itemService } from '@/features/item/services/itemService'
 import { isReady, type ReportFilters } from '../domain/reportFilters'
 import { useReportText } from '../hooks/useReportText'
@@ -85,7 +84,7 @@ export function ItemsTab({ scope }: { scope: Scope }) {
 
   return (
     <>
-      <TextField icon={Search} placeholder={t('sections.searchProducts')} value={search} onChangeText={setSearch} onClear={() => setSearch('')} clearLabel={t('inventory:quickClearSearch')} onScan={(code) => void itemService.nameForCode(code).then(setSearch)} autoCapitalize="none" autoCorrect={false} />
+      <SearchField placeholder={t('sections.searchProducts')} value={search} onChangeText={setSearch} onScan={(code) => void itemService.nameForCode(code).then(setSearch)} />
       <Split
         weights={[3, 2]}
         minWidth={960}

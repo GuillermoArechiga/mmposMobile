@@ -1,6 +1,7 @@
 import { AppError } from './errors.ts'
 import type { GqlDeps } from './gqlClient.ts'
 import type { Validator } from '../lan/rpcClient.ts'
+import { timedFetch } from './timedFetch.ts'
 
 export type RestDeps = Omit<GqlDeps, 'url'> & {
   baseUrl: string
@@ -21,35 +22,31 @@ export function createRestClient(deps: RestDeps) {
   const fetchImpl = deps.fetchImpl ?? fetch
 
   async function send(input: RestRequest<unknown>, token: string | null): Promise<{ status: number; ok: boolean; data: unknown }> {
-    const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), input.timeoutMs ?? deps.timeoutMs ?? DEFAULT_TIMEOUT_MS)
-    try {
-      const res = await fetchImpl(`${deps.baseUrl}${input.path}`, {
-        method: input.method ?? 'GET',
-        signal: controller.signal,
-        headers: {
-          ...(input.bytes ? { 'Content-Type': input.bytes.type } : input.body ? { 'Content-Type': 'application/json' } : {}),
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          'X-App-Platform': 'mobile',
-          'X-App-Version': deps.appVersion
-        },
-        // The app's fetch (Expo's) sends a Uint8Array as it is on iOS and Android, with no file or base64 in between.
-        ...(input.bytes ? { body: input.bytes.data as BodyInit } : input.body ? { body: JSON.stringify(input.body) } : {})
-      })
-      const text = await res.text()
-      let data: unknown = null
-      try {
-        data = JSON.parse(text)
-      } catch {
-        // a proxy's HTML page or an empty body: handled by status / schema below
-      }
-      return { status: res.status, ok: res.ok, data }
-    } catch (err) {
-      const aborted = err instanceof Error && err.name === 'AbortError'
-      throw new AppError(aborted ? 'TIMEOUT' : 'NETWORK', err instanceof Error ? err.message : String(err))
-    } finally {
-      clearTimeout(timer)
+    const init: RequestInit = {
+      method: input.method ?? 'GET',
+      headers: {
+        ...(input.bytes ? { 'Content-Type': input.bytes.type } : input.body ? { 'Content-Type': 'application/json' } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        'X-App-Platform': 'mobile',
+        'X-App-Version': deps.appVersion
+      },
+      // The app's fetch (Expo's) sends a Uint8Array as it is on iOS and Android, with no file or base64 in between.
+      ...(input.bytes ? { body: input.bytes.data as BodyInit } : input.body ? { body: JSON.stringify(input.body) } : {})
     }
+    return timedFetch(`${deps.baseUrl}${input.path}`, init, {
+      fetchImpl,
+      timeoutMs: input.timeoutMs ?? deps.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+      read: async (res) => {
+        const text = await res.text()
+        let data: unknown = null
+        try {
+          data = JSON.parse(text)
+        } catch {
+          // a proxy's HTML page or an empty body: handled by status / schema below
+        }
+        return { status: res.status, ok: res.ok, data }
+      }
+    })
   }
 
   async function request<T>(input: RestRequest<T>): Promise<T> {
@@ -75,19 +72,15 @@ export function createRestClient(deps: RestDeps) {
 
   /** A public file's bytes, or null when the server does not have it. Sent without the session, so it can never end it. */
   async function download(path: string, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<Uint8Array | null> {
-    const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), timeoutMs)
-    try {
-      const res = await fetchImpl(`${deps.baseUrl}${path}`, { signal: controller.signal })
-      if (res.status === 404) return null
-      if (!res.ok) throw new AppError('SERVER', `HTTP ${res.status}`)
-      return new Uint8Array(await res.arrayBuffer())
-    } catch (err) {
-      if (err instanceof AppError) throw err
-      throw new AppError(controller.signal.aborted ? 'TIMEOUT' : 'NETWORK', err instanceof Error ? err.message : String(err))
-    } finally {
-      clearTimeout(timer)
-    }
+    return timedFetch(`${deps.baseUrl}${path}`, {}, {
+      fetchImpl,
+      timeoutMs,
+      read: async (res) => {
+        if (res.status === 404) return null
+        if (!res.ok) throw new AppError('SERVER', `HTTP ${res.status}`)
+        return new Uint8Array(await res.arrayBuffer())
+      }
+    })
   }
 
   return { request, download }

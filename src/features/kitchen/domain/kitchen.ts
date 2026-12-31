@@ -10,18 +10,32 @@ export const KITCHEN_COLUMNS: readonly KitchenColumn[] = ['PENDING', 'IN_PROGRES
 export type KitchenStep = 'start' | 'ready' | 'deliver' | 'undo'
 export const NEXT_STEP: Record<KitchenColumn, KitchenStep> = { PENDING: 'start', IN_PROGRESS: 'ready', READY: 'deliver' }
 
-export type ItemMove = { step: KitchenStep; label: 'start' | 'ready' | 'oneReady' | 'deliver' | 'undo'; quantity: number | null }
+export type ItemMove = { step: KitchenStep; label: 'start' | 'ready' | 'deliver' | 'undo' }
 
 /**
- * What a tap on one product does: the same as the card's button, but only that product (and of several, one more at a
- * time, as they come out). One already done, in a card that is not, goes back. The desktop's `itemTap`.
+ * What a tap on one product does: the same as the card's button, but only that product, all of it (four beers are one
+ * tap). One already done, in a card that is not, goes back. The desktop's `itemTap`.
  */
-export function itemMove(item: { stage: string; quantity: number; soldByWeight: boolean }, column: KitchenColumn): ItemMove {
-  if (item.stage === 'PENDING') return { step: 'start', label: 'start', quantity: null }
-  if (item.stage === 'IN_PROGRESS') {
-    return !item.soldByWeight && item.quantity > 1 ? { step: 'ready', label: 'oneReady', quantity: 1 } : { step: 'ready', label: 'ready', quantity: null }
-  }
-  return column === 'READY' ? { step: 'deliver', label: 'deliver', quantity: null } : { step: 'undo', label: 'undo', quantity: null }
+export function itemMove(item: { stage: string }, column: KitchenColumn): ItemMove {
+  if (item.stage === 'PENDING') return { step: 'start', label: 'start' }
+  if (item.stage === 'IN_PROGRESS') return { step: 'ready', label: 'ready' }
+  return column === 'READY' ? { step: 'deliver', label: 'deliver' } : { step: 'undo', label: 'undo' }
+}
+
+/** Several of a product can also come out one at a time ("one of the four tacos"). */
+export const comesInParts = (item: { stage: string; quantity: number; soldByWeight: boolean }): boolean => item.stage === 'IN_PROGRESS' && !item.soldByWeight && item.quantity > 1
+
+/** What is left to do on a card, apart from what is already done (nothing is "done" once the whole card is ready). */
+export function splitItems<T extends { stage: string }>(items: readonly T[], column: KitchenColumn): { left: T[]; done: T[] } {
+  if (column === 'READY') return { left: [...items], done: [] }
+  return { left: items.filter((i) => i.stage !== 'READY'), done: items.filter((i) => i.stage === 'READY') }
+}
+
+/** What the card's button says: it moves everything left, and says so when that is more than one product. */
+export function cardButton(column: KitchenColumn, left: number): 'start' | 'ready' | 'allReady' | 'deliver' | 'allDelivered' {
+  if (column === 'PENDING') return 'start'
+  if (column === 'IN_PROGRESS') return left > 1 ? 'allReady' : 'ready'
+  return left > 1 ? 'allDelivered' : 'deliver'
 }
 
 /** How urgent an order is by how long it has waited: ok < 10 min, late 10–19, overdue 20 or more (the desktop's). */

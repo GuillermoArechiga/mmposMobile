@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { KeyRound, Trash2 } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
-import { serverText } from '@/i18n/serverText'
 import { toAppError, userMessageKey } from '@/shared/api/errors'
 import { theme } from '@/shared/theme/theme'
 import { Alert } from '@/shared/ui/Alert'
@@ -13,11 +12,13 @@ import { IconButton } from '@/shared/ui/IconButton'
 import { Row } from '@/shared/ui/Row'
 import { ListSkeleton } from '@/shared/ui/Skeleton'
 import { Text } from '@/shared/ui/Text'
+import { useErrorText } from '@/shared/hooks/useErrorText'
 import { staffPinService, type StaffPin } from '../services/staffPinService'
 import { NewPin } from '@/features/pos/components/NewPin'
 
 /** The PIN each person unlocks this main and its linked devices with. */
 export function StaffPins() {
+  const errorText = useErrorText()
   const { t } = useTranslation('mainPos')
   const [staff, setStaff] = useState<StaffPin[] | null>(null)
   const [editing, setEditing] = useState<StaffPin | null>(null)
@@ -25,8 +26,7 @@ export function StaffPins() {
   const [failure, setFailure] = useState<string | null>(null)
 
   const failed = (err: unknown) => {
-    const error = toAppError(err)
-    setFailure(serverText(error.serverMessage) ?? t(userMessageKey(error)))
+    setFailure(errorText(err))
   }
   const load = () => staffPinService.list().then(setStaff)
   useEffect(() => {

@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
-import { Check } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { parseDecimal } from '@/shared/format/parseDecimal'
 import { useFormatters } from '@/shared/hooks/useFormatters'
@@ -13,6 +12,7 @@ import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { SheetModal } from '@/shared/ui/SheetModal'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
+import { SelectMark } from '@/shared/ui/SelectMark'
 import { activeModifiers, activeVariations, addActionFor, asksPrice, isUnitPrice, MAX_UNIT_PRICE, weightToQuantity } from '../domain/menu'
 import type { MenuItem, MenuVariation } from '../schemas'
 
@@ -160,7 +160,7 @@ function Option({ label, detail, selected, onPress, multi, photos, photoId }: { 
       accessibilityState={multi ? { checked: selected } : { selected }}
       style={({ pressed }) => [styles.option, selected ? styles.optionOn : null, pressed ? styles.pressed : null]}
     >
-      <View style={[multi ? styles.box : styles.radio, selected ? styles.markOn : null]}>{selected ? <Check size={13} color={theme.color.on.primary} strokeWidth={3} /> : null}</View>
+      <SelectMark selected={selected} square={multi} />
       {!photos ? null : photoId ? <PhotoThumb source={photos} photoId={photoId} /> : <View style={styles.noPhoto} />}
       <Text weight={selected ? 'semibold' : 'regular'} style={styles.flex}>
         {label}
@@ -293,27 +293,5 @@ const styles = StyleSheet.create({
     borderColor: theme.color.primary,
     backgroundColor: theme.color.primaryTint
   },
-  pressed: { opacity: 0.7 },
-  radio: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    borderWidth: 1.5,
-    borderColor: theme.color.textFaint,
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
-  box: {
-    width: 20,
-    height: 20,
-    borderRadius: 5,
-    borderWidth: 1.5,
-    borderColor: theme.color.textFaint,
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
-  markOn: {
-    borderColor: theme.color.primary,
-    backgroundColor: theme.color.primary
-  }
+  pressed: { opacity: 0.7 }
 })

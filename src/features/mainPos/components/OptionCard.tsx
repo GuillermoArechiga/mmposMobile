@@ -4,6 +4,8 @@ import { withOpacity } from '@/shared/theme/color'
 import { theme } from '@/shared/theme/theme'
 import { Badge } from '@/shared/ui/Badge'
 import { Text } from '@/shared/ui/Text'
+import { IconTile } from '@/shared/ui/IconTile'
+import { SelectMark } from '@/shared/ui/SelectMark'
 
 type Props = {
   title: string
@@ -18,7 +20,7 @@ type Props = {
 }
 
 /** One of a few choices that need a sentence each (the desktop's radio cards). */
-export function OptionCard({ title, body, selected, onPress, disabled, icon: Icon, color = theme.color.primary, tag }: Props) {
+export function OptionCard({ title, body, selected, onPress, disabled, icon, color = theme.color.primary, tag }: Props) {
   return (
     <Pressable
       onPress={selected ? undefined : onPress}
@@ -38,16 +40,10 @@ export function OptionCard({ title, body, selected, onPress, disabled, icon: Ico
         pressed && !selected ? styles.pressed : null
       ]}
     >
-      {Icon ? (
-        <View style={[styles.icon, selected ? { backgroundColor: withOpacity(color, 0.12) } : null]}>
-          <Icon size={20} color={selected ? color : theme.color.textFaint} />
-        </View>
-      ) : (
-        <View style={[styles.radio, selected ? { borderColor: color } : null]}>{selected ? <View style={[styles.dot, { backgroundColor: color }]} /> : null}</View>
-      )}
+      {icon ? <IconTile icon={icon} color={selected ? color : theme.color.textMuted} size={40} /> : <SelectMark selected={selected} color={color} />}
       <View style={styles.words}>
         <View style={styles.title}>
-          <Text weight="semibold" style={selected && Icon ? { color } : null}>
+          <Text weight="semibold" style={selected && icon ? { color } : null}>
             {title}
           </Text>
           {selected && tag ? <Badge tone="primary" label={tag} /> : null}
@@ -73,25 +69,6 @@ const styles = StyleSheet.create({
   },
   disabled: { opacity: theme.opacity.disabled },
   pressed: { borderColor: theme.color.primary },
-  icon: {
-    width: 40,
-    height: 40,
-    borderRadius: theme.radius.card,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: theme.color.page
-  },
-  radio: {
-    width: 20,
-    height: 20,
-    marginTop: 2,
-    borderRadius: 10,
-    borderWidth: 2,
-    borderColor: theme.color.neutral,
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
-  dot: { width: 10, height: 10, borderRadius: 5 },
   title: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: theme.space.sm },
   words: { flex: 1, gap: theme.space.xs }
 })

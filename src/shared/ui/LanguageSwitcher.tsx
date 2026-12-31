@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
-import { Check } from 'lucide-react-native'
 import { theme } from '../theme/theme'
+import { ChoiceRow, choiceListStyle } from './ChoicePicker'
 import { CountryFlag } from './CountryFlag'
 import { SheetModal } from './SheetModal'
 import { Text } from './Text'
@@ -29,28 +29,19 @@ export function LanguageSwitcher<T extends string>({ options, value, onChange, t
         </Text>
       </Pressable>
       <SheetModal visible={open} title={title} onClose={() => setOpen(false)}>
-        <View style={styles.list}>
-          {options.map((o) => {
-            const selected = o.code === value
-            return (
-              <Pressable
-                key={o.code}
-                accessibilityRole="button"
-                accessibilityState={{ selected }}
-                onPress={() => {
-                  setOpen(false)
-                  if (!selected) void onChange(o.code)
-                }}
-                style={[styles.option, selected ? styles.optionOn : null]}
-              >
-                <CountryFlag iso={o.flag} scale={1.2} />
-                <Text weight={selected ? 'semibold' : 'medium'} tone={selected ? 'primary' : 'default'} style={styles.flex}>
-                  {o.label}
-                </Text>
-                {selected ? <Check size={16} color={theme.color.primary} /> : null}
-              </Pressable>
-            )
-          })}
+        <View style={choiceListStyle}>
+          {options.map((o) => (
+            <ChoiceRow
+              key={o.code}
+              left={<CountryFlag iso={o.flag} scale={1.2} />}
+              label={o.label}
+              selected={o.code === value}
+              onPress={() => {
+                setOpen(false)
+                if (o.code !== value) void onChange(o.code)
+              }}
+            />
+          ))}
         </View>
       </SheetModal>
     </>
@@ -60,9 +51,5 @@ export function LanguageSwitcher<T extends string>({ options, value, onChange, t
 const styles = StyleSheet.create({
   button: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, paddingHorizontal: theme.space.md, borderRadius: theme.radius.selector },
   pressed: { backgroundColor: theme.color.surface },
-  code: { color: theme.color.textSecondary },
-  list: { gap: theme.space.xs },
-  option: { minHeight: theme.touch.button, flexDirection: 'row', alignItems: 'center', gap: theme.space.md, paddingHorizontal: theme.space.md, borderRadius: theme.radius.box },
-  optionOn: { backgroundColor: theme.color.primaryTint },
-  flex: { flex: 1 }
+  code: { color: theme.color.textSecondary }
 })

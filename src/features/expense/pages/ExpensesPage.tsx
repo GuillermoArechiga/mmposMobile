@@ -1,10 +1,8 @@
-import { serverText } from '@/i18n/serverText'
 import { DashboardSkeleton } from '@/shared/ui/Skeleton'
-import { History as HistoryIcon, Plus as PlusIcon, RotateCcw as RotateCcwIcon, Wallet as WalletIcon, Wallet } from 'lucide-react-native'
+import { History as HistoryIcon, Pause, Pencil, Play, Plus as PlusIcon, RotateCcw as RotateCcwIcon, Trash2, Wallet as WalletIcon, Wallet } from 'lucide-react-native'
 import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { queryKey } from '@/shared/query/queryState'
 import { theme } from '@/shared/theme/theme'
@@ -12,10 +10,12 @@ import { Button } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
 import { confirmAction } from '@/shared/ui/confirm'
 import { MonthStepper } from '@/shared/ui/MonthStepper'
+import { OptionGroup, OptionRow } from '@/shared/ui/OptionList'
 import { QueryBoundary } from '@/shared/ui/QueryBoundary'
 import { SectionCard } from '@/shared/ui/SectionCard'
 import { SheetModal } from '@/shared/ui/SheetModal'
 import { Text } from '@/shared/ui/Text'
+import { useWork } from '@/shared/hooks/useWork'
 import { AppScreen } from '@/features/shell/components/AppScreen'
 import { BreakEvenPanel } from '../components/BreakEvenPanel'
 import { categoryMeta } from '../components/categoryMeta'
@@ -35,19 +35,16 @@ export function ExpensesPage() {
   const [form, setForm] = useState<FormTarget | null>(null)
   const [history, setHistory] = useState<{ id: string; name: string } | 'all' | null>(null)
   const [menu, setMenu] = useState<Expense | null>(null)
-  const [actionError, setActionError] = useState<AppError | null>(null)
+  const { failure: actionError, run: attempt } = useWork()
 
   const state = useLiveQuery<MonthData>({ cacheKey: queryKey('all', 'expenses', { month }), fetcher: () => expenseService.month(month) })
   const isThisMonth = month === currentMonth()
 
   async function run(action: () => Promise<void>) {
-    setActionError(null)
-    try {
+    await attempt(async () => {
       await action()
       await state.refetch()
-    } catch (err) {
-      setActionError(toAppError(err))
-    }
+    })
   }
 
   // Asked over the open menu, closed only once confirmed: iOS takes the question away with a sheet that is closing.
@@ -83,7 +80,7 @@ export function ExpensesPage() {
       />
       {!isThisMonth ? <Button variant="ghost" size="sm" icon={RotateCcwIcon} label={t('thisMonth')} onPress={() => setMonth(currentMonth())} /> : null}
       {actionError ? (
-        <Text tone="error">{serverText(actionError.serverMessage) ?? t(userMessageKey(actionError))}</Text>
+        <Text tone="error">{actionError}</Text>
       ) : null}
 
       <QueryBoundary state={state} skeleton={<DashboardSkeleton />} onRetry={() => void state.refetch()}>
@@ -129,18 +126,18 @@ export function ExpensesPage() {
       <SheetModal visible={menu !== null} title={menu?.name ?? ''} onClose={() => setMenu(null)}>
         {menu ? (
           <>
-            <Button label={t('common:edit')} onPress={() => { setForm({ expense: menu }); setMenu(null) }} />
-            <Button
-              variant="outline"
-              label={menu.isActive ? t('pause') : t('resume')}
-              onPress={() => {
-                const target = menu
-                setMenu(null)
-                void run(() => expenseService.update({ id: target.id, isActive: !target.isActive, effectiveFrom: month }))
-              }}
-            />
-            <Button variant="outline" label={t('history.button')} onPress={() => { setHistory({ id: menu.id, name: menu.name }); setMenu(null) }} />
-            <Button variant="danger" label={t('common:delete')} onPress={() => askDelete(menu)} />
+            <OptionGroup>
+              <OptionRow icon={Pencil} title={t('common:edit')} onPress={() => setForm({ expense: menu })} />
+              <OptionRow
+                icon={menu.isActive ? Pause : Play}
+                title={menu.isActive ? t('pause') : t('resume')}
+                onPress={() => void run(() => expenseService.update({ id: menu.id, isActive: !menu.isActive, effectiveFrom: month }))}
+              />
+              <OptionRow icon={HistoryIcon} title={t('history.button')} onPress={() => setHistory({ id: menu.id, name: menu.name })} />
+            </OptionGroup>
+            <OptionGroup>
+              <OptionRow danger asks icon={Trash2} title={t('common:delete')} onPress={() => askDelete(menu)} />
+            </OptionGroup>
           </>
         ) : null}
       </SheetModal>

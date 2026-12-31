@@ -1,10 +1,11 @@
-import { StyleSheet, Switch, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { ChevronDown, ChevronUp, Pencil, Users } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { useWindowClass } from '@/shared/layout/useWindowClass'
 import { theme } from '@/shared/theme/theme'
 import { IconButton } from '@/shared/ui/IconButton'
 import { Text } from '@/shared/ui/Text'
+import { Toggle } from '@/shared/ui/Toggle'
 import type { MainArea, MainTable } from '../schemas'
 
 type LineProps = {
@@ -47,13 +48,11 @@ export function TableLine({ table, index, count, busy, onEdit, onMove, onShow }:
       <View style={styles.actions}>
         {on ? <Arrows name={table.name} index={index} count={count} busy={busy} onMove={onMove} /> : null}
         <IconButton icon={Pencil} label={`${t('common:edit')}: ${table.name}`} onPress={onEdit} />
-        <Switch
+        <Toggle
           value={on}
-          onValueChange={onShow}
+          onChange={onShow}
           disabled={busy}
-          accessibilityLabel={`${t('tables.showOnPos')}: ${table.name}`}
-          trackColor={{ false: theme.color.neutral, true: theme.color.primary }}
-          thumbColor={theme.color.on.primary}
+          label={`${t('tables.showOnPos')}: ${table.name}`}
         />
       </View>
     </View>

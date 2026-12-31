@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Plus, Shapes } from 'lucide-react-native'
-import { serverText } from '@/i18n/serverText'
-import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
+import { toAppError, type AppError } from '@/shared/api/errors'
 import { useAutoSave } from '@/shared/hooks/useAutoSave'
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { Button } from '@/shared/ui/Button'
@@ -9,6 +8,9 @@ import { confirmAction } from '@/shared/ui/confirm'
 import { SheetModal } from '@/shared/ui/SheetModal'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
+import { ErrorText } from '@/shared/ui/ErrorText'
+import { useWork } from '@/shared/hooks/useWork'
+import { useErrorText } from '@/shared/hooks/useErrorText'
 import { findCodeConflicts } from '../domain/duplicates'
 import { useCatalog } from '../hooks/useCatalog'
 import { usePhotoUpload } from '../hooks/usePhotoUpload'
@@ -16,7 +18,7 @@ import { emptyVariationForm, toVariationPayload, validateVariationForm, type Var
 import { itemService } from '../services/itemService'
 import type { Item, Variation } from '../schemas'
 import { CostSection } from './form/CostSection'
-import { AutoSaveBar, FormActions } from './form/FormActions'
+import { AutoSaveBar, FormActions } from '@/shared/ui/FormActions'
 import { DashedEmpty, FormSection } from './form/FormSection'
 import { PartCard, PartGrid } from './form/PartCard'
 import { PriceField, VariationFields } from './form/VariationFields'
@@ -36,20 +38,17 @@ export function VariationsSection({ item, onChanged, initialId = null, trackSwit
   const { t } = useItemsText()
   const format = useFormatters()
   const [target, setTarget] = useState<Variation | 'new' | null>(() => item.variations.find((v) => v.id === initialId) ?? null)
-  const [failure, setFailure] = useState<AppError | null>(null)
+  const { failure, run } = useWork()
   const active = item.variations.filter((v) => v.isActive)
   // The sheet's own product is replaced by its live copy, so variations added a moment ago count too.
   const loaded = useCatalog()
   const catalog = loaded.map((i) => (i.id === item.id ? item : i))
 
   async function remove(id: string) {
-    setFailure(null)
-    try {
+    await run(async () => {
       await itemService.deleteVariation(id)
       await onChanged()
-    } catch (err) {
-      setFailure(toAppError(err))
-    }
+    })
   }
 
   return (
@@ -72,11 +71,7 @@ export function VariationsSection({ item, onChanged, initialId = null, trackSwit
           ))}
         </PartGrid>
       )}
-      {failure ? (
-        <Text variant="caption" tone="error">
-          {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
-        </Text>
-      ) : null}
+      <ErrorText error={failure} />
       {note ? (
         <Text variant="caption" tone="muted">
           {note}
@@ -106,6 +101,7 @@ export function VariationsSection({ item, onChanged, initialId = null, trackSwit
 
 /** Adding saves with a button; editing autosaves (no button, a status line instead). Removing stays a confirmed action. */
 function VariationForm({ itemId, catalog, target, currentCost, onDone, onSaved, onCancel }: { itemId: string; catalog: Item[]; target: Variation | 'new'; currentCost: number | null; onDone: () => Promise<void>; onSaved: () => Promise<void>; onCancel: () => void }) {
+  const errorText = useErrorText()
   const { t } = useItemsText()
   const editing = target === 'new' ? null : target
   const [values, setValues] = useState<VariationFormValues>(() =>
@@ -191,13 +187,9 @@ function VariationForm({ itemId, catalog, target, currentCost, onDone, onSaved, 
         </VariationFields>
       )}
       <PhotoField photo={photo} size="small" hint={t('photo.variationHint')} disabled={busy} />
-      {failure ? (
-        <Text variant="caption" tone="error">
-          {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
-        </Text>
-      ) : null}
+      <ErrorText error={failure} />
       {editing ? (
-        <AutoSaveBar saving={saving} invalid={invalid} error={saveFailure ? (serverText(saveFailure.serverMessage) ?? t(userMessageKey(saveFailure))) : null} onClose={onCancel} />
+        <AutoSaveBar saving={saving} invalid={invalid} error={errorText(saveFailure)} onClose={onCancel} />
       ) : (
         <FormActions label={t('form.save')} onConfirm={() => void create()} onCancel={onCancel} loading={busy} disabled={hasTaken} />
       )}

@@ -1,11 +1,10 @@
 import { useRef, useState } from 'react'
 import * as Crypto from 'expo-crypto'
-import { serverText } from '@/i18n/serverText'
-import { toAppError, userMessageKey } from '@/shared/api/errors'
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { queryKey } from '@/shared/query/queryState'
 import { todayDay } from '@/shared/ui/DateField'
+import { useErrorText } from '@/shared/hooks/useErrorText'
 import { itemService } from '@/features/item/services/itemService'
 import { resolveScannedEntry } from '../domain/quickInventory'
 import { costLines, sameUnit, toBatchItems, validLines, type RestockEntry, type RestockLine } from '../domain/restock'
@@ -25,6 +24,7 @@ type Options = { stock: readonly StockCount[]; locationId: string | null; source
 
 /** A delivery being typed in: find products, give each an amount (and a new cost), confirm them together. */
 export function useRestock({ stock, locationId, source, clearOnAdd = false, onDone }: Options) {
+  const errorText = useErrorText()
   const { t } = useInventoryText()
   const [query, setQuery] = useState('')
   const debounced = useDebouncedValue(query.trim(), 350)
@@ -41,8 +41,7 @@ export function useRestock({ stock, locationId, source, clearOnAdd = false, onDo
   const locked = savedCount !== null
 
   const fail = (err: unknown) => {
-    const failure = toAppError(err)
-    setError(serverText(failure.serverMessage) ?? t(userMessageKey(failure)))
+    setError(errorText(err))
   }
 
   function clear() {

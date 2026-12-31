@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Lock } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { toAppError, userMessageKey } from '@/shared/api/errors'
 import { useStaffSession } from '@/shared/lan/staffSession'
 import { theme } from '@/shared/theme/theme'
+import { APP_BAR_HEIGHT, AppBar } from '@/shared/ui/AppBar'
 import { Text } from '@/shared/ui/Text'
+import { IconTile } from '@/shared/ui/IconTile'
 import { PinPad } from '../components/PinPad'
 import { posService } from '../services/posService'
 import { DefaultPinPage } from './DefaultPinPage'
@@ -18,18 +20,19 @@ import { DefaultPinPage } from './DefaultPinPage'
 export function LockScreen({
   title,
   subtitle,
-  top,
+  bar = <AppBar />,
   footer,
   roleMessage
 }: {
   title: string
   subtitle?: string | null
-  /** A linked phone's ways out, above the pad. */
-  top?: React.ReactNode
+  /** The bar of a linked phone, with its ways out; a main POS has only the app's. */
+  bar?: React.ReactNode
   footer?: React.ReactNode
   roleMessage?: string
 }) {
   const { t } = useTranslation('pos')
+  const insets = useSafeAreaInsets()
   const lockedBy = useStaffSession((s) => s.lockedBy)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
@@ -54,14 +57,12 @@ export function LockScreen({
   const reason = lockedBy === 'idle' ? t('lock.idle') : lockedBy === 'main' ? t('lock.main') : null
 
   return (
-    <SafeAreaView style={styles.safe}>
-      {top ? <View style={styles.top}>{top}</View> : null}
+    <SafeAreaView style={styles.safe} edges={['left', 'right', 'bottom']}>
+      {bar}
       <View style={styles.center}>
         <View style={styles.card}>
           <View style={styles.header}>
-            <View style={styles.badge}>
-              <Lock size={22} color={theme.color.primary} />
-            </View>
+            <IconTile icon={Lock} tone="primary" size={48} />
             <Text variant="title" style={styles.text} numberOfLines={1}>
               {title}
             </Text>
@@ -79,15 +80,17 @@ export function LockScreen({
         </View>
       </View>
 
-      {footer ? <View style={styles.footer}>{footer}</View> : null}
+      {/* As much under the pad as the bar takes above it, so the pad is in the middle of the screen, not of what is left. */}
+      {footer ? <View style={styles.footer}>{footer}</View> : <View style={[styles.balance, { height: Math.max(0, insets.top + APP_BAR_HEIGHT - insets.bottom) }]} />}
     </SafeAreaView>
   )
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: theme.color.page, paddingHorizontal: theme.gutter },
-  top: { paddingTop: theme.space.lg },
-  center: { flex: 1, justifyContent: 'center' },
+  safe: { flex: 1, backgroundColor: theme.color.page },
+  // On a small screen the pad keeps its size and the balance gives way.
+  center: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: theme.gutter, paddingVertical: theme.space.sm },
+  balance: { flexShrink: 1 },
   card: {
     width: '100%',
     maxWidth: 420,
@@ -100,7 +103,6 @@ const styles = StyleSheet.create({
     borderColor: theme.color.border
   },
   header: { alignItems: 'center', gap: theme.space.xs },
-  badge: { width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.color.primaryTint, marginBottom: theme.space.xs },
   text: { textAlign: 'center' },
-  footer: { paddingBottom: theme.space.md, alignItems: 'center' }
+  footer: { paddingHorizontal: theme.gutter, paddingBottom: theme.space.md, alignItems: 'center' }
 })

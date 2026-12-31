@@ -67,7 +67,7 @@ const styles = StyleSheet.create({
   wrap: { gap: theme.space.lg },
   text: { textAlign: 'center' },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 12 },
-  dot: { width: 14, height: 14, borderRadius: 7, backgroundColor: theme.color.chrome },
-  dotOn: { backgroundColor: theme.color.primary },
+  dot: { width: 14, height: 14, borderRadius: 7, borderWidth: 1.5, borderColor: theme.color.textFaint },
+  dotOn: { borderColor: theme.color.primary, backgroundColor: theme.color.primary },
   message: { minHeight: 18, marginTop: -theme.space.sm }
 })

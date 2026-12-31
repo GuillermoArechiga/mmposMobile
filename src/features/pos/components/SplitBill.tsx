@@ -11,6 +11,7 @@ import { Button } from '@/shared/ui/Button'
 import { ProgressBar } from '@/shared/ui/ProgressBar'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
+import { IconTile } from '@/shared/ui/IconTile'
 import { evenShares, paidSoFar } from '../domain/orderRules'
 import { guestTotals, SPLIT_WAYS, splitRows } from '../domain/splitBill'
 import type { Order } from '../schemas'
@@ -30,9 +31,7 @@ export function SplitChoice({ onChoose }: { onChoose: (mode: SplitMode) => void 
     <View style={styles.row}>
       {MODES.map(({ mode, icon: Icon, color }) => (
         <Pressable key={mode} onPress={() => onChoose(mode)} accessibilityRole="button" accessibilityLabel={t(`pay.${mode}`)} style={({ pressed }) => [styles.mode, pressed ? styles.pressed : null]}>
-          <View style={[styles.modeIcon, { backgroundColor: withOpacity(color, 0.1) }]}>
-            <Icon size={24} color={color} />
-          </View>
+          <IconTile icon={Icon} color={color} size={48} round />
           <Text variant="caption" weight="semibold" style={styles.center}>
             {t(`pay.${mode}`)}
           </Text>
@@ -280,7 +279,6 @@ const styles = StyleSheet.create({
     borderColor: theme.color.border,
     backgroundColor: theme.color.page
   },
-  modeIcon: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   person: { gap: theme.space.md, padding: theme.space.md, borderRadius: theme.radius.box, borderWidth: theme.borderWidth, borderColor: theme.color.border },
   personRow: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md },
   item: { gap: theme.space.sm, padding: theme.space.md, borderRadius: theme.radius.box, backgroundColor: theme.color.page },

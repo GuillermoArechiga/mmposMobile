@@ -16,7 +16,10 @@ type PosSessionState = {
   isMain: boolean
   /** Retail: THIS phone's open sale (never the location's shared cart, which the desktop till uses). */
   saleId: string | null
+  /** Restaurant: the area this device looks at. Kept here so opening a table, or the lock screen, does not lose it. */
+  area: string | null
   setSaleId: (id: string | null) => void
+  setArea: (area: string) => void
   setContext: (input: { kind: PosKind; locationId: string | null; businessName: string | null; mainName: string | null; isMain?: boolean }) => void
   bump: () => void
   setLiveDown: (down: boolean) => void
@@ -32,7 +35,9 @@ export const usePosSession = create<PosSessionState>((set) => ({
   liveDown: false,
   isMain: false,
   saleId: null,
+  area: null,
   setSaleId: (saleId) => set({ saleId }),
+  setArea: (area) => set({ area }),
   setContext: ({ isMain = false, ...input }) => set({ ...input, isMain }),
   bump: () => set((s) => ({ liveTick: s.liveTick + 1 })),
   setLiveDown: (liveDown) => set({ liveDown })
@@ -49,6 +54,7 @@ registerResettableStore(({ sessionEnded }) => {
     liveTick: 0,
     liveDown: false,
     isMain: false,
-    saleId: null
+    saleId: null,
+    area: null
   })
 })

@@ -38,7 +38,8 @@ import type { UserFormProps } from '@/features/user/pages/UsersPage'
 import type { User } from '@/features/user/schemas'
 import { userService } from '@/features/user/services/userService'
 import { PIN_ERRORS, RFID_ERRORS } from '../domain/userAccess'
-import { useErrorText } from '../hooks/useWork'
+import { useErrorText } from '@/shared/hooks/useErrorText'
+import { useWork } from '@/shared/hooks/useWork'
 import { userAccessService } from '../services/userAccessService'
 import { useMainDataStore } from '../store/useMainDataStore'
 
@@ -124,7 +125,7 @@ function EditUser({ user, onClose, onSaved }: FormProps & { user: User }) {
   const editable = canEditPerson(me, user)
   const roleLocked = isAdminRole(user.role)
   const [values, setValues] = useState<Values>({ ...formFromUser(user, true), locationId: user.locationId ?? '' })
-  const [failure, setFailure] = useState<string | null>(null)
+  const { failure, run } = useWork()
   const errors = validateUserForm(values)
 
   const { saving, invalid, error } = useAutoSave({
@@ -138,14 +139,11 @@ function EditUser({ user, onClose, onSaved }: FormProps & { user: User }) {
   })
 
   const remove = async () => {
-    setFailure(null)
-    try {
+    await run(async () => {
       await userService.remove(user.id)
       await onSaved()
       onClose()
-    } catch (err) {
-      setFailure(errorText(err))
-    }
+    })
   }
 
   return (
@@ -272,8 +270,6 @@ function PinField({ value, onChange, error, hint, disabled = false, onSubmit }: 
       value={value}
       onChangeText={(text) => onChange(cleanPin(text))}
       secret
-      showLabel={t('auth:showPassword')}
-      hideLabel={t('auth:hidePassword')}
       keyboardType="number-pad"
       // Not a password of whoever holds the phone: the keychain must not offer or keep it.
       textContentType="oneTimeCode"

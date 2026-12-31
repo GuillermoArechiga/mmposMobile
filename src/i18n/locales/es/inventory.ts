@@ -136,7 +136,6 @@ export default {
   scanTorch: 'Linterna',
   quickAddSubtitle: 'Escanea o busca un producto, revisa su stock y agrégalo o ajústalo.',
   quickScanning: 'Buscando…',
-  quickClearSearch: 'Borrar búsqueda',
   quickChangeProduct: 'Cambiar',
   quickNoChange: 'Sin cambios: el conteo ya coincide con el stock.',
   tabStock: 'Stock',

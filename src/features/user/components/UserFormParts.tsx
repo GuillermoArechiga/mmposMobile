@@ -7,6 +7,8 @@ import { withOpacity } from '@/shared/theme/color'
 import { theme } from '@/shared/theme/theme'
 import { Badge } from '@/shared/ui/Badge'
 import { Text } from '@/shared/ui/Text'
+import { IconTile } from '@/shared/ui/IconTile'
+import { SelectMark } from '@/shared/ui/SelectMark'
 import { fullName, type UserFormValues } from '../domain/userRules'
 
 const ROLE_ICONS: Record<string, LucideIcon> = {
@@ -49,9 +51,7 @@ export function FormSection({ icon: Icon, title, description, wide = false, chil
   return (
     <View style={[styles.section, wide ? styles.sectionWide : null]}>
       <View style={[styles.sectionHead, wide ? styles.sectionHeadWide : null]}>
-        <View style={styles.sectionIcon}>
-          <Icon size={16} color={theme.color.textMuted} />
-        </View>
+        <IconTile icon={Icon} size={32} />
         <View style={styles.flex}>
           <Text weight="semibold">{title}</Text>
           <Text variant="caption" tone="muted">
@@ -81,7 +81,7 @@ export function RolePicker({ roles, value, onChange }: { roles: readonly string[
                 {t(`roleHints.${role}`)}
               </Text>
             </View>
-            <View style={[styles.radio, chosen ? styles.radioChosen : null]}>{chosen ? <View style={styles.radioDot} /> : null}</View>
+            <SelectMark selected={chosen} />
           </Pressable>
         )
       })}
@@ -115,12 +115,8 @@ const styles = StyleSheet.create({
   sectionWide: { flexDirection: 'row', gap: theme.space.x3 },
   sectionHeadWide: { width: 240 },
   fields: { flex: 1, minWidth: 0, gap: theme.space.lg },
-  sectionIcon: { width: 32, height: 32, borderRadius: theme.radius.box, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.color.page },
   roles: { gap: theme.space.sm },
   role: { minHeight: theme.touch.minTarget, flexDirection: 'row', alignItems: 'center', gap: theme.space.md, padding: theme.space.md, borderRadius: theme.radius.card, borderWidth: theme.borderWidth, borderColor: theme.color.border },
   roleChosen: { borderColor: theme.color.primary, backgroundColor: theme.color.primaryTint },
-  pressed: { backgroundColor: theme.color.page },
-  radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: theme.color.textFaint, alignItems: 'center', justifyContent: 'center' },
-  radioChosen: { borderColor: theme.color.primary },
-  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: theme.color.primary }
+  pressed: { backgroundColor: theme.color.page }
 })

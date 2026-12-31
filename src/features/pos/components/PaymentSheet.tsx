@@ -17,6 +17,7 @@ import { SheetFooter, SheetModal } from '@/shared/ui/SheetModal'
 import { CardGridSkeleton } from '@/shared/ui/Skeleton'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
+import { IconTile } from '@/shared/ui/IconTile'
 import { methodsToCharge } from '../domain/payMethods'
 import { changeFor, paidSoFar, quickCashAmounts, remainingDue, unitCount } from '../domain/orderRules'
 import type { Order, PaymentMethod } from '../schemas'
@@ -140,9 +141,7 @@ function Methods({ methods, due, splits, busy, onPay, onStep }: { methods: Metho
               accessibilityLabel={label}
               style={({ pressed }) => [styles.tile, pressed ? styles.pressed : null, busy ? styles.disabled : null]}
             >
-              <View style={[styles.tileIcon, { backgroundColor: withOpacity(color, 0.1) }]}>
-                <Icon size={24} color={color} />
-              </View>
+              <IconTile icon={Icon} color={color} size={48} round />
               <Text weight="semibold" numberOfLines={1}>
                 {label}
               </Text>
@@ -276,7 +275,6 @@ const styles = StyleSheet.create({
     borderColor: theme.color.border,
     backgroundColor: theme.color.page
   },
-  tileIcon: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   pressed: { borderColor: theme.color.primary, backgroundColor: theme.color.primaryTint },
   disabled: { opacity: theme.opacity.disabled },
   more: { flexDirection: 'row', gap: theme.space.md },

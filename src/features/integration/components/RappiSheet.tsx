@@ -1,11 +1,9 @@
-import { serverText } from '@/i18n/serverText'
 import { ListSkeleton } from '@/shared/ui/Skeleton'
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { CheckCircle2, Webhook, XCircle } from 'lucide-react-native'
 import { API_URL } from '@/shared/config/env'
-import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { queryKey } from '@/shared/query/queryState'
@@ -22,6 +20,8 @@ import { SheetModal } from '@/shared/ui/SheetModal'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
 import { toneColors } from '@/shared/ui/tone'
+import { ErrorText } from '@/shared/ui/ErrorText'
+import { useWork } from '@/shared/hooks/useWork'
 import { useAuthStore } from '@/features/auth/store/useAuthStore'
 import { useLocationStore } from '@/features/location/store/useLocationStore'
 import { emptyDeliveryForm, platformLabel, toCreateInput, toUpdateInput, validateDeliveryForm, webhookUrl, type DeliveryFormValues } from '../domain/deliveryForm'
@@ -60,18 +60,15 @@ export function RappiSheet({ open, onClose, onChanged }: { open: boolean; onClos
 function ConnectionList({ onAdd, onEdit, onChanged }: { onAdd: () => void; onEdit: (c: DeliveryConnection) => void; onChanged: () => void }) {
   const { t } = useTranslation('integrations')
   const locations = useLocationStore((s) => s.locations)
-  const [failure, setFailure] = useState<AppError | null>(null)
+  const { failure, run } = useWork()
   const state = useLiveQuery<DeliveryConnection[]>({ cacheKey: queryKey('all', 'deliveryConnections'), fetcher: () => integrationService.deliveryConnections() })
 
   async function toggle(c: DeliveryConnection) {
-    setFailure(null)
-    try {
+    await run(async () => {
       await integrationService.setDeliveryActive(c.id, !c.isActive)
       await state.refetch()
       onChanged()
-    } catch (err) {
-      setFailure(toAppError(err))
-    }
+    })
   }
 
   return (
@@ -86,7 +83,7 @@ function ConnectionList({ onAdd, onEdit, onChanged }: { onAdd: () => void; onEdi
               </Text>
               <Button label={t('rappi.addConnection')} onPress={onAdd} />
             </View>
-            {failure ? <Text variant="caption" tone="error">{serverText(failure.serverMessage) ?? t(userMessageKey(failure))}</Text> : null}
+            <ErrorText error={failure} />
             {rappi.length === 0 ? (
               <EmptyNote>{t('rappi.noConnections')}</EmptyNote>
             ) : (
@@ -119,8 +116,7 @@ function ConnectionForm({ mode, connection, onCancel, onCreated }: { mode: 'crea
   const locations = useLocationStore((s) => s.locations)
   const [values, setValues] = useState<DeliveryFormValues>(() => ({ ...emptyDeliveryForm(), externalStoreId: connection?.externalStoreId ?? '', locationId: connection?.locationId ?? '' }))
   const [errors, setErrors] = useState<Partial<Record<'locationId' | 'externalStoreId', string>>>({})
-  const [failure, setFailure] = useState<AppError | null>(null)
-  const [busy, setBusy] = useState(false)
+  const { busy, failure, run } = useWork()
   const set = (patch: Partial<DeliveryFormValues>) => setValues((v) => ({ ...v, ...patch }))
   const err = (key: 'locationId' | 'externalStoreId') => (errors[key] ? t(errors[key] as string) : null)
 
@@ -128,20 +124,14 @@ function ConnectionForm({ mode, connection, onCancel, onCreated }: { mode: 'crea
     const found = validateDeliveryForm(values, mode)
     setErrors(found)
     if (Object.keys(found).length > 0) return
-    setBusy(true)
-    setFailure(null)
-    try {
+    await run(async () => {
       if (mode === 'create') {
         onCreated?.(await integrationService.createDelivery(toCreateInput(values, PLATFORM, user?.business?.id ?? user?.businessId ?? null)))
       } else if (connection) {
         await integrationService.updateDelivery(toUpdateInput(connection.id, values))
         onCancel()
       }
-    } catch (e) {
-      setFailure(toAppError(e))
-    } finally {
-      setBusy(false)
-    }
+    })
   }
 
   return (
@@ -167,7 +157,7 @@ function ConnectionForm({ mode, connection, onCancel, onCreated }: { mode: 'crea
       <Text variant="caption" tone="muted">
         {t('form.webhookSecretHint')}
       </Text>
-      {failure ? <Text variant="caption" tone="error">{serverText(failure.serverMessage) ?? t(userMessageKey(failure))}</Text> : null}
+      <ErrorText error={failure} />
       <Button label={mode === 'create' ? t('form.save') : t('form.saveChanges')} onPress={() => void save()} loading={busy} />
       <Button variant="ghost" label={t('form.cancel')} onPress={onCancel} disabled={busy} />
       {mode === 'edit' && connection ? <WebhookEvents connectionId={connection.id} /> : null}

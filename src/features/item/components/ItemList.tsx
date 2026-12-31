@@ -1,11 +1,9 @@
-import { serverText } from '@/i18n/serverText'
 import { ResponsiveGrid } from '@/shared/ui/ResponsiveGrid'
 import { CardGridSkeleton, ListSkeleton } from '@/shared/ui/Skeleton'
-import { CircleDot, LayoutGrid, List, Search, Tags } from 'lucide-react-native'
+import { CircleDot, LayoutGrid, List, Tags } from 'lucide-react-native'
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { toAppError, userMessageKey } from '@/shared/api/errors'
 import type { PageControls } from '@/shared/hooks/pageControls'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { useProgressiveList } from '@/shared/hooks/useProgressiveList'
@@ -17,9 +15,11 @@ import { EmptyState } from '@/shared/ui/StateViews'
 import { QueryBoundary } from '@/shared/ui/QueryBoundary'
 import { Tabs } from '@/shared/ui/Tabs'
 import { Text } from '@/shared/ui/Text'
-import { TextField } from '@/shared/ui/TextField'
 import { TextLink } from '@/shared/ui/TextLink'
 import { toneColors } from '@/shared/ui/tone'
+import { useWork } from '@/shared/hooks/useWork'
+import { SearchField } from '@/shared/ui/SearchField'
+import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue'
 import { categoryApi } from '@/features/category/services/categoryService'
 import { useSectionLocation } from '@/features/location/store/useLocationStore'
 import type { CategoryRow } from '@/features/category/schemas'
@@ -51,19 +51,14 @@ export function ItemList({ controlsRef, onItemsChange, onOpen }: { /** A main PO
   const { isCompact } = useWindowClass()
   const { t: tCommon } = useTranslation('common')
   const [search, setSearch] = useState('')
-  const [debounced, setDebounced] = useState('')
+  const debounced = useDebouncedValue(search.trim(), SEARCH_DEBOUNCE_MS)
   const [categoryId, setCategoryId] = useState<string>(ALL_CATEGORIES)
   const [status, setStatus] = useState<ItemStatus>('active')
   const [view, setView] = useState<ItemsView>('cards')
   const [target, setTarget] = useState<Item | 'new' | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Item | null>(null)
   const [reactivation, setReactivation] = useState<Reactivation | null>(null)
-  const [turnOnError, setTurnOnError] = useState<string | null>(null)
-
-  useEffect(() => {
-    const timer = setTimeout(() => setDebounced(search.trim()), SEARCH_DEBOUNCE_MS)
-    return () => clearTimeout(timer)
-  }, [search])
+  const { failure: turnOnError, run } = useWork()
 
   const state = useLiveQuery<Item[]>({
     cacheKey: queryKey('all', 'items', { search: debounced }),
@@ -121,16 +116,12 @@ export function ItemList({ controlsRef, onItemsChange, onOpen }: { /** A main PO
   // A product whose name, SKU or barcode is now used by another one is not turned on straight away: the user decides
   // what to do first. Compared against every product, not only the ones the search shows.
   const turnOn = async (item: Item) => {
-    setTurnOnError(null)
-    try {
+    await run(async () => {
       const all = await itemService.list()
       if (activationConflicts(all, item).length) return setReactivation({ item, items: all })
       await itemService.setActive(item.id, true)
       await state.refetch()
-    } catch (err) {
-      const failure = toAppError(err)
-      setTurnOnError(serverText(failure.serverMessage) ?? tCommon(userMessageKey(failure)))
-    }
+    })
   }
 
   const reactivated = () => {
@@ -170,17 +161,11 @@ export function ItemList({ controlsRef, onItemsChange, onOpen }: { /** A main PO
   ) : null
   const searchField = (
     <View style={styles.flex}>
-      <TextField
-        icon={Search}
+      <SearchField
         placeholder={t('list.searchPlaceholder')}
         value={search}
         onChangeText={setSearch}
-        onClear={() => setSearch('')}
-        clearLabel={t('list.clearSearch')}
         onScan={setSearch}
-        autoCapitalize="none"
-        autoCorrect={false}
-        returnKeyType="search"
       />
     </View>
   )

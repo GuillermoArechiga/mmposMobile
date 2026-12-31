@@ -12,8 +12,8 @@ type Props = {
   /** Pull-to-refresh. */
   refreshing?: boolean
   onRefresh?: () => void
-  /** Pinned above the scrolling content (titles, filters). */
-  header?: ReactNode
+  /** The AppBar, across the whole width; it covers the top edge. */
+  bar?: ReactNode
   /** Pinned at the bottom of the screen, under the scrolling content. */
   footer?: ReactNode
   /** Safe-area edges to respect; tab screens leave the bottom to the tab bar. */
@@ -23,17 +23,11 @@ type Props = {
 }
 
 /** Page shell: safe areas, page background, the 16px gutter and optional pull-to-refresh. */
-export function Screen({ children, scroll = true, refreshing, onRefresh, header, footer, edges = ['top', 'left', 'right', 'bottom'], max = 'form' }: Props) {
+export function Screen({ children, scroll = true, refreshing, onRefresh, bar, footer, edges = ['top', 'left', 'right', 'bottom'], max = 'form' }: Props) {
   const { gutter } = useWindowClass()
   return (
-    <SafeAreaView style={styles.safe} edges={edges}>
-      {header ? (
-        <View style={[styles.header, { paddingHorizontal: gutter }]}>
-          <ContentColumn max={max} style={styles.headerColumn}>
-            {header}
-          </ContentColumn>
-        </View>
-      ) : null}
+    <SafeAreaView style={styles.safe} edges={bar ? edges.filter((edge) => edge !== 'top') : edges}>
+      {bar}
       {scroll ? (
         <ScrollView
           showsVerticalScrollIndicator={false}
@@ -62,10 +56,8 @@ export function Screen({ children, scroll = true, refreshing, onRefresh, header,
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: theme.color.page },
-  header: { paddingTop: theme.space.lg },
   footer: { paddingTop: theme.space.sm, paddingBottom: theme.space.md },
   content: { padding: theme.gutter },
-  headerColumn: { gap: theme.space.md },
   column: { gap: theme.space.lg },
   fill: { flex: 1 }
 })

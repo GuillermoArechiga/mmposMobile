@@ -1,12 +1,12 @@
 import { StyleSheet, View } from 'react-native'
 import { Banknote, Boxes, DollarSign, Receipt, ShoppingBag, Tags, TrendingUp, Users, type LucideIcon } from 'lucide-react-native'
 import { useFormatters } from '@/shared/hooks/useFormatters'
-import { withOpacity } from '@/shared/theme/color'
 import { theme } from '@/shared/theme/theme'
 import { Card } from '@/shared/ui/Card'
 import { ChangeBadge } from '@/shared/ui/ChangeBadge'
 import { ResponsiveGrid } from '@/shared/ui/ResponsiveGrid'
 import { Text } from '@/shared/ui/Text'
+import { IconTile } from '@/shared/ui/IconTile'
 import { useReportText } from '../hooks/useReportText'
 import type { Report } from '../schemas'
 
@@ -60,9 +60,7 @@ function Figure({ icon: Icon, color, label, value, hint, change }: { icon: Lucid
   return (
     <Card style={styles.figure}>
       <View style={styles.figureTop}>
-        <View style={[styles.icon, { backgroundColor: withOpacity(color, 0.12) }]}>
-          <Icon size={20} color={color} />
-        </View>
+        <IconTile icon={Icon} color={color} size={40} />
         {change !== undefined ? (
           <View style={styles.change}>
             <ChangeBadge value={change} format={format.percent} />
@@ -107,7 +105,6 @@ const styles = StyleSheet.create({
   overline: { letterSpacing: 1.2 },
   figure: { flexGrow: 1, gap: theme.space.md },
   figureTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: theme.space.sm },
-  icon: { width: 40, height: 40, borderRadius: theme.radius.box, alignItems: 'center', justifyContent: 'center' },
   change: { flex: 1, alignItems: 'flex-end' },
   changeText: { textAlign: 'right', fontSize: 10 },
   segment: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md },

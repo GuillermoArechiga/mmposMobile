@@ -1,35 +1,25 @@
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { serverText } from '@/i18n/serverText'
-import { toAppError, userMessageKey } from '@/shared/api/errors'
 import { Text } from '@/shared/ui/Text'
+import { useWork } from '@/shared/hooks/useWork'
 import { PinPad } from '@/features/pos/components/PinPad'
 import { staffPinService } from '../services/staffPinService'
 
 /** Asks for an administrator's PIN even when someone is unlocked: this device is in anybody's hands. */
 export function AskAdminPin({ onAllowed }: { onAllowed: () => void }) {
   const { t } = useTranslation('mainPos')
-  const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState<string | null>(null)
+  const { busy, failure: message, run, clear } = useWork()
 
   async function submit(pin: string) {
-    setBusy(true)
-    setMessage(null)
-    try {
+    await run(async () => {
       await staffPinService.checkAdminPin(pin)
       onAllowed()
-    } catch (err) {
-      const error = toAppError(err)
-      setMessage(serverText(error.serverMessage) ?? t(userMessageKey(error)))
-    } finally {
-      setBusy(false)
-    }
+    })
   }
 
   return (
     <>
       <Text tone="secondary">{t('pins.adminBody')}</Text>
-      <PinPad busy={busy} message={message} onSubmit={submit} onClearMessage={() => setMessage(null)} />
+      <PinPad busy={busy} message={message} onSubmit={submit} onClearMessage={() => clear()} />
     </>
   )
 }

@@ -1,8 +1,6 @@
 import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
-import { Layers, Plus, Search, X } from 'lucide-react-native'
-import { serverText } from '@/i18n/serverText'
-import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
+import { Layers, Plus, X } from 'lucide-react-native'
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { parseDecimal } from '@/shared/format/parseDecimal'
@@ -15,11 +13,15 @@ import { SelectField } from '@/shared/ui/SelectField'
 import { SheetModal } from '@/shared/ui/SheetModal'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
+import { ErrorText } from '@/shared/ui/ErrorText'
+import { useWork } from '@/shared/hooks/useWork'
+import { useErrorText } from '@/shared/hooks/useErrorText'
+import { SearchField } from '@/shared/ui/SearchField'
 import { isDuplicateIngredient } from '../../domain/itemForm'
 import { getActiveVariations } from '../../domain/itemType'
 import { itemService } from '../../services/itemService'
 import type { Item, Variation } from '../../schemas'
-import { FormActions } from './FormActions'
+import { FormActions } from '@/shared/ui/FormActions'
 import { DashedEmpty, FormSection } from './FormSection'
 import { PartCard, PartGrid } from './PartCard'
 import { useItemsText } from '../../hooks/useDesktopItems'
@@ -31,15 +33,10 @@ export type RecipeInput = { ingredient: Item; variation: Variation | null; quant
 export function RecipesSection({ selfId, rows, onAdd, onRemove }: { selfId: string | null; rows: RecipeRow[]; onAdd: (input: RecipeInput) => Promise<void>; onRemove: (row: RecipeRow) => Promise<void> }) {
   const { t } = useItemsText()
   const [adding, setAdding] = useState(false)
-  const [failure, setFailure] = useState<AppError | null>(null)
+  const { failure, run } = useWork()
 
   async function remove(row: RecipeRow) {
-    setFailure(null)
-    try {
-      await onRemove(row)
-    } catch (err) {
-      setFailure(toAppError(err))
-    }
+    await run(() => onRemove(row))
   }
 
   return (
@@ -60,11 +57,7 @@ export function RecipesSection({ selfId, rows, onAdd, onRemove }: { selfId: stri
           ))}
         </PartGrid>
       )}
-      {failure ? (
-        <Text variant="caption" tone="error">
-          {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
-        </Text>
-      ) : null}
+      <ErrorText error={failure} />
 
       <SheetModal visible={adding} title={t('recipes.addIngredient')} onClose={() => setAdding(false)}>
         {adding ? (
@@ -84,6 +77,7 @@ export function RecipesSection({ selfId, rows, onAdd, onRemove }: { selfId: stri
 }
 
 function AddIngredient({ selfId, rows, onCancel, onAdd }: { selfId: string | null; rows: RecipeRow[]; onCancel: () => void; onAdd: (input: RecipeInput) => Promise<void> }) {
+  const errorText = useErrorText()
   const { t } = useItemsText()
   const [search, setSearch] = useState('')
   const term = useDebouncedValue(search.trim(), 300)
@@ -109,8 +103,7 @@ function AddIngredient({ selfId, rows, onCancel, onAdd }: { selfId: string | nul
     try {
       await onAdd({ ingredient: picked, variation, quantity: qty })
     } catch (err) {
-      const e = toAppError(err)
-      setError(serverText(e.serverMessage) ?? t(userMessageKey(e)))
+      setError(errorText(err))
     } finally {
       setBusy(false)
     }
@@ -137,11 +130,7 @@ function AddIngredient({ selfId, rows, onCancel, onAdd }: { selfId: string | nul
           <SelectField label={t('recipes.variationLabel')} placeholder={t('recipes.selectVariation')} value={variationId} options={variations.map((v) => ({ value: v.id, label: v.name }))} onChange={setVariationId} />
         ) : null}
         <TextField label={t('recipes.quantityLabel')} hint={t('recipes.quantityHint')} value={quantity} onChangeText={setQuantity} keyboardType="decimal-pad" />
-        {error ? (
-          <Text variant="caption" tone="error">
-            {error}
-          </Text>
-        ) : null}
+        <ErrorText error={error} />
         <FormActions label={t('form.add')} onConfirm={() => void add()} onCancel={onCancel} loading={busy} />
       </>
     )
@@ -149,7 +138,7 @@ function AddIngredient({ selfId, rows, onCancel, onAdd }: { selfId: string | nul
 
   return (
     <>
-      <TextField icon={Search} placeholder={t('recipes.searchPlaceholder')} value={search} onChangeText={setSearch} onClear={() => setSearch('')} autoFocus />
+      <SearchField placeholder={t('recipes.searchPlaceholder')} value={search} onChangeText={setSearch} autoFocus />
       {!term ? (
         <Text variant="caption" tone="muted">
           {t('recipes.searchHint')}

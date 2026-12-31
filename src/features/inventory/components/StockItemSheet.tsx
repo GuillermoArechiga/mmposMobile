@@ -9,6 +9,7 @@ import { Badge } from '@/shared/ui/Badge'
 import { SheetModal } from '@/shared/ui/SheetModal'
 import { Text } from '@/shared/ui/Text'
 import { toneColors, type Tone } from '@/shared/ui/tone'
+import { IconTile } from '@/shared/ui/IconTile'
 import { entryTitle } from '../domain/restock'
 import { stockStatus } from '../domain/stock'
 import type { StockEntry } from '../schemas'
@@ -112,9 +113,7 @@ function ActionRow({ icon: Icon, tone, title, hint, onPress }: { icon: LucideIco
   const { fg } = toneColors(tone)
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityHint={hint} style={({ pressed }) => [styles.action, pressed ? styles.pressed : null]}>
-      <View style={[styles.actionIcon, { backgroundColor: withOpacity(fg, 0.12) }]}>
-        <Icon size={18} color={fg} />
-      </View>
+      <IconTile icon={Icon} color={fg} size={40} />
       <View style={styles.flex}>
         <Text weight="semibold">{title}</Text>
         <Text variant="caption" tone="muted">
@@ -133,7 +132,6 @@ const styles = StyleSheet.create({
   levels: { flexDirection: 'row', gap: theme.space.xl },
   actions: { gap: theme.space.sm },
   action: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: theme.space.md, paddingHorizontal: theme.space.md, paddingVertical: theme.space.md, borderRadius: theme.radius.card, borderWidth: theme.borderWidth, borderColor: theme.color.border, backgroundColor: theme.color.surface },
-  actionIcon: { width: 40, height: 40, borderRadius: theme.radius.box, alignItems: 'center', justifyContent: 'center' },
   pressed: { backgroundColor: theme.color.page },
   back: { flexDirection: 'row', alignItems: 'center', gap: theme.space.xs, alignSelf: 'flex-start' }
 })

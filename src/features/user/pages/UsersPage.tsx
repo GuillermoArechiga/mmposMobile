@@ -1,10 +1,9 @@
-import { serverText } from '@/i18n/serverText'
 import { ListSkeleton } from '@/shared/ui/Skeleton'
 import { Power, RotateCcw, ShieldCheck, Trash2, Plus as PlusIcon, Users as UsersIcon } from 'lucide-react-native'
 import { useState, type ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
+import { toAppError, type AppError } from '@/shared/api/errors'
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { adminRoute } from '@/shared/navigation/adminRoute'
@@ -23,6 +22,7 @@ import { Tabs } from '@/shared/ui/Tabs'
 import { SheetModal } from '@/shared/ui/SheetModal'
 import { Text } from '@/shared/ui/Text'
 import { toneColors } from '@/shared/ui/tone'
+import { ErrorText } from '@/shared/ui/ErrorText'
 import { useActingUser } from '@/features/auth/hooks/useActingUser'
 import { AppScreen } from '@/features/shell/components/AppScreen'
 import { RolePermissions } from '../components/RolePermissions'
@@ -81,11 +81,7 @@ export function UsersPage({ form }: { /** The form of a main POS, in place of th
   return (
     <AppScreen icon={UsersIcon} hue="cyan" title={t('title')} subtitle={t('subtitle')} backTo={adminRoute('/manager/settings')} onRefresh={() => state.refetch()} actions={[{ label: t('addUser'), icon: PlusIcon, onPress: () => setTarget('new'), primary: true }]}>
       <Tabs tabs={[{ value: 'active', label: t('tabs.active') }, { value: 'deleted', label: t('tabs.deleted'), icon: Trash2, count: deletedCount > 0 ? deletedCount : undefined }, { value: 'permissions', label: t('tabs.permissions'), icon: ShieldCheck }]} value={view} onChange={setView} />
-      {actionError ? (
-        <Text variant="caption" tone="error">
-          {serverText(actionError.serverMessage) ?? t(userMessageKey(actionError))}
-        </Text>
-      ) : null}
+      <ErrorText error={actionError} />
       {view === 'permissions' ? (
         <RolePermissions />
       ) : (

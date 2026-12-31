@@ -14,7 +14,7 @@ import { SwitchRow } from '@/shared/ui/SwitchRow'
 import { TextField } from '@/shared/ui/TextField'
 import type { PaymentMethod } from '@/features/pos/schemas'
 import { SettingsScreen } from '../components/SettingsScreen'
-import { useErrorText } from '../hooks/useWork'
+import { useErrorText } from '@/shared/hooks/useErrorText'
 import { mainSettingsService } from '../services/mainSettingsService'
 
 const ICONS: Record<string, LucideIcon> = {

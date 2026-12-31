@@ -13,6 +13,8 @@ import { ListSkeleton } from '@/shared/ui/Skeleton'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
 import { TextLink } from '@/shared/ui/TextLink'
+import { IconTile } from '@/shared/ui/IconTile'
+import { SearchField } from '@/shared/ui/SearchField'
 import { entryTitle, resultingQty, validLines, type RestockEntry, type RestockLine } from '../domain/restock'
 import { useInventoryText } from '../hooks/useInventoryText'
 import { useRestock, type Restock, type StockCount } from '../hooks/useRestock'
@@ -62,20 +64,14 @@ function Finder({ restock }: { restock: Restock }) {
         </View>
       </View>
       <View style={styles.section}>
-        <TextField
-          icon={Search}
+        <SearchField
           placeholder={t('restockSearchPlaceholder')}
           value={query}
           onChangeText={setQuery}
-          onClear={() => setQuery('')}
-          clearLabel={t('quickClearSearch')}
           onScan={(code) => void scan(code)}
           // A barcode reader types the code and presses Enter; the next code is read without touching the screen.
           onSubmitEditing={() => void scan(query)}
           forReader
-          autoCapitalize="none"
-          autoCorrect={false}
-          returnKeyType="search"
         />
         {notice ? <Alert kind="warning" message={notice} /> : null}
       </View>
@@ -99,9 +95,7 @@ function Result({ entry, restock }: { entry: RestockEntry; restock: Restock }) {
   const Icon = added ? CircleCheck : Plus
   return (
     <Pressable onPress={() => restock.add(entry)} accessibilityRole="button" accessibilityState={{ selected: added }} style={({ pressed }) => [styles.result, added ? styles.added : null, pressed ? styles.pressed : null]}>
-      <View style={styles.plus}>
-        <Icon size={15} color={theme.color.primary} />
-      </View>
+      <IconTile icon={Icon} tone="primary" size={28} round />
       <View style={styles.flex}>
         <Text variant="caption" weight="medium" tone={added ? 'primary' : 'default'} numberOfLines={2}>
           {entryTitle(entry)}
@@ -242,7 +236,6 @@ const styles = StyleSheet.create({
   result: { minHeight: theme.touch.minTarget, flexDirection: 'row', alignItems: 'center', gap: theme.space.md, paddingHorizontal: theme.space.md, paddingVertical: theme.space.sm, borderRadius: theme.radius.box },
   added: { backgroundColor: theme.color.primaryTint },
   pressed: { backgroundColor: theme.color.page },
-  plus: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.color.primaryTint },
   closed: { opacity: 0.5 },
   hint: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: theme.space.md, paddingVertical: theme.space.x4, paddingHorizontal: theme.space.xl },
   hintText: { textAlign: 'center', maxWidth: 240 },

@@ -18,7 +18,7 @@ import { SettingsScreen } from '../components/SettingsScreen'
 import { AreaForm, EditTableForm, NewTableForm } from '../components/TableForms'
 import { AreaLine, TableLine } from '../components/TableLines'
 import { inOrder, moveBy, NO_AREA, tableGroups } from '../domain/tableList'
-import { useWork } from '../hooks/useWork'
+import { useWork } from '@/shared/hooks/useWork'
 import type { MainArea, MainTable, MainTables } from '../schemas'
 import { mainSettingsService } from '../services/mainSettingsService'
 

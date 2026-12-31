@@ -2,10 +2,10 @@ import { StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@/shared/ui/Badge'
 import { theme } from '@/shared/theme/theme'
-import { withOpacity } from '@/shared/theme/color'
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { ProgressBar } from '@/shared/ui/ProgressBar'
 import { Text } from '@/shared/ui/Text'
+import { IconTile } from '@/shared/ui/IconTile'
 import { monthLabel } from '../domain/expenseUtils'
 import { categoryMeta } from './categoryMeta'
 
@@ -23,9 +23,7 @@ export function ExpenseRowContent({ expense, share, subtitle }: Props) {
   const { icon: Icon, color } = categoryMeta(expense.category)
   return (
     <View style={[styles.row, expense.isActive ? null : styles.paused]}>
-      <View style={[styles.icon, { backgroundColor: withOpacity(color, 0.15) }]}>
-        <Icon size={18} color={color} />
-      </View>
+      <IconTile icon={Icon} color={color} size={40} />
       <View style={styles.main}>
         <View style={styles.title}>
           <Text weight="semibold" numberOfLines={1} style={styles.flex}>
@@ -51,7 +49,6 @@ export function ExpenseRowContent({ expense, share, subtitle }: Props) {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md, paddingVertical: theme.space.md },
   paused: { opacity: 0.55 },
-  icon: { width: 40, height: 40, borderRadius: theme.radius.box, alignItems: 'center', justifyContent: 'center' },
   main: { flex: 1, gap: 2 },
   title: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
   flex: { flex: 1 },

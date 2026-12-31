@@ -1,8 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
-import { FileSpreadsheet, PackageX, Printer, RefreshCw, Search, Settings2, TrendingDown, type LucideIcon } from 'lucide-react-native'
-import { serverText } from '@/i18n/serverText'
-import { toAppError, userMessageKey } from '@/shared/api/errors'
+import { FileSpreadsheet, PackageX, Printer, RefreshCw, Settings2, TrendingDown, type LucideIcon } from 'lucide-react-native'
 import { saveFile } from '@/shared/files/saveFile'
 import { localDay } from '@/shared/format/day'
 import { useFormatters } from '@/shared/hooks/useFormatters'
@@ -21,8 +19,9 @@ import { SheetModal } from '@/shared/ui/SheetModal'
 import { ListSkeleton } from '@/shared/ui/Skeleton'
 import { EmptyState } from '@/shared/ui/StateViews'
 import { Text } from '@/shared/ui/Text'
-import { TextField } from '@/shared/ui/TextField'
 import { toneColors, type Tone } from '@/shared/ui/tone'
+import { useErrorText } from '@/shared/hooks/useErrorText'
+import { SearchField } from '@/shared/ui/SearchField'
 import { entryTitle } from '../domain/restock'
 import { filterStock, isOutOfStock, lowStockItems, stockStatus, type StatusFilter } from '../domain/stock'
 import { useInventoryText } from '../hooks/useInventoryText'
@@ -39,6 +38,7 @@ type Open = { entry: StockEntry; form: 'adjust' | 'thresholds' }
 
 /** The desktop's StockList: what is running out, the toolbar (its ticket and spreadsheet have the rows shown) and the table. */
 export function DesktopStock({ state }: Props) {
+  const errorText = useErrorText()
   const { t } = useInventoryText()
   const { isCompact } = useWindowClass()
   const [search, setSearch] = useState('')
@@ -61,8 +61,7 @@ export function DesktopStock({ state }: Props) {
       if (kind === 'print') await mainInventoryService.printStock(ids)
       else await saveFile(`inventory-list-${localDay()}.xlsx`, await mainInventoryService.stockSheet(ids), XLSX)
     } catch (err) {
-      const error = toAppError(err)
-      setFailure(serverText(error.serverMessage) ?? t(userMessageKey(error)))
+      setFailure(errorText(err))
     } finally {
       setWorking(null)
     }
@@ -79,17 +78,11 @@ export function DesktopStock({ state }: Props) {
 
       <View style={styles.toolbar}>
         <View style={isCompact ? styles.whole : styles.search}>
-          <TextField
-            icon={Search}
+          <SearchField
             placeholder={t('searchPlaceholder')}
             value={search}
             onChangeText={setSearch}
-            onClear={() => setSearch('')}
-            clearLabel={t('quickClearSearch')}
             onScan={setSearch}
-            autoCapitalize="none"
-            autoCorrect={false}
-            returnKeyType="search"
           />
         </View>
         <Toggle icon={TrendingDown} label={t('filterLowStock')} tone="warning" on={status === 'low'} onPress={() => toggle('low')} />

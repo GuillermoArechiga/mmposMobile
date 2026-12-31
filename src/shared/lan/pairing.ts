@@ -1,4 +1,5 @@
 import { AppError } from '../api/errors.ts'
+import { timedFetch } from '../api/timedFetch.ts'
 
 export type MainHealth = { name: string; posType: string | null; apiVersion: number; /** Which main it is: its address can end up in another one's hands. */ deviceId: string | null }
 
@@ -20,18 +21,7 @@ type PairBody = { ok?: boolean; token?: string; error?: string }
 
 const TIMEOUT_MS = 8_000
 
-async function post(url: string, init: RequestInit, fetchImpl: typeof fetch): Promise<Response> {
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
-  try {
-    return await fetchImpl(url, { ...init, signal: controller.signal })
-  } catch (err) {
-    const aborted = err instanceof Error && err.name === 'AbortError'
-    throw new AppError(aborted ? 'TIMEOUT' : 'NETWORK', err instanceof Error ? err.message : String(err))
-  } finally {
-    clearTimeout(timer)
-  }
-}
+const post = (url: string, init: RequestInit, fetchImpl: typeof fetch): Promise<Response> => timedFetch(url, init, { fetchImpl, timeoutMs: TIMEOUT_MS })
 
 /**
  * Is there a main device at this address? Returns its name, so people can confirm. A linked phone passes its `token`,

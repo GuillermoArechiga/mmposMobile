@@ -62,8 +62,6 @@ export function DeleteAccountForm() {
           setRefusal(null)
         }}
         secret
-        showLabel={t('delete.showPassword')}
-        hideLabel={t('delete.hidePassword')}
         autoComplete="current-password"
         textContentType="password"
       />

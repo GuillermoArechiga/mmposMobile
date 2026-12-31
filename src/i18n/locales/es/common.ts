@@ -18,6 +18,7 @@ export default {
     notSaved: 'Sin guardar: revisa los campos',
   },
   close: 'Cerrar',
+  clearSearch: 'Borrar búsqueda',
   back: 'Atrás',
   confirm: 'Confirmar',
   search: 'Buscar',

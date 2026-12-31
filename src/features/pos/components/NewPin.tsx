@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { serverText } from '@/i18n/serverText'
-import { toAppError, userMessageKey } from '@/shared/api/errors'
 import { Text } from '@/shared/ui/Text'
+import { useErrorText } from '@/shared/hooks/useErrorText'
 import { PinPad } from './PinPad'
 
 /** A new PIN, typed twice. `onSave` rejects when it cannot be used, and the person chooses another. */
 export function NewPin({ onSave }: { onSave: (pin: string) => Promise<unknown> }) {
+  const errorText = useErrorText()
   const { t } = useTranslation('pos')
   const [first, setFirst] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -21,8 +21,7 @@ export function NewPin({ onSave }: { onSave: (pin: string) => Promise<unknown> }
     try {
       await onSave(pin)
     } catch (err) {
-      const error = toAppError(err)
-      setMessage(serverText(error.serverMessage) ?? t(userMessageKey(error)))
+      setMessage(errorText(err))
     } finally {
       setBusy(false)
     }

@@ -46,6 +46,11 @@ targets/widget/         iPhone home screen widget (SwiftUI, D30); what it shares
 - Colours, sizes and fonts come only from `src/shared/theme/theme.ts`, which is generated from
   `design/design-system/tokens.json` (`npm run tokens`). Literal colours fail `noLiteralColors.test.ts`.
 - Always use `@/shared/ui/Text` (bundled Inter and Plus Jakarta Sans, capped font scaling).
+- One of each, checked by `src/shared/reuse.test.ts`. Look in `src/shared/ui` and `src/shared/hooks` before writing a piece, and give the shared one what it lacks:
+  - Screens: `AppBar` + `BarButton` (the only top bar), `SheetModal`, `NavCard` (somewhere to go), `StatusCard` (what this device has and how it is).
+  - In a sheet: `OptionGroup`/`OptionRow` (a menu), `ChoiceRow` (pick one), `SelectMark` (the mark of a choice), `FormActions`/`AutoSaveBar` (how a form ends).
+  - Small: `IconTile`, `Avatar`, `Toggle`/`SwitchRow`, `SearchField`.
+  - Work: `useWork` (a write: busy, why it failed), `useErrorText`/`ErrorText` (an error in words), `useDebouncedValue`, `onForeground`, `timedFetch`.
 - Follow `design/design-system/guidelines.md`: one green and at most one primary button per
   screen, never colour alone, Spanish first, 48px touch targets in POS flows, money with
   tabular digits.

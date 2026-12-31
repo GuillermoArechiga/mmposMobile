@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { serverText } from '@/i18n/serverText'
-import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
 import { Button } from '@/shared/ui/Button'
 import { SheetModal } from '@/shared/ui/SheetModal'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
+import { ErrorText } from '@/shared/ui/ErrorText'
+import { useWork } from '@/shared/hooks/useWork'
 import { orderService } from '../services/orderService'
 import type { Order } from '../schemas'
 
@@ -22,31 +22,20 @@ export function CancelOrderSheet({ order, onClose, onCanceled }: { order: Order 
 function CancelForm({ order, onClose, onCanceled }: { order: Order; onClose: () => void; onCanceled: () => void }) {
   const { t } = useTranslation('orders')
   const [reason, setReason] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [failure, setFailure] = useState<AppError | null>(null)
+  const { busy, failure, run } = useWork()
 
   async function confirm() {
-    setBusy(true)
-    setFailure(null)
-    try {
+    await run(async () => {
       await orderService.cancel(order.id, reason.trim() || null)
       onCanceled()
-    } catch (err) {
-      setFailure(toAppError(err))
-    } finally {
-      setBusy(false)
-    }
+    })
   }
 
   return (
     <>
       <Text tone="secondary">{t('cancelModal.subtitle')}</Text>
       <TextField label={t('cancelModal.reasonLabel')} placeholder={t('cancelModal.reasonPlaceholder')} value={reason} onChangeText={setReason} multiline />
-      {failure ? (
-        <Text variant="caption" tone="error">
-          {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
-        </Text>
-      ) : null}
+      <ErrorText error={failure} />
       <Button variant="danger" label={t('cancelModal.confirm')} onPress={() => void confirm()} loading={busy} />
       <Button variant="ghost" label={t('cancel')} onPress={onClose} disabled={busy} />
     </>

@@ -1,9 +1,7 @@
 import { useEffect } from 'react'
-import { AppState, Linking, StyleSheet, View } from 'react-native'
+import { Linking, StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { ExternalLink, Pencil, RefreshCw } from 'lucide-react-native'
-import { serverText } from '@/i18n/serverText'
-import { userMessageKey } from '@/shared/api/errors'
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { queryKey } from '@/shared/query/queryState'
@@ -12,12 +10,15 @@ import { Button } from '@/shared/ui/Button'
 import { IconButton } from '@/shared/ui/IconButton'
 import { LinesSkeleton } from '@/shared/ui/Skeleton'
 import { Text } from '@/shared/ui/Text'
+import { useErrorText } from '@/shared/hooks/useErrorText'
+import { onForeground } from '@/shared/hooks/onForeground'
 import { folioLevel } from '../domain/folios'
 import { integrationService } from '../services/integrationService'
 import type { FacturamaAccount, FacturamaConnection } from '../schemas'
 
 /** How many "timbres" (stamps) are left in the business's own account, with the way to buy more there. */
 export function FacturamaFolios({ connection, onEdit }: { connection: FacturamaConnection; onEdit: () => void }) {
+  const errorText = useErrorText()
   const { t } = useTranslation('facturama')
   const { date } = useFormatters()
   const { data: account, error, refetch } = useLiveQuery<FacturamaAccount>({
@@ -25,12 +26,7 @@ export function FacturamaFolios({ connection, onEdit }: { connection: FacturamaC
     fetcher: () => integrationService.facturamaAccount(connection.id)
   })
 
-  useEffect(() => {
-    const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void refetch()
-    })
-    return () => subscription.remove()
-  }, [refetch])
+  useEffect(() => onForeground(() => void refetch()), [refetch])
 
   const folios = account?.remainingFolios ?? null
   const level = folioLevel(folios)
@@ -57,7 +53,7 @@ export function FacturamaFolios({ connection, onEdit }: { connection: FacturamaC
       </View>
       {error ? (
         <Text variant="caption" tone="error">
-          {serverText(error.serverMessage) ?? t(userMessageKey(error))}
+          {errorText(error)}
         </Text>
       ) : level !== 'ok' ? (
         <Text variant="caption" weight="medium" tone={level === 'empty' ? 'error' : 'default'}>

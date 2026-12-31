@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router'
 import { Lock, RefreshCw, TabletSmartphone, Truck } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { useWindowClass } from '@/shared/layout/useWindowClass'
+import { BarButton } from '@/shared/ui/BarButton'
 import { useStaffSession } from '@/shared/lan/staffSession'
 import { useAuthStore } from '@/features/auth/store/useAuthStore'
 import { posService } from '@/features/pos/services/posService'
@@ -10,7 +11,6 @@ import { mayOpen } from '../domain/mainMenu'
 import type { DeliveryOrders } from '../hooks/useDeliveryOrders'
 import { useConnectedDevices } from '../hooks/useConnectedDevices'
 import { useMainDataStore } from '../store/useMainDataStore'
-import { BarButton } from './BarButton'
 
 const upTo9 = (n: number) => (n > 9 ? '9+' : n > 0 ? String(n) : null)
 

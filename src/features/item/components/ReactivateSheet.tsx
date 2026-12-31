@@ -1,10 +1,9 @@
 import { useState } from 'react'
-import { serverText } from '@/i18n/serverText'
-import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
 import { Button } from '@/shared/ui/Button'
 import { SheetModal } from '@/shared/ui/SheetModal'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
+import { useWork } from '@/shared/hooks/useWork'
 import { activationConflicts, type Conflict, type Edits } from '../domain/reactivation'
 import { itemService } from '../services/itemService'
 import type { Item } from '../schemas'
@@ -38,24 +37,17 @@ export function ReactivateForm({ item, items, onClose, onActivated, onRemoved }:
   const [initial] = useState<Conflict[]>(() => activationConflicts(items, item))
   const [edits, setEdits] = useState<Edits>({})
   const [confirmRemove, setConfirmRemove] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [failure, setFailure] = useState<AppError | null>(null)
+  const { busy, failure, run: attempt, clear } = useWork()
 
   const current = activationConflicts(items, item, edits)
   const rows = [...initial, ...current.filter((c) => !initial.some((i) => i.key === c.key))]
   const nameMissing = edits[':name']?.trim() === ''
 
   async function run(action: () => Promise<void>, done: () => void) {
-    setBusy(true)
-    setFailure(null)
-    try {
+    await attempt(async () => {
       await action()
       done()
-    } catch (err) {
-      setFailure(toAppError(err))
-    } finally {
-      setBusy(false)
-    }
+    })
   }
 
   /** Variations first, then the product, then on: the server checks each step, and the product stays off until the last. */
@@ -73,7 +65,7 @@ export function ReactivateForm({ item, items, onClose, onActivated, onRemoved }:
     await itemService.setActive(item.id, true)
   }
 
-  const message = failure ? (serverText(failure.serverMessage) ?? t(userMessageKey(failure))) : null
+  const message = failure
   const error = message ? (
     <Text variant="caption" tone="error" accessibilityLiveRegion="polite">
       {message}
@@ -92,7 +84,7 @@ export function ReactivateForm({ item, items, onClose, onActivated, onRemoved }:
           label={t('reactivate.back')}
           onPress={() => {
             setConfirmRemove(false)
-            setFailure(null)
+            clear()
           }}
           disabled={busy}
         />
@@ -113,7 +105,7 @@ export function ReactivateForm({ item, items, onClose, onActivated, onRemoved }:
             value={edits[row.key] ?? row.value}
             onChangeText={(value) => {
               setEdits((previous) => ({ ...previous, [row.key]: value }))
-              setFailure(null)
+              clear()
             }}
             error={clash ? t(clash.otherActive ? 'reactivate.usedBy' : 'reactivate.usedByOff', { name: clash.otherName }) : undefined}
             hint={clash ? undefined : t('reactivate.free')}
@@ -136,7 +128,7 @@ export function ReactivateForm({ item, items, onClose, onActivated, onRemoved }:
         label={t('reactivate.remove')}
         onPress={() => {
           setConfirmRemove(true)
-          setFailure(null)
+          clear()
         }}
         disabled={busy}
       />

@@ -1,4 +1,5 @@
 import { AppError } from '../api/errors.ts'
+import { timedFetch } from '../api/timedFetch.ts'
 
 export type MainLink = { url: string; token: string }
 
@@ -52,27 +53,18 @@ export function createRpcClient(deps: RpcClientDeps) {
     if (!link) throw new AppError('NOT_LINKED')
 
     const staffSession = deps.getStaffSession?.() ?? null
-    const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), timeoutMs)
-    let res: Response
-    try {
-      res = await fetchImpl(`${link.url}/rpc`, {
-        method: 'POST',
-        signal: controller.signal,
-        headers: {
-          'Content-Type': 'application/json',
-          'x-local-token': link.token,
-          ...(staffSession ? { 'x-staff-session': staffSession } : {})
-        },
-        body: JSON.stringify({ channel, ...encodeArgs(args) })
-      })
-    } catch (err) {
-      const aborted = err instanceof Error && err.name === 'AbortError'
+    const res = await timedFetch(`${link.url}/rpc`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-local-token': link.token,
+        ...(staffSession ? { 'x-staff-session': staffSession } : {})
+      },
+      body: JSON.stringify({ channel, ...encodeArgs(args) })
+    }, { fetchImpl, timeoutMs }).catch((err: unknown) => {
       deps.onUnreachable?.()
-      throw new AppError(aborted ? 'TIMEOUT' : 'NETWORK', err instanceof Error ? err.message : String(err))
-    } finally {
-      clearTimeout(timer)
-    }
+      throw err
+    })
 
     let body: RpcResponse
     try {
@@ -107,23 +99,14 @@ export function createRpcClient(deps: RpcClientDeps) {
   async function request<T = unknown>(method: 'GET' | 'POST', path: string, payload: unknown, options: { schema?: Validator<T> } = {}): Promise<T> {
     const link = await deps.getLink()
     if (!link) throw new AppError('NOT_LINKED')
-    const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), timeoutMs)
-    let res: Response
-    try {
-      res = await fetchImpl(`${link.url}${path}`, {
-        method,
-        signal: controller.signal,
-        headers: { 'x-local-token': link.token, ...(method === 'POST' ? { 'Content-Type': 'application/json' } : {}) },
-        ...(method === 'POST' ? { body: JSON.stringify(payload ?? {}) } : {})
-      })
-    } catch (err) {
-      const aborted = err instanceof Error && err.name === 'AbortError'
+    const res = await timedFetch(`${link.url}${path}`, {
+      method,
+      headers: { 'x-local-token': link.token, ...(method === 'POST' ? { 'Content-Type': 'application/json' } : {}) },
+      ...(method === 'POST' ? { body: JSON.stringify(payload ?? {}) } : {})
+    }, { fetchImpl, timeoutMs }).catch((err: unknown) => {
       deps.onUnreachable?.()
-      throw new AppError(aborted ? 'TIMEOUT' : 'NETWORK', err instanceof Error ? err.message : String(err))
-    } finally {
-      clearTimeout(timer)
-    }
+      throw err
+    })
     if (res.status === 401) throw await refused()
     if (res.status === 403) throw new AppError('FORBIDDEN', path)
     let body: unknown

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
-import { ScanLine, Search, Tag } from 'lucide-react-native'
+import { ScanLine, Tag } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { serverText } from '@/i18n/serverText'
 import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
@@ -17,7 +17,7 @@ import { Button } from '@/shared/ui/Button'
 import { EmptyNote } from '@/shared/ui/EmptyNote'
 import { SheetModal } from '@/shared/ui/SheetModal'
 import { Text } from '@/shared/ui/Text'
-import { TextField } from '@/shared/ui/TextField'
+import { SearchField } from '@/shared/ui/SearchField'
 import type { MenuItem, PriceCheckAnswer, PriceCheckResult } from '../schemas'
 import { posService } from '../services/posService'
 import { usePosSession } from '../store/usePosSession'
@@ -91,7 +91,7 @@ function PriceCheckBody() {
       <Text variant="caption" tone="muted">
         {t('priceCheck.hint')}
       </Text>
-      <TextField icon={Search} placeholder={t('retail.scanOrSearch')} value={query} onChangeText={setQuery} onClear={() => setQuery('')} autoCorrect={false} returnKeyType="search" forReader />
+      <SearchField placeholder={t('retail.scanOrSearch')} value={query} onChangeText={setQuery} forReader />
       <Button icon={ScanLine} label={t('menu.scan')} onPress={() => setScanning(true)} />
 
       {errorKey ? (

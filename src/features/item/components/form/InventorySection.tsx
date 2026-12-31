@@ -1,10 +1,11 @@
-import { StyleSheet, Switch, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { ArrowRight, Boxes } from 'lucide-react-native'
 import { theme } from '@/shared/theme/theme'
 import { Button } from '@/shared/ui/Button'
 import { SelectField } from '@/shared/ui/SelectField'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
+import { Toggle } from '@/shared/ui/Toggle'
 import type { StockValues } from '../../domain/itemForm'
 import { FormSection, SubHeading } from './FormSection'
 import { useItemsText } from '../../hooks/useDesktopItems'
@@ -25,7 +26,7 @@ type Props = {
 /** The web's Inventario card: the on/off switch in the header; starting stock when adding, the way to Inventory when editing. */
 export function InventorySection({ tracking, onTracking, isCombo, create, onGoToInventory }: Props) {
   const { t } = useItemsText()
-  const switchEl = <Switch value={tracking} onValueChange={onTracking} disabled={isCombo} accessibilityLabel={t('form.trackInventory')} trackColor={{ false: theme.color.neutral, true: theme.color.primary }} thumbColor={theme.color.on.primary} />
+  const switchEl = <Toggle value={tracking} onChange={onTracking} disabled={isCombo} label={t('form.trackInventory')} />
 
   if (isCombo) {
     return (

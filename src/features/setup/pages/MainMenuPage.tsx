@@ -2,17 +2,17 @@ import { useEffect } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
-import { BarChart3, ChefHat, ChevronRight, MonitorSmartphone, PackagePlus, ShoppingCart, Store, type LucideIcon } from 'lucide-react-native'
+import { BarChart3, ChefHat, MonitorSmartphone, PackagePlus, ShoppingCart, Store, type LucideIcon } from 'lucide-react-native'
 import { useLinkStore } from '@/shared/lan/linkStore'
 import { useFollowMain } from '@/shared/lan/useFollowMain'
 import { withOpacity } from '@/shared/theme/color'
 import { theme } from '@/shared/theme/theme'
 import { Badge } from '@/shared/ui/Badge'
-import { Brand } from '@/shared/ui/Brand'
-import { Card } from '@/shared/ui/Card'
+import { AppBar } from '@/shared/ui/AppBar'
 import { LegalFooter } from '@/shared/ui/LegalFooter'
 import { Screen } from '@/shared/ui/Screen'
 import { Text } from '@/shared/ui/Text'
+import { NavCard } from '@/shared/ui/NavCard'
 import { useAuthStore } from '@/features/auth/store/useAuthStore'
 import { AppLanguageSwitcher } from '@/features/shell/components/AppLanguageSwitcher'
 import { HomeStatus } from '../components/HomeStatus'
@@ -47,11 +47,7 @@ export function MainMenuPage() {
   // Logo and language stay put; only what is under them scrolls.
   return (
     <Screen
-      header={
-        <View style={styles.brand}>
-          <Brand size="lg" right={<AppLanguageSwitcher />} />
-        </View>
-      }
+      bar={<AppBar actions={<AppLanguageSwitcher />} />}
       footer={<LegalFooter />}
     >
       <View style={styles.column}>
@@ -91,50 +87,27 @@ function ModeCard({ mode, last, brief }: { mode: ModeDefinition; last: boolean; 
   const { t } = useTranslation('setup')
   const router = useRouter()
   const setMode = useDeviceModeStore((s) => s.setMode)
-  const Icon = ICONS[mode.id]
-  const hue = theme.color.hue[HUES[mode.id]]
   return (
-    <Card
+    <NavCard
+      icon={ICONS[mode.id]}
+      color={theme.color.hue[HUES[mode.id]]}
+      title={t(`modes.${mode.id}.title`)}
+      description={brief ? null : t(`modes.${mode.id}.description`)}
+      badge={!mode.available ? <Badge label={t('soonBadge')} tone="neutral" /> : last ? <Badge label={t('lastUsed')} tone="primary" /> : null}
       accessibilityLabel={[t(`modes.${mode.id}.title`), last && t('lastUsed')].filter(Boolean).join(', ')}
       onPress={() => {
         void setMode(mode.id)
         router.replace(mode.route)
       }}
       style={mode.available ? undefined : styles.soon}
-    >
-      <View style={styles.row}>
-        <View style={[styles.tile, { backgroundColor: withOpacity(hue, 0.1) }]}>
-          <Icon size={20} color={hue} />
-        </View>
-        <View style={styles.text}>
-          <View style={styles.titleRow}>
-            <Text weight="semibold" style={styles.flex}>
-              {t(`modes.${mode.id}.title`)}
-            </Text>
-            {!mode.available ? <Badge label={t('soonBadge')} tone="neutral" /> : last ? <Badge label={t('lastUsed')} tone="primary" /> : null}
-          </View>
-          {brief ? null : (
-            <Text variant="caption" style={styles.subtitle}>
-              {t(`modes.${mode.id}.description`)}
-            </Text>
-          )}
-        </View>
-        <ChevronRight size={18} color={theme.color.textFaint} />
-      </View>
-    </Card>
+    />
   )
 }
 
 const styles = StyleSheet.create({
-  brand: { width: '100%', maxWidth: 480, alignSelf: 'center', paddingTop: theme.space.lg },
   column: { width: '100%', maxWidth: 480, alignSelf: 'center', gap: theme.space.xl },
   titles: { gap: theme.space.sm },
   subtitle: { color: withOpacity(theme.color.text, 0.5) },
   group: { gap: theme.space.md },
-  soon: { opacity: 0.7 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: theme.space.lg },
-  tile: { width: 44, height: 44, borderRadius: theme.radius.box, alignItems: 'center', justifyContent: 'center' },
-  text: { flex: 1, gap: theme.space.xs },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
-  flex: { flex: 1 }
+  soon: { opacity: 0.7 }
 })

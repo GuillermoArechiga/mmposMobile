@@ -2,14 +2,13 @@ import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { Check, Power, Trash2, X } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
-import { serverText } from '@/i18n/serverText'
-import { toAppError, userMessageKey } from '@/shared/api/errors'
 import { theme } from '@/shared/theme/theme'
 import { Alert } from '@/shared/ui/Alert'
 import { Badge } from '@/shared/ui/Badge'
 import { IconButton } from '@/shared/ui/IconButton'
 import { cardBody, cardOutside } from '@/shared/ui/splitAccess'
 import { Text } from '@/shared/ui/Text'
+import { useErrorText } from '@/shared/hooks/useErrorText'
 import { categoryApi } from '../services/categoryService'
 import type { CategoryRow } from '../schemas'
 
@@ -18,6 +17,7 @@ import type { CategoryRow } from '../schemas'
  * it stays in the list to be turned on again, because its name cannot be used by another one.
  */
 export function DesktopCategoryList({ rows, onEdit, onChanged }: { rows: readonly CategoryRow[]; onEdit: (category: CategoryRow) => void; onChanged: () => Promise<unknown> }) {
+  const errorText = useErrorText()
   const { t } = useTranslation('items')
   const [confirming, setConfirming] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -30,8 +30,7 @@ export function DesktopCategoryList({ rows, onEdit, onChanged }: { rows: readonl
       await categoryApi.setActive(id, active)
       await onChanged()
     } catch (err) {
-      const e = toAppError(err)
-      setFailure(serverText(e.serverMessage) ?? t(userMessageKey(e)))
+      setFailure(errorText(err))
     } finally {
       setConfirming(null)
       setBusy(false)

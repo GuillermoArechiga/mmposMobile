@@ -2,8 +2,7 @@ import { useMemo, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { Lock } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
-import { serverText } from '@/i18n/serverText'
-import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
+import { toAppError } from '@/shared/api/errors'
 import { useAutoSave } from '@/shared/hooks/useAutoSave'
 import { theme } from '@/shared/theme/theme'
 import { AutoSaveStatus } from '@/shared/ui/AutoSaveStatus'
@@ -13,6 +12,9 @@ import { SelectField } from '@/shared/ui/SelectField'
 import { SheetModal } from '@/shared/ui/SheetModal'
 import { Text } from '@/shared/ui/Text'
 import { fieldStyles, TextField } from '@/shared/ui/TextField'
+import { ErrorText } from '@/shared/ui/ErrorText'
+import { useWork } from '@/shared/hooks/useWork'
+import { useErrorText } from '@/shared/hooks/useErrorText'
 import { CATEGORIES, monthLabel, nameAfterCategory, shiftMonth, toExpenseInput, validateExpenseForm, type ExpenseCategory, type ExpenseFormValues } from '../domain/expenseUtils'
 import { expenseService } from '../services/expenseService'
 import type { Expense } from '../schemas'
@@ -35,6 +37,7 @@ export function ExpenseFormSheet({ target, month, onClose, onSaved, onChanged }:
 type Content = Pick<ExpenseFormValues, 'category' | 'name' | 'amount' | 'notes'>
 
 function ExpenseForm({ target, month, onClose, onSaved, onChanged }: { target: FormTarget; month: string; onClose: () => void; onSaved: () => void; onChanged: () => void }) {
+  const errorText = useErrorText()
   const { t, i18n } = useTranslation('expenses')
   const editing = target.expense ?? null
   const category = (editing?.category as ExpenseCategory | undefined) ?? target.category ?? 'RENT'
@@ -47,8 +50,7 @@ function ExpenseForm({ target, month, onClose, onSaved, onChanged }: { target: F
     effectiveFrom: month
   })
   const [submitted, setSubmitted] = useState(false)
-  const [failure, setFailure] = useState<AppError | null>(null)
-  const [busy, setBusy] = useState(false)
+  const { busy, failure, run } = useWork()
   // Every update writes a dated version that cannot be taken back, so once the first change of this edit is saved the
   // month is locked: later saves land on the same month and simply supersede it (a stray version at another month
   // would keep its values from that month on).
@@ -79,16 +81,10 @@ function ExpenseForm({ target, month, onClose, onSaved, onChanged }: { target: F
   async function create() {
     setSubmitted(true)
     if (Object.keys(found).length > 0) return
-    setBusy(true)
-    setFailure(null)
-    try {
+    await run(async () => {
       await expenseService.create(toExpenseInput(values))
       onSaved()
-    } catch (e) {
-      setFailure(toAppError(e))
-    } finally {
-      setBusy(false)
-    }
+    })
   }
 
   const saveFailure = error ? toAppError(error) : null
@@ -98,7 +94,7 @@ function ExpenseForm({ target, month, onClose, onSaved, onChanged }: { target: F
     <>
       {editing ? (
         <View style={styles.status}>
-          <AutoSaveStatus saving={saving} invalid={invalid} error={saveFailure ? (serverText(saveFailure.serverMessage) ?? t(userMessageKey(saveFailure))) : null} />
+          <AutoSaveStatus saving={saving} invalid={invalid} error={errorText(saveFailure)} />
         </View>
       ) : null}
       <SelectField
@@ -128,11 +124,7 @@ function ExpenseForm({ target, month, onClose, onSaved, onChanged }: { target: F
       <TextField label={t('form.notes')} value={values.notes} onChangeText={(notes) => set({ notes })} multiline />
       {editing ? null : (
         <>
-          {failure ? (
-            <Text variant="caption" tone="error">
-              {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
-            </Text>
-          ) : null}
+          <ErrorText error={failure} />
           <Button label={t('common:save')} onPress={() => void create()} loading={busy} />
           <Button variant="ghost" label={t('common:cancel')} onPress={onClose} disabled={busy} />
         </>

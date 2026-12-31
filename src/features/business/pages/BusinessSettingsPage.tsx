@@ -1,11 +1,10 @@
-import { serverText } from '@/i18n/serverText'
 import { currencyOptions } from '@/shared/format/currencies'
 import { FormSkeleton } from '@/shared/ui/Skeleton'
 import { Building2 as Building2Icon, Globe, MapPin, Percent } from 'lucide-react-native'
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { toAppError, userMessageKey } from '@/shared/api/errors'
+import { toAppError } from '@/shared/api/errors'
 import { useAutoSave } from '@/shared/hooks/useAutoSave'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { isAnsweredHere } from '@/shared/lan/rpc'
@@ -23,6 +22,8 @@ import { SwitchRow } from '@/shared/ui/SwitchRow'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
 import { TaxFields } from '@/shared/ui/TaxFields'
+import { useErrorText } from '@/shared/hooks/useErrorText'
+import { Avatar } from '@/shared/ui/Avatar'
 import { useActingBusinessId } from '@/features/auth/hooks/useActingUser'
 import { useAuthStore } from '@/features/auth/store/useAuthStore'
 import { initialsOf } from '@/features/settings/domain/profile'
@@ -49,6 +50,7 @@ export function BusinessSettingsPage() {
 
 /** Autosaves like every edit page on the web: no save button, the status sits in the header card. */
 function BusinessForm({ business }: { business: Business }) {
+  const errorText = useErrorText()
   const { t, i18n } = useTranslation('business')
   const patchBusiness = useAuthStore((s) => s.patchBusiness)
   const [values, setValues] = useState<BusinessFormValues>(() => formFromBusiness(business))
@@ -66,7 +68,7 @@ function BusinessForm({ business }: { business: Business }) {
   const failure = error ? toAppError(error) : null
   const name = values.name.trim() || '—'
 
-  const status = <AutoSaveStatus saving={saving} invalid={invalid} error={failure ? (serverText(failure.serverMessage) ?? t(userMessageKey(failure))) : null} />
+  const status = <AutoSaveStatus saving={saving} invalid={invalid} error={errorText(failure)} />
   const nameField = <TextField label={t('form.businessName')} value={values.name} onChangeText={(next) => set({ name: next })} autoCapitalize="words" error={errors.name ? t(errors.name) : null} />
   const addressField = <TextField label={t('form.address')} icon={MapPin} value={values.address} onChangeText={(address) => set({ address })} autoCapitalize="sentences" />
   const languageField = <SelectField label={t('form.language')} value={values.language} options={LANGUAGES} onChange={(language) => set({ language })} />
@@ -95,11 +97,7 @@ function BusinessForm({ business }: { business: Business }) {
     <>
       <Card style={styles.heroCard}>
         <View style={styles.hero}>
-          <View style={styles.avatar}>
-            <Text variant="title" tone="onPrimary">
-              {initialsOf({ name: values.name.trim().split(/\s+/)[0], lastName: values.name.trim().split(/\s+/)[1] })}
-            </Text>
-          </View>
+          <Avatar initials={initialsOf({ name: values.name.trim().split(/\s+/)[0], lastName: values.name.trim().split(/\s+/)[1] })} size={56} round={false} solid />
           <View style={styles.heroText}>
             <Text variant="heading" numberOfLines={1}>
               {name}
@@ -152,7 +150,6 @@ const styles = StyleSheet.create({
   singleBar: { paddingTop: theme.space.lg, borderTopWidth: theme.borderWidth, borderTopColor: theme.color.border },
   heroCard: { padding: 0, borderRadius: theme.radius.hero, overflow: 'hidden' },
   hero: { flexDirection: 'row', alignItems: 'center', gap: theme.space.lg, padding: theme.cardPadding },
-  avatar: { width: 56, height: 56, borderRadius: theme.radius.box, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.color.primary },
   heroText: { flex: 1, minWidth: 0, gap: theme.space.xs },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm },
   statusBar: { paddingHorizontal: theme.cardPadding, paddingVertical: theme.space.md, borderTopWidth: theme.borderWidth, borderTopColor: theme.color.border }

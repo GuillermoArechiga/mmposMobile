@@ -11,6 +11,8 @@ import { Card } from '@/shared/ui/Card'
 import { LegalLinks } from '@/shared/ui/LegalLinks'
 import { SheetModal } from '@/shared/ui/SheetModal'
 import { Text } from '@/shared/ui/Text'
+import { IconTile } from '@/shared/ui/IconTile'
+import { Avatar } from '@/shared/ui/Avatar'
 import { useAuthStore } from '@/features/auth/store/useAuthStore'
 import { AppScreen } from '@/features/shell/components/AppScreen'
 import { DeleteAccountForm } from '../components/DeleteAccountForm'
@@ -34,11 +36,7 @@ export function SettingsPage() {
     <AppScreen icon={SettingsIcon} hue="primary" title={t('title')} subtitle={t('subtitle')}>
       <Card>
         <View style={styles.hero}>
-          <View style={styles.avatar}>
-            <Text variant="title" tone="onPrimary">
-              {initialsOf(user)}
-            </Text>
-          </View>
+          <Avatar initials={initialsOf(user)} size={64} round={false} solid />
           <View style={styles.flex}>
             <Text variant="heading" numberOfLines={1}>
               {fullName}
@@ -72,9 +70,7 @@ export function SettingsPage() {
           </View>
         </View>
         <View style={styles.editRow}>
-          <View style={styles.editTile}>
-            <Pencil size={14} color={theme.color.primary} />
-          </View>
+          <IconTile icon={Pencil} tone="primary" size={28} />
           <Text weight="semibold" tone="primary" style={styles.flex}>
             {t('profile.edit')}
           </Text>
@@ -118,9 +114,7 @@ function LinkCard({ icon: Icon, title, description, onPress }: { icon: LucideIco
   return (
     <Card onPress={onPress} accessibilityLabel={title}>
       <View style={styles.hero}>
-        <View style={styles.iconTile}>
-          <Icon size={19} color={theme.color.module.settings.from} />
-        </View>
+        <IconTile icon={Icon} color={theme.color.module.settings.from} size={44} />
         <View style={styles.flex}>
           <Text weight="semibold">{title}</Text>
           <Text variant="caption" tone="muted">
@@ -135,7 +129,6 @@ function LinkCard({ icon: Icon, title, description, onPress }: { icon: LucideIco
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   hero: { flexDirection: 'row', alignItems: 'center', gap: theme.space.lg },
-  avatar: { width: 64, height: 64, borderRadius: theme.radius.box, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.color.primary },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm, marginTop: theme.space.xs },
   info: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, paddingVertical: theme.space.xs },
   value: { flexShrink: 1, textAlign: 'right' },
@@ -143,7 +136,5 @@ const styles = StyleSheet.create({
   profileBody: { padding: theme.cardPadding, gap: theme.space.lg },
   cardHead: { gap: theme.space.xs },
   titleLine: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
-  editRow: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md, paddingHorizontal: theme.cardPadding, paddingVertical: theme.space.md, borderTopWidth: theme.borderWidth, borderTopColor: theme.color.border },
-  editTile: { width: 28, height: 28, borderRadius: theme.radius.field, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.color.primaryTint },
-  iconTile: { width: 44, height: 44, borderRadius: theme.radius.box, alignItems: 'center', justifyContent: 'center', borderWidth: theme.borderWidth, borderColor: theme.color.module.settings.from }
+  editRow: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md, paddingHorizontal: theme.cardPadding, paddingVertical: theme.space.md, borderTopWidth: theme.borderWidth, borderTopColor: theme.color.border }
 })

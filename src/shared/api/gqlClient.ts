@@ -1,5 +1,6 @@
 import { AppError } from './errors.ts'
 import type { Validator } from '../lan/rpcClient.ts'
+import { timedFetch } from './timedFetch.ts'
 
 export type GqlDeps = {
   url: string
@@ -31,22 +32,11 @@ export function createGqlClient(deps: GqlDeps) {
   const timeoutMs = deps.timeoutMs ?? DEFAULT_TIMEOUT_MS
 
   async function send(query: string, variables: unknown, token: string | null): Promise<GqlBody> {
-    const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), timeoutMs)
-    let res: Response
-    try {
-      res = await fetchImpl(deps.url, {
-        method: 'POST',
-        signal: controller.signal,
-        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-        body: JSON.stringify({ query, variables })
-      })
-    } catch (err) {
-      const aborted = err instanceof Error && err.name === 'AbortError'
-      throw new AppError(aborted ? 'TIMEOUT' : 'NETWORK', err instanceof Error ? err.message : String(err))
-    } finally {
-      clearTimeout(timer)
-    }
+    const res = await timedFetch(deps.url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify({ query, variables })
+    }, { fetchImpl, timeoutMs })
     // A proxy's error page, or a server in trouble: the same as not reaching it.
     if (res.status >= 500) throw new AppError('NETWORK', `HTTP ${res.status}`)
     try {

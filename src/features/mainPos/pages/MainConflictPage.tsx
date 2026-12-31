@@ -70,8 +70,6 @@ export function MainConflictPage({ conflict }: { conflict: MainConflict }) {
           value={password}
           onChangeText={setPassword}
           secret
-          showLabel={t('auth:showPassword')}
-          hideLabel={t('auth:hidePassword')}
           autoComplete="current-password"
           textContentType="password"
           error={error ? t(`errors.${error}`) : null}

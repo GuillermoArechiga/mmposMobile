@@ -14,7 +14,7 @@ export function ModeOff({ title, body }: { title: string; body: string }) {
   const { t } = useTranslation('nav')
   const goHome = useGoHome()
   return (
-    <Screen header={<LinkTopBar />}>
+    <Screen bar={<LinkTopBar />}>
       <Card>
         <View style={styles.body}>
           <Text variant="heading">{title}</Text>

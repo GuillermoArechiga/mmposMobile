@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
-import { Check, ChevronDown } from 'lucide-react-native'
+import { ChevronDown } from 'lucide-react-native'
 import { theme } from '../theme/theme'
-import { Row } from './Row'
+import { ChoiceRow, choiceListStyle } from './ChoicePicker'
 import { SheetModal } from './SheetModal'
 import { Text } from './Text'
 
@@ -47,18 +47,19 @@ export function SelectField<T extends string>({
         </Text>
       ) : null}
       <SheetModal visible={open} title={label} onClose={() => setOpen(false)}>
-        {options.map((option) => (
-          <Row
-            key={option.value}
-            title={option.label}
-            chevron={false}
-            right={option.value === value ? <Check size={18} color={theme.color.primary} /> : undefined}
-            onPress={() => {
-              onChange(option.value)
-              setOpen(false)
-            }}
-          />
-        ))}
+        <View style={choiceListStyle}>
+          {options.map((option) => (
+            <ChoiceRow
+              key={option.value}
+              label={option.label}
+              selected={option.value === value}
+              onPress={() => {
+                onChange(option.value)
+                setOpen(false)
+              }}
+            />
+          ))}
+        </View>
       </SheetModal>
     </View>
   )

@@ -83,8 +83,8 @@ export function ForgotPasswordPage({ initial, backLabel, onDone }: { initial: In
         <>
           <Alert kind="info" message={t('forgotPasswordCodeSent')} />
           <TextField label={t('forgotPasswordCode')} icon={KeyRound} value={code} onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" maxLength={6} autoComplete="one-time-code" textContentType="oneTimeCode" />
-          <TextField label={t('newPassword')} value={password} onChangeText={setPassword} secret showLabel={t('showPassword')} hideLabel={t('hidePassword')} textContentType="newPassword" />
-          <TextField label={t('confirmPassword')} value={confirm} onChangeText={setConfirm} secret showLabel={t('showPassword')} hideLabel={t('hidePassword')} textContentType="newPassword" />
+          <TextField label={t('newPassword')} value={password} onChangeText={setPassword} secret textContentType="newPassword" />
+          <TextField label={t('confirmPassword')} value={confirm} onChangeText={setConfirm} secret textContentType="newPassword" />
           {error ? <Alert message={error} /> : null}
           <Button label={t('forgotPasswordSubmit')} onPress={reset} loading={busy} />
         </>

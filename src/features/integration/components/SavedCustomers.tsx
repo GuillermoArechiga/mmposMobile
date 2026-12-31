@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { Search } from 'lucide-react-native'
-import { serverText } from '@/i18n/serverText'
-import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
+import { toAppError, type AppError } from '@/shared/api/errors'
 import { theme } from '@/shared/theme/theme'
 import { EmptyNote } from '@/shared/ui/EmptyNote'
 import { LinesSkeleton } from '@/shared/ui/Skeleton'
 import { Text } from '@/shared/ui/Text'
-import { TextField } from '@/shared/ui/TextField'
+import { ErrorText } from '@/shared/ui/ErrorText'
+import { SearchField } from '@/shared/ui/SearchField'
 import { FISCAL_REGIME_OPTIONS } from '../domain/satCatalogs'
 import { integrationService } from '../services/integrationService'
 import type { SavedCustomer } from '../schemas'
@@ -56,12 +55,8 @@ export function SavedCustomers({ onSelect }: { onSelect?: (customer: SavedCustom
 
   return (
     <View style={styles.box}>
-      <TextField icon={Search} placeholder={t('customers.search')} value={search} onChangeText={setSearch} autoCapitalize="none" autoCorrect={false} returnKeyType="search" />
-      {failure ? (
-        <Text variant="caption" tone="error">
-          {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
-        </Text>
-      ) : null}
+      <SearchField placeholder={t('customers.search')} value={search} onChangeText={setSearch} />
+      <ErrorText error={failure} />
       {!idle && !failure && !customers ? <LinesSkeleton lines={3} /> : null}
       {!idle && !failure && customers?.length === 0 ? <EmptyNote>{term ? t('customers.noMatch') : t('customers.empty')}</EmptyNote> : null}
       {shown.map((customer) => (

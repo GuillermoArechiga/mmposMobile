@@ -1,7 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react'
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ChevronLeft, X } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
+import { withOpacity } from '../theme/color'
 import { theme } from '../theme/theme'
 import { windowClassFor } from '../layout/windowClass.ts'
 import { useWindowClass } from '../layout/useWindowClass.ts'
@@ -24,6 +26,16 @@ const RaiseContext = createContext<(part: ComponentRef<typeof View> | null) => v
 /** Scrolls the sheet until that part is at its top: a search near the end, whose results the keyboard would cover. */
 export const useRaiseInSheet = () => useContext(RaiseContext)
 
+const CloseContext = createContext<(() => void) | null>(null)
+
+const nothing = () => {}
+
+/** Closes the sheet this is in: for what is done and over with one tap. */
+export const useCloseSheet = () => useContext(CloseContext) ?? nothing
+
+/** A sheet has the colour of a card, so what is a card on a page needs another one inside it. */
+export const useInSheet = () => useContext(CloseContext) !== null
+
 /** Widest a dialog grows on a tablet. */
 const DIALOG_MAX_WIDTH = 600
 const WIDE_DIALOG_MAX_WIDTH = 900
@@ -36,8 +48,11 @@ const WIDE_DIALOG_MAX_WIDTH = 900
 export function SheetModal({ visible, title, onClose, wide = false, onBack, overlay, children }: Props) {
   const { width } = useWindowClass()
   const { t } = useTranslation('common')
+  const insets = useSafeAreaInsets()
   const [footer, setFooter] = useState<ReactNode>(null)
   const dialog = windowClassFor(width) !== 'compact'
+  // Clear of the home indicator; a dialog does not reach it.
+  const bottom = dialog ? theme.gutter : Math.max(insets.bottom, theme.gutter)
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null)
   const bodyRef = useRef<ComponentRef<typeof View>>(null)
   const raise = useCallback((part: ComponentRef<typeof View> | null) => {
@@ -50,31 +65,36 @@ export function SheetModal({ visible, title, onClose, wide = false, onBack, over
         <View style={[styles.sheet, dialog ? styles.dialog : null, dialog && wide ? styles.wide : null]}>
           <View style={styles.header}>
             {onBack ? (
-              <Pressable onPress={onBack} hitSlop={12} accessibilityRole="button" accessibilityLabel={t('back')}>
-                <ChevronLeft size={22} color={theme.color.textSecondary} />
+              <Pressable onPress={onBack} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('back')} style={({ pressed }) => [styles.round, pressed ? styles.pressed : null]}>
+                <ChevronLeft size={18} color={theme.color.textSecondary} />
               </Pressable>
             ) : null}
             <Text variant="heading" style={styles.title} numberOfLines={2}>
               {title}
             </Text>
-            <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel={t('close')}>
-              <X size={20} color={theme.color.textSecondary} />
+            <Pressable onPress={onClose} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('close')} style={({ pressed }) => [styles.round, pressed ? styles.pressed : null]}>
+              <X size={16} color={theme.color.textSecondary} />
             </Pressable>
           </View>
           <ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-            <View ref={bodyRef} collapsable={false} style={styles.body}>
+            <View ref={bodyRef} collapsable={false} style={[styles.body, { paddingBottom: bottom + theme.space.sm }]}>
               <RaiseContext value={raise}>
-                <PinContext value={setFooter}>{children}</PinContext>
+                <PinContext value={setFooter}>
+                  <CloseContext value={onClose}>{children}</CloseContext>
+                </PinContext>
               </RaiseContext>
             </View>
           </ScrollView>
-          {footer ? <View style={styles.footer}>{footer}</View> : null}
+          {footer ? <View style={[styles.footer, { paddingBottom: bottom }]}>{footer}</View> : null}
         </View>
       </KeyboardAvoidingView>
       {overlay}
     </Modal>
   )
 }
+
+/** A light line: the theme's border is darker than a sheet and reads as a black edge on it. */
+const LINE = withOpacity(theme.color.text, 0.08)
 
 const styles = StyleSheet.create({
   fill: { flex: 1, justifyContent: 'flex-end' },
@@ -86,7 +106,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: theme.radius.hero,
     borderTopRightRadius: theme.radius.hero,
     borderWidth: theme.borderWidth,
-    borderColor: theme.color.border
+    borderColor: LINE
   },
   dialog: { width: '100%', maxWidth: DIALOG_MAX_WIDTH, maxHeight: '90%', borderRadius: theme.radius.hero },
   wide: { maxWidth: WIDE_DIALOG_MAX_WIDTH },
@@ -95,11 +115,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: theme.space.md,
-    padding: theme.gutter,
+    paddingHorizontal: theme.gutter,
+    paddingVertical: theme.space.md,
     borderBottomWidth: theme.borderWidth,
-    borderBottomColor: theme.color.border
+    borderBottomColor: LINE
   },
   title: { flex: 1 },
-  footer: { padding: theme.gutter, gap: theme.space.md, paddingBottom: theme.space.x3, borderTopWidth: theme.borderWidth, borderTopColor: theme.color.border },
-  body: { padding: theme.gutter, gap: theme.space.lg, paddingBottom: theme.space.x5 }
+  round: { width: 32, height: 32, borderRadius: theme.radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: LINE },
+  pressed: { opacity: 0.6 },
+  footer: { padding: theme.gutter, gap: theme.space.md, borderTopWidth: theme.borderWidth, borderTopColor: LINE },
+  body: { padding: theme.gutter, gap: theme.space.lg }
 })

@@ -9,6 +9,7 @@ import { theme } from '@/shared/theme/theme'
 import { Alert } from '@/shared/ui/Alert'
 import { Button } from '@/shared/ui/Button'
 import { Text } from '@/shared/ui/Text'
+import { IconTile } from '@/shared/ui/IconTile'
 import { amountOf, digitsOf, pressAmount, splitAmount } from '../domain/openingCash'
 import { OPENING_CASH_SHORTCUTS } from '../domain/orderRules'
 import { Keypad } from './Keypad'
@@ -47,9 +48,7 @@ export function OpeningCashPad({ userName, busy, error, onConfirm, onCancel }: P
     <View style={split ? styles.split : styles.stack}>
       <View style={[styles.stack, split ? styles.half : null]}>
         <View style={styles.head}>
-          <View style={styles.icon}>
-            <Wallet size={26} color={theme.color.primary} />
-          </View>
+          <IconTile icon={Wallet} tone="primary" size={52} />
           <View style={styles.cell}>
             <Text variant="title">{t('shift.openingCash')}</Text>
             {userName ? (
@@ -104,7 +103,6 @@ const styles = StyleSheet.create({
   half: { flex: 1, minWidth: 0 },
   stack: { gap: theme.space.lg },
   head: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md },
-  icon: { width: 52, height: 52, borderRadius: theme.radius.hero, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.color.primaryTint },
   cell: { flex: 1, minWidth: 0 },
   row: { flexDirection: 'row', gap: theme.space.md },
   amount: { paddingHorizontal: theme.space.lg, paddingVertical: theme.space.xl, borderRadius: theme.radius.hero, backgroundColor: theme.color.page },

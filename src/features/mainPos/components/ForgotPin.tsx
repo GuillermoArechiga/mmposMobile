@@ -45,8 +45,6 @@ export function ForgotPin({ account, onForgotPassword, onSaved }: { onForgotPass
         value={password}
         onChangeText={setPassword}
         secret
-        showLabel={t('auth:showPassword')}
-        hideLabel={t('auth:hidePassword')}
         autoComplete="current-password"
         textContentType="password"
         error={problem ? t(`errors.${problem}`) : null}

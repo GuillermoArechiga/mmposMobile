@@ -1,12 +1,11 @@
-import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { EyeOff, PackageX, RefreshCw, ShieldCheck } from 'lucide-react-native'
-import { serverText } from '@/i18n/serverText'
-import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
 import { theme } from '@/shared/theme/theme'
 import { Button } from '@/shared/ui/Button'
 import { SheetModal } from '@/shared/ui/SheetModal'
 import { Text } from '@/shared/ui/Text'
+import { ErrorText } from '@/shared/ui/ErrorText'
+import { useWork } from '@/shared/hooks/useWork'
 import { itemService } from '../services/itemService'
 import type { Item } from '../schemas'
 import { useItemsText } from '../hooks/useDesktopItems'
@@ -21,21 +20,14 @@ const EFFECTS = [
 /** "Delete" a product = turn it off: it leaves the menu but keeps its history and can be turned back on. */
 export function DeleteItemSheet({ item, onClose, onDone }: { item: Item | null; onClose: () => void; onDone: () => void }) {
   const { t } = useItemsText()
-  const [busy, setBusy] = useState(false)
-  const [failure, setFailure] = useState<AppError | null>(null)
+  const { busy, failure, run } = useWork()
 
   async function confirm() {
     if (!item) return
-    setBusy(true)
-    setFailure(null)
-    try {
+    await run(async () => {
       await itemService.setActive(item.id, false)
       onDone()
-    } catch (err) {
-      setFailure(toAppError(err))
-    } finally {
-      setBusy(false)
-    }
+    })
   }
 
   return (
@@ -56,11 +48,7 @@ export function DeleteItemSheet({ item, onClose, onDone }: { item: Item | null; 
               </Text>
             </View>
           ))}
-          {failure ? (
-            <Text variant="caption" tone="error">
-              {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
-            </Text>
-          ) : null}
+          <ErrorText error={failure} />
           <Button variant="danger" label={t('list.deleteConfirm')} onPress={() => void confirm()} loading={busy} />
           <Button variant="ghost" label={t('list.deleteCancel')} onPress={onClose} disabled={busy} />
         </>

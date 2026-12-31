@@ -15,6 +15,7 @@ export default {
     mainAddress: 'Main device address: {{address}}',
     retry: 'Retry',
     unlink: 'Unlink this phone',
+    unlinkHint: 'You will need a new PIN to link it again.',
     unlinkConfirmTitle: 'Unlink this phone?',
     unlinkConfirmBody: 'To sell again you will need a new PIN from the main device.',
     switchFailedTitle: 'Could not open this screen',
@@ -31,6 +32,7 @@ export default {
   bar: {
     lock: 'Lock',
     options: 'Options',
+    mainMenuHint: 'Change what this phone is used for. It stays linked.',
     offline: 'No connection to the main device. Retrying…'
   },
   shift: {
@@ -59,7 +61,12 @@ export default {
     title: 'Tables',
     noArea: 'No area',
     empty: 'There are no active tables at this location.',
-    summary: '{{free}} free of {{total}}',
+    summary: '{{taken}} of {{total}} occupied',
+    areaFree_one: '{{count}} free',
+    areaFree_other: '{{count}} free',
+    areaFull: 'Full',
+    all: 'All',
+    pendingShort: 'Pending',
     none: 'No tables with this status.',
     showAll: 'Show all',
     pending: 'Pending orders',

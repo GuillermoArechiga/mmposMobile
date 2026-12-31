@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { Check, ChevronDown, type LucideIcon } from 'lucide-react-native'
 import { withOpacity } from '../theme/color'
 import { theme } from '../theme/theme'
 import { SheetModal } from './SheetModal'
+import { IconTile } from './IconTile'
 import { Text } from './Text'
 
 /** Spacing of a list of ChoiceRows. */
@@ -16,9 +17,7 @@ export const choiceListStyle = { gap: theme.space.xs } as const
 export function PickerTrigger({ icon: Icon, title, value, detail, onPress }: { icon: LucideIcon; title: string; value: string; detail?: string; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${title}: ${value}${detail ? `, ${detail}` : ''}`} style={({ pressed }) => [styles.trigger, pressed ? styles.pressed : null]}>
-      <View style={styles.iconTile}>
-        <Icon size={16} color={theme.color.primary} />
-      </View>
+      <IconTile icon={Icon} tone="primary" />
       <View style={styles.flex}>
         <Text variant="label" weight="medium" numberOfLines={1} style={styles.overline}>
           {title.toUpperCase()}
@@ -36,15 +35,39 @@ export function PickerTrigger({ icon: Icon, title, value, detail, onPress }: { i
 /** `short` is what the button shows when the label is long ("All" for "All products"). */
 export type Choice<T extends string> = { value: T; label: string; short?: string; count?: number; dot?: string; icon?: LucideIcon }
 
-/** One choice in a sheet: optional colour dot or icon, the label, an optional count, a check when chosen. */
-export function ChoiceRow({ label, count, dot, icon: Icon, selected, onPress }: Omit<Choice<string>, 'value' | 'short'> & { selected: boolean; onPress: () => void }) {
+type RowProps = Omit<Choice<string>, 'value' | 'short'> & {
+  selected: boolean
+  onPress: () => void
+  /** Before the label: a flag, a monogram. */
+  left?: ReactNode
+  subtitle?: string | null
+  /** At the end, before the check: a prefix, a code. */
+  detail?: string
+  dim?: boolean
+}
+
+/** The one row to pick from a list in a sheet: what stands for it, its name, and a check when chosen. */
+export function ChoiceRow({ label, count, dot, icon: Icon, selected, onPress, left, subtitle, detail, dim }: RowProps) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="radio" accessibilityState={{ checked: selected }} style={({ pressed }) => [styles.row, selected ? styles.rowSelected : null, pressed && !selected ? styles.pressed : null]}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected }} style={({ pressed }) => [styles.row, selected ? styles.rowSelected : null, pressed && !selected ? styles.pressed : null, dim ? styles.dim : null]}>
+      {left}
       {dot ? <View style={[styles.dot, { backgroundColor: dot }]} /> : null}
       {Icon ? <Icon size={16} color={selected ? theme.color.primary : theme.color.textMuted} /> : null}
-      <Text weight={selected ? 'semibold' : 'medium'} tone={selected ? 'primary' : 'secondary'} style={styles.flex}>
-        {label}
-      </Text>
+      <View style={styles.words}>
+        <Text weight={selected ? 'semibold' : 'medium'} tone={selected ? 'primary' : 'default'} numberOfLines={2}>
+          {label}
+        </Text>
+        {subtitle ? (
+          <Text variant="caption" tone="muted" numberOfLines={1}>
+            {subtitle}
+          </Text>
+        ) : null}
+      </View>
+      {detail ? (
+        <Text variant="caption" tone="muted">
+          {detail}
+        </Text>
+      ) : null}
       {count !== undefined ? (
         <View style={[styles.count, selected ? styles.countSelected : null]}>
           <Text variant="label" weight="semibold" style={{ color: selected ? theme.color.primary : theme.color.textMuted }}>
@@ -100,11 +123,12 @@ const styles = StyleSheet.create({
     backgroundColor: theme.color.surface
   },
   pressed: { backgroundColor: theme.color.page },
-  iconTile: { width: 34, height: 34, borderRadius: theme.radius.box, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.color.primaryTint, borderWidth: theme.borderWidth, borderColor: withOpacity(theme.color.primary, 0.2) },
   overline: { letterSpacing: 1.2, fontSize: 10 },
   flex: { flex: 1 },
   row: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: theme.space.md, paddingHorizontal: theme.space.md, borderRadius: theme.radius.box, borderWidth: theme.borderWidth, borderColor: 'transparent' },
   rowSelected: { backgroundColor: theme.color.primaryTint, borderColor: withOpacity(theme.color.primary, 0.25) },
+  words: { flex: 1, minWidth: 0, gap: 2, paddingVertical: theme.space.sm },
+  dim: { opacity: 0.6 },
   dot: { width: 10, height: 10, borderRadius: 5 },
   count: { minWidth: 24, height: 20, paddingHorizontal: 6, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: withOpacity(theme.color.text, 0.06) },
   countSelected: { backgroundColor: withOpacity(theme.color.primary, 0.15) },

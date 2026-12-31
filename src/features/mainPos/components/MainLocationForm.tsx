@@ -1,13 +1,11 @@
 import { useState, type ReactNode } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { StyleSheet } from 'react-native'
 import { Compass, MapPin, Phone, Store } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { useAutoSave } from '@/shared/hooks/useAutoSave'
 import { useWindowClass } from '@/shared/layout/useWindowClass'
 import { theme } from '@/shared/theme/theme'
 import { Alert } from '@/shared/ui/Alert'
-import { AutoSaveStatus } from '@/shared/ui/AutoSaveStatus'
-import { Button } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
 import { ResponsiveGrid } from '@/shared/ui/ResponsiveGrid'
 import { SelectField } from '@/shared/ui/SelectField'
@@ -19,7 +17,9 @@ import type { LocationFormProps } from '@/features/location/pages/LocationsPage'
 import type { Location } from '@/features/location/schemas'
 import { locationService } from '@/features/location/services/locationService'
 import { FormSection } from '@/features/user/components/UserFormParts'
-import { useErrorText, useWork } from '../hooks/useWork'
+import { useErrorText } from '@/shared/hooks/useErrorText'
+import { useWork } from '@/shared/hooks/useWork'
+import { AutoSaveBar, FormActions } from '@/shared/ui/FormActions'
 import { useMain } from '../hooks/useMain'
 
 const FIELD_WIDTH = 220
@@ -49,10 +49,7 @@ function AddLocation({ onClose, onSaved }: FormProps) {
     <Card style={styles.card}>
       <Fields values={values} errors={errors} onChange={(patch) => setValues((v) => ({ ...v, ...patch }))} />
       {failure ? <Alert message={failure} /> : null}
-      <View style={styles.bar}>
-        <Button variant="ghost" block={false} label={t('common:cancel')} onPress={onClose} disabled={busy} />
-        <Button block={false} label={t('form.saveLocation')} onPress={() => void save()} loading={busy} />
-      </View>
+      <FormActions label={t('form.saveLocation')} onConfirm={() => void save()} onCancel={onClose} loading={busy} />
     </Card>
   )
 }
@@ -76,12 +73,7 @@ function EditLocation({ location, onClose, onSaved }: FormProps & { location: Lo
       <Fields values={values} errors={validateMainLocation(values)} onChange={(patch) => setValues((v) => ({ ...v, ...patch }))}>
         <SwitchRow label={t('main.active')} hint={own ? t('main.ownStaysOn') : null} value={values.isActive} disabled={own} onChange={(isActive) => setValues((v) => ({ ...v, isActive }))} />
       </Fields>
-      <View style={styles.bar}>
-        <View style={styles.flex}>
-          <AutoSaveStatus saving={saving} invalid={invalid} error={error ? errorText(error) : null} />
-        </View>
-        <Button variant="ghost" block={false} label={t('common:close')} onPress={onClose} />
-      </View>
+      <AutoSaveBar saving={saving} invalid={invalid} error={errorText(error)} onClose={onClose} />
     </Card>
   )
 }
@@ -131,7 +123,5 @@ function Fields({ values, errors, onChange, children }: FieldsProps) {
 }
 
 const styles = StyleSheet.create({
-  card: { gap: theme.space.xl, borderRadius: theme.radius.hero },
-  bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: theme.space.md },
-  flex: { flex: 1 }
+  card: { gap: theme.space.xl, borderRadius: theme.radius.hero }
 })

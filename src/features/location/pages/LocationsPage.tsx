@@ -1,8 +1,6 @@
 import { Plus as PlusIcon , MapPin as MapPinIcon } from 'lucide-react-native'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { serverText } from '@/i18n/serverText'
-import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
 import { Button } from '@/shared/ui/Button'
 import { EmptyState, ErrorState } from '@/shared/ui/StateViews'
 import { CardGridSkeleton } from '@/shared/ui/Skeleton'
@@ -12,6 +10,8 @@ import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
 import { TaxFields } from '@/shared/ui/TaxFields'
 import { isAnsweredHere } from '@/shared/lan/rpc'
+import { ErrorText } from '@/shared/ui/ErrorText'
+import { useWork } from '@/shared/hooks/useWork'
 import { AppScreen } from '@/features/shell/components/AppScreen'
 import { emptyLocationForm, formFromLocation, toLocationInput, validateLocationForm, type LocationFormValues } from '../domain/locationForm'
 import { countryCode, countryOptions } from '../domain/countryOptions'
@@ -30,18 +30,15 @@ export function LocationsPage({ form, ownLocationId }: { /** The form of a main 
   const error = useLocationStore((s) => s.error)
   const fetchLocations = useLocationStore((s) => s.fetchLocations)
   const [target, setTarget] = useState<Location | 'new' | null>(null)
-  const [actionError, setActionError] = useState<AppError | null>(null)
+  const { failure: actionError, run } = useWork()
 
   const refresh = () => fetchLocations({ force: true })
 
   async function toggle(location: Location) {
-    setActionError(null)
-    try {
+    await run(async () => {
       await locationService.setActive(location.id, !location.isActive)
       await refresh()
-    } catch (err) {
-      setActionError(toAppError(err))
-    }
+    })
   }
 
   if (form && target) {
@@ -62,7 +59,7 @@ export function LocationsPage({ form, ownLocationId }: { /** The form of a main 
       actions={[{ label: t('addLocation'), icon: PlusIcon, onPress: () => setTarget('new'), primary: true }]}
     >
       {actionError ? (
-        <Text tone="error">{serverText(actionError.serverMessage) ?? t(userMessageKey(actionError))}</Text>
+        <Text tone="error">{actionError}</Text>
       ) : null}
       {!loaded && error ? <ErrorState error={error} onRetry={() => void refresh()} /> : null}
       {!loaded && !error ? <CardGridSkeleton count={3} height={170} columns={1} /> : null}
@@ -93,25 +90,18 @@ function LocationForm({ target, onDone, onCancel }: { target: Location | 'new'; 
   const editing = target === 'new' ? null : target
   const [values, setValues] = useState<LocationFormValues>(() => (editing ? formFromLocation(editing) : emptyLocationForm()))
   const [errors, setErrors] = useState<Partial<Record<'name' | 'taxPercent', string>>>({})
-  const [failure, setFailure] = useState<AppError | null>(null)
-  const [busy, setBusy] = useState(false)
+  const { busy, failure, run } = useWork()
 
   async function save() {
     const found = validateLocationForm(values)
     setErrors(found)
     if (Object.keys(found).length > 0) return
-    setBusy(true)
-    setFailure(null)
-    try {
+    await run(async () => {
       const input = toLocationInput(values)
       if (editing) await locationService.update({ id: editing.id, ...input })
       else await locationService.create(input)
       onDone()
-    } catch (err) {
-      setFailure(toAppError(err))
-    } finally {
-      setBusy(false)
-    }
+    })
   }
 
   return (
@@ -126,11 +116,7 @@ function LocationForm({ target, onDone, onCancel }: { target: Location | 'new'; 
       <TextField label={t('form.code')} placeholder={t('form.placeholderCode')} value={values.code} onChangeText={(code) => setValues({ ...values, code })} autoCapitalize="characters" />
       <SelectField label={t('form.country')} placeholder={t('form.noCountry')} value={countryCode(values.country) || null} options={countryOptions(i18n.language, values.country)} onChange={(country) => setValues({ ...values, country })} />
       <TaxFields values={values} onChange={(patch) => setValues({ ...values, ...patch })} emptyLabel={t('form.taxSameAsBusiness')} />
-      {failure ? (
-        <Text variant="caption" tone="error">
-          {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
-        </Text>
-      ) : null}
+      <ErrorText error={failure} />
       <Button label={editing ? t('form.updateLocation') : t('form.saveLocation')} onPress={() => void save()} loading={busy} />
       <Button variant="ghost" label={t('form.cancel')} onPress={onCancel} disabled={busy} />
     </>

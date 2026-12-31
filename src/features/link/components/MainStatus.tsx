@@ -38,10 +38,8 @@ export function MainStatus({ title, body, onRetry, waiting = false, unreachable 
     onRetry()
   }, [url, onRetry])
   return (
-    <SafeAreaView style={styles.safe}>
-      <View style={styles.top}>
-        <LinkTopBar options={options} />
-      </View>
+    <SafeAreaView style={styles.safe} edges={['left', 'right', 'bottom']}>
+      <LinkTopBar options={options} />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <ContentColumn max="form">
           <Card>
@@ -72,7 +70,6 @@ export function MainStatus({ title, body, onRetry, waiting = false, unreachable 
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: theme.color.page },
-  top: { paddingHorizontal: theme.gutter, paddingTop: theme.space.lg },
   content: { flexGrow: 1, justifyContent: 'center', padding: theme.gutter },
   body: { gap: theme.space.lg },
   help: { gap: theme.space.xs }

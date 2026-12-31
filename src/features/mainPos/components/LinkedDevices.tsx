@@ -2,8 +2,6 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Image, StyleSheet, View } from 'react-native'
 import { Link2, Link2Off, Monitor, MonitorSmartphone, Pencil, Plus, Smartphone } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
-import { serverText } from '@/i18n/serverText'
-import { toAppError, userMessageKey } from '@/shared/api/errors'
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { theme } from '@/shared/theme/theme'
 import { Alert } from '@/shared/ui/Alert'
@@ -16,6 +14,7 @@ import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { SectionCard } from '@/shared/ui/SectionCard'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
+import { useWork } from '@/shared/hooks/useWork'
 import { linkedDevicesService, type LinkingPin } from '../services/linkedDevicesService'
 import { mainEngine } from '../services/mainEngine'
 
@@ -40,8 +39,7 @@ export function LinkedDevices() {
   const state = useSyncExternalStore(hosting.onChange, hosting.state)
   const [linking, setLinking] = useState<LinkingPin | null>(null)
   const [kind, setKind] = useState<'computer' | 'phone'>('phone')
-  const [busy, setBusy] = useState(false)
-  const [failure, setFailure] = useState<string | null>(null)
+  const { busy, failure, run: work } = useWork()
   // Used by the other device, expired, or withdrawn after too many wrong ones.
   const waiting = linking !== null && now < linking.expiresAt && pinWaiting
 
@@ -52,21 +50,11 @@ export function LinkedDevices() {
   // A PIN nobody is looking at must not link anything.
   useEffect(() => () => void linkedDevicesService.cancelPin().catch(() => {}), [])
 
-  async function run(action: () => Promise<unknown>) {
-    setBusy(true)
-    setFailure(null)
-    try {
+  const run = (action: () => Promise<unknown>) =>
+    work(async () => {
       await action()
       setSeen(look())
-      return true
-    } catch (err) {
-      const error = toAppError(err)
-      setFailure(serverText(error.serverMessage) ?? t(userMessageKey(error)))
-      return false
-    } finally {
-      setBusy(false)
-    }
-  }
+    })
   const newPin = () => run(async () => setLinking(await linkedDevicesService.newPin(kind === 'computer')))
 
   if (state === 'unsupported') return <Alert kind="warning" message={t('linked.unsupported')} />

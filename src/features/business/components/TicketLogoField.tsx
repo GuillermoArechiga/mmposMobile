@@ -7,6 +7,7 @@ import { theme } from '@/shared/theme/theme'
 import { Button } from '@/shared/ui/Button'
 import { SectionCard } from '@/shared/ui/SectionCard'
 import { Text } from '@/shared/ui/Text'
+import { IconTile } from '@/shared/ui/IconTile'
 import { ticketLogoService, type LogoSource } from '../services/ticketLogoService'
 
 /** The logo at the top of printed tickets: choose a picture and see it as it prints. */
@@ -38,9 +39,7 @@ export function TicketLogoField({ value, onChange, plain = false }: { value: str
             <Image source={{ uri: value }} style={styles.logo} resizeMode="contain" accessibilityLabel={t('form.logo')} />
           </View>
         ) : (
-          <View style={styles.icon}>
-            <ImageUp size={20} color={theme.color.primary} />
-          </View>
+          <IconTile icon={ImageUp} tone="primary" size={44} />
         )}
         <View style={styles.texts}>
           <Text variant="body" weight="semibold">
@@ -96,7 +95,6 @@ const styles = StyleSheet.create({
   plain: { gap: theme.space.md },
   area: { flexDirection: 'row', alignItems: 'center', gap: theme.space.lg, padding: theme.space.lg, borderRadius: theme.radius.box, borderWidth: theme.borderWidth, borderStyle: 'dashed', borderColor: theme.color.textFaint },
   areaProblem: { borderColor: theme.color.error },
-  icon: { width: 44, height: 44, borderRadius: theme.radius.box, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.color.primaryTint },
   // Printed on white paper, whatever the app's theme.
   paper: { width: 112, height: 80, padding: theme.space.sm, borderRadius: theme.radius.field, backgroundColor: theme.color.paper },
   logo: { flex: 1 },

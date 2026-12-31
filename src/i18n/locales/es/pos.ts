@@ -15,6 +15,7 @@ export default {
     mainAddress: 'Dirección del principal: {{address}}',
     retry: 'Reintentar',
     unlink: 'Desvincular este celular',
+    unlinkHint: 'Para volver a vincularlo necesitarás un PIN nuevo.',
     unlinkConfirmTitle: '¿Desvincular este celular?',
     unlinkConfirmBody: 'Para volver a vender tendrás que vincularlo con un PIN nuevo del principal.',
     switchFailedTitle: 'No se pudo abrir esta pantalla',
@@ -31,6 +32,7 @@ export default {
   bar: {
     lock: 'Bloquear',
     options: 'Opciones',
+    mainMenuHint: 'Cambia el uso de este celular. Sigue vinculado.',
     offline: 'Sin conexión con el principal. Reintentando…'
   },
   shift: {
@@ -59,7 +61,12 @@ export default {
     title: 'Mesas',
     noArea: 'Sin área',
     empty: 'No hay mesas activas en esta sucursal.',
-    summary: '{{free}} libres de {{total}}',
+    summary: '{{taken}} de {{total}} ocupadas',
+    areaFree_one: '{{count}} libre',
+    areaFree_other: '{{count}} libres',
+    areaFull: 'Llena',
+    all: 'Todas',
+    pendingShort: 'Pendientes',
     none: 'Ninguna mesa con este estado.',
     showAll: 'Ver todas',
     pending: 'Órdenes pendientes',

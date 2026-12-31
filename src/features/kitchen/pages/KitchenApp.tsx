@@ -60,7 +60,7 @@ function KitchenHome() {
   const choice = resolveStation(stations.data, stored)
   if (choice.kind === 'choose') {
     return (
-      <Screen header={<LinkTopBar />}>
+      <Screen bar={<LinkTopBar />}>
         <StationPicker stations={stations.data} onPick={(value) => void choose(value)} />
       </Screen>
     )

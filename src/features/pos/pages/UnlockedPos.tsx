@@ -4,7 +4,7 @@ import { ArrowLeft, PackagePlus } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { staffMay, staffReceives } from '@/shared/lan/staffPermissions'
 import { useStaffSession } from '@/shared/lan/staffSession'
-import { IconButton } from '@/shared/ui/IconButton'
+import { BarButton } from '@/shared/ui/BarButton'
 import { DeviceOptions } from '@/features/link/components/DeviceOptions'
 import { MainQuickInventory } from '@/features/inventory/components/MainQuickInventory'
 import { MenuPhotosSwitch } from '../components/MenuPhotosSwitch'
@@ -24,8 +24,8 @@ export function UnlockedPos({ locationId, offline }: { locationId: string; offli
   const showStock = receives && (receiving || !sells)
   const buttons = (
     <>
-      {receives && sells ? <IconButton icon={receiving ? ArrowLeft : PackagePlus} label={t(receiving ? 'receiveBack' : 'receiveTitle')} onPress={() => setReceiving(!receiving)} /> : null}
-      <DeviceOptions extra={() => (sells ? <MenuPhotosSwitch /> : null)} />
+      {receives && sells ? <BarButton icon={receiving ? ArrowLeft : PackagePlus} label={t(receiving ? 'receiveBack' : 'receiveTitle')} onPress={() => setReceiving(!receiving)} /> : null}
+      <DeviceOptions>{sells ? <MenuPhotosSwitch /> : null}</DeviceOptions>
     </>
   )
   return (

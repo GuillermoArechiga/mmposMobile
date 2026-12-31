@@ -40,7 +40,7 @@ export function useShellFrame(): ShellFrame {
     leave: { label: t('logout'), icon: LogOut, onPress: () => void logout() },
     actions: (
       <>
-        <HomeButton compact />
+        <HomeButton />
         <AppLanguageSwitcher />
       </>
     )

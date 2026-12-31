@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { Check, MapPin, Package, Search, ShoppingCart, X, type LucideIcon } from 'lucide-react-native'
-import { serverText } from '@/i18n/serverText'
-import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { useWindowClass } from '@/shared/layout/useWindowClass'
@@ -14,8 +12,9 @@ import { EmptyNote } from '@/shared/ui/EmptyNote'
 import { IconButton } from '@/shared/ui/IconButton'
 import { SectionCard } from '@/shared/ui/SectionCard'
 import { Text } from '@/shared/ui/Text'
-import { TextField } from '@/shared/ui/TextField'
 import { toneColors } from '@/shared/ui/tone'
+import { useWork } from '@/shared/hooks/useWork'
+import { SearchField } from '@/shared/ui/SearchField'
 import type { CategoryRow } from '@/features/category/schemas'
 import { categoryApi } from '@/features/category/services/categoryService'
 import { useLocationStore } from '@/features/location/store/useLocationStore'
@@ -42,10 +41,9 @@ export function BulkLocationAssign() {
   const [results, setResults] = useState<Item[]>([])
   const [pending, setPending] = useState<Pending[]>([])
   const [targets, setTargets] = useState<string[]>([])
-  const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [failure, setFailure] = useState<AppError | null>(null)
+  const { busy, failure, run } = useWork()
 
   useEffect(() => {
     let active = true
@@ -74,24 +72,18 @@ export function BulkLocationAssign() {
     setMessage(null)
     if (pending.length === 0) return setError(t('bulkLocationsSelectItems'))
     setError(null)
-    setBusy(true)
-    setFailure(null)
-    try {
+    await run(async () => {
       const count = await itemService.bulkSetLocations(pending.map((p) => p.id), targets)
       setMessage(t('bulkLocationsSuccess', { count }))
       setPending([])
-    } catch (err) {
-      setFailure(toAppError(err))
-    } finally {
-      setBusy(false)
-    }
+    })
   }
 
   return (
     <View style={isCompact ? styles.panels : styles.panelsWide}>
       <View style={isCompact ? null : styles.find}>
         <SectionCard title={t('bulkLocationsFindHeading')} subtitle={t('bulkLocationsSubtitle')}>
-          <TextField icon={Search} placeholder={t('bulkLocationsSearchPlaceholder')} value={query} onChangeText={setQuery} onClear={() => setQuery('')} clearLabel={t('list.clearSearch')} onScan={setQuery} autoCapitalize="none" autoCorrect={false} />
+          <SearchField placeholder={t('bulkLocationsSearchPlaceholder')} value={query} onChangeText={setQuery} onScan={setQuery} />
           {!debounced ? (
             <Empty icon={Search} text={t('bulkLocationsSearchHint')} />
           ) : results.length === 0 ? (
@@ -185,7 +177,7 @@ export function BulkLocationAssign() {
             </Text>
           </View>
           {error ? <Alert message={error} /> : null}
-          {failure ? <Alert message={serverText(failure.serverMessage) ?? t(userMessageKey(failure))} /> : null}
+          {failure ? <Alert message={failure} /> : null}
           {message ? <Alert kind="success" message={message} /> : null}
           <Button icon={Package} label={busy ? t('bulkLocationsProcessing') : `${t('bulkLocationsConfirm')}${pending.length > 0 ? ` (${pending.length})` : ''}`} onPress={() => void confirm()} loading={busy} disabled={pending.length === 0} />
         </SectionCard>

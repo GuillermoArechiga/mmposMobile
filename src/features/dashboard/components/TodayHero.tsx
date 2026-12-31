@@ -11,6 +11,7 @@ import { ProgressBar } from '@/shared/ui/ProgressBar'
 import { SectionCard } from '@/shared/ui/SectionCard'
 import { Text } from '@/shared/ui/Text'
 import { TextLink } from '@/shared/ui/TextLink'
+import { IconTile } from '@/shared/ui/IconTile'
 import type { BreakEven } from '@/features/expense/schemas'
 import type { DayPace, Report } from '@/features/report/schemas'
 import { changePct, goalProgress, throughHour } from '../domain/todayModel'
@@ -69,9 +70,7 @@ function DailyGoal({ report, breakEven }: { report: Report; breakEven: BreakEven
     return (
       <SectionCard>
         <View style={styles.empty}>
-          <View style={styles.emptyIcon}>
-            <Wallet size={17} color={theme.color.textSecondary} />
-          </View>
+          <IconTile icon={Wallet}  />
           <Text weight="semibold">{t('goal.emptyTitle')}</Text>
           <Text variant="caption" tone="muted">
             {t('goal.emptyBody')}
@@ -122,7 +121,6 @@ function DailyGoal({ report, breakEven }: { report: Report; breakEven: BreakEven
 const styles = StyleSheet.create({
   figure: { fontSize: theme.fontSize['3xl'] },
   empty: { gap: theme.space.sm, alignItems: 'flex-start' },
-  emptyIcon: { width: 36, height: 36, borderRadius: theme.radius.field, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.color.page },
   goalHead: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
   goalLine: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md },
   goalFoot: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md, paddingTop: theme.space.md, borderTopWidth: theme.borderWidth, borderTopColor: theme.color.border },

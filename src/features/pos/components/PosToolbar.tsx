@@ -39,10 +39,10 @@ export function ActivityBar({ activity, onScan }: { activity: RetailActivity; on
   )
 }
 
-type ToolProps = { icon: LucideIcon; label: string; onPress: () => void; count?: number; active?: boolean; disabled?: boolean; tone?: 'neutral' | 'warning' }
+type ToolProps = { icon: LucideIcon; label: string; /** Its whole name, when the label is a short one. */ name?: string; onPress: () => void; count?: number; active?: boolean; disabled?: boolean; tone?: 'neutral' | 'warning' }
 
 /** A tool of the bar: icon, label and an optional count that stays in place at zero. Solid blue while in use. */
-export function ToolButton({ icon: Icon, label, onPress, count, active = false, disabled = false, tone = 'neutral' }: ToolProps) {
+export function ToolButton({ icon: Icon, label, name = label, onPress, count, active = false, disabled = false, tone = 'neutral' }: ToolProps) {
   const warning = tone === 'warning'
   const text = active ? theme.color.on.info : theme.color.text
   const icon = active ? theme.color.on.info : warning ? theme.color.warning : theme.color.primary
@@ -52,7 +52,7 @@ export function ToolButton({ icon: Icon, label, onPress, count, active = false, 
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
-      accessibilityLabel={count === undefined ? label : `${label}, ${count}`}
+      accessibilityLabel={count === undefined ? name : `${name}, ${count}`}
       accessibilityState={{ disabled, selected: active }}
       style={({ pressed }) => [styles.tool, { backgroundColor: background }, pressed ? styles.pressed : null, disabled ? styles.disabled : null]}
     >

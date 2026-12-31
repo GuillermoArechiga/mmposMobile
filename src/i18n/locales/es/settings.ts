@@ -37,8 +37,6 @@ export default {
     removes: 'Se borran para siempre tu nombre, correo, teléfono, PIN y contraseña. No podrás volver a iniciar sesión y no se puede deshacer.',
     keeps: 'Las ventas, turnos y demás registros del negocio se quedan con el negocio, ya sin tu nombre.',
     password: 'Tu contraseña',
-    showPassword: 'Mostrar contraseña',
-    hidePassword: 'Ocultar contraseña',
     button: 'Eliminar mi cuenta',
     confirmTitle: '¿Eliminar tu cuenta?',
     confirmBody: 'No se puede deshacer.',

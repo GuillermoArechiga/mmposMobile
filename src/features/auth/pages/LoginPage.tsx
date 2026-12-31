@@ -88,8 +88,6 @@ export function LoginPage({ onBack }: { onBack?: () => void }) {
         value={password}
         onChangeText={setPassword}
         secret
-        showLabel={t('showPassword')}
-        hideLabel={t('hidePassword')}
         autoComplete="current-password"
         textContentType="password"
         returnKeyType="go"

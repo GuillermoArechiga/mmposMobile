@@ -4,13 +4,13 @@ import { useFormatters } from '@/shared/hooks/useFormatters'
 import { parseDecimal } from '@/shared/format/parseDecimal'
 import { Button } from '@/shared/ui/Button'
 import { SheetModal } from '@/shared/ui/SheetModal'
-import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
+import { ErrorText } from '@/shared/ui/ErrorText'
 import { findCodeConflicts } from '../../domain/duplicates'
 import type { Item } from '../../schemas'
 import { emptyStock, emptyVariationForm, validateVariationForm, type StockValues, type VariationFormValues } from '../../domain/itemForm'
 import { usePhotoUpload } from '../../hooks/usePhotoUpload'
-import { FormActions } from './FormActions'
+import { FormActions } from '@/shared/ui/FormActions'
 import { DashedEmpty, FormSection } from './FormSection'
 import { PartCard, PartGrid } from './PartCard'
 import { VariationFields } from './VariationFields'
@@ -53,11 +53,7 @@ export function PendingVariationsSection({ rows, onChange, tracking, trackSwitch
           ))}
         </PartGrid>
       )}
-      {error ? (
-        <Text variant="caption" tone="error">
-          {error}
-        </Text>
-      ) : null}
+      <ErrorText error={error} />
 
       <SheetModal visible={editing !== null} title={editedRow ? t('editPendingVariation') : t('variations.addVariation')} onClose={() => setEditing(null)}>
         {editing ? (

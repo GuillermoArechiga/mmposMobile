@@ -2,7 +2,7 @@ import { ListSkeleton } from '@/shared/ui/Skeleton'
 import { useMemo, useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { ChevronRight, Layers, PackageX, Search, TrendingDown } from 'lucide-react-native'
+import { ChevronRight, Layers, PackageX, TrendingDown } from 'lucide-react-native'
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { useProgressiveList } from '@/shared/hooks/useProgressiveList'
 import { theme } from '@/shared/theme/theme'
@@ -12,9 +12,9 @@ import { EmptyState } from '@/shared/ui/StateViews'
 import { QueryBoundary } from '@/shared/ui/QueryBoundary'
 import { StatFilter } from '@/shared/ui/StatFilter'
 import { Text } from '@/shared/ui/Text'
-import { TextField } from '@/shared/ui/TextField'
 import { toneColors } from '@/shared/ui/tone'
 import type { QueryState } from '@/shared/query/queryState'
+import { SearchField } from '@/shared/ui/SearchField'
 import { itemService } from '@/features/item/services/itemService'
 import { useEffectiveLocationId, useLocationStore } from '@/features/location/store/useLocationStore'
 import { filterStock, statusCounts, stockStatus, type StatusFilter } from '../domain/stock'
@@ -57,17 +57,11 @@ export function StockList({ state, onChanged }: { state: QueryState<StockEntry[]
         value={status}
         onChange={setStatus}
       />
-      <TextField
-        icon={Search}
+      <SearchField
         placeholder={t('searchPlaceholder')}
         value={search}
         onChangeText={setSearch}
-        onClear={() => setSearch('')}
-        clearLabel={t('quickClearSearch')}
         onScan={(code) => void itemService.nameForCode(code).then(setSearch)}
-        autoCapitalize="none"
-        autoCorrect={false}
-        returnKeyType="search"
       />
 
       <QueryBoundary state={state} skeleton={<ListSkeleton rows={8} />} onRetry={() => void state.refetch()}>

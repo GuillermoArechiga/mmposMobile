@@ -11,6 +11,7 @@ import { SIDEBAR_WIDTH } from '@/shared/layout/windowClass'
 import { Brand } from '@/shared/ui/Brand'
 import { Button } from '@/shared/ui/Button'
 import { Text } from '@/shared/ui/Text'
+import { Avatar } from '@/shared/ui/Avatar'
 import { isMenuItemActive, isMenuItemEnabled } from '../domain/menu'
 import { useShellFrame } from '../shellFrame'
 import { useMenuStore } from '../store/useMenuStore'
@@ -182,11 +183,7 @@ function MenuPanel({ onClose }: { onClose?: () => void }) {
 
       <View style={styles.footer}>
         <View style={styles.userCard}>
-          <View style={styles.avatar}>
-            <Text variant="caption" weight="bold" tone="primary">
-              {(person.name[0] ?? '?').toUpperCase()}
-            </Text>
-          </View>
+          <Avatar initials={(person.name[0] ?? '?').toUpperCase()} />
           <View style={styles.flex}>
             <Text weight="semibold" numberOfLines={1}>
               {person.name}
@@ -250,16 +247,6 @@ const styles = StyleSheet.create({
     borderWidth: theme.borderWidth,
     borderColor: withOpacity(theme.color.chrome, 0.7),
     backgroundColor: withOpacity(theme.color.page, 0.7)
-  },
-  avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: theme.radius.box,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: withOpacity(theme.color.primary, 0.15),
-    borderWidth: theme.borderWidth,
-    borderColor: withOpacity(theme.color.primary, 0.2)
   },
   role: { color: withOpacity(theme.color.primary, 0.7), letterSpacing: 0.6 }
 })

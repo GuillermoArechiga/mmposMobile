@@ -1,8 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { ArrowRight, Check, History } from 'lucide-react-native'
-import { serverText } from '@/i18n/serverText'
-import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { queryKey } from '@/shared/query/queryState'
@@ -10,6 +8,7 @@ import { theme } from '@/shared/theme/theme'
 import { Button } from '@/shared/ui/Button'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
+import { useWork } from '@/shared/hooks/useWork'
 import { costChange, costToConfirm } from '../../domain/itemForm'
 import { itemService } from '../../services/itemService'
 import type { CostHistoryEntry } from '../../schemas'
@@ -34,27 +33,20 @@ export function CostSection({ itemId, variationId = null, currentCost, perKg, on
   const format = useFormatters()
   const history = useLiveQuery<CostHistoryEntry[]>({ cacheKey: queryKey('all', 'itemCostHistory', { id: itemId }), fetcher: () => itemService.costHistory(itemId) })
   const [text, setText] = useState('')
-  const [busy, setBusy] = useState(false)
   const [done, setDone] = useState(false)
-  const [failure, setFailure] = useState<AppError | null>(null)
+  const { busy, failure, run } = useWork()
   const next = costToConfirm(text, currentCost)
   const change = costChange(history.data ?? [], variationId, currentCost)
 
   async function confirm() {
     if (next === null) return
-    setBusy(true)
-    setFailure(null)
-    try {
+    await run(async () => {
       await onSave(next)
       setText('')
       setDone(true)
       await history.refetch()
       onSaved()
-    } catch (err) {
-      setFailure(toAppError(err))
-    } finally {
-      setBusy(false)
-    }
+    })
   }
 
   const costLabel = perKg ? t('form.costPerKg') : t('form.cost')
@@ -91,7 +83,7 @@ export function CostSection({ itemId, variationId = null, currentCost, perKg, on
       ) : null}
       {failure ? (
         <Text variant="caption" tone="error">
-          {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
+          {failure}
         </Text>
       ) : done ? (
         <Text variant="caption" tone="primary">

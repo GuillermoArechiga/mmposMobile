@@ -1,15 +1,16 @@
 import { StyleSheet, View } from 'react-native'
-import { LogOut } from 'lucide-react-native'
+import { LogOut, Unlink } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
-import { withOpacity } from '@/shared/theme/color'
 import { theme } from '@/shared/theme/theme'
 import { useLinkStore } from '@/shared/lan/linkStore'
 import { confirmAction } from '@/shared/ui/confirm'
 import { IconButton } from '@/shared/ui/IconButton'
-import { Text } from '@/shared/ui/Text'
+import { ICON_TILE } from '@/shared/ui/IconTile'
+import { StatusCard } from '@/shared/ui/StatusCard'
+import { Avatar } from '@/shared/ui/Avatar'
 import { useAuthStore } from '@/features/auth/store/useAuthStore'
 import { LinkedMain } from '@/features/link/components/LinkedMain'
-import { UnlinkButton } from '@/features/link/components/UnlinkButton'
+import { useAskUnlink } from '@/features/link/hooks/useAskUnlink'
 
 /** What this device already has: the account signed in and the main device it is linked to, each with its way out. */
 export function HomeStatus() {
@@ -19,9 +20,15 @@ export function HomeStatus() {
   return (
     <View style={styles.rows}>
       {signedIn ? <Account /> : null}
-      {linked ? <LinkedMain right={<UnlinkButton compact />} /> : null}
+      {linked ? <Linked /> : null}
     </View>
   )
+}
+
+function Linked() {
+  const { t } = useTranslation('pos')
+  const askUnlink = useAskUnlink()
+  return <LinkedMain right={<IconButton icon={Unlink} label={t('gate.unlink')} onPress={askUnlink} />} />
 }
 
 function Account() {
@@ -39,28 +46,18 @@ function Account() {
       onConfirm: logout
     })
   return (
-    <View style={styles.account}>
-      <View style={styles.avatar}>
-        <Text variant="caption" weight="bold" tone="primary">
-          {name[0].toUpperCase()}
-        </Text>
-      </View>
-      <View style={styles.text}>
-        <Text weight="semibold" numberOfLines={1}>
-          {name}
-        </Text>
-        <Text variant="caption" tone="muted" numberOfLines={1}>
-          {offline ? t('account.offline') : t('account.signedIn', { business: user?.business?.name ?? 'mmPOS' })}
-        </Text>
-      </View>
-      <IconButton icon={LogOut} label={t('nav:logout')} onPress={ask} />
-    </View>
+    <StatusCard
+      left={
+        <Avatar initials={name[0].toUpperCase()} size={ICON_TILE} />
+      }
+      title={name}
+      status={offline ? t('account.offline') : t('account.signedIn', { business: user?.business?.name ?? 'mmPOS' })}
+      tone={offline ? 'warning' : 'success'}
+      right={<IconButton icon={LogOut} label={t('nav:logout')} onPress={ask} />}
+    />
   )
 }
 
 const styles = StyleSheet.create({
-  rows: { gap: theme.space.md },
-  account: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md, padding: theme.space.md, borderRadius: theme.radius.box, borderWidth: theme.borderWidth, borderColor: theme.color.border, backgroundColor: theme.color.surface },
-  avatar: { width: 34, height: 34, borderRadius: theme.radius.field, alignItems: 'center', justifyContent: 'center', backgroundColor: withOpacity(theme.color.primary, 0.15) },
-  text: { flex: 1, minWidth: 0 }
+  rows: { gap: theme.space.md }
 })

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { ArrowRight, Check, ChevronDown, Plus, Search, Trash2, Truck } from 'lucide-react-native'
+import { ArrowRight, Check, ChevronDown, Plus, Trash2, Truck } from 'lucide-react-native'
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { withOpacity } from '@/shared/theme/color'
 import { theme } from '@/shared/theme/theme'
@@ -16,6 +16,8 @@ import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
 import { TextLink } from '@/shared/ui/TextLink'
 import { toneColors } from '@/shared/ui/tone'
+import { IconTile } from '@/shared/ui/IconTile'
+import { SearchField } from '@/shared/ui/SearchField'
 import { itemService } from '@/features/item/services/itemService'
 import { useEffectiveLocationId } from '@/features/location/store/useLocationStore'
 import { entryTitle, resultingQty, restockEntries } from '../domain/restock'
@@ -63,19 +65,13 @@ export function RestockPage({ stock, onDone }: { stock: StockEntry[]; onDone: ()
       {!locationId ? <Alert kind="warning" message={t('noLocation')} /> : null}
       {notice ? <Alert kind="warning" message={notice} /> : null}
 
-      <TextField
-        icon={Search}
+      <SearchField
         placeholder={t('restockSearchPlaceholder')}
         value={query}
         onChangeText={setQuery}
-        onClear={() => setQuery('')}
-        clearLabel={t('quickClearSearch')}
         onScan={(code) => void scan(code)}
         onSubmitEditing={() => void scan(query)}
         forReader
-        autoCapitalize="none"
-        autoCorrect={false}
-        returnKeyType="search"
       />
 
       {restock.searching ? (
@@ -110,9 +106,7 @@ export function RestockPage({ stock, onDone }: { stock: StockEntry[]; onDone: ()
                         </Text>
                       </View>
                     ) : (
-                      <View style={styles.plus}>
-                        <Plus size={18} color={theme.color.primary} />
-                      </View>
+                      <IconTile icon={Plus} tone="primary" size={32} round />
                     )}
                   </Pressable>
                 )
@@ -204,7 +198,6 @@ const styles = StyleSheet.create({
   result: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: theme.space.md, paddingHorizontal: theme.space.lg, paddingVertical: theme.space.md },
   divider: { borderTopWidth: theme.borderWidth, borderTopColor: theme.color.border },
   pressed: { backgroundColor: theme.color.page },
-  plus: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.color.primaryTint },
   added: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   sectionHead: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, paddingTop: theme.space.sm },
   lines: { gap: theme.space.md },

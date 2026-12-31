@@ -1,6 +1,7 @@
-import { StyleSheet, Switch, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { theme } from '../theme/theme'
 import { Text } from './Text'
+import { Toggle } from './Toggle'
 
 /** A labelled on/off setting (active, track stock...). The state is also said in words by the caller's label. */
 export function SwitchRow({
@@ -26,14 +27,7 @@ export function SwitchRow({
           </Text>
         ) : null}
       </View>
-      <Switch
-        value={value}
-        onValueChange={onChange}
-        disabled={disabled}
-        accessibilityLabel={label}
-        trackColor={{ false: theme.color.neutral, true: theme.color.primary }}
-        thumbColor={theme.color.on.primary}
-      />
+      <Toggle label={label} value={value} onChange={onChange} disabled={disabled} />
     </View>
   )
 }

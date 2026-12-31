@@ -7,6 +7,8 @@ import {
   boardPath,
   initials,
   isRemoval,
+  cardButton,
+  comesInParts,
   itemMove,
   longestWait,
   minutesOpen,
@@ -16,6 +18,7 @@ import {
   resolveStation,
   shortId,
   splitBoard,
+  splitItems,
   stationIdOf,
   urgencyFor,
   waitLabel
@@ -200,9 +203,24 @@ test('the main’s answers about stations and who has an order are read tolerant
 
 test('a tap on one product moves only that one, one at a time when there are several', () => {
   const item = (stage: string, quantity: number, soldByWeight = false) => ({ stage, quantity, soldByWeight })
-  assert.deepEqual(itemMove(item('PENDING', 4), 'IN_PROGRESS'), { step: 'start', label: 'start', quantity: null })
-  assert.deepEqual(itemMove(item('IN_PROGRESS', 4), 'IN_PROGRESS'), { step: 'ready', label: 'oneReady', quantity: 1 })
-  assert.deepEqual(itemMove(item('IN_PROGRESS', 1.25, true), 'IN_PROGRESS'), { step: 'ready', label: 'ready', quantity: null })
+  assert.deepEqual(itemMove(item('PENDING', 4), 'IN_PROGRESS'), { step: 'start', label: 'start' })
+  assert.deepEqual(itemMove(item('IN_PROGRESS', 4), 'IN_PROGRESS'), { step: 'ready', label: 'ready' })
   assert.equal(itemMove(item('READY', 1), 'IN_PROGRESS').step, 'undo')
   assert.equal(itemMove(item('READY', 1), 'READY').step, 'deliver')
+})
+
+test('only several pieces being prepared can come out one at a time', () => {
+  const item = (stage: string, quantity: number, soldByWeight = false) => ({ stage, quantity, soldByWeight })
+  assert.equal(comesInParts(item('IN_PROGRESS', 4)), true)
+  assert.equal(comesInParts(item('IN_PROGRESS', 1)), false)
+  assert.equal(comesInParts(item('IN_PROGRESS', 1.25, true)), false)
+  assert.equal(comesInParts(item('PENDING', 4)), false)
+  assert.equal(comesInParts(item('READY', 4)), false)
+})
+
+test('what is done is apart from what is left, and the button says when it moves several products', () => {
+  const items = [{ stage: 'READY' }, { stage: 'IN_PROGRESS' }, { stage: 'PENDING' }]
+  assert.deepEqual(splitItems(items, 'IN_PROGRESS'), { left: [items[1], items[2]], done: [items[0]] })
+  assert.deepEqual(splitItems([items[0]], 'READY'), { left: [items[0]], done: [] })
+  assert.deepEqual([cardButton('PENDING', 3), cardButton('IN_PROGRESS', 1), cardButton('IN_PROGRESS', 2), cardButton('READY', 1), cardButton('READY', 2)], ['start', 'ready', 'allReady', 'deliver', 'allDelivered'])
 })

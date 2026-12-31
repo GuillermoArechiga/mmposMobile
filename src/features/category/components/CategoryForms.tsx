@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { serverText } from '@/i18n/serverText'
-import { toAppError, userMessageKey } from '@/shared/api/errors'
+import { toAppError } from '@/shared/api/errors'
 import { useAutoSave } from '@/shared/hooks/useAutoSave'
 import { Alert } from '@/shared/ui/Alert'
 import { TextField } from '@/shared/ui/TextField'
-import { AutoSaveBar, FormActions } from '@/features/item/components/form/FormActions'
+import { useErrorText } from '@/shared/hooks/useErrorText'
+import { AutoSaveBar, FormActions } from '@/shared/ui/FormActions'
 import { categoryApi } from '../services/categoryService'
 import type { CategoryRow } from '../schemas'
 
@@ -13,6 +13,7 @@ const clean = (name: string) => name.trim().replace(/\s+/g, ' ')
 
 /** The desktop's CategoryAdd: saved with its button. */
 export function CategoryAddForm({ onCreated, onClose }: { onCreated?: (category: CategoryRow) => void; onClose: () => void }) {
+  const errorText = useErrorText()
   const { t } = useTranslation('items')
   const [name, setName] = useState('')
   const [submitted, setSubmitted] = useState(false)
@@ -29,8 +30,7 @@ export function CategoryAddForm({ onCreated, onClose }: { onCreated?: (category:
       if (created) onCreated?.(created)
       onClose()
     } catch (err) {
-      const e = toAppError(err)
-      setFailure(serverText(e.serverMessage) ?? t(userMessageKey(e)))
+      setFailure(errorText(err))
       setBusy(false)
     }
   }
@@ -46,6 +46,7 @@ export function CategoryAddForm({ onCreated, onClose }: { onCreated?: (category:
 
 /** The desktop's CategoryEdit: saves by itself. */
 export function CategoryEditForm({ category, onSaved, onClose }: { category: CategoryRow; onSaved: () => void; onClose: () => void }) {
+  const errorText = useErrorText()
   const { t } = useTranslation('items')
   const [name, setName] = useState(category.name)
   const { saving, invalid, error } = useAutoSave({
@@ -60,7 +61,7 @@ export function CategoryEditForm({ category, onSaved, onClose }: { category: Cat
   return (
     <>
       <TextField label={`${t('categoryName')} *`} value={name} onChangeText={setName} error={clean(name) ? null : t('categoryNameRequired')} />
-      <AutoSaveBar saving={saving} invalid={invalid} error={failure ? (serverText(failure.serverMessage) ?? t(userMessageKey(failure))) : null} onClose={onClose} />
+      <AutoSaveBar saving={saving} invalid={invalid} error={errorText(failure)} onClose={onClose} />
     </>
   )
 }

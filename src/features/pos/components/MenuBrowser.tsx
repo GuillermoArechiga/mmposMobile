@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { FlatList, Pressable, ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native'
-import { Layers, ScanLine, Search } from 'lucide-react-native'
+import { Layers, ScanLine } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { columnsFor } from '@/shared/layout/windowClass'
@@ -11,7 +11,7 @@ import { Chip } from '@/shared/ui/Chip'
 import { EmptyNote } from '@/shared/ui/EmptyNote'
 import { IconButton } from '@/shared/ui/IconButton'
 import { Text } from '@/shared/ui/Text'
-import { TextField } from '@/shared/ui/TextField'
+import { SearchField } from '@/shared/ui/SearchField'
 import { activeModifiers, activeVariations, filterMenu, priceRange } from '../domain/menu'
 import type { Category, MenuItem } from '../schemas'
 
@@ -79,7 +79,7 @@ export function MenuBrowser({ items, categories, locationId, inCart = {}, onPick
     <View style={styles.wrap} onLayout={(e: LayoutChangeEvent) => setPaneWidth(e.nativeEvent.layout.width)}>
       <View style={styles.searchRow}>
         <View style={styles.flex}>
-          <TextField icon={Search} placeholder={t('menu.search')} value={search} onChangeText={setSearch} onClear={() => setSearch('')} autoCorrect={false} returnKeyType="search" forReader onSubmitEditing={() => void submit()} />
+          <SearchField placeholder={t('menu.search')} value={search} onChangeText={setSearch} forReader onSubmitEditing={() => void submit()} />
         </View>
         <IconButton icon={ScanLine} tone="primary" label={t('menu.scan')} onPress={onScan} />
       </View>

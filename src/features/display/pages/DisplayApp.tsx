@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useKeepAwake } from 'expo-keep-awake'
-import { WifiOff } from 'lucide-react-native'
+import { MonitorSmartphone, WifiOff } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { userMessageKey, type AppError } from '@/shared/api/errors'
 import { useFormatSettings } from '@/shared/format/formatSettings'
@@ -12,8 +12,9 @@ import { useMainLive } from '@/shared/lan/useMainLive'
 import { DISPLAY_MIN_API_VERSION } from '@/shared/lan/pairing'
 import { queryKey } from '@/shared/query/queryState'
 import { theme } from '@/shared/theme/theme'
-import { Button } from '@/shared/ui/Button'
+import { AppBar } from '@/shared/ui/AppBar'
 import { ContentColumn } from '@/shared/ui/ContentColumn'
+import { OptionRow } from '@/shared/ui/OptionList'
 import { Screen } from '@/shared/ui/Screen'
 import { LoadingState } from '@/shared/ui/StateViews'
 import { Text } from '@/shared/ui/Text'
@@ -63,7 +64,7 @@ function DisplayHome() {
   if (!hydrated) return <LoadingState />
   if (!kind) {
     return (
-      <Screen header={<LinkTopBar />}>
+      <Screen bar={<LinkTopBar />}>
         <DisplayKindPicker />
       </Screen>
     )
@@ -79,21 +80,15 @@ function Frame({ children, offline, title }: { children: ReactNode; offline: boo
   const { t } = useTranslation('display')
   useKeepAwake()
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
+    <SafeAreaView style={styles.safe} edges={title ? ['left', 'right', 'bottom'] : ['top', 'left', 'right', 'bottom']}>
       {/* Floating things are placed inside this view: positioned straight in the safe area view, they ignore its
           insets and end up under the status bar. */}
       <View style={styles.fill}>
         {title ? (
-          <View style={styles.bar}>
-            <HomeButton compact />
-            <Text variant="heading" style={styles.fill} numberOfLines={1}>
-              {title}
-            </Text>
-            <DisplayOptions />
-          </View>
+          <AppBar leading={<HomeButton />} title={title} actions={<DisplayOptions />} offline={offline ? t('offline') : null} />
         ) : null}
         {children}
-        {offline ? (
+        {offline && !title ? (
           <View style={styles.offline} pointerEvents="none" accessibilityLiveRegion="polite">
             <WifiOff size={14} color={theme.color.warning} />
             <Text variant="caption" style={styles.offlineText}>
@@ -114,20 +109,12 @@ function Frame({ children, offline, title }: { children: ReactNode; offline: boo
 /** The ⋮ menu of a secondary display: the common entries plus "change screen". */
 function DisplayOptions() {
   const { t } = useTranslation('display')
+  const kind = useDisplayKindStore((s) => s.kind)
   const clearKind = useDisplayKindStore((s) => s.clearKind)
   return (
-    <DeviceOptions
-      extra={(close) => (
-        <Button
-          variant="outline"
-          label={t('changeScreen')}
-          onPress={() => {
-            close()
-            void clearKind()
-          }}
-        />
-      )}
-    />
+    <DeviceOptions>
+      <OptionRow icon={MonitorSmartphone} title={t('changeScreen')} hint={kind ? t(`picker.${kind}.title`) : null} onPress={() => void clearKind()} />
+    </DeviceOptions>
   )
 }
 
@@ -191,7 +178,6 @@ function LiveSummary() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: theme.color.page },
   fill: { flex: 1 },
-  bar: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md, paddingHorizontal: theme.gutter, paddingTop: theme.space.sm },
   // Level with the customer screen's business name (its header leaves room for it).
   options: { position: 'absolute', top: theme.space.xl, right: theme.space.lg, opacity: 0.7 },
   offline: {

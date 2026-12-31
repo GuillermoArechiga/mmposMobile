@@ -136,7 +136,6 @@ export default {
   scanTorch: 'Flashlight',
   quickAddSubtitle: 'Scan or search a product, check its stock, then add to it or set it.',
   quickScanning: 'Looking up…',
-  quickClearSearch: 'Clear search',
   quickChangeProduct: 'Change',
   quickNoChange: 'No change: the count already matches the stock.',
   tabStock: 'Stock',

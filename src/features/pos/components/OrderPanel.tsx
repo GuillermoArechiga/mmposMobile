@@ -2,8 +2,7 @@ import { useEffect, useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { Ban, CheckCircle2, Clock, CreditCard, HandPlatter, Lock, Printer, Receipt, Scissors, Tag, UtensilsCrossed, type LucideIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
-import { serverText } from '@/i18n/serverText'
-import { userMessageKey, type AppError } from '@/shared/api/errors'
+import { type AppError } from '@/shared/api/errors'
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { staffMay } from '@/shared/lan/staffPermissions'
 import { useStaffSession } from '@/shared/lan/staffSession'
@@ -14,6 +13,7 @@ import { Button } from '@/shared/ui/Button'
 import { SheetModal } from '@/shared/ui/SheetModal'
 import { Text } from '@/shared/ui/Text'
 import { toneColors, type Tone } from '@/shared/ui/tone'
+import { useErrorText } from '@/shared/hooks/useErrorText'
 import { areItemsLocked, orderNumber, remainingDue } from '../domain/orderRules'
 import type { Order, OrderItem } from '../schemas'
 import { posService } from '../services/posService'
@@ -45,6 +45,7 @@ type Props = {
  * print on the main's printers (D19).
  */
 export function OrderPanel({ order, kind, tableName, busy, error, run, onDone, flash, onPaying }: Props) {
+  const errorText = useErrorText()
   const { t } = useTranslation('pos')
   const format = useFormatters()
   const [sheet, setSheet] = useState<'pay' | 'split' | 'discount' | 'bill' | 'cancel' | null>(null)
@@ -66,7 +67,7 @@ export function OrderPanel({ order, kind, tableName, busy, error, run, onDone, f
   const readyLines = order.kitchen?.lines.filter((l) => l.ready > 0).length ?? 0
   const billing = order.status === 'BILLING'
   const paying = sheet === 'pay' || sheet === 'split'
-  const failure = error ? (serverText(error.serverMessage) ?? t(userMessageKey(error))) : null
+  const failure = errorText(error)
   const due = remainingDue(order)
 
   // A store's customer follows the sale; a table only sees its bill once it is asked for.

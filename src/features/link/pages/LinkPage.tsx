@@ -15,6 +15,7 @@ import { Card } from '@/shared/ui/Card'
 import { Screen } from '@/shared/ui/Screen'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
+import { AppBar } from '@/shared/ui/AppBar'
 import { HomeButton } from '@/features/setup/components/HomeButton'
 import { FoundMains } from '../components/FoundMains'
 import { PinBoxes } from '../components/PinBoxes'
@@ -88,7 +89,7 @@ export function LinkPage({ minApiVersion = 1, wants }: { minApiVersion?: number;
   }
 
   return (
-    <Screen header={<HomeButton />}>
+    <Screen bar={<AppBar leading={<HomeButton />} />}>
       <View style={styles.header}>
         <Text variant="title">{t('link:title')}</Text>
         <Text tone="muted">{t('link:subtitle')}</Text>

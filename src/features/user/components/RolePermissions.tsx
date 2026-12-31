@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { Boxes, RotateCcw, Settings2, ShoppingCart, WalletCards } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
-import { serverText } from '@/i18n/serverText'
-import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
+import { toAppError, type AppError } from '@/shared/api/errors'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { queryKey } from '@/shared/query/queryState'
 import { Alert } from '@/shared/ui/Alert'
@@ -13,6 +12,7 @@ import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { ListSkeleton } from '@/shared/ui/Skeleton'
 import { SwitchRow } from '@/shared/ui/SwitchRow'
 import { Text } from '@/shared/ui/Text'
+import { useErrorText } from '@/shared/hooks/useErrorText'
 import { useActingBusinessId } from '@/features/auth/hooks/useActingUser'
 import { businessService } from '@/features/business/services/businessService'
 import { isPermissionOn, needsSell, PERMISSION_GROUPS, PERMISSION_ROLES, withPermission, type PermissionRole } from '../../../engine/rolePermissions.js'
@@ -42,6 +42,7 @@ export function RolePermissions() {
 }
 
 function Switches({ businessId, saved, onSaved }: { businessId: string; saved: string | null; onSaved: () => Promise<unknown> }) {
+  const errorText = useErrorText()
   const { t } = useTranslation('user')
   const [role, setRole] = useState<PermissionRole>('CASHIER')
   // The switch moves at once and goes back if the server refuses it.
@@ -76,7 +77,7 @@ function Switches({ businessId, saved, onSaved }: { businessId: string; saved: s
         value={role}
         onChange={setRole}
       />
-      {failure ? <Alert message={serverText(failure.serverMessage) ?? t(userMessageKey(failure))} /> : null}
+      {failure ? <Alert message={errorText(failure)} /> : null}
       {PERMISSION_GROUPS.map(({ id, permissions }) => (
         <SectionCard key={id} title={t(`permissions.groups.${id}`)} icon={ICONS[id as keyof typeof ICONS]}>
           {permissions.map((permission) => {

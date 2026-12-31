@@ -1,6 +1,6 @@
-import { Pressable, StyleSheet, View } from 'react-native'
-import { Check } from 'lucide-react-native'
+import { Pressable, StyleSheet } from 'react-native'
 import { theme } from '../theme/theme'
+import { SelectMark } from './SelectMark'
 import { Text } from './Text'
 
 /** The desktop's checkbox with its words; `boxed` draws the border around it (one of several in a grid). */
@@ -13,7 +13,7 @@ export function CheckRow({ label, checked, onChange, boxed = false }: { label: s
       accessibilityLabel={label}
       style={({ pressed }) => [styles.row, boxed ? styles.boxed : null, boxed && checked ? styles.boxedOn : null, pressed ? styles.pressed : null]}
     >
-      <View style={[styles.box, checked ? styles.boxOn : null]}>{checked ? <Check size={14} color={theme.color.on.primary} strokeWidth={3} /> : null}</View>
+      <SelectMark selected={checked} square />
       <Text style={styles.label} numberOfLines={boxed ? 1 : 2}>
         {label}
       </Text>
@@ -26,7 +26,5 @@ const styles = StyleSheet.create({
   boxed: { paddingHorizontal: theme.space.md, borderRadius: theme.radius.box, borderWidth: theme.borderWidth, borderColor: theme.color.border },
   boxedOn: { borderColor: theme.color.primary, backgroundColor: theme.color.primaryTint },
   pressed: { opacity: 0.7 },
-  box: { width: 22, height: 22, borderRadius: theme.radius.selector, borderWidth: 1.5, borderColor: theme.color.textFaint, alignItems: 'center', justifyContent: 'center' },
-  boxOn: { borderColor: theme.color.primary, backgroundColor: theme.color.primary },
   label: { flexShrink: 1 }
 })

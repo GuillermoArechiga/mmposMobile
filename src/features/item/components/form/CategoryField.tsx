@@ -1,14 +1,13 @@
 import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { Plus, X } from 'lucide-react-native'
-import { serverText } from '@/i18n/serverText'
-import { toAppError, userMessageKey, type AppError } from '@/shared/api/errors'
 import { theme } from '@/shared/theme/theme'
 import { Button } from '@/shared/ui/Button'
 import { SelectField } from '@/shared/ui/SelectField'
 import { SheetModal } from '@/shared/ui/SheetModal'
-import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
+import { ErrorText } from '@/shared/ui/ErrorText'
+import { useWork } from '@/shared/hooks/useWork'
 import { CategoryAddForm } from '@/features/category/components/CategoryForms'
 import type { CategoryRow } from '@/features/category/schemas'
 import { categoryApi } from '@/features/category/services/categoryService'
@@ -20,14 +19,11 @@ export function CategoryField({ value, categories, onChange, onCreated }: { valu
   const desktop = useDesktopItems() !== null
   const [adding, setAdding] = useState(false)
   const [name, setName] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [failure, setFailure] = useState<AppError | null>(null)
+  const { busy, failure, run } = useWork()
 
   async function create() {
     if (!name.trim()) return
-    setBusy(true)
-    setFailure(null)
-    try {
+    await run(async () => {
       const created = await categoryApi.create(name.trim())
       if (created) {
         onCreated(created)
@@ -35,11 +31,7 @@ export function CategoryField({ value, categories, onChange, onCreated }: { valu
       }
       setName('')
       setAdding(false)
-    } catch (err) {
-      setFailure(toAppError(err))
-    } finally {
-      setBusy(false)
-    }
+    })
   }
 
   return (
@@ -83,11 +75,7 @@ export function CategoryField({ value, categories, onChange, onCreated }: { valu
           <Button label={t('form.add')} onPress={() => void create()} loading={busy} disabled={!name.trim()} block={false} />
         </View>
       ) : null}
-      {failure ? (
-        <Text variant="caption" tone="error">
-          {serverText(failure.serverMessage) ?? t(userMessageKey(failure))}
-        </Text>
-      ) : null}
+      <ErrorText error={failure} />
     </View>
   )
 }

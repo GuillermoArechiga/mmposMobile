@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { StyleSheet, Switch, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { ChevronRight, LayoutTemplate, Printer as PrinterIcon, Star, Tag, Trash2 } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
@@ -17,10 +17,12 @@ import { ListSkeleton } from '@/shared/ui/Skeleton'
 import { Text } from '@/shared/ui/Text'
 import { PrinterForm } from '../components/PrinterForm'
 import { cardBody } from '@/shared/ui/splitAccess'
+import { Toggle } from '@/shared/ui/Toggle'
 import { SettingsScreen } from '../components/SettingsScreen'
 import { TicketDesigner } from '../components/TicketDesigner'
 import { printerAddressText } from '../domain/printerAddress'
-import { useWork } from '../hooks/useWork'
+import { useWork } from '@/shared/hooks/useWork'
+import { IconTile } from '@/shared/ui/IconTile'
 import type { Printer } from '../schemas'
 import { printerService } from '../services/printerService'
 
@@ -126,22 +128,18 @@ function PrinterCard({ printer, busy, onEdit, onDefault, onActive, onRemove }: C
   return (
     <Card style={styles.card} onPress={onEdit} hasButtons>
       <View style={styles.head}>
-        <View style={styles.icon}>
-          <Icon size={18} color={theme.color.primary} />
-        </View>
+        <IconTile icon={Icon} tone="primary" size={40} />
         <View style={styles.fill} {...cardBody(onEdit, `${t('common:edit')}: ${name}`)}>
           <Text weight="semibold">{name}</Text>
           <Text variant="caption" tone={onNetwork ? 'muted' : 'error'}>
             {onNetwork ? printerAddressText({ address, port }) : t('unreachable')}
           </Text>
         </View>
-        <Switch
+        <Toggle
           value={isActive}
-          onValueChange={onActive}
+          onChange={onActive}
           disabled={busy}
-          accessibilityLabel={`${name}: ${t(isActive ? 'on' : 'off')}`}
-          trackColor={{ false: theme.color.neutral, true: theme.color.primary }}
-          thumbColor={theme.color.on.primary}
+          label={`${name}: ${t(isActive ? 'on' : 'off')}`}
         />
       </View>
       <View style={styles.badges}>
@@ -165,7 +163,6 @@ const styles = StyleSheet.create({
   centered: { textAlign: 'center' },
   card: { flexGrow: 1, gap: theme.space.md, borderRadius: theme.radius.hero },
   head: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md },
-  icon: { width: 40, height: 40, borderRadius: theme.radius.card, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.color.primaryTint },
   fill: { flex: 1, minWidth: 0 },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm },
   chevron: { alignSelf: 'center' },

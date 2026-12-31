@@ -20,7 +20,8 @@ import { SwitchRow } from '@/shared/ui/SwitchRow'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
 import { SettingsScreen } from '../components/SettingsScreen'
-import { useWork } from '../hooks/useWork'
+import { useWork } from '@/shared/hooks/useWork'
+import { IconTile } from '@/shared/ui/IconTile'
 import type { Kitchens, KitchenStation } from '../schemas'
 import { mainSettingsService } from '../services/mainSettingsService'
 
@@ -95,9 +96,7 @@ export function KitchenPage() {
               {stations.map((station) => (
                 <Card key={station.id} style={styles.station}>
                   <View style={styles.head}>
-                    <View style={styles.icon}>
-                      <ChefHat size={20} color={theme.color.warning} />
-                    </View>
+                    <IconTile icon={ChefHat} tone="warning" />
                     <View style={styles.fill}>
                       <Text weight="semibold">{station.name}</Text>
                       {station.isDefault ? <Badge tone="warning" label={t('kitchen.defaultBadge')} /> : null}
@@ -262,14 +261,6 @@ const styles = StyleSheet.create({
   centered: { textAlign: 'center', maxWidth: 420 },
   station: { flexGrow: 1, borderRadius: theme.radius.hero },
   head: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md },
-  icon: {
-    width: 36,
-    height: 36,
-    borderRadius: theme.radius.card,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: theme.color.warningTint
-  },
   fill: { flex: 1, minWidth: 0, alignItems: 'flex-start', gap: theme.space.xs },
   badges: {
     flexDirection: 'row',

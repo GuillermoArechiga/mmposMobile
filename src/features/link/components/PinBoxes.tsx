@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { Pressable, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native'
 import { theme } from '@/shared/theme/theme'
 import { Text } from '@/shared/ui/Text'
+import { ErrorText } from '@/shared/ui/ErrorText'
 import { sanitizePin } from '../domain/linkForm'
 
 const LENGTH = 6
@@ -40,11 +41,7 @@ export function PinBoxes({ value, onChange, label, error, disabled }: { value: s
           style={styles.input}
         />
       </Pressable>
-      {error ? (
-        <Text variant="caption" tone="error">
-          {error}
-        </Text>
-      ) : null}
+      <ErrorText error={error} />
     </View>
   )
 }

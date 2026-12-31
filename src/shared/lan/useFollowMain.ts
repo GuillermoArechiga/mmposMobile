@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
-import { AppState } from 'react-native'
 import { AppError } from '../api/errors.ts'
+import { onForeground } from '../hooks/onForeground.ts'
 import { useLinkStore } from './linkStore.ts'
 
 const EVERY_MS = 10_000
@@ -22,12 +22,10 @@ export function useFollowMain(linked: boolean) {
     }
     ask()
     const timer = setInterval(ask, EVERY_MS)
-    const front = AppState.addEventListener('change', (state) => {
-      if (state === 'active') ask()
-    })
+    const stopFollowing = onForeground(ask)
     return () => {
       clearInterval(timer)
-      front.remove()
+      stopFollowing()
     }
   }, [linked, refreshHealth, relocate])
 }

@@ -12,6 +12,7 @@ import { Button } from '@/shared/ui/Button'
 import { GradientFill } from '@/shared/ui/GradientFill'
 import { Bone, SkeletonGroup } from '@/shared/ui/Skeleton'
 import { Text } from '@/shared/ui/Text'
+import { IconTile } from '@/shared/ui/IconTile'
 import type { Shift } from '@/features/pos/schemas'
 import { describeShift, durationParts } from '../domain/homeShift'
 
@@ -78,9 +79,7 @@ export function ShiftBar({ ready, shift, now }: Props) {
       ]}
     >
       <View style={[styles.barWords, isCompact ? null : styles.fill]}>
-        <View style={[styles.barIcon, { backgroundColor: withOpacity(color, 0.15) }]}>
-          <ShoppingCart size={22} color={color} />
-        </View>
+        <IconTile icon={ShoppingCart} color={color} size={48} />
         <View style={styles.fill}>
           <Text variant="heading">{words.title}</Text>
           <Text variant="caption" tone="subtle">
@@ -188,13 +187,6 @@ const styles = StyleSheet.create({
   },
   barCompact: { flexDirection: 'column', alignItems: 'stretch' },
   barWords: { flexDirection: 'row', alignItems: 'center', gap: theme.space.lg },
-  barIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
   buttons: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
   // The one that sells first, under the thumb.
   buttonsCompact: { flexDirection: 'column-reverse', alignItems: 'stretch' },

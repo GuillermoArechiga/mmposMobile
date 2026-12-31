@@ -115,7 +115,6 @@ export default {
   },
   list: {
     searchPlaceholder: 'Search products…',
-    clearSearch: 'Clear search',
     matching: 'matching',
     total: 'total',
     products: 'products',

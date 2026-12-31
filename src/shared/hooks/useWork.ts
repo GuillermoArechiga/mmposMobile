@@ -1,18 +1,7 @@
 import { useState } from 'react'
-import { useTranslation } from 'react-i18next'
-import { serverText } from '@/i18n/serverText'
-import { toAppError, userMessageKey } from '@/shared/api/errors'
+import { useErrorText } from './useErrorText'
 
-/** What went wrong, in the words of the engine or of the app. */
-export function useErrorText() {
-  const { t } = useTranslation('mainPos')
-  return (err: unknown): string => {
-    const error = toAppError(err)
-    return serverText(error.serverMessage) ?? t(userMessageKey(error))
-  }
-}
-
-/** One write at a time of a settings page: whether it is working, and why the last one failed. */
+/** One write at a time (save, delete, send): whether it is working, and in words why the last one failed. */
 export function useWork() {
   const errorText = useErrorText()
   const [busy, setBusy] = useState(false)

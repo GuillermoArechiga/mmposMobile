@@ -7,6 +7,7 @@ import { LoadingState } from '@/shared/ui/StateViews'
 import { LoginPage } from '@/features/auth/pages/LoginPage'
 import { useAuthStore } from '@/features/auth/store/useAuthStore'
 import { useLocationStore } from '@/features/location/store/useLocationStore'
+import { AppBar } from '@/shared/ui/AppBar'
 import { HomeButton } from '@/features/setup/components/HomeButton'
 import { useSalesWidget } from '@/features/widget/hooks/useSalesWidget'
 
@@ -36,8 +37,7 @@ export function AdminGate({ children }: { children: ReactNode }) {
 
   if (status === 'unreachable') {
     return (
-      <Screen>
-        <HomeButton />
+      <Screen bar={<AppBar leading={<HomeButton />} />}>
         <Text variant="title">{t('errors:network')}</Text>
         <Button label={t('retry')} onPress={() => void hydrate()} />
         <Button variant="ghost" label={t('nav:logout')} onPress={() => void logout()} />

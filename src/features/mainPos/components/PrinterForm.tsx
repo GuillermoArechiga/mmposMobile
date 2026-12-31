@@ -5,10 +5,8 @@ import { useTranslation } from 'react-i18next'
 import { FormSection } from '@/features/user/components/UserFormParts'
 import { useAutoSave } from '@/shared/hooks/useAutoSave'
 import { useWindowClass } from '@/shared/layout/useWindowClass'
-import { withOpacity } from '@/shared/theme/color'
 import { theme } from '@/shared/theme/theme'
 import { Alert } from '@/shared/ui/Alert'
-import { AutoSaveStatus } from '@/shared/ui/AutoSaveStatus'
 import { Badge } from '@/shared/ui/Badge'
 import { Button } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
@@ -20,7 +18,10 @@ import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
 import { PAPER_WIDTHS, parsePrinterAddress } from '../domain/printerAddress'
 import { printerInput, printerProblems, printerValues, type PrinterProblems, type PrinterValues } from '../domain/printerForm'
-import { useErrorText, useWork } from '../hooks/useWork'
+import { useErrorText } from '@/shared/hooks/useErrorText'
+import { useWork } from '@/shared/hooks/useWork'
+import { AutoSaveBar, FormActions } from '@/shared/ui/FormActions'
+import { IconTile } from '@/shared/ui/IconTile'
 import type { Printer, PrinterType } from '../schemas'
 import { printerService } from '../services/printerService'
 import { OptionCard } from './OptionCard'
@@ -55,17 +56,13 @@ function AddPrinter({ onClose }: { onClose: () => void }) {
     <Card style={styles.card}>
       <Fields values={values} problems={tried ? problems : {}} onChange={(patch) => setValues((v) => ({ ...v, ...patch }))} />
       {failure ? <Alert message={failure} /> : null}
-      <View style={styles.bar}>
-        <Button variant="ghost" block={false} label={t('common:cancel')} onPress={onClose} disabled={busy} />
-        <Button block={false} label={t('addPrinter')} onPress={() => void save()} loading={busy} />
-      </View>
+      <FormActions label={t('addPrinter')} onConfirm={() => void save()} onCancel={onClose} loading={busy} />
     </Card>
   )
 }
 
 /** Saves by itself; an incomplete address or name is not saved. */
 function EditPrinter({ printer, onClose }: { printer: Printer; onClose: () => void }) {
-  const { t } = useTranslation('printer')
   const errorText = useErrorText()
   const [values, setValues] = useState(() => printerValues(printer))
   const { saving, invalid, error } = useAutoSave({
@@ -79,12 +76,7 @@ function EditPrinter({ printer, onClose }: { printer: Printer; onClose: () => vo
   return (
     <Card style={styles.card}>
       <Fields values={values} problems={printerProblems(values)} onChange={(patch) => setValues((v) => ({ ...v, ...patch }))} />
-      <View style={styles.bar}>
-        <View style={styles.flex}>
-          <AutoSaveStatus saving={saving} invalid={invalid} error={error ? errorText(error) : null} />
-        </View>
-        <Button variant="ghost" block={false} label={t('common:close')} onPress={onClose} />
-      </View>
+      <AutoSaveBar saving={saving} invalid={invalid} error={errorText(error)} onClose={onClose} />
     </Card>
   )
 }
@@ -98,9 +90,7 @@ function Fields({ values, problems, onChange }: FieldsProps) {
   return (
     <>
       <View style={styles.hero}>
-        <View style={styles.heroIcon}>
-          <PrinterIcon size={24} color={theme.color.primary} />
-        </View>
+        <IconTile icon={PrinterIcon} tone="primary" size={56} />
         <View style={styles.heroText}>
           <Text variant="heading" tone={name ? undefined : 'muted'} numberOfLines={1}>
             {name || t('newPrinter')}
@@ -236,12 +226,9 @@ function Connection({ address, problem, onChange }: { address: string; problem?:
 
 const styles = StyleSheet.create({
   card: { gap: theme.space.xl, borderRadius: theme.radius.hero },
-  flex: { flex: 1 },
   hero: { flexDirection: 'row', alignItems: 'center', gap: theme.space.lg, padding: theme.space.lg, borderRadius: theme.radius.card, backgroundColor: theme.color.primaryTint },
-  heroIcon: { width: 56, height: 56, borderRadius: theme.radius.hero, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: withOpacity(theme.color.primary, 0.4), backgroundColor: withOpacity(theme.color.primary, 0.15) },
   heroText: { flex: 1, minWidth: 0, gap: theme.space.xs, alignItems: 'flex-start' },
   options: { gap: theme.space.sm },
   group: { gap: theme.space.sm },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm },
-  bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: theme.space.md }
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm }
 })

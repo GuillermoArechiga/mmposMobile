@@ -12,7 +12,7 @@ import { useMain } from '../hooks/useMain'
 /** A till screen fills the page under the top bar and scrolls on its own. */
 function TillScreen({ back, children }: { back?: (() => void) | null; children: ReactNode }) {
   return (
-    <SafeAreaView style={styles.fill}>
+    <SafeAreaView style={styles.fill} edges={['left', 'right', 'bottom']}>
       <TopBar backTo={back ?? undefined} />
       {children}
     </SafeAreaView>

@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { Lock, WifiOff } from 'lucide-react-native'
+import { Lock } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { useStaffSession } from '@/shared/lan/staffSession'
 import { theme } from '@/shared/theme/theme'
-import { IconButton } from '@/shared/ui/IconButton'
-import { Text } from '@/shared/ui/Text'
+import { AppBar } from '@/shared/ui/AppBar'
+import { BarButton } from '@/shared/ui/BarButton'
 import { DeviceOptions } from '@/features/link/components/DeviceOptions'
 import { HomeButton } from '@/features/setup/components/HomeButton'
 import { useIdleLock } from '../hooks/useIdleLock'
@@ -26,7 +26,7 @@ type Props = {
 export function StaffFrame({ offline = false, actions, children }: Props) {
   const touches = useIdleLock(IDLE_LOCK_MS)
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
+    <SafeAreaView style={styles.safe} edges={['left', 'right', 'bottom']}>
       <View style={styles.fill} {...touches}>
         <TopBar offline={offline} actions={actions ?? <DeviceOptions />} />
         {children}
@@ -41,51 +41,22 @@ function TopBar({ offline, actions }: { offline: boolean; actions: ReactNode }) 
   const user = useStaffSession((s) => s.user)
   const name = [user?.name, user?.lastName].filter(Boolean).join(' ')
   return (
-    <View>
-      <View style={styles.bar}>
-        <HomeButton compact />
-        <View style={styles.fill}>
-          <Text weight="semibold" numberOfLines={1}>
-            {name || '—'}
-          </Text>
-          <Text variant="caption" tone="muted" numberOfLines={1}>
-            {tUser(`roles.${user?.role}`, { defaultValue: user?.role ?? '' })}
-          </Text>
-        </View>
-        <IconButton icon={Lock} label={t('bar.lock')} onPress={() => posService.lock('user')} />
-        {actions}
-      </View>
-      {offline ? (
-        <View style={styles.offline}>
-          <WifiOff size={14} color={theme.color.warning} />
-          <Text variant="caption" style={styles.offlineText}>
-            {t('bar.offline')}
-          </Text>
-        </View>
-      ) : null}
-    </View>
+    <AppBar
+      leading={<HomeButton />}
+      title={name || '—'}
+      subtitle={tUser(`roles.${user?.role}`, { defaultValue: user?.role ?? '' })}
+      actions={
+        <>
+          <BarButton icon={Lock} label={t('bar.lock')} onPress={() => posService.lock('user')} />
+          {actions}
+        </>
+      }
+      offline={offline ? t('bar.offline') : null}
+    />
   )
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: theme.color.page },
-  fill: { flex: 1 },
-  bar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.space.md,
-    paddingHorizontal: theme.gutter,
-    paddingVertical: theme.space.sm,
-    borderBottomWidth: theme.borderWidth,
-    borderBottomColor: theme.color.border
-  },
-  offline: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.space.sm,
-    paddingHorizontal: theme.gutter,
-    paddingVertical: theme.space.xs,
-    backgroundColor: theme.color.warningTint
-  },
-  offlineText: { color: theme.color.warning }
+  fill: { flex: 1 }
 })

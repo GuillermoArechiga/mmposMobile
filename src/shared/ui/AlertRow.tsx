@@ -2,20 +2,18 @@ import type { ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import { theme } from '../theme/theme'
+import { IconTile } from './IconTile'
 import { Text } from './Text'
 import { TextLink } from './TextLink'
-import { toneColors, type Tone } from './tone'
+import type { Tone } from './tone'
 
 type Props = { icon: LucideIcon; tone: Extract<Tone, 'error' | 'warning'>; title: string; children?: ReactNode; cta?: { label: string; onPress: () => void } }
 
 /** Something that needs a look: coloured icon, a title in words, optional details and a way to go fix it. */
-export function AlertRow({ icon: Icon, tone, title, children, cta }: Props) {
-  const { fg, bg } = toneColors(tone)
+export function AlertRow({ icon, tone, title, children, cta }: Props) {
   return (
     <View style={styles.row}>
-      <View style={[styles.icon, { backgroundColor: bg }]}>
-        <Icon size={15} color={fg} />
-      </View>
+      <IconTile icon={icon} tone={tone} size={32} />
       <View style={styles.body}>
         <Text weight="semibold">{title}</Text>
         {children}
@@ -41,7 +39,6 @@ export function AlertDetail({ label, value, valueColor }: { label: string; value
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: theme.space.md, padding: theme.space.md, borderRadius: theme.radius.field, borderWidth: theme.borderWidth, borderColor: theme.color.border },
-  icon: { width: 32, height: 32, borderRadius: theme.radius.field, alignItems: 'center', justifyContent: 'center' },
   body: { flex: 1, gap: theme.space.xs },
   detail: { flexDirection: 'row', justifyContent: 'space-between', gap: theme.space.md },
   detailLabel: { flex: 1 }

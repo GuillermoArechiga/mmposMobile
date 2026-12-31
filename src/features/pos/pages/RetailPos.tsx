@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Keyboard, Pressable, ScrollView, StyleSheet, View } from 'react-native'
-import { PauseCircle, Search, ShoppingCart } from 'lucide-react-native'
+import { PauseCircle, ShoppingCart } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
-import { serverText } from '@/i18n/serverText'
-import { toAppError, userMessageKey } from '@/shared/api/errors'
+import { toAppError } from '@/shared/api/errors'
 import { useFormatters } from '@/shared/hooks/useFormatters'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { queryKey } from '@/shared/query/queryState'
@@ -16,7 +15,8 @@ import { BarcodeScanner } from '@/shared/ui/BarcodeScanner'
 import { EmptyNote } from '@/shared/ui/EmptyNote'
 import { SheetModal } from '@/shared/ui/SheetModal'
 import { Text } from '@/shared/ui/Text'
-import { TextField } from '@/shared/ui/TextField'
+import { useErrorText } from '@/shared/hooks/useErrorText'
+import { SearchField } from '@/shared/ui/SearchField'
 import { useAddItem, type NewLine } from '../components/AddItemSheets'
 import { useFlash } from '../components/Flash'
 import { OrderPanel } from '../components/OrderPanel'
@@ -40,6 +40,7 @@ const RESULTS_LIMIT = 30
  * resume. The phone keeps its own sale, so it never adds to the desktop till's cart.
  */
 export function RetailPos({ shiftId }: { shiftId: string }) {
+  const errorText = useErrorText()
   const { t } = useTranslation('pos')
   const format = useFormatters()
   const locationId = usePosSession((s) => s.locationId)
@@ -160,7 +161,7 @@ export function RetailPos({ shiftId }: { shiftId: string }) {
   const searchRow = (
     <View style={styles.top}>
       <ActivityBar activity={activity} onScan={openScanner} />
-      <TextField icon={Search} placeholder={t('retail.search')} value={search} onChangeText={changeSearch} onClear={() => changeSearch('')} autoCorrect={false} returnKeyType="search" forReader onSubmitEditing={() => void submitSearch()} />
+      <SearchField placeholder={t('retail.search')} value={search} onChangeText={changeSearch} forReader onSubmitEditing={() => void submitSearch()} />
       {/* Always the same two tools, even with nothing on hold: the bar never changes shape while selling. */}
       <View style={styles.tools}>
         <View style={styles.fill}>
@@ -224,7 +225,7 @@ export function RetailPos({ shiftId }: { shiftId: string }) {
 
   const errorLine = error ? (
     <Text variant="caption" tone="error">
-      {serverText(error.serverMessage) ?? t(userMessageKey(error))}
+      {errorText(error)}
     </Text>
   ) : null
 
