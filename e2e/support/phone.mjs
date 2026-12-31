@@ -1,12 +1,14 @@
+import { execFile } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
+import { promisify } from 'node:util'
 import { APP_ID, OUT_DIR } from './env.mjs'
 import { Maestro } from './maestro.mjs'
 import { simctl } from './simulator.mjs'
 
 /** iOS's own kinds of element (XCUIElement.ElementType). */
-const KIND = { button: 9, keyboard: 19, keyboardKey: 20, link: 42, searchField: 45, text: 48, field: 49, secureField: 50, textArea: 52 }
+const KIND = { button: 9, keyboard: 19, keyboardKey: 20, toggle: 40, link: 42, searchField: 45, text: 48, field: 49, secureField: 50, textArea: 52 }
 const FIELDS = new Set([KIND.searchField, KIND.field, KIND.secureField, KIND.textArea])
 /** What iOS itself shows around the app. */
 const NOISE = /^(Toolbar|Cellular|SSID|Wi-Fi|\d+% battery|(Horizontal|Vertical) scroll bar|Padding-|Typing Predictions|\d+:\d\d\W[ap]\.?\s?m)/
@@ -21,6 +23,9 @@ const same = (wanted, text) => text != null && (wanted instanceof RegExp ? wante
  * One simulated iPhone, used by its screen like a person does. Maestro installs its driver and keeps it running; the
  * steps talk to that driver straight away, because Maestro waits about three seconds around each of its own.
  */
+/** What moves the simulator is gone, which says nothing about the app. */
+export class DriverLost extends Error {}
+
 export class Phone {
   #maestro = new Maestro()
   #driver = 'http://127.0.0.1:22087'
@@ -41,9 +46,21 @@ export class Phone {
     this.#maestro.stop()
   }
 
+  /** A new driver in place of one that died. */
+  async revive() {
+    this.stop()
+    // The old one outlives Maestro and would keep its port.
+    await promisify(execFile)('pkill', ['-f', `[x]codebuild test-without-building .*${this.udid}.*maestro-driver`]).catch(() => {})
+    await sleep(3000)
+    this.#maestro = new Maestro()
+    await this.start()
+  }
+
   async #ask(path, body) {
     const options = body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {}
-    const response = await fetch(`${this.#driver}/${path}`, { ...options, signal: AbortSignal.timeout(60_000) })
+    const response = await fetch(`${this.#driver}/${path}`, { ...options, signal: AbortSignal.timeout(60_000) }).catch((err) => {
+      throw new DriverLost(`The simulator's driver did not answer to ${path}`, { cause: err })
+    })
     const answer = await response.text()
     if (!['isScreenStatic', 'viewHierarchy'].includes(path)) this.#done = [...this.#done.slice(-59), `${new Date().toISOString().slice(11, 23)} ${path} ${JSON.stringify(body ?? {}).slice(0, 160)}`]
     if (!response.ok) throw new Error(`The phone answered ${response.status} to ${path}: ${answer.slice(0, 300)}`)
@@ -115,8 +132,8 @@ export class Phone {
   }
 
   /** Matches a whole text (or a RegExp) against what an element says. The smallest comes last in the page, so buttons win over their boxes. */
-  async #match(wanted, { index = 0, field = false, button = false, offScreen = false } = {}) {
-    const all = (await this.elements()).filter((e) => (!field || FIELDS.has(e.kind)) && (!button || e.kind === KIND.button) && (same(wanted, e.label) || same(wanted, e.value) || (FIELDS.has(e.kind) && same(wanted, e.hint))))
+  async #match(wanted, { index = 0, field = false, button = false, toggle = false, offScreen = false } = {}) {
+    const all = (await this.elements()).filter((e) => (!field || FIELDS.has(e.kind)) && (!button || e.kind === KIND.button) && (!toggle || e.kind === KIND.toggle) && (same(wanted, e.label) || same(wanted, e.value) || (FIELDS.has(e.kind) && same(wanted, e.hint))))
     const places = []
     for (const e of all.filter((e) => offScreen || this.#onScreen(e))) {
       const inside = places.findIndex((p) => e.x >= p.x - 1 && e.y >= p.y - 1 && e.x + e.w <= p.x + p.w + 1 && e.y + e.h <= p.y + p.h + 1)
@@ -175,6 +192,12 @@ export class Phone {
     await this.#ask('swipe', { startX: from[0], startY: from[1], endX: to[0], endY: to[1], duration, appIds: [APP_ID] })
   }
 
+  /** Where the open sheet starts, by the cross of its title; 0 without one. */
+  async #sheetTop() {
+    const cross = (await this.elements()).find((e) => e.kind === KIND.button && /^(Close|Cerrar)$/.test(e.label) && e.x + e.w > this.width - 40 && e.w < 40)
+    return cross?.y ?? 0
+  }
+
   /** Moves the page until it is in the middle part, clear of the bars above and below it. */
   async find(wanted, { attempts = 14, direction = 1, ...options } = {}) {
     let way = direction
@@ -196,13 +219,26 @@ export class Phone {
       }
       if (e) way = y > this.bottom / 2 ? 1 : -1
       previous = e?.y
-      const middle = this.bottom / 2
-      const step = e ? Math.min(300, Math.max(60, Math.abs(y - middle))) : 300
+      // A swipe that starts above an open sheet closes it.
+      const top = await this.#sheetTop()
+      const middle = (top + this.bottom) / 2
+      const step = Math.min(e ? Math.min(300, Math.max(60, Math.abs(y - middle))) : 300, this.bottom - top - 20)
       await this.swipe([this.width - 12, middle + (way * step) / 2], [this.width - 12, middle - (way * step) / 2], 0.6)
       await this.#still()
       if (!e && i === Math.floor(attempts / 2)) way = -way
     }
     throw new Error(`"${wanted}" is nowhere on the page. There is:\n${(await this.texts()).join('\n')}`)
+  }
+
+  /** Leaves a switch on or off. */
+  async turn(wanted, on) {
+    const isOn = async () => (await this.find(wanted, { toggle: true })).value === '1'
+    for (let tries = 0; tries < 4 && (await isOn()) !== on; tries++) {
+      await this.tap(wanted, { toggle: true })
+      // It moves at once, but saving can hold it for a moment.
+      await sleep(1000)
+    }
+    if ((await isOn()) !== on) throw new Error(`"${wanted}" stays ${on ? 'off' : 'on'}`)
   }
 
   async findAndTap(wanted, options) {
@@ -240,7 +276,8 @@ export class Phone {
   /** Writes in the field with that label, over what it had. Options are the ones of `find`. */
   async fill(wanted, text, options = {}) {
     const wantedField = { ...options, field: true }
-    const now = async () => (await this.#match(wanted, wantedField))?.value ?? ''
+    // The keyboard may cover the edge of the field being typed in.
+    const now = async () => ((await this.#match(wanted, wantedField)) ?? (await this.#match(wanted, { ...wantedField, offScreen: true })))?.value ?? ''
     for (let tries = 0; tries < 4; tries++) {
       await this.find(wanted, wantedField)
       await this.#still()

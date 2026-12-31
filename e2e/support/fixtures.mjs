@@ -2,15 +2,15 @@ import { after, before, test as nodeTest } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { API_PORT, desktop } from './env.mjs'
 import { becomeMain } from './flows.mjs'
-import { Phone } from './phone.mjs'
+import { DriverLost, Phone } from './phone.mjs'
 import { freshInstall } from './simulator.mjs'
 
-const { cloud, seedBusiness, seedFullMenu } = await desktop('seed.mjs')
+const { addSale, addStaff, cloud, seedBusiness, seedFullMenu } = await desktop('seed.mjs')
 const { createNetwork } = await desktop('network.mjs')
 const { startPrinter } = await desktop('printer.mjs')
 
 export * from './flows.mjs'
-export { cloud, seedBusiness, seedFullMenu, sleep, startPrinter }
+export { addSale, addStaff, cloud, seedBusiness, seedFullMenu, sleep, startPrinter }
 
 /** Asks again until `read` answers something true (or no longer throws). For what takes a moment to reach the server. */
 export async function eventually(read, { timeout = 45_000, message = 'it did not happen in time' } = {}) {
@@ -54,13 +54,14 @@ after(async () => {
 
 /**
  * One story on the phone. `shop`: a business of its own. `start`: 'fresh' (a phone that never had the app) or 'main'
- * (already the location's main till, unlocked by the admin). `menu: 'full'` adds sizes, extras, weight and open prices.
+ * (already the location's main till, unlocked by the admin). `before(shop)` adds to the business before the phone sees it. `menu: 'full'` adds sizes, extras, weight and open prices.
  */
 export function test(name, options, story) {
-  const { start = 'main', kind = 'Store', menu = 'basic' } = options
-  nodeTest(name, { timeout: 420_000 }, async () => {
+  const { start = 'main', kind = 'Store', menu = 'basic', before: prepare } = options
+  const tell = async () => {
     const shop = await seedBusiness()
     if (menu === 'full') await seedFullMenu(shop)
+    await prepare?.(shop)
     const printer = await startPrinter()
     try {
       await network.unplug()
@@ -70,11 +71,22 @@ export function test(name, options, story) {
       if (start === 'main') await becomeMain(phone, shop, { kind })
       await story({ phone, shop, printer, network })
     } catch (err) {
-      await phone.keepTrace(name, err)
+      if (!(err instanceof DriverLost)) await phone.keepTrace(name, err)
       throw err
     } finally {
       await phone.close()
       await printer.close()
+    }
+  }
+  nodeTest(name, { timeout: 900_000 }, async () => {
+    try {
+      await tell()
+    } catch (err) {
+      if (!(err instanceof DriverLost)) throw err
+      // Not the app's fault: once more from the beginning, with a new driver. A second time it counts.
+      console.log(`! ${err.message}: "${name}" starts again`)
+      await phone.revive()
+      await tell()
     }
   })
 }

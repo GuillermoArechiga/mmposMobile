@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react'
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { ChevronLeft, X } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
@@ -19,6 +19,11 @@ export function SheetFooter({ children }: { children: ReactNode }) {
   return null
 }
 
+const RaiseContext = createContext<(part: ComponentRef<typeof View> | null) => void>(() => {})
+
+/** Scrolls the sheet until that part is at its top: a search near the end, whose results the keyboard would cover. */
+export const useRaiseInSheet = () => useContext(RaiseContext)
+
 /** Widest a dialog grows on a tablet. */
 const DIALOG_MAX_WIDTH = 600
 const WIDE_DIALOG_MAX_WIDTH = 900
@@ -33,6 +38,11 @@ export function SheetModal({ visible, title, onClose, wide = false, onBack, over
   const { t } = useTranslation('common')
   const [footer, setFooter] = useState<ReactNode>(null)
   const dialog = windowClassFor(width) !== 'compact'
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null)
+  const bodyRef = useRef<ComponentRef<typeof View>>(null)
+  const raise = useCallback((part: ComponentRef<typeof View> | null) => {
+    if (part && bodyRef.current) part.measureLayout(bodyRef.current, (_, y) => scrollRef.current?.scrollTo({ y, animated: true }))
+  }, [])
   return (
     <Modal visible={visible} transparent animationType={dialog ? 'fade' : 'slide'} onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.fill, dialog ? styles.fillDialog : null]}>
@@ -51,8 +61,12 @@ export function SheetModal({ visible, title, onClose, wide = false, onBack, over
               <X size={20} color={theme.color.textSecondary} />
             </Pressable>
           </View>
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-            <PinContext value={setFooter}>{children}</PinContext>
+          <ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+            <View ref={bodyRef} collapsable={false} style={styles.body}>
+              <RaiseContext value={raise}>
+                <PinContext value={setFooter}>{children}</PinContext>
+              </RaiseContext>
+            </View>
           </ScrollView>
           {footer ? <View style={styles.footer}>{footer}</View> : null}
         </View>

@@ -1,25 +1,7 @@
 import assert from 'node:assert/strict'
-import { phonePin, startDesktopTill, startStationOf, startStranger, tillSays } from '../support/desktopTill.mjs'
+import { startStationOf, startStranger, tillSays } from '../support/desktopTill.mjs'
+import { linkedTest } from '../support/linked.mjs'
 import { ADMIN_PIN, eventually, goTo, openShift, payCash, pick, saleDone, serverOrders, serverStock, signIn, test, unlock } from '../support/fixtures.mjs'
-
-/** A story with a desktop till as the main and the phone still to be linked. */
-const linkedTest = (name, { kind, mode }, story) =>
-  test(name, { start: 'fresh' }, async ({ phone, shop, network }) => {
-    const till = await startDesktopTill(shop, { kind })
-    try {
-      await phone.findAndTap(mode, { button: true })
-      await phone.see('Main device found', 30_000)
-      const pin = await phonePin(till)
-      // The sixth digit links: the field is gone right after.
-      await phone.findAndTap('Pairing PIN (6 digits)', { field: true })
-      await phone.type(pin)
-      await phone.gone('Pairing PIN (6 digits)', 30_000)
-      await phone.maybe('Allow')
-      await story({ phone, till, shop, network })
-    } finally {
-      await till.stop()
-    }
-  })
 
 linkedTest('a phone linked to a desktop store sells on it, and says so when the till is gone', { kind: 'Store', mode: 'Mobile POS' }, async ({ phone, till, shop }) => {
   await unlock(phone, ADMIN_PIN)

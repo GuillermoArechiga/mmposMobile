@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState, type ComponentRef } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { ChefHat, Pencil, Plus, Trash2, X } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
@@ -15,7 +15,7 @@ import { IconButton } from '@/shared/ui/IconButton'
 import { QueryBoundary } from '@/shared/ui/QueryBoundary'
 import { ResponsiveGrid } from '@/shared/ui/ResponsiveGrid'
 import { SelectField } from '@/shared/ui/SelectField'
-import { SheetModal } from '@/shared/ui/SheetModal'
+import { SheetModal, useRaiseInSheet } from '@/shared/ui/SheetModal'
 import { SwitchRow } from '@/shared/ui/SwitchRow'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
@@ -156,6 +156,11 @@ function StationForm({ station, stations, categories, products, printers, onClos
   const [printerId, setPrinterId] = useState(printers.some((p) => p.id === station?.printerId) ? (station?.printerId ?? KITCHEN_PRINTER) : KITCHEN_PRINTER)
   const [search, setSearch] = useState('')
   const found = search.trim() ? products.filter((p) => !itemIds.includes(p.id) && plain(p.name).includes(plain(search.trim()))).slice(0, MAX_FOUND) : []
+  const searchRef = useRef<ComponentRef<typeof View>>(null)
+  const raise = useRaiseInSheet()
+  useEffect(() => {
+    if (search) raise(searchRef.current)
+  }, [search, raise])
   const heldBy = (categoryId: string) => stations.find((other) => other.id !== station?.id && other.categoryIds.includes(categoryId))
   const save = async () => {
     if (
@@ -202,7 +207,7 @@ function StationForm({ station, stations, categories, products, printers, onClos
           )
         })}
       </View>
-      <View style={styles.group}>
+      <View ref={searchRef} collapsable={false} style={styles.group}>
         <TextField label={t('kitchen.products')} value={search} onChangeText={setSearch} placeholder={t('kitchen.searchProduct')} />
         <Text variant="caption" tone="muted">
           {t('kitchen.productsHint')}

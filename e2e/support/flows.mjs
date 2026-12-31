@@ -28,12 +28,20 @@ export async function becomeMain(phone, shop, { kind = 'Store' } = {}) {
   await signIn(phone, { email: shop.admin.email })
   await phone.see(/^Which location is this/, 30_000)
   await phone.tap(kind)
+  // With several locations, none is chosen beforehand.
+  if (!(await phone.find('Use as main', { button: true })).enabled) {
+    await phone.findAndTap('Location', { button: true })
+    await phone.tap(new RegExp(shop.location.name), { button: true })
+  }
   await phone.findAndTap('Use as main')
   await unlock(phone)
 }
 
 /** A page of the main's side menu, by its name. */
 export async function goTo(phone, page) {
+  await phone.see(/^(Menu|Back|Close)$/, 15_000, { button: true })
+  // An open sheet, like the order of a table, covers them.
+  if (!(await phone.has(/^(Menu|Back)$/, { button: true }))) await phone.tap('Close', { button: true })
   await phone.see(/^(Menu|Back)$/, 15_000, { button: true })
   // A page inside another one has "Back" where the menu goes.
   for (let i = 0; i < 3 && !(await phone.has('Menu', { button: true })); i++) {
@@ -44,6 +52,21 @@ export async function goTo(phone, page) {
   await phone.see('Logout')
   await phone.findAndTap(page, { button: true })
   await phone.gone('Logout')
+}
+
+/** A page of the main's Settings, by the beginning of its name. */
+export async function openSetting(phone, name) {
+  await goTo(phone, 'Settings')
+  await phone.findAndTap(new RegExp(`^${name}\\.`), { button: true })
+}
+
+/** Someone else takes the till. */
+export async function changePerson(phone, pin) {
+  // An open sheet, like the order of a table, covers it.
+  await phone.see(/^(Lock terminal|Close)$/, 15_000, { button: true })
+  if (!(await phone.has('Lock terminal'))) await phone.tap('Close', { button: true })
+  await phone.tap('Lock terminal')
+  await unlock(phone, pin)
 }
 
 /** Opens the shift with that starting cash and goes to sell. */

@@ -17,6 +17,7 @@ import { SheetFooter, SheetModal } from '@/shared/ui/SheetModal'
 import { CardGridSkeleton } from '@/shared/ui/Skeleton'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
+import { methodsToCharge } from '../domain/payMethods'
 import { changeFor, paidSoFar, quickCashAmounts, remainingDue, unitCount } from '../domain/orderRules'
 import type { Order, PaymentMethod } from '../schemas'
 import { posService } from '../services/posService'
@@ -64,7 +65,7 @@ function OpenPayment({ order, splits, start, onClose, onPay, busy, failure }: Pr
   const { t } = useTranslation('pos')
   const [step, setStep] = useState<Step>(start)
   const saved = useLiveQuery<PaymentMethod[]>({ cacheKey: queryKey('lan', 'paymentMethods'), fetcher: () => posService.paymentMethods() })
-  const methods = saved.data ? saved.data.filter((m) => m.isEnabled).map((m): Method => ({ code: m.code, label: t(`pay.methods.${m.code}`, { defaultValue: m.label ?? m.code }) })) : null
+  const methods = saved.data ? methodsToCharge(saved.data, (code) => t(`pay.methods.${code}`, { defaultValue: code })) : null
   const due = remainingDue(order)
   const setPayment = useCustomerView((s) => s.setPayment)
   useEffect(() => {
@@ -75,7 +76,7 @@ function OpenPayment({ order, splits, start, onClose, onPay, busy, failure }: Pr
   const back = step === start ? undefined : () => setStep(step === 'even' || step === 'byItem' || step === 'byAmount' ? 'split' : 'methods')
 
   return (
-    <SheetModal visible title={t(TITLE[step])} onClose={onClose} onBack={back}>
+    <SheetModal visible title={(step === 'cash' && methods?.find((m) => m.code === 'CASH')?.label) || t(TITLE[step])} onClose={onClose} onBack={back}>
       <Due order={order} due={due} />
       {failure ? <Alert message={failure} /> : null}
       {methods === null ? (
