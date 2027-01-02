@@ -1,5 +1,6 @@
 // COPY of mmPosApp/src/main/db/ipc/facturama.ipc.js (npm run engine). Do not edit here.
 import { ipcMain } from '../../../../platform/electron.js'
+import { answer } from './answer.js'
 import { ConfigService } from '../services/config.service.js'
 import { graphqlRequest } from '../../../../platform/graphqlClient.js'
 import { isFacturamaActiveForLocation } from '../../lib/facturamaInvoice.js'
@@ -177,18 +178,13 @@ export function registerFacturamaIPC() {
     }
   })
 
-  ipcMain.handle('facturama:getInvoiceForOrder', async (_, orderId) => {
-    try {
-      const data = await graphqlRequest({
-        query: INVOICE_FOR_ORDER_QUERY,
-        variables: { orderId },
-        token: getRequiredAccessToken()
-      })
-      return data.invoiceForOrder
-    } catch (err) {
-      console.error('facturama:getInvoiceForOrder error', err)
-      throw new Error(err.message)
-    }
+  answer('facturama:getInvoiceForOrder', async (_, orderId) => {
+    const data = await graphqlRequest({
+      query: INVOICE_FOR_ORDER_QUERY,
+      variables: { orderId },
+      token: getRequiredAccessToken()
+    })
+    return data.invoiceForOrder
   })
 
   ipcMain.handle('facturama:getCustomerByRfc', async (_, rfc) => {
@@ -205,20 +201,15 @@ export function registerFacturamaIPC() {
     }
   })
 
-  ipcMain.handle('facturama:createInvoice', async (_, { orderId, receiver } = {}) => {
-    try {
-      const data = await graphqlRequest({
-        query: CREATE_INVOICE_MUTATION,
-        variables: { orderId, receiver: receiver ?? null },
-        token: getRequiredAccessToken()
-      })
-      const result = data.createInvoice
-      if (!result.success) throw new Error(result.message)
-      return result.invoice
-    } catch (err) {
-      console.error('facturama:createInvoice error', err)
-      throw new Error(err.message)
-    }
+  answer('facturama:createInvoice', async (_, { orderId, receiver } = {}) => {
+    const data = await graphqlRequest({
+      query: CREATE_INVOICE_MUTATION,
+      variables: { orderId, receiver: receiver ?? null },
+      token: getRequiredAccessToken()
+    })
+    const result = data.createInvoice
+    if (!result.success) throw new Error(result.message)
+    return result.invoice
   })
 
   // ── The business's invoicing account (see Settings > Integrations) ──────
@@ -272,18 +263,13 @@ export function registerFacturamaIPC() {
 
   // ── Per-device integration override (see Settings > Device) ────────────────
 
-  ipcMain.handle('facturama:listConnections', async () => {
-    try {
-      const data = await graphqlRequest({
-        query: LIST_CONNECTIONS_QUERY,
-        variables: {},
-        token: getRequiredAccessToken()
-      })
-      return data.facturamaConnections
-    } catch (err) {
-      console.error('facturama:listConnections error', err)
-      throw new Error(err.message)
-    }
+  answer('facturama:listConnections', async () => {
+    const data = await graphqlRequest({
+      query: LIST_CONNECTIONS_QUERY,
+      variables: {},
+      token: getRequiredAccessToken()
+    })
+    return data.facturamaConnections
   })
 
   ipcMain.handle('facturama:getDeviceIntegration', async () => {
@@ -300,35 +286,25 @@ export function registerFacturamaIPC() {
     }
   })
 
-  ipcMain.handle('facturama:setDeviceIntegration', async (_, integrationId) => {
-    try {
-      const data = await graphqlRequest({
-        query: SET_DEVICE_INTEGRATION_MUTATION,
-        variables: { integrationId },
-        token: getRequiredAccessToken()
-      })
-      const result = data.setDeviceIntegration
-      if (!result.success) throw new Error(result.message)
-      return result.connection
-    } catch (err) {
-      console.error('facturama:setDeviceIntegration error', err)
-      throw new Error(err.message)
-    }
+  answer('facturama:setDeviceIntegration', async (_, integrationId) => {
+    const data = await graphqlRequest({
+      query: SET_DEVICE_INTEGRATION_MUTATION,
+      variables: { integrationId },
+      token: getRequiredAccessToken()
+    })
+    const result = data.setDeviceIntegration
+    if (!result.success) throw new Error(result.message)
+    return result.connection
   })
 
-  ipcMain.handle('facturama:clearDeviceIntegration', async () => {
-    try {
-      const data = await graphqlRequest({
-        query: CLEAR_DEVICE_INTEGRATION_MUTATION,
-        variables: {},
-        token: getRequiredAccessToken()
-      })
-      const result = data.clearDeviceIntegration
-      if (!result.success) throw new Error(result.message)
-      return true
-    } catch (err) {
-      console.error('facturama:clearDeviceIntegration error', err)
-      throw new Error(err.message)
-    }
+  answer('facturama:clearDeviceIntegration', async () => {
+    const data = await graphqlRequest({
+      query: CLEAR_DEVICE_INTEGRATION_MUTATION,
+      variables: {},
+      token: getRequiredAccessToken()
+    })
+    const result = data.clearDeviceIntegration
+    if (!result.success) throw new Error(result.message)
+    return true
   })
 }

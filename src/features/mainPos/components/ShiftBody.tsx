@@ -22,7 +22,6 @@ import { CancelSheet } from '@/features/pos/components/OrderSheets'
 import type { PaymentMethod } from '@/features/pos/schemas'
 import { posService } from '@/features/pos/services/posService'
 import { canRemoveExpense } from '../domain/shiftClose'
-import { fullName } from '../domain/shiftTeam'
 import { useMain } from '../hooks/useMain'
 import { useWork } from '@/shared/hooks/useWork'
 import type { ShiftOrder, ShiftSummary } from '../schemas'
@@ -32,6 +31,7 @@ import { paymentTileStyle } from '@/shared/theme/paymentTileStyle'
 import { ExpensesCard, ExpensesForm } from './ShiftExpenses'
 import { ShiftOrders } from './ShiftOrders'
 import { ShiftStaffCard } from './ShiftStaffCard'
+import { fullName } from '@/shared/format/fullName'
 
 /** One window at a time: its content changes instead of opening another on top, which iOS does badly. */
 type Window = { view: 'open' } | { view: 'close' } | { view: 'expenses'; closing: boolean } | { view: 'print'; shiftId: string }

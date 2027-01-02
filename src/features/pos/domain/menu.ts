@@ -1,3 +1,5 @@
+import { foldText } from '../../../shared/format/foldText.ts'
+
 // Port of the Electron POS catalog rules (mmPosApp renderer pos/restaurant/components/MenuGrid.jsx,
 // item/services/itemService.js, shared/orderEntryLimits.js). Pure: tested with node --test.
 
@@ -49,8 +51,6 @@ export function isSellable(item: ItemLike, locationId: string | null): boolean {
   return item.locationIds.length === 0 || (locationId !== null && item.locationIds.includes(locationId))
 }
 
-const fold = (text: string) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
-
 /** The menu grid: sellable items of a category (null = all) matching the search by name, SKU or barcode. */
 export function filterMenu<T extends ItemLike>(
   items: readonly T[],
@@ -60,12 +60,12 @@ export function filterMenu<T extends ItemLike>(
     search: string
   }
 ): T[] {
-  const term = fold(options.search.trim())
+  const term = foldText(options.search.trim())
   return items.filter((item) => {
     if (!isSellable(item, options.locationId)) return false
     if (options.categoryId && item.categoryId !== options.categoryId) return false
     if (!term) return true
-    return fold(item.name).includes(term) || fold(item.sku ?? '').includes(term) || fold(item.barcode ?? '').includes(term)
+    return foldText(item.name).includes(term) || foldText(item.sku ?? '').includes(term) || foldText(item.barcode ?? '').includes(term)
   })
 }
 

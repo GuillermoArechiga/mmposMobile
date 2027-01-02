@@ -19,21 +19,7 @@ import { TextField } from '@/shared/ui/TextField'
 import { useActingUser } from '@/features/auth/hooks/useActingUser'
 import { useLocationStore } from '@/features/location/store/useLocationStore'
 import { FormSection, LockedRole, RolePicker, UserHero } from '@/features/user/components/UserFormParts'
-import {
-  assignableRoles,
-  canEditPerson,
-  canManage,
-  cleanPin,
-  emptyUserForm,
-  formFromUser,
-  fullName,
-  isAdminRole,
-  isPin,
-  toCreateInput,
-  toUpdateInput,
-  validateUserForm,
-  type UserFormValues
-} from '@/features/user/domain/userRules'
+import { assignableRoles, canEditPerson, canManage, cleanPin, emptyUserForm, formFromUser, isAdminRole, isPin, toCreateInput, toUpdateInput, validateUserForm, type UserFormValues } from '@/features/user/domain/userRules'
 import type { UserFormProps } from '@/features/user/pages/UsersPage'
 import type { User } from '@/features/user/schemas'
 import { userService } from '@/features/user/services/userService'
@@ -42,6 +28,7 @@ import { useErrorText } from '@/shared/hooks/useErrorText'
 import { useWork } from '@/shared/hooks/useWork'
 import { userAccessService } from '../services/userAccessService'
 import { useMainDataStore } from '../store/useMainDataStore'
+import { fullName } from '@/shared/format/fullName'
 
 type Values = UserFormValues & { locationId: string }
 type Errors = Partial<Record<'name' | 'email', string>>

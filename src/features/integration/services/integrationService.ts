@@ -1,4 +1,5 @@
 import { AppError } from '../../../shared/api/errors.ts'
+import { ensureSaved } from '../../../shared/api/ensureSaved.ts'
 import { gql } from '../../../shared/api/gql.ts'
 import { deviceService } from '../../device/services/deviceService.ts'
 import {
@@ -49,10 +50,6 @@ const DELIVERY_CREATE = `mutation CreateDeliveryPlatformConnection($input: Creat
 const DELIVERY_UPDATE = `mutation UpdateDeliveryPlatformConnection($input: UpdateDeliveryPlatformConnectionInput!) { updateDeliveryPlatformConnection(input: $input) { success message connection { ${DELIVERY_FIELDS} } } }`
 const DELIVERY_DEACTIVATE = `mutation DeactivateDeliveryPlatformConnection($id: ID!) { deactivateDeliveryPlatformConnection(id: $id) { success message connection { id isActive } } }`
 
-function ensure(r: { success: boolean; message: string | null }): void {
-  if (!r.success) throw new AppError('VALIDATION', r.message ?? 'failed', r.message ?? 'failed')
-}
-
 export const integrationService = {
   async countries(): Promise<string[]> {
     return (await gql.request(COUNTRIES, {}, { schema: integrationCountriesSchema })).integrationCountries
@@ -60,7 +57,7 @@ export const integrationService = {
   /** The issuer and the stamps ("timbres") the business has left. */
   async facturamaAccount(connectionId: string): Promise<FacturamaAccount> {
     const r = (await gql.request(ACCOUNT, { connectionId }, { schema: facturamaAccountResponseSchema })).facturamaAccount
-    ensure(r)
+    ensureSaved(r)
     if (!r.account) throw new AppError('VALIDATION', 'failed', null)
     return r.account
   },
@@ -69,31 +66,31 @@ export const integrationService = {
   },
   /** The backend checks the key with CFDI Express before saving it. */
   async createFacturama(input: Record<string, unknown>): Promise<void> {
-    ensure((await gql.request(CREATE, { input }, { schema: facturamaMutationSchema('createFacturamaConnection') })).createFacturamaConnection)
+    ensureSaved((await gql.request(CREATE, { input }, { schema: facturamaMutationSchema('createFacturamaConnection') })).createFacturamaConnection)
   },
   async updateFacturama(input: Record<string, unknown>): Promise<void> {
-    ensure((await gql.request(UPDATE, { input }, { schema: facturamaMutationSchema('updateFacturamaConnection') })).updateFacturamaConnection)
+    ensureSaved((await gql.request(UPDATE, { input }, { schema: facturamaMutationSchema('updateFacturamaConnection') })).updateFacturamaConnection)
   },
   /** Turning the account on goes through update; turning it off has its own mutation (as on the web). */
   async setFacturamaActive(id: string, active: boolean): Promise<void> {
     if (active) return integrationService.updateFacturama({ id, isActive: true })
-    ensure((await gql.request(DEACTIVATE, { id }, { schema: facturamaMutationSchema('deactivateFacturamaConnection') })).deactivateFacturamaConnection)
+    ensureSaved((await gql.request(DEACTIVATE, { id }, { schema: facturamaMutationSchema('deactivateFacturamaConnection') })).deactivateFacturamaConnection)
   },
   async assignedDevices(integrationId: string) {
     return (await gql.request(INTEGRATION_DEVICES, { integrationId }, { schema: integrationDevicesSchema })).integrationDevices
   },
   async assignDevice(deviceId: string, integrationId: string): Promise<void> {
-    ensure((await gql.request(ASSIGN, { deviceId, integrationId }, { schema: deviceAssignmentSchema('assignDeviceIntegration') })).assignDeviceIntegration)
+    ensureSaved((await gql.request(ASSIGN, { deviceId, integrationId }, { schema: deviceAssignmentSchema('assignDeviceIntegration') })).assignDeviceIntegration)
   },
   async unassignDevice(deviceId: string): Promise<void> {
-    ensure((await gql.request(UNASSIGN, { deviceId, type: 'FACTURAMA_MX' }, { schema: deviceAssignmentSchema('unassignDeviceIntegration') })).unassignDeviceIntegration)
+    ensureSaved((await gql.request(UNASSIGN, { deviceId, type: 'FACTURAMA_MX' }, { schema: deviceAssignmentSchema('unassignDeviceIntegration') })).unassignDeviceIntegration)
   },
   async invoiceForOrder(orderId: string): Promise<Invoice | null> {
     return (await gql.request(INVOICE_FOR_ORDER, { orderId }, { schema: invoiceForOrderSchema })).invoiceForOrder
   },
   async createInvoice(orderId: string, receiver: Record<string, string | null> | null): Promise<Invoice | null> {
     const r = (await gql.request(CREATE_INVOICE, { orderId, receiver }, { schema: createInvoiceSchema })).createInvoice
-    ensure(r)
+    ensureSaved(r)
     return r.invoice ?? null
   },
   /** Which of these orders have an invoice, made by the business or by the customer with the ticket's code. */
@@ -103,7 +100,7 @@ export const integrationService = {
   },
   /** Emails the PDF and XML to the customer. */
   async sendInvoice(invoiceId: string, email: string): Promise<void> {
-    ensure((await gql.request(SEND_INVOICE, { invoiceId, email }, { schema: sendInvoiceSchema })).sendInvoice)
+    ensureSaved((await gql.request(SEND_INVOICE, { invoiceId, email }, { schema: sendInvoiceSchema })).sendInvoice)
   },
   /** Everyone invoiced before, by name, RFC or email. */
   async customers(search: string): Promise<SavedCustomer[]> {
@@ -126,15 +123,15 @@ export const integrationService = {
   /** Returns the platform it was created for. */
   async createDelivery(input: Record<string, unknown>): Promise<string> {
     const r = (await gql.request(DELIVERY_CREATE, { input }, { schema: deliveryMutationSchema('createDeliveryPlatformConnection') })).createDeliveryPlatformConnection
-    ensure(r)
+    ensureSaved(r)
     return r.connection?.platform ?? String(input.platform ?? '')
   },
   async updateDelivery(input: Record<string, unknown>): Promise<void> {
-    ensure((await gql.request(DELIVERY_UPDATE, { input }, { schema: deliveryMutationSchema('updateDeliveryPlatformConnection') })).updateDeliveryPlatformConnection)
+    ensureSaved((await gql.request(DELIVERY_UPDATE, { input }, { schema: deliveryMutationSchema('updateDeliveryPlatformConnection') })).updateDeliveryPlatformConnection)
   },
   async setDeliveryActive(id: string, active: boolean): Promise<void> {
     if (active) return integrationService.updateDelivery({ id, isActive: true })
-    ensure((await gql.request(DELIVERY_DEACTIVATE, { id }, { schema: deliveryMutationSchema('deactivateDeliveryPlatformConnection') })).deactivateDeliveryPlatformConnection)
+    ensureSaved((await gql.request(DELIVERY_DEACTIVATE, { id }, { schema: deliveryMutationSchema('deactivateDeliveryPlatformConnection') })).deactivateDeliveryPlatformConnection)
   },
   async webhookEvents(connectionId: string): Promise<WebhookEvent[]> {
     return (await gql.request(DELIVERY_EVENTS, { connectionId }, { schema: webhookEventsSchema })).deliveryWebhookEvents

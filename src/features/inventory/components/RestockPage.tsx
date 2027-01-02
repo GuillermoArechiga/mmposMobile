@@ -17,7 +17,6 @@ import { TextField } from '@/shared/ui/TextField'
 import { TextLink } from '@/shared/ui/TextLink'
 import { toneColors } from '@/shared/ui/tone'
 import { IconTile } from '@/shared/ui/IconTile'
-import { SearchField } from '@/shared/ui/SearchField'
 import { itemService } from '@/features/item/services/itemService'
 import { useEffectiveLocationId } from '@/features/location/store/useLocationStore'
 import { entryTitle, resultingQty, restockEntries } from '../domain/restock'
@@ -26,6 +25,7 @@ import { inventoryService } from '../services/inventoryService'
 import type { StockEntry } from '../schemas'
 import { QuantityField } from './QuantityField'
 import { stockText } from './stockText'
+import { RestockSearch } from './RestockSearch'
 
 const CLOUD: RestockSource = {
   search: async (text) => restockEntries(await itemService.list({ search: text })),
@@ -50,7 +50,7 @@ export function RestockPage({ stock, onDone }: { stock: StockEntry[]; onDone: ()
       onDone()
     }
   })
-  const { query, setQuery, search, lines, pending, note, setNote, busy, locked, message, notice, error, currentOf, isAdded, add, remove, patch, changeUnit, scan, confirm, clear } = restock
+  const { search, lines, pending, note, setNote, busy, locked, message, notice, error, currentOf, isAdded, add, remove, patch, changeUnit, confirm, clear } = restock
   const toggleExtras = (lineId: string) =>
     setExtras((prev) => {
       const next = new Set(prev)
@@ -65,14 +65,7 @@ export function RestockPage({ stock, onDone }: { stock: StockEntry[]; onDone: ()
       {!locationId ? <Alert kind="warning" message={t('noLocation')} /> : null}
       {notice ? <Alert kind="warning" message={notice} /> : null}
 
-      <SearchField
-        placeholder={t('restockSearchPlaceholder')}
-        value={query}
-        onChangeText={setQuery}
-        onScan={(code) => void scan(code)}
-        onSubmitEditing={() => void scan(query)}
-        forReader
-      />
+      <RestockSearch restock={restock} />
 
       {restock.searching ? (
         <QueryBoundary state={search} skeleton={<ListSkeleton rows={3} />} onRetry={() => void search.refetch()} isEmpty={(entries) => entries.length === 0} emptyMessage={t('restockNoResults')}>

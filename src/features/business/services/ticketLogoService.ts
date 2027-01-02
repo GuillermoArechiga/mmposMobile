@@ -3,11 +3,10 @@ import { getDocumentAsync } from 'expo-document-picker'
 import { launchImageLibraryAsync } from 'expo-image-picker'
 import { LOGO_MAX_FILE_BYTES, LOGO_WORK_SIZE, LogoError, logoFromPixels } from '@/engine/ticketLogoImage'
 import { pngPixels } from '../domain/pngPixels'
+import { fromBase64 } from '@/shared/format/base64'
 
 export type LogoSource = 'photos' | 'files'
 export type ChosenPicture = { uri: string; size: number | null }
-
-const fromBase64 = (text: string) => Uint8Array.from(atob(text), (char) => char.charCodeAt(0))
 
 export const ticketLogoService = {
   /** The picture the user picks, or null if they change their mind. The system's own pickers need no permission. */

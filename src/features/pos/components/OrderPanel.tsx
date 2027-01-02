@@ -20,7 +20,8 @@ import { posService } from '../services/posService'
 import { useCustomerView } from '../store/useCustomerView'
 import type { Flash } from './Flash'
 import { CancelSheet, DiscountSheet } from './OrderSheets'
-import { PaymentSheet, type Pay } from './PaymentSheet'
+import type { Pay } from '../domain/charging'
+import { PaymentSheet } from './PaymentSheet'
 import { TicketLines, TicketTotals } from './Ticket'
 
 type Run = (write: () => Promise<Order>) => Promise<Order | null>

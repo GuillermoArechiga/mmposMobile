@@ -1,7 +1,8 @@
 /// <reference types="node" />
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { assignableRoles, canManage, rolesFor, meFirst, emptyUserForm, formFromUser, fullName, isPin, cleanPin, toAccessInput, toCreateInput, toUpdateInput, usersFor, validateUserForm } from './userRules.ts'
+import { assignableRoles, canManage, rolesFor, meFirst, emptyUserForm, formFromUser, isPin, cleanPin, toAccessInput, toCreateInput, toUpdateInput, usersFor, validateUserForm } from './userRules.ts'
+import { fullName } from '../../../shared/format/fullName.ts'
 
 test('only the platform super admin can create admins', () => {
   assert.deepEqual(assignableRoles('ADMIN'), ['MANAGER', 'CASHIER', 'WAITER', 'ACCOUNTER', 'CHEF', 'KITCHEN_HELPER'])

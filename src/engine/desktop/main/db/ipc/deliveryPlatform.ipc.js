@@ -1,5 +1,6 @@
 // COPY of mmPosApp/src/main/db/ipc/deliveryPlatform.ipc.js (npm run engine). Do not edit here.
 import { ipcMain } from '../../../../platform/electron.js'
+import { answer } from './answer.js'
 import { ConfigService } from '../services/config.service.js'
 import { graphqlRequest } from '../../../../platform/graphqlClient.js'
 import { getBackendUrl } from '../../../../platform/restClient.js'
@@ -136,82 +137,57 @@ export function registerDeliveryPlatformIPC() {
     return getWebhookUrl(platform)
   })
 
-  ipcMain.handle('deliveryPlatform:list', async (_, { businessId } = {}) => {
-    try {
-      const data = await graphqlRequest({
-        query: LIST_QUERY,
-        variables: { businessId },
-        token: getRequiredAccessToken()
-      })
-      return data.deliveryPlatformConnections
-    } catch (err) {
-      console.error('deliveryPlatform:list error', err)
-      throw new Error(err.message)
+  answer('deliveryPlatform:list', async (_, { businessId } = {}) => {
+    const data = await graphqlRequest({
+      query: LIST_QUERY,
+      variables: { businessId },
+      token: getRequiredAccessToken()
+    })
+    return data.deliveryPlatformConnections
+  })
+
+  answer('deliveryPlatform:listWebhookEvents', async (_, connectionId) => {
+    const data = await graphqlRequest({
+      query: WEBHOOK_EVENTS_QUERY,
+      variables: { connectionId },
+      token: getRequiredAccessToken()
+    })
+    return data.deliveryWebhookEvents
+  })
+
+  answer('deliveryPlatform:create', async (_, input) => {
+    const data = await graphqlRequest({
+      query: CREATE_MUTATION,
+      variables: { input },
+      token: getRequiredAccessToken()
+    })
+    const result = data.createDeliveryPlatformConnection
+    if (!result.success) throw new Error(result.message)
+    return {
+      ...result,
+      webhookUrl: result.connection ? getWebhookUrl(result.connection.platform) : null
     }
   })
 
-  ipcMain.handle('deliveryPlatform:listWebhookEvents', async (_, connectionId) => {
-    try {
-      const data = await graphqlRequest({
-        query: WEBHOOK_EVENTS_QUERY,
-        variables: { connectionId },
-        token: getRequiredAccessToken()
-      })
-      return data.deliveryWebhookEvents
-    } catch (err) {
-      console.error('deliveryPlatform:listWebhookEvents error', err)
-      throw new Error(err.message)
-    }
+  answer('deliveryPlatform:update', async (_, input) => {
+    const data = await graphqlRequest({
+      query: UPDATE_MUTATION,
+      variables: { input },
+      token: getRequiredAccessToken()
+    })
+    const result = data.updateDeliveryPlatformConnection
+    if (!result.success) throw new Error(result.message)
+    return result.connection
   })
 
-  ipcMain.handle('deliveryPlatform:create', async (_, input) => {
-    try {
-      const data = await graphqlRequest({
-        query: CREATE_MUTATION,
-        variables: { input },
-        token: getRequiredAccessToken()
-      })
-      const result = data.createDeliveryPlatformConnection
-      if (!result.success) throw new Error(result.message)
-      return {
-        ...result,
-        webhookUrl: result.connection ? getWebhookUrl(result.connection.platform) : null
-      }
-    } catch (err) {
-      console.error('deliveryPlatform:create error', err)
-      throw new Error(err.message)
-    }
-  })
-
-  ipcMain.handle('deliveryPlatform:update', async (_, input) => {
-    try {
-      const data = await graphqlRequest({
-        query: UPDATE_MUTATION,
-        variables: { input },
-        token: getRequiredAccessToken()
-      })
-      const result = data.updateDeliveryPlatformConnection
-      if (!result.success) throw new Error(result.message)
-      return result.connection
-    } catch (err) {
-      console.error('deliveryPlatform:update error', err)
-      throw new Error(err.message)
-    }
-  })
-
-  ipcMain.handle('deliveryPlatform:deactivate', async (_, id) => {
-    try {
-      const data = await graphqlRequest({
-        query: DEACTIVATE_MUTATION,
-        variables: { id },
-        token: getRequiredAccessToken()
-      })
-      const result = data.deactivateDeliveryPlatformConnection
-      if (!result.success) throw new Error(result.message)
-      return result.connection
-    } catch (err) {
-      console.error('deliveryPlatform:deactivate error', err)
-      throw new Error(err.message)
-    }
+  answer('deliveryPlatform:deactivate', async (_, id) => {
+    const data = await graphqlRequest({
+      query: DEACTIVATE_MUTATION,
+      variables: { id },
+      token: getRequiredAccessToken()
+    })
+    const result = data.deactivateDeliveryPlatformConnection
+    if (!result.success) throw new Error(result.message)
+    return result.connection
   })
 }

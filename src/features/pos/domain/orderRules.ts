@@ -2,6 +2,8 @@
 // pos/retail/services/retailService.js, PaymentModal.jsx). Pure: tested with node --test.
 // Who may do what comes from the main (shared/lan/staffPermissions.ts).
 
+import { cents } from '../../../shared/format/cents.ts'
+
 /** Once the bill was requested, only who may edit billed orders still changes the lines. */
 export const areItemsLocked = (status: string, mayEditBilled: boolean): boolean => status === 'BILLING' && !mayEditBilled
 
@@ -53,8 +55,6 @@ export const isUnfinished = (order: { status: string }): boolean => order.status
 /** Units on an order; a weighed line counts as the kilos it has, so it is rounded to grams (the desktop's). */
 export const unitCount = (lines: readonly { isActive: boolean; quantity: number }[]): number =>
   Math.round(lines.reduce((n, line) => n + (line.isActive ? line.quantity : 0), 0) * 1000) / 1000
-
-const cents = (n: number) => Math.round(n * 100) / 100
 
 export const paidSoFar = (order: { payments: readonly { amount: number }[] }): number => cents(order.payments.reduce((sum, p) => sum + p.amount, 0))
 export const remainingDue = (order: { total: number; payments: readonly { amount: number }[] }): number => Math.max(0, cents(order.total - paidSoFar(order)))

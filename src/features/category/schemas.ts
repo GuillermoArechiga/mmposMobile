@@ -3,7 +3,6 @@ import { flag, list, optStr, str } from '../../shared/api/schema.ts'
 
 export const categorySchema = z.object({ id: z.string(), name: str, isActive: flag })
 export type Category = z.infer<typeof categorySchema>
-export const categoriesSchema = list(categorySchema)
 
 // ── GraphQL (web) shape ─────────────────────────────────────────────────────
 export const categoryRowSchema = z.object({ id: z.string(), name: str, isActive: flag, createdAt: optStr, updatedAt: optStr })

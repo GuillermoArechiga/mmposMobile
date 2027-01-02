@@ -1,18 +1,9 @@
 import { z } from 'zod'
+import { personFields } from '../../shared/api/person.ts'
 import { flag, optStr, str } from '../../shared/api/schema.ts'
 
 export const authUserSchema = z.object({
-  id: z.string(),
-  name: str,
-  lastName: str,
-  email: optStr,
-  phone: optStr,
-  phonePrefix: optStr,
-  role: str,
-  businessId: optStr,
-  locationId: optStr,
-  isActive: flag,
-  createdAt: optStr,
+  ...personFields,
   business: z
     .object({ id: z.string(), name: str, address: optStr, language: optStr, currency: optStr, isActive: flag })
     .nullish()

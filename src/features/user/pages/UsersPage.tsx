@@ -27,10 +27,11 @@ import { useActingUser } from '@/features/auth/hooks/useActingUser'
 import { AppScreen } from '@/features/shell/components/AppScreen'
 import { RolePermissions } from '../components/RolePermissions'
 import { UserForm } from '../components/UserForm'
-import { assignableRoles, canManage, rolesFor, meFirst, emptyUserForm, formFromUser, fullName, toAccessInput, toCreateInput, toUpdateInput, usersFor } from '../domain/userRules'
+import { assignableRoles, canManage, rolesFor, meFirst, emptyUserForm, formFromUser, toAccessInput, toCreateInput, toUpdateInput, usersFor } from '../domain/userRules'
 import { initialsOf } from '@/features/settings/domain/profile'
 import { userService } from '../services/userService'
 import type { User } from '../schemas'
+import { fullName } from '@/shared/format/fullName'
 
 export type UserFormProps = { target: User | 'new'; onClose: () => void; /** Reads the list again. */ onSaved: () => Promise<unknown> }
 

@@ -13,8 +13,8 @@ import { SectionCard } from '@/shared/ui/SectionCard'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
 import { EXPENSE_NOTES, isExpenseAmount, MAX_EXPENSE } from '../domain/shiftClose'
-import { fullName } from '../domain/shiftTeam'
 import type { ShiftExpense, ShiftSummary } from '../schemas'
+import { fullName } from '@/shared/format/fullName'
 
 type Expenses = ShiftSummary['expenses']
 

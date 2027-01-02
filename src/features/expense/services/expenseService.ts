@@ -1,4 +1,4 @@
-import { AppError } from '../../../shared/api/errors.ts'
+import { ensureSaved } from '../../../shared/api/ensureSaved.ts'
 import { gql } from '../../../shared/api/gql.ts'
 import { timezone } from '../../dashboard/services/dashboardService.ts'
 import {
@@ -33,10 +33,6 @@ const CREATE = `mutation CreateBusinessExpense($input: CreateBusinessExpenseInpu
 const UPDATE = `mutation UpdateBusinessExpense($input: UpdateBusinessExpenseInput!) { updateBusinessExpense(input: $input) { success message } }`
 const DELETE = `mutation DeleteBusinessExpense($id: ID!, $effectiveFrom: String) { deleteBusinessExpense(id: $id, effectiveFrom: $effectiveFrom) { success message } }`
 
-function ensure(result: { success: boolean; message: string | null }): void {
-  if (!result.success) throw new AppError('VALIDATION', result.message ?? 'failed', result.message ?? 'failed')
-}
-
 export type MonthData = { month: string; total: number; expenses: Expense[]; breakEven: BreakEven | null }
 
 export const expenseService = {
@@ -52,12 +48,12 @@ export const expenseService = {
     return (await gql.request(HISTORY, { expenseId }, { schema: expenseHistorySchema })).businessExpenseHistory
   },
   async create(input: Record<string, unknown>): Promise<void> {
-    ensure((await gql.request(CREATE, { input }, { schema: expenseMutationSchema('createBusinessExpense') })).createBusinessExpense)
+    ensureSaved((await gql.request(CREATE, { input }, { schema: expenseMutationSchema('createBusinessExpense') })).createBusinessExpense)
   },
   async update(input: Record<string, unknown>): Promise<void> {
-    ensure((await gql.request(UPDATE, { input }, { schema: expenseMutationSchema('updateBusinessExpense') })).updateBusinessExpense)
+    ensureSaved((await gql.request(UPDATE, { input }, { schema: expenseMutationSchema('updateBusinessExpense') })).updateBusinessExpense)
   },
   async remove(id: string, effectiveFrom: string): Promise<void> {
-    ensure((await gql.request(DELETE, { id, effectiveFrom }, { schema: expenseMutationSchema('deleteBusinessExpense') })).deleteBusinessExpense)
+    ensureSaved((await gql.request(DELETE, { id, effectiveFrom }, { schema: expenseMutationSchema('deleteBusinessExpense') })).deleteBusinessExpense)
   }
 }

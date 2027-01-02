@@ -31,6 +31,23 @@ const emptyProfit = {
   netProfit: 0
 }
 
+/** A product sold, or one of its variations: the ones that sold most and the full list. */
+export const productRowSchema = z.object({
+  itemId: str,
+  variationId: optStr,
+  name: str,
+  categoryName: str,
+  quantity: num,
+  netSales: num,
+  averagePrice: num,
+  itemRevenue: num,
+  totalCost: num,
+  grossProfit: num,
+  marginPct: num,
+  hasCost: flag
+})
+export type ProductRow = z.infer<typeof productRowSchema>
+
 const hourRow = z.object({ hour: num, label: str, orderCount: num, netSales: num })
 
 export const reportSchema = z.object({
@@ -69,22 +86,7 @@ export const reportSchema = z.object({
     .transform((d) => d ?? { total: 0, count: 0, items: [] }),
   paymentMethods: list(z.object({ method: str, orderCount: num, total: num })),
   salesTrend: list(z.object({ bucket: str, orderCount: num, netSales: num, averageTicket: num })),
-  topItems: list(
-    z.object({
-      itemId: str,
-      variationId: optStr,
-      name: str,
-      categoryName: str,
-      quantity: num,
-      netSales: num,
-      averagePrice: num,
-      itemRevenue: num,
-      totalCost: num,
-      grossProfit: num,
-      marginPct: num,
-      hasCost: flag
-    })
-  ),
+  topItems: list(productRowSchema),
   categorySales: list(z.object({ id: str, name: str, orderCount: num, quantity: num, netSales: num })),
   orderStatuses: list(z.object({ status: str, count: num, total: num })),
   hourlySales: list(hourRow),
@@ -210,21 +212,6 @@ export const recentOrdersResponseSchema = z.object({
   recentOrders: z.object({ items: list(reportOrderSchema), total: num, page: num, limit: num, pages: num })
 })
 
-export const productRowSchema = z.object({
-  itemId: str,
-  variationId: optStr,
-  name: str,
-  categoryName: str,
-  quantity: num,
-  netSales: num,
-  averagePrice: num,
-  itemRevenue: num,
-  totalCost: num,
-  grossProfit: num,
-  marginPct: num,
-  hasCost: flag
-})
-export type ProductRow = z.infer<typeof productRowSchema>
 export const productsResponseSchema = z.object({
   products: z.object({ items: list(productRowSchema), total: num, page: num, limit: num, pages: num })
 })

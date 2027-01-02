@@ -1,4 +1,4 @@
-import { AppError } from '../../../shared/api/errors.ts'
+import { ensureSaved } from '../../../shared/api/ensureSaved.ts'
 import { gql } from '../../../shared/api/gql.ts'
 import {
   adjustResponseSchema,
@@ -25,10 +25,6 @@ const BATCH = `mutation BatchRestockInventory($input: BatchRestockInput!) { batc
 const INIT = `mutation InitInventoryItem($input: InitInventoryInput!) { initInventoryItem(input: $input) { success message entry { ${STOCK_FIELDS} } } }`
 const THRESHOLDS = `mutation UpdateInventoryThresholds($input: UpdateInventoryThresholdsInput!) { updateInventoryThresholds(input: $input) { success message entry { ${STOCK_FIELDS} } } }`
 
-function ensure(result: { success: boolean; message: string | null }): void {
-  if (!result.success) throw new AppError('VALIDATION', result.message ?? 'failed', result.message ?? 'failed')
-}
-
 export const inventoryService = {
   async stock(locationId: string | null): Promise<StockEntry[]> {
     return (await gql.request(STOCK, { locationId }, { schema: stockResponseSchema })).inventoryStock
@@ -46,20 +42,20 @@ export const inventoryService = {
   },
 
   async adjust(input: { locationId: string; itemId: string; variationId: string | null; type: string; quantity: number; reason: string | null; requestId?: string; /** Of the count this comes from: a main POS refuses it (STOCK_CHANGED) when stock moved since. */ expectedVersion?: number }): Promise<void> {
-    ensure((await gql.request(ADJUST, { input: { ...input, movementDate: null } }, { schema: adjustResponseSchema })).adjustInventory)
+    ensureSaved((await gql.request(ADJUST, { input: { ...input, movementDate: null } }, { schema: adjustResponseSchema })).adjustInventory)
   },
 
   async batchRestock(input: { locationId: string; items: { itemId: string; variationId: string | null; quantity: number; movementDate: string | null }[]; reason: string | null; requestId?: string }): Promise<number> {
     const r = (await gql.request(BATCH, { input }, { schema: batchRestockResponseSchema })).batchRestockInventory
-    ensure(r)
+    ensureSaved(r)
     return r.count
   },
 
   async init(input: { locationId: string; itemId: string; variationId: string | null; quantity: number; minStock: number | null; maxStock: number | null }): Promise<void> {
-    ensure((await gql.request(INIT, { input }, { schema: initResponseSchema })).initInventoryItem)
+    ensureSaved((await gql.request(INIT, { input }, { schema: initResponseSchema })).initInventoryItem)
   },
 
   async updateThresholds(input: { inventoryItemId: string; minStock: number | null; maxStock: number | null }): Promise<void> {
-    ensure((await gql.request(THRESHOLDS, { input }, { schema: thresholdsResponseSchema })).updateInventoryThresholds)
+    ensureSaved((await gql.request(THRESHOLDS, { input }, { schema: thresholdsResponseSchema })).updateInventoryThresholds)
   }
 }

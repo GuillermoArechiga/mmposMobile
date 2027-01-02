@@ -1,29 +1,32 @@
 // COPY of mmPosApp/src/main/db/services/location.service.js (npm run engine). Do not edit here.
 import { db } from '../../../../platform/database.js'
 import { now, toDbBool, nextVersion, addToOutbox, newId } from './serviceUtils.js'
+import { rowWriter } from './rowWriter.js'
 
-function toSyncPayload(location) {
-  return {
-    id: location.id,
-    name: location.name,
-    code: location.code ?? null,
-    isActive: Boolean(location.isActive),
-    address: location.address ?? null,
-    city: location.city ?? null,
-    state: location.state ?? null,
-    zipCode: location.zipCode ?? null,
-    country: location.country ?? null,
-    phone: location.phone ?? null,
-    latitude: location.latitude ?? null,
-    longitude: location.longitude ?? null,
-    timezone: location.timezone ?? null,
-    version: Number(location.version ?? 1),
-    deviceId: location.deviceId ?? null,
-    deletedAt: location.deletedAt ?? null,
-    createdAt: location.createdAt,
-    updatedAt: location.updatedAt
-  }
-}
+const toRow = (location) => ({
+  id: location.id,
+  name: location.name,
+  code: location.code ?? null,
+  isActive: toDbBool(location.isActive),
+  address: location.address ?? null,
+  city: location.city ?? null,
+  state: location.state ?? null,
+  zipCode: location.zipCode ?? null,
+  country: location.country ?? null,
+  phone: location.phone ?? null,
+  latitude: location.latitude ?? null,
+  longitude: location.longitude ?? null,
+  timezone: location.timezone ?? null,
+  version: location.version ?? 1,
+  deviceId: location.deviceId ?? null,
+  deletedAt: location.deletedAt ?? null,
+  createdAt: location.createdAt,
+  updatedAt: location.updatedAt
+})
+
+const locationRows = rowWriter('location', toRow)
+
+const toSyncPayload = (location) => ({ ...toRow(location), isActive: Boolean(location.isActive) })
 
 export class LocationService {
   async getAll({ activeOnly = false } = {}) {
@@ -83,54 +86,7 @@ export class LocationService {
   }
 
   async upsert(location) {
-    return db.run(
-      `
-      INSERT INTO location (
-        id, name, code, isActive,
-        address, city, state, zipCode, country, phone, latitude, longitude, timezone,
-        version, deviceId, deletedAt,
-        createdAt, updatedAt
-      )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT(id) DO UPDATE SET
-        name = excluded.name,
-        code = excluded.code,
-        isActive = excluded.isActive,
-        address = excluded.address,
-        city = excluded.city,
-        state = excluded.state,
-        zipCode = excluded.zipCode,
-        country = excluded.country,
-        phone = excluded.phone,
-        latitude = excluded.latitude,
-        longitude = excluded.longitude,
-        timezone = excluded.timezone,
-        version = excluded.version,
-        deviceId = excluded.deviceId,
-        deletedAt = excluded.deletedAt,
-        updatedAt = excluded.updatedAt
-    `,
-      [
-        location.id,
-        location.name,
-        location.code ?? null,
-        toDbBool(location.isActive),
-        location.address ?? null,
-        location.city ?? null,
-        location.state ?? null,
-        location.zipCode ?? null,
-        location.country ?? null,
-        location.phone ?? null,
-        location.latitude ?? null,
-        location.longitude ?? null,
-        location.timezone ?? null,
-        location.version ?? 1,
-        location.deviceId ?? null,
-        location.deletedAt ?? null,
-        location.createdAt,
-        location.updatedAt
-      ]
-    )
+    return locationRows.save(location)
   }
 
   async createLocal(input) {
@@ -183,61 +139,7 @@ export class LocationService {
   }
 
   bulkUpsert(list = []) {
-    if (!list.length) return
-
-    const stmt = db.prepare(`
-      INSERT INTO location (
-        id, name, code, isActive,
-        address, city, state, zipCode, country, phone, latitude, longitude, timezone,
-        version, deviceId, deletedAt,
-        createdAt, updatedAt
-      )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT(id) DO UPDATE SET
-        name = excluded.name,
-        code = excluded.code,
-        isActive = excluded.isActive,
-        address = excluded.address,
-        city = excluded.city,
-        state = excluded.state,
-        zipCode = excluded.zipCode,
-        country = excluded.country,
-        phone = excluded.phone,
-        latitude = excluded.latitude,
-        longitude = excluded.longitude,
-        timezone = excluded.timezone,
-        version = excluded.version,
-        deviceId = excluded.deviceId,
-        deletedAt = excluded.deletedAt,
-        updatedAt = excluded.updatedAt
-    `)
-
-    const tx = db.transaction((locations) => {
-      for (const l of locations) {
-        stmt.run([
-          l.id,
-          l.name,
-          l.code ?? null,
-          toDbBool(l.isActive),
-          l.address ?? null,
-          l.city ?? null,
-          l.state ?? null,
-          l.zipCode ?? null,
-          l.country ?? null,
-          l.phone ?? null,
-          l.latitude ?? null,
-          l.longitude ?? null,
-          l.timezone ?? null,
-          l.version ?? 1,
-          l.deviceId ?? null,
-          l.deletedAt ?? null,
-          l.createdAt,
-          l.updatedAt
-        ])
-      }
-    })
-
-    return tx(list)
+    return locationRows.saveAll(list)
   }
 
   async updateLocal(input) {

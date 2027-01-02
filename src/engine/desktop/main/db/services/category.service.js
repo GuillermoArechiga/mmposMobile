@@ -1,6 +1,7 @@
 // COPY of mmPosApp/src/main/db/services/category.service.js (npm run engine). Do not edit here.
 import { db } from '../../../../platform/database.js'
 import { now, toDbBool, nextVersion, addToOutbox, newId } from './serviceUtils.js'
+import { rowWriter } from './rowWriter.js'
 
 function toSyncPayload(category) {
   return {
@@ -14,6 +15,26 @@ function toSyncPayload(category) {
     updatedAt: category.updatedAt
   }
 }
+
+/** A category with some of its data changed, as its next version. */
+const changed = (existing, data) => ({
+  ...existing,
+  ...data,
+  version: nextVersion(existing.version),
+  updatedAt: now(),
+  deviceId: existing.deviceId ?? null
+})
+
+const categoryRows = rowWriter('category', (category) => ({
+  id: category.id,
+  name: category.name,
+  isActive: toDbBool(category.isActive, 1),
+  version: Number(category.version ?? 1),
+  deviceId: category.deviceId ?? null,
+  deletedAt: category.deletedAt ?? null,
+  createdAt: category.createdAt ?? now(),
+  updatedAt: category.updatedAt ?? now()
+}))
 
 export class CategoryService {
   async getAll() {
@@ -32,70 +53,29 @@ export class CategoryService {
   }
 
   upsert(category) {
-    return db.run(
-      `
-      INSERT INTO category (
-        id, name, isActive,
-        version, deviceId, deletedAt,
-        createdAt, updatedAt
-      )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT(id) DO UPDATE SET
-        name = excluded.name,
-        isActive = excluded.isActive,
-        version = excluded.version,
-        deviceId = excluded.deviceId,
-        deletedAt = excluded.deletedAt,
-        updatedAt = excluded.updatedAt
-    `,
-      [
-        category.id,
-        category.name,
-        toDbBool(category.isActive, 1),
-        Number(category.version ?? 1),
-        category.deviceId ?? null,
-        category.deletedAt ?? null,
-        category.createdAt ?? now(),
-        category.updatedAt ?? now()
-      ]
-    )
+    return categoryRows.save(category)
   }
 
   bulkUpsert(list = []) {
-    if (!list.length) return
+    return categoryRows.saveAll(list)
+  }
 
-    const stmt = db.prepare(`
-      INSERT INTO category (
-        id, name, isActive,
-        version, deviceId, deletedAt,
-        createdAt, updatedAt
-      )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT(id) DO UPDATE SET
-        name = excluded.name,
-        isActive = excluded.isActive,
-        version = excluded.version,
-        deviceId = excluded.deviceId,
-        deletedAt = excluded.deletedAt,
-        updatedAt = excluded.updatedAt
-    `)
+  /** The category that can still be changed, or an error. */
+  async _existing(id) {
+    if (!id) throw new Error('Category ID is required')
 
-    const tx = db.transaction((items) => {
-      for (const item of items) {
-        stmt.run([
-          item.id,
-          item.name,
-          toDbBool(item.isActive, 1),
-          Number(item.version ?? 1),
-          item.deviceId ?? null,
-          item.deletedAt ?? null,
-          item.createdAt ?? now(),
-          item.updatedAt ?? now()
-        ])
-      }
-    })
+    const existing = await this.getById(id)
+    if (!existing || existing.deletedAt) throw new Error('Category not found')
+    return existing
+  }
 
-    return tx(list)
+  /** Keeps the category here and queues it for the server, both or neither. */
+  _save(action, category) {
+    db.transaction(() => {
+      this.upsert(category)
+      addToOutbox('category', action, toSyncPayload(category))
+    })()
+    return category
   }
 
   async create(input) {
@@ -125,23 +105,11 @@ export class CategoryService {
       updatedAt: now()
     }
 
-    const tx = db.transaction(() => {
-      this.upsert(category)
-      addToOutbox('category', 'CREATE', toSyncPayload(category))
-    })
-
-    tx()
-
-    return category
+    return this._save('CREATE', category)
   }
 
   async update(input) {
-    if (!input?.id) throw new Error('Category ID is required')
-
-    const existing = await this.getById(input.id)
-    if (!existing || existing.deletedAt) {
-      throw new Error('Category not found')
-    }
+    const existing = await this._existing(input?.id)
 
     const name = input.name?.trim()
 
@@ -158,76 +126,38 @@ export class CategoryService {
       if (duplicate) throw new Error('Category already exists')
     }
 
-    const updated = {
-      ...existing,
-      name: name ?? existing.name,
-      isActive: input.isActive !== undefined ? Boolean(input.isActive) : Boolean(existing.isActive),
-      version: nextVersion(existing.version),
-      updatedAt: now(),
-      deviceId: existing.deviceId ?? null
-    }
-
-    const tx = db.transaction(() => {
-      this.upsert(updated)
-      addToOutbox('category', 'UPDATE', toSyncPayload(updated))
-    })
-
-    tx()
-
-    return updated
+    return this._save(
+      'UPDATE',
+      changed(existing, {
+        name: name ?? existing.name,
+        isActive:
+          input.isActive !== undefined ? Boolean(input.isActive) : Boolean(existing.isActive)
+      })
+    )
   }
 
   async delete(id) {
-    if (!id) throw new Error('Category ID is required')
+    const existing = await this._existing(id)
 
-    const existing = await this.getById(id)
-    if (!existing || existing.deletedAt) {
-      throw new Error('Category not found')
-    }
-
-    const updated = {
-      ...existing,
-      deletedAt: now(),
-      isActive: 0,
-      version: nextVersion(existing.version),
-      updatedAt: now(),
-      deviceId: existing.deviceId ?? null
-    }
-
-    const tx = db.transaction(() => {
-      this.upsert(updated)
-      addToOutbox('category', 'DELETE', toSyncPayload(updated))
-    })
-
-    tx()
-
+    this._save(
+      'DELETE',
+      changed(existing, {
+        deletedAt: now(),
+        isActive: 0
+      })
+    )
     return true
   }
 
   async toggle({ id, enabled }) {
-    if (!id) throw new Error('Category ID is required')
+    const existing = await this._existing(id)
 
-    const existing = await this.getById(id)
-    if (!existing || existing.deletedAt) {
-      throw new Error('Category not found')
-    }
-
-    const updated = {
-      ...existing,
-      isActive: enabled ? 1 : 0,
-      version: nextVersion(existing.version),
-      updatedAt: now(),
-      deviceId: existing.deviceId ?? null
-    }
-
-    const tx = db.transaction(() => {
-      this.upsert(updated)
-      addToOutbox('category', 'UPDATE', toSyncPayload(updated))
-    })
-
-    tx()
-
-    return updated
+    return this._save(
+      'UPDATE',
+      changed(existing, {
+        isActive: enabled ? 1 : 0
+      })
+    )
   }
 
   getUpdatedSince(since) {

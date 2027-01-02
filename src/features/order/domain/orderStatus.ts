@@ -1,8 +1,6 @@
 import type { Tone } from '../../../shared/ui/tone.ts'
 
 export type StatusFilter = 'all' | 'paid' | 'canceled' | 'open'
-export const STATUS_FILTERS: readonly StatusFilter[] = ['all', 'paid', 'canceled', 'open']
-
 const PAID = new Set(['PAID', 'COMPLETED'])
 const OPEN = new Set(['PENDING', 'IN_PROGRESS', 'SERVED', 'BILLING'])
 

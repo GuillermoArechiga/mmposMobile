@@ -15,7 +15,7 @@ import { IconTile } from '@/shared/ui/IconTile'
 import { evenShares, paidSoFar } from '../domain/orderRules'
 import { guestTotals, SPLIT_WAYS, splitRows } from '../domain/splitBill'
 import type { Order } from '../schemas'
-import type { Method, Pay } from './PaymentSheet'
+import type { Method, Pay } from '../domain/charging'
 
 export type SplitMode = 'even' | 'byItem' | 'byAmount'
 

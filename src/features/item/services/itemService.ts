@@ -1,4 +1,4 @@
-import { AppError } from '../../../shared/api/errors.ts'
+import { ensureSaved } from '../../../shared/api/ensureSaved.ts'
 import { gql } from '../../../shared/api/gql.ts'
 import {
   bulkLocationsResponseSchema,
@@ -49,10 +49,6 @@ const RECIPE_FIELDS = 'id itemId ingredientId ingredientVariationId quantity ing
 const CREATE_RECIPE = `mutation CreateItemRecipe($input: CreateItemRecipeInput!) { createItemRecipe(input: $input) { success message recipe { ${RECIPE_FIELDS} } } }`
 const DELETE_RECIPE = `mutation DeleteItemRecipe($id: ID!) { deleteItemRecipe(id: $id) { success message } }`
 
-function ensure(result: { success: boolean; message: string | null }): void {
-  if (!result.success) throw new AppError('VALIDATION', result.message ?? 'failed', result.message ?? 'failed')
-}
-
 export type ItemFilters = { search?: string; categoryId?: string | null }
 
 export const itemService = {
@@ -77,38 +73,38 @@ export const itemService = {
   },
   async create(input: Record<string, unknown>): Promise<Item | null> {
     const r = (await gql.request(CREATE, { input }, { schema: createItemResponseSchema })).createItem
-    ensure(r)
+    ensureSaved(r)
     return r.item ?? null
   },
   async update(input: Record<string, unknown>): Promise<void> {
-    ensure((await gql.request(UPDATE, { input }, { schema: updateItemResponseSchema })).updateItem)
+    ensureSaved((await gql.request(UPDATE, { input }, { schema: updateItemResponseSchema })).updateItem)
   },
   /** The web's "delete" turns the product off (kept in history, restorable from the Off tab). */
   async setActive(id: string, active: boolean): Promise<void> {
-    if (active) ensure((await gql.request(ENABLE, { id }, { schema: toggleItemResponseSchema('enableItem') })).enableItem)
-    else ensure((await gql.request(DISABLE, { id }, { schema: toggleItemResponseSchema('disableItem') })).disableItem)
+    if (active) ensureSaved((await gql.request(ENABLE, { id }, { schema: toggleItemResponseSchema('enableItem') })).enableItem)
+    else ensureSaved((await gql.request(DISABLE, { id }, { schema: toggleItemResponseSchema('disableItem') })).disableItem)
   },
   /** Deletes for good as far as the user sees; sales history keeps the product. */
   async archive(id: string): Promise<void> {
-    ensure((await gql.request(ARCHIVE, { id }, { schema: toggleItemResponseSchema('archiveItem') })).archiveItem)
+    ensureSaved((await gql.request(ARCHIVE, { id }, { schema: toggleItemResponseSchema('archiveItem') })).archiveItem)
   },
   /** Replaces (not merges) each item's locations; an empty list means "visible everywhere". Returns how many changed. */
   async bulkSetLocations(itemIds: string[], locationIds: string[]): Promise<number> {
     const r = (await gql.request(BULK_LOCATIONS, { input: { itemIds, locationIds } }, { schema: bulkLocationsResponseSchema })).bulkSetItemLocations
-    ensure(r)
+    ensureSaved(r)
     return r.count
   },
   /** Returns the new variation's id (to give it starting stock right after). */
   async createVariation(input: Record<string, unknown>): Promise<string | null> {
     const r = (await gql.request(CREATE_VARIATION, { input }, { schema: variationResponseSchema('createItemVariation') })).createItemVariation
-    ensure(r)
+    ensureSaved(r)
     return (r.variation as { id?: string } | null | undefined)?.id ?? null
   },
   async updateVariation(input: Record<string, unknown>): Promise<void> {
-    ensure((await gql.request(UPDATE_VARIATION, { input }, { schema: variationResponseSchema('updateItemVariation') })).updateItemVariation)
+    ensureSaved((await gql.request(UPDATE_VARIATION, { input }, { schema: variationResponseSchema('updateItemVariation') })).updateItemVariation)
   },
   async deleteVariation(id: string): Promise<void> {
-    ensure((await gql.request(DELETE_VARIATION, { id }, { schema: toggleItemResponseSchema('deleteItemVariation') })).deleteItemVariation)
+    ensureSaved((await gql.request(DELETE_VARIATION, { id }, { schema: toggleItemResponseSchema('deleteItemVariation') })).deleteItemVariation)
   },
   /** Every cost change of the product and its variations, newest first (the server records them on each cost save). */
   async costHistory(itemId: string): Promise<CostHistoryEntry[]> {
@@ -119,23 +115,23 @@ export const itemService = {
     return (await gql.request(MODIFIERS, {}, { schema: modifiersResponseSchema })).modifiers
   },
   async createModifier(input: { itemId: string; name: string; price: number; photoId?: string }): Promise<void> {
-    ensure((await gql.request(CREATE_MODIFIER, { input }, { schema: itemModifierResponseSchema('createItemModifier') })).createItemModifier)
+    ensureSaved((await gql.request(CREATE_MODIFIER, { input }, { schema: itemModifierResponseSchema('createItemModifier') })).createItemModifier)
   },
   async linkModifier(input: { itemId: string; modifierId: string }): Promise<void> {
-    ensure((await gql.request(LINK_MODIFIER, { input }, { schema: itemModifierResponseSchema('linkItemModifier') })).linkItemModifier)
+    ensureSaved((await gql.request(LINK_MODIFIER, { input }, { schema: itemModifierResponseSchema('linkItemModifier') })).linkItemModifier)
   },
   /** Renames / reprices the shared modifier or changes its photo: every product linked to it changes too. `id` is the product's link id. */
   async updateModifier(input: { id: string; name?: string; price?: number; photoId?: string | null }): Promise<void> {
-    ensure((await gql.request(UPDATE_MODIFIER, { input }, { schema: itemModifierResponseSchema('updateItemModifier') })).updateItemModifier)
+    ensureSaved((await gql.request(UPDATE_MODIFIER, { input }, { schema: itemModifierResponseSchema('updateItemModifier') })).updateItemModifier)
   },
   /** Unlinks the modifier from this product (`id` is the link id); the modifier itself stays for other products. */
   async deleteModifier(id: string): Promise<void> {
-    ensure((await gql.request(DELETE_MODIFIER, { id }, { schema: toggleItemResponseSchema('deleteItemModifier') })).deleteItemModifier)
+    ensureSaved((await gql.request(DELETE_MODIFIER, { id }, { schema: toggleItemResponseSchema('deleteItemModifier') })).deleteItemModifier)
   },
   async createRecipe(input: { itemId: string; ingredientId: string; ingredientVariationId: string | null; quantity: number }): Promise<void> {
-    ensure((await gql.request(CREATE_RECIPE, { input }, { schema: recipeResponseSchema('createItemRecipe') })).createItemRecipe)
+    ensureSaved((await gql.request(CREATE_RECIPE, { input }, { schema: recipeResponseSchema('createItemRecipe') })).createItemRecipe)
   },
   async deleteRecipe(id: string): Promise<void> {
-    ensure((await gql.request(DELETE_RECIPE, { id }, { schema: toggleItemResponseSchema('deleteItemRecipe') })).deleteItemRecipe)
+    ensureSaved((await gql.request(DELETE_RECIPE, { id }, { schema: toggleItemResponseSchema('deleteItemRecipe') })).deleteItemRecipe)
   }
 }

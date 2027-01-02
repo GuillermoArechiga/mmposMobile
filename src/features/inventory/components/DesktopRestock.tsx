@@ -14,7 +14,6 @@ import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
 import { TextLink } from '@/shared/ui/TextLink'
 import { IconTile } from '@/shared/ui/IconTile'
-import { SearchField } from '@/shared/ui/SearchField'
 import { entryTitle, resultingQty, validLines, type RestockEntry, type RestockLine } from '../domain/restock'
 import { useInventoryText } from '../hooks/useInventoryText'
 import { useRestock, type Restock, type StockCount } from '../hooks/useRestock'
@@ -22,6 +21,7 @@ import { inventoryService } from '../services/inventoryService'
 import { mainInventoryService } from '../services/mainInventoryService'
 import { stockText } from './stockText'
 import { UnitToggle } from './UnitToggle'
+import { RestockSearch } from './RestockSearch'
 
 const RESTOCK = { search: mainInventoryService.search, save: inventoryService.batchRestock }
 const RECEIVE = {
@@ -52,7 +52,7 @@ export function DesktopRestock({ stock, locationId, receiveOnly = false, onDone 
 
 function Finder({ restock }: { restock: Restock }) {
   const { t } = useInventoryText()
-  const { query, setQuery, searching, search, notice, scan } = restock
+  const { searching, search, notice } = restock
   return (
     <>
       <View style={styles.head}>
@@ -64,15 +64,7 @@ function Finder({ restock }: { restock: Restock }) {
         </View>
       </View>
       <View style={styles.section}>
-        <SearchField
-          placeholder={t('restockSearchPlaceholder')}
-          value={query}
-          onChangeText={setQuery}
-          onScan={(code) => void scan(code)}
-          // A barcode reader types the code and presses Enter; the next code is read without touching the screen.
-          onSubmitEditing={() => void scan(query)}
-          forReader
-        />
+        <RestockSearch restock={restock} />
         {notice ? <Alert kind="warning" message={notice} /> : null}
       </View>
       {searching ? (

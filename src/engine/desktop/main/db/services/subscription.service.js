@@ -1,5 +1,35 @@
 // COPY of mmPosApp/src/main/db/services/subscription.service.js (npm run engine). Do not edit here.
 import { db } from '../../../../platform/database.js'
+import { rowWriter } from './rowWriter.js'
+
+const UNKNOWN_STATUS = {
+  isActive: false,
+  plan: null,
+  status: 'UNKNOWN',
+  daysLeft: null,
+  inGracePeriod: false,
+  expiresAt: null,
+  graceUntil: null
+}
+
+const subscriptionRows = rowWriter('subscription', (subscription) => ({
+  id: subscription.id,
+  userId: subscription.userId,
+  businessId: subscription.businessId ?? null,
+  plan: subscription.plan,
+  status: subscription.status,
+  startedAt: subscription.startedAt,
+  expiresAt: subscription.expiresAt ?? null,
+  graceUntil: subscription.graceUntil ?? null,
+  provider: subscription.provider ?? null,
+  providerRef: subscription.providerRef ?? null,
+  canceledAt: subscription.canceledAt ?? null,
+  version: subscription.version ?? 1,
+  deviceId: subscription.deviceId ?? null,
+  deletedAt: subscription.deletedAt ?? null,
+  createdAt: subscription.createdAt,
+  updatedAt: subscription.updatedAt
+}))
 
 export class SubscriptionService {
   async getAll() {
@@ -27,17 +57,7 @@ export class SubscriptionService {
     // expired. Both are isActive:false, but only the latter should gate the
     // app — a terminal whose subscription table hasn't synced yet must not be
     // locked out as if it had lapsed.
-    if (!businessId) {
-      return {
-        isActive: false,
-        plan: null,
-        status: 'UNKNOWN',
-        daysLeft: null,
-        inGracePeriod: false,
-        expiresAt: null,
-        graceUntil: null
-      }
-    }
+    if (!businessId) return UNKNOWN_STATUS
 
     const sub = db.get(
       `SELECT * FROM subscription
@@ -71,15 +91,7 @@ export class SubscriptionService {
         }
       }
 
-      return {
-        isActive: false,
-        plan: null,
-        status: 'UNKNOWN',
-        daysLeft: null,
-        inGracePeriod: false,
-        expiresAt: null,
-        graceUntil: null
-      }
+      return UNKNOWN_STATUS
     }
 
     const nowMs = Date.now()
@@ -103,106 +115,11 @@ export class SubscriptionService {
   }
 
   async upsert(subscription) {
-    return db.run(
-      `
-      INSERT INTO subscription (
-        id, userId, businessId,
-        plan, status,
-        startedAt, expiresAt, graceUntil,
-        provider, providerRef, canceledAt,
-        version, deviceId, deletedAt, createdAt, updatedAt
-      )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT(id) DO UPDATE SET
-        userId = excluded.userId,
-        businessId = excluded.businessId,
-        plan = excluded.plan,
-        status = excluded.status,
-        startedAt = excluded.startedAt,
-        expiresAt = excluded.expiresAt,
-        graceUntil = excluded.graceUntil,
-        provider = excluded.provider,
-        providerRef = excluded.providerRef,
-        canceledAt = excluded.canceledAt,
-        version = excluded.version,
-        deviceId = excluded.deviceId,
-        deletedAt = excluded.deletedAt,
-        updatedAt = excluded.updatedAt
-    `,
-      [
-        subscription.id,
-        subscription.userId,
-        subscription.businessId ?? null,
-        subscription.plan,
-        subscription.status,
-        subscription.startedAt,
-        subscription.expiresAt ?? null,
-        subscription.graceUntil ?? null,
-        subscription.provider ?? null,
-        subscription.providerRef ?? null,
-        subscription.canceledAt ?? null,
-        subscription.version ?? 1,
-        subscription.deviceId ?? null,
-        subscription.deletedAt ?? null,
-        subscription.createdAt,
-        subscription.updatedAt
-      ]
-    )
+    return subscriptionRows.save(subscription)
   }
 
   bulkUpsert(list = []) {
-    if (!list.length) return
-
-    const stmt = db.prepare(`
-      INSERT INTO subscription (
-        id, userId, businessId,
-        plan, status,
-        startedAt, expiresAt, graceUntil,
-        provider, providerRef, canceledAt,
-        version, deviceId, deletedAt, createdAt, updatedAt
-      )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT(id) DO UPDATE SET
-        userId = excluded.userId,
-        businessId = excluded.businessId,
-        plan = excluded.plan,
-        status = excluded.status,
-        startedAt = excluded.startedAt,
-        expiresAt = excluded.expiresAt,
-        graceUntil = excluded.graceUntil,
-        provider = excluded.provider,
-        providerRef = excluded.providerRef,
-        canceledAt = excluded.canceledAt,
-        version = excluded.version,
-        deviceId = excluded.deviceId,
-        deletedAt = excluded.deletedAt,
-        updatedAt = excluded.updatedAt
-    `)
-
-    const tx = db.transaction((items) => {
-      for (const s of items) {
-        stmt.run([
-          s.id,
-          s.userId,
-          s.businessId ?? null,
-          s.plan,
-          s.status,
-          s.startedAt,
-          s.expiresAt ?? null,
-          s.graceUntil ?? null,
-          s.provider ?? null,
-          s.providerRef ?? null,
-          s.canceledAt ?? null,
-          s.version ?? 1,
-          s.deviceId ?? null,
-          s.deletedAt ?? null,
-          s.createdAt,
-          s.updatedAt
-        ])
-      }
-    })
-
-    return tx(list)
+    return subscriptionRows.saveAll(list)
   }
 
   getUpdatedSince(since) {

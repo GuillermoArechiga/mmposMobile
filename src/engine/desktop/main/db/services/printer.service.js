@@ -1,95 +1,27 @@
 // COPY of mmPosApp/src/main/db/services/printer.service.js (npm run engine). Do not edit here.
 import { db } from '../../../../platform/database.js'
 import { now, toDbBool, newId } from './serviceUtils.js'
-import { isDefaultFooter, isDefaultStationTitle } from './ticketDefaults.js'
+import { rowWriter } from './rowWriter.js'
+import {
+  DESIGN_DEFAULTS,
+  DESIGN_PARTS,
+  designParts,
+  isDefaultFooter,
+  isDefaultStationTitle
+} from './ticketDefaults.js'
 
-const DESIGN_DEFAULTS = {
-  kitchen: {
-    headerText: 'KITCHEN ORDER',
-    showAddress: 0,
-    showPhone: 0,
-    showOrderNumber: 1,
-    showDate: 1,
-    showTableName: 1,
-    showStaffName: 1,
-    showItemNotes: 1,
-    showTax: 0,
-    showDiscount: 0,
-    showPaymentMethod: 0,
-    footerText: ''
-  },
-  bar: {
-    headerText: 'BAR ORDER',
-    showAddress: 0,
-    showPhone: 0,
-    showOrderNumber: 1,
-    showDate: 1,
-    showTableName: 1,
-    showStaffName: 1,
-    showItemNotes: 1,
-    showTax: 0,
-    showDiscount: 0,
-    showPaymentMethod: 0,
-    footerText: ''
-  },
-  product: {
-    headerText: '',
-    showAddress: 0,
-    showPhone: 0,
-    showOrderNumber: 0,
-    showDate: 0,
-    showTableName: 0,
-    showStaffName: 0,
-    showItemNotes: 0,
-    showTax: 0,
-    showDiscount: 0,
-    showPaymentMethod: 0,
-    footerText: ''
-  },
-  final: {
-    headerText: '',
-    showAddress: 1,
-    showPhone: 1,
-    showOrderNumber: 1,
-    showDate: 1,
-    showTableName: 1,
-    showStaffName: 1,
-    showItemNotes: 1,
-    showTax: 1,
-    showDiscount: 0,
-    showPaymentMethod: 1,
-    footerText: 'Thank you for your visit!'
-  },
-  pre_check: {
-    headerText: '',
-    showAddress: 1,
-    showPhone: 1,
-    showOrderNumber: 1,
-    showDate: 1,
-    showTableName: 1,
-    showStaffName: 1,
-    showItemNotes: 1,
-    showTax: 1,
-    showDiscount: 0,
-    showPaymentMethod: 0,
-    footerText: ''
-  },
-  // Shift-close report — reuses the shared columns, see print.service.js.
-  shift_close: {
-    headerText: '',
-    showAddress: 1,
-    showPhone: 1,
-    showOrderNumber: 1,
-    showDate: 1,
-    showTableName: 0,
-    showStaffName: 1,
-    showItemNotes: 1,
-    showTax: 1,
-    showDiscount: 1,
-    showPaymentMethod: 1,
-    footerText: ''
-  }
-}
+const designRows = rowWriter('ticket_design', (row) => row, { keep: ['id'] })
+
+/** A design as its table keeps it: what `input` does not say comes from the defaults. */
+const designRow = (id, input, defaults) => ({
+  id,
+  headerText: input.headerText ?? defaults.headerText,
+  ...Object.fromEntries(
+    DESIGN_PARTS.map((part) => [part, toDbBool(input[part], toDbBool(defaults[part]))])
+  ),
+  footerText: input.footerText ?? defaults.footerText,
+  updatedAt: now()
+})
 
 export class PrinterService {
   // ─── PRINTERS ────────────────────────────────────────────────────────────────
@@ -263,31 +195,7 @@ export class PrinterService {
       // silently disappears. Falls back to hardcoded defaults if there's no
       // legacy row either.
       const legacy = db.get(`SELECT * FROM ticket_design WHERE id = ?`, [kind])
-      const seed = legacy ?? defaults
-      const ts = now()
-      db.run(
-        `INSERT OR IGNORE INTO ticket_design
-           (id, headerText, showAddress, showPhone, showOrderNumber, showDate,
-            showItemNotes, showTax, showDiscount, showPaymentMethod, showTableName,
-            showStaffName, footerText, updatedAt)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-          id,
-          seed.headerText ?? defaults.headerText,
-          seed.showAddress ?? defaults.showAddress,
-          seed.showPhone ?? defaults.showPhone,
-          seed.showOrderNumber ?? defaults.showOrderNumber,
-          seed.showDate ?? defaults.showDate,
-          seed.showItemNotes ?? defaults.showItemNotes,
-          seed.showTax ?? defaults.showTax,
-          seed.showDiscount ?? defaults.showDiscount,
-          seed.showPaymentMethod ?? defaults.showPaymentMethod,
-          seed.showTableName ?? defaults.showTableName,
-          seed.showStaffName ?? defaults.showStaffName,
-          seed.footerText ?? defaults.footerText,
-          ts
-        ]
-      )
+      designRows.save(designRow(id, legacy ?? {}, defaults))
       design = db.get(`SELECT * FROM ticket_design WHERE id = ?`, [id])
     }
 
@@ -300,16 +208,8 @@ export class PrinterService {
       ...design,
       kind,
       posType,
-      showAddress: Boolean(design.showAddress),
-      showPhone: Boolean(design.showPhone),
-      showOrderNumber: Boolean(design.showOrderNumber),
-      showDate: Boolean(design.showDate),
-      showItemNotes: Boolean(design.showItemNotes),
-      showTax: Boolean(design.showTax),
-      showDiscount: Boolean(design.showDiscount),
-      showPaymentMethod: Boolean(design.showPaymentMethod),
+      ...designParts(design),
       showTableName: isRetail ? false : Boolean(design.showTableName),
-      showStaffName: Boolean(design.showStaffName),
       // Stock texts are shown (and printed) in the business language, so the
       // editor gets them empty, with its localized placeholder. A report has
       // no "thank you" at all (see print.service _loadDesign).
@@ -323,46 +223,9 @@ export class PrinterService {
   async saveDesign(kind = 'final', posType = 'RETAIL', input) {
     const defaults = DESIGN_DEFAULTS[kind] ?? DESIGN_DEFAULTS.final
     const isRetail = String(posType ?? 'RETAIL').toUpperCase() === 'RETAIL'
-    const id = this._designRowId(kind, posType)
-    const ts = now()
 
-    db.run(
-      `INSERT INTO ticket_design
-         (id, headerText, showAddress, showPhone, showOrderNumber, showDate,
-          showItemNotes, showTax, showDiscount, showPaymentMethod, showTableName,
-          showStaffName, footerText, updatedAt)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT(id) DO UPDATE SET
-         headerText        = excluded.headerText,
-         showAddress       = excluded.showAddress,
-         showPhone         = excluded.showPhone,
-         showOrderNumber   = excluded.showOrderNumber,
-         showDate          = excluded.showDate,
-         showItemNotes     = excluded.showItemNotes,
-         showTax           = excluded.showTax,
-         showDiscount      = excluded.showDiscount,
-         showPaymentMethod = excluded.showPaymentMethod,
-         showTableName     = excluded.showTableName,
-         showStaffName     = excluded.showStaffName,
-         footerText        = excluded.footerText,
-         updatedAt         = excluded.updatedAt`,
-      [
-        id,
-        input.headerText ?? defaults.headerText,
-        toDbBool(input.showAddress, defaults.showAddress),
-        toDbBool(input.showPhone, defaults.showPhone),
-        toDbBool(input.showOrderNumber, defaults.showOrderNumber),
-        toDbBool(input.showDate, defaults.showDate),
-        toDbBool(input.showItemNotes, defaults.showItemNotes),
-        toDbBool(input.showTax, defaults.showTax),
-        toDbBool(input.showDiscount, defaults.showDiscount),
-        toDbBool(input.showPaymentMethod, defaults.showPaymentMethod),
-        isRetail ? 0 : toDbBool(input.showTableName, defaults.showTableName),
-        toDbBool(input.showStaffName, defaults.showStaffName),
-        input.footerText ?? defaults.footerText,
-        ts
-      ]
-    )
+    const row = designRow(this._designRowId(kind, posType), input, defaults)
+    designRows.save(isRetail ? { ...row, showTableName: 0 } : row)
 
     return this.getDesign(kind, posType)
   }

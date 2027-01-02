@@ -5,7 +5,7 @@ import { withOpacity } from '../theme/color'
 import { theme } from '../theme/theme'
 import { ICON_TILE, IconTile } from './IconTile'
 import { useCloseSheet } from './SheetModal'
-import { Text } from './Text'
+import { TitleAndHint } from './TitleAndHint'
 import { Toggle } from './Toggle'
 
 /** Options that belong together, as one block with a line between them. What cannot be undone goes in a block of its own. */
@@ -45,16 +45,7 @@ export function OptionRow({ icon, title, hint, danger = false, ...rest }: Props)
   const words = (
     <>
       <IconTile icon={icon} tone={danger ? 'error' : 'neutral'} />
-      <View style={styles.text}>
-        <Text weight="medium" tone={danger ? 'error' : 'default'}>
-          {title}
-        </Text>
-        {hint ? (
-          <Text variant="caption" tone="muted">
-            {hint}
-          </Text>
-        ) : null}
-      </View>
+      <TitleAndHint title={title} hint={hint} danger={danger} />
     </>
   )
   if ('value' in rest) {
@@ -88,6 +79,5 @@ const styles = StyleSheet.create({
   // Under the words, not under the icons.
   line: { height: theme.borderWidth, marginLeft: theme.space.md * 2 + ICON_TILE, backgroundColor: withOpacity(theme.color.text, 0.08) },
   row: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: theme.space.md, paddingHorizontal: theme.space.md, paddingVertical: theme.space.md },
-  pressed: { backgroundColor: withOpacity(theme.color.text, 0.05) },
-  text: { flex: 1, minWidth: 0, gap: 2 }
+  pressed: { backgroundColor: withOpacity(theme.color.text, 0.05) }
 })

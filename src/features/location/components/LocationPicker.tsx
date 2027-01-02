@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { ChevronDown, Layers, MapPin, Star, X } from 'lucide-react-native'
+import { ChevronDown, Layers, Star, X } from 'lucide-react-native'
 import { withOpacity } from '@/shared/theme/color'
 import { identityColors, initialsFor } from '@/shared/theme/identity'
 import { theme } from '@/shared/theme/theme'
@@ -15,6 +15,7 @@ import { pickableLocations, showsPicker, showsSearch } from '../domain/pickerFil
 import { favoriteLocation, type LocationSection } from '../domain/sectionLocation'
 import { useLocationStore, useSectionLocation } from '../store/useLocationStore'
 import type { Location } from '../schemas'
+import { IconTile } from '@/shared/ui/IconTile'
 
 /**
  * Which location the page's numbers belong to. A full-width scope bar (label + current choice, quick ✕ back to all)
@@ -117,14 +118,6 @@ function Monogram({ location }: { location: Pick<Location, 'id' | 'name'> }) {
   )
 }
 
-function IconTile({ icon: Icon }: { icon: typeof MapPin }) {
-  return (
-    <View style={[styles.tile, styles.iconTile]}>
-      <Icon size={16} color={theme.color.textSecondary} />
-    </View>
-  )
-}
-
 const styles = StyleSheet.create({
   flex: { flex: 1, gap: 2 },
   bar: {
@@ -145,6 +138,5 @@ const styles = StyleSheet.create({
   list: { gap: theme.space.xs },
   optionRow: { flexDirection: 'row', alignItems: 'center', gap: theme.space.xs },
   star: { width: theme.touch.minTarget, height: theme.touch.minTarget, alignItems: 'center', justifyContent: 'center' },
-  tile: { width: 36, height: 36, borderRadius: theme.radius.box, alignItems: 'center', justifyContent: 'center', borderWidth: theme.borderWidth },
-  iconTile: { borderColor: theme.color.border, backgroundColor: theme.color.page }
+  tile: { width: 36, height: 36, borderRadius: theme.radius.box, alignItems: 'center', justifyContent: 'center', borderWidth: theme.borderWidth }
 })

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Linking, StyleSheet, View } from 'react-native'
-import { Camera, CircleAlert, ImageUp, Images, RefreshCw, RotateCcw, Trash2 } from 'lucide-react-native'
+import { Camera, ImageUp, Images, RefreshCw, RotateCcw, Trash2 } from 'lucide-react-native'
 import { useLiveQuery } from '@/shared/hooks/useLiveQuery'
 import { useFormPhotos } from '@/shared/photo/photos'
 import type { PhotoSource } from '@/shared/photo/photoPlace'
@@ -11,6 +11,7 @@ import { Button } from '@/shared/ui/Button'
 import { Text } from '@/shared/ui/Text'
 import type { PhotoUpload } from '../../hooks/usePhotoUpload'
 import { useItemsText } from '../../hooks/useDesktopItems'
+import { FieldProblem } from '@/shared/ui/FieldProblem'
 
 type Props = {
   photo: PhotoUpload
@@ -81,12 +82,7 @@ function Field({ photo, size = 'normal', hint, disabled = false, source }: Props
         </View>
       </View>
       {problem ? (
-        <View style={styles.problem} accessibilityRole="alert">
-          <CircleAlert size={14} color={theme.color.error} />
-          <Text variant="caption" tone="error" style={styles.problemText}>
-            {t(`photo.problems.${problem}`)}
-          </Text>
-        </View>
+        <FieldProblem>{t(`photo.problems.${problem}`)}</FieldProblem>
       ) : null}
       {problem === 'cameraDenied' ? <Button size="sm" block={false} variant="ghost" label={t('photo.openSettings')} onPress={() => void Linking.openSettings()} /> : null}
       {hint ? (
@@ -107,7 +103,5 @@ const styles = StyleSheet.create({
   previewSmall: { width: 56, height: 56 },
   working: { opacity: theme.opacity.disabled },
   side: { flex: 1, minWidth: 0, gap: theme.space.sm },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm },
-  problem: { flexDirection: 'row', gap: theme.space.sm },
-  problemText: { flexShrink: 1 }
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm }
 })

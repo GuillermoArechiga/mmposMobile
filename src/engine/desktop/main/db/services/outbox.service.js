@@ -1,6 +1,6 @@
 // COPY of mmPosApp/src/main/db/services/outbox.service.js (npm run engine). Do not edit here.
 import { db } from '../../../../platform/database.js'
-import { MAX_RETRIES } from './sync.service.js'
+import { MAX_RETRIES } from './sync/retries.js'
 
 export const OutboxService = {
   getPendingCount() {

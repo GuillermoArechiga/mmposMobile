@@ -46,7 +46,7 @@ export function ProductTypeField({ variation, locked, onChange }: { variation: b
   )
 }
 
-type Props = {
+export type DetailsProps = {
   values: ItemFormValues
   variation: boolean
   set: <K extends keyof ItemFormValues>(key: K, value: ItemFormValues[K]) => void
@@ -62,7 +62,7 @@ type Props = {
 }
 
 /** The desktop's Detalles card, in its two columns when they fit. */
-export function ItemDetails({ values, variation, set, onFlag, errorOf, codeError, photo, photoHint, busy, category, children }: Props) {
+export function ItemDetails({ values, variation, set, onFlag, errorOf, codeError, photo, photoHint, busy, category, children }: DetailsProps) {
   const { t } = useItemsText()
   const printers = useDesktopItems()?.printers ?? []
   return (

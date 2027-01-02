@@ -19,6 +19,7 @@ import { DeleteAccountForm } from '../components/DeleteAccountForm'
 import { ProfileEditor } from '../components/ProfileEditor'
 import { canDeleteOwnAccount } from '../domain/accountDeletion'
 import { initialsOf } from '../domain/profile'
+import { fullName } from '@/shared/format/fullName'
 
 /** The web's Settings: who you are (role + business in the header), your profile, and the entries to Users and Business Info. */
 export function SettingsPage() {
@@ -27,7 +28,7 @@ export function SettingsPage() {
   const format = useFormatters()
   const router = useRouter()
   const user = useAuthStore((s) => s.user)
-  const fullName = [user?.name, user?.lastName].filter(Boolean).join(' ') || user?.email || '—'
+  const name = fullName(user) || user?.email || '—'
   const roleLabel = tUser(`roles.${user?.role}`, { defaultValue: user?.role ?? '—' })
   const [editing, setEditing] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -39,7 +40,7 @@ export function SettingsPage() {
           <Avatar initials={initialsOf(user)} size={64} round={false} solid />
           <View style={styles.flex}>
             <Text variant="heading" numberOfLines={1}>
-              {fullName}
+              {name}
             </Text>
             <View style={styles.badges}>
               <Badge label={roleLabel} tone="primary" />

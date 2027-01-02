@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Image, StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { CircleAlert, FolderOpen, ImageUp, Images, Printer, Trash2 } from 'lucide-react-native'
+import { FolderOpen, ImageUp, Images, Printer, Trash2 } from 'lucide-react-native'
 import { LogoError } from '@/engine/ticketLogoImage'
 import { theme } from '@/shared/theme/theme'
 import { Button } from '@/shared/ui/Button'
@@ -9,6 +9,7 @@ import { SectionCard } from '@/shared/ui/SectionCard'
 import { Text } from '@/shared/ui/Text'
 import { IconTile } from '@/shared/ui/IconTile'
 import { ticketLogoService, type LogoSource } from '../services/ticketLogoService'
+import { FieldProblem } from '@/shared/ui/FieldProblem'
 
 /** The logo at the top of printed tickets: choose a picture and see it as it prints. */
 export function TicketLogoField({ value, onChange, plain = false }: { value: string | null; onChange: (logo: string | null) => void; /** Inside a card with other fields, instead of a card of its own. */ plain?: boolean }) {
@@ -51,12 +52,7 @@ export function TicketLogoField({ value, onChange, plain = false }: { value: str
         </View>
       </View>
       {problem ? (
-        <View style={styles.problem} accessibilityRole="alert">
-          <CircleAlert size={14} color={theme.color.error} />
-          <Text variant="caption" tone="error" style={styles.problemText}>
-            {t(`form.${problem}`)}
-          </Text>
-        </View>
+        <FieldProblem>{t(`form.${problem}`)}</FieldProblem>
       ) : null}
       <View style={styles.actions}>
         <View style={styles.action}>
@@ -100,7 +96,5 @@ const styles = StyleSheet.create({
   logo: { flex: 1 },
   texts: { flex: 1, gap: theme.space.xs },
   actions: { flexDirection: 'row', gap: theme.space.sm },
-  action: { flex: 1 },
-  problem: { flexDirection: 'row', gap: theme.space.sm },
-  problemText: { flexShrink: 1 }
+  action: { flex: 1 }
 })

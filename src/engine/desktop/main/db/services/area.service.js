@@ -1,6 +1,7 @@
 // COPY of mmPosApp/src/main/db/services/area.service.js (npm run engine). Do not edit here.
 import { db } from '../../../../platform/database.js'
 import { now, toDbBool, nextVersion, addToOutbox, newId } from './serviceUtils.js'
+import { rowWriter } from './rowWriter.js'
 
 /** Largest floor plan accepted (JSON characters): hundreds of elements fit easily; this only stops garbage. */
 export const MAX_LAYOUT_LENGTH = 200_000
@@ -21,6 +22,25 @@ export function checkLayout(layout) {
   }
   return layout
 }
+
+// The floor plan is only replaced when one comes with the area.
+const areaRows = rowWriter(
+  'area',
+  (area) => ({
+    id: area.id,
+    locationId: area.locationId,
+    name: area.name,
+    position: area.position ?? 0,
+    isActive: toDbBool(area.isActive ?? 1),
+    layout: area.layout ?? null,
+    version: area.version ?? 1,
+    deviceId: area.deviceId ?? null,
+    deletedAt: area.deletedAt ?? null,
+    createdAt: area.createdAt,
+    updatedAt: area.updatedAt
+  }),
+  { merge: { layout: 'COALESCE(excluded.layout, area.layout)' } }
+)
 
 export class AreaService {
   // locationId is required — without it we must never silently return every
@@ -44,69 +64,11 @@ export class AreaService {
   }
 
   upsert(area) {
-    return db.run(
-      `INSERT INTO area (id, locationId, name, position, isActive, layout, version, deviceId, deletedAt, createdAt, updatedAt)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT(id) DO UPDATE SET
-         locationId = excluded.locationId,
-         name       = excluded.name,
-         position   = excluded.position,
-         isActive   = excluded.isActive,
-         layout     = COALESCE(excluded.layout, area.layout),
-         version    = excluded.version,
-         deviceId   = excluded.deviceId,
-         deletedAt  = excluded.deletedAt,
-         updatedAt  = excluded.updatedAt`,
-      [
-        area.id,
-        area.locationId,
-        area.name,
-        area.position ?? 0,
-        toDbBool(area.isActive ?? 1),
-        area.layout ?? null,
-        area.version ?? 1,
-        area.deviceId ?? null,
-        area.deletedAt ?? null,
-        area.createdAt,
-        area.updatedAt
-      ]
-    )
+    return areaRows.save(area)
   }
 
   bulkUpsert(list = []) {
-    if (!list.length) return
-    const stmt = db.prepare(
-      `INSERT INTO area (id, locationId, name, position, isActive, layout, version, deviceId, deletedAt, createdAt, updatedAt)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT(id) DO UPDATE SET
-         locationId = excluded.locationId,
-         name       = excluded.name,
-         position   = excluded.position,
-         isActive   = excluded.isActive,
-         layout     = COALESCE(excluded.layout, area.layout),
-         version    = excluded.version,
-         deviceId   = excluded.deviceId,
-         deletedAt  = excluded.deletedAt,
-         updatedAt  = excluded.updatedAt`
-    )
-    const tx = db.transaction((items) => {
-      for (const a of items) {
-        stmt.run([
-          a.id,
-          a.locationId,
-          a.name,
-          a.position ?? 0,
-          toDbBool(a.isActive ?? 1),
-          a.layout ?? null,
-          a.version ?? 1,
-          a.deviceId ?? null,
-          a.deletedAt ?? null,
-          a.createdAt,
-          a.updatedAt
-        ])
-      }
-    })
-    tx(list)
+    areaRows.saveAll(list)
   }
 
   createLocal(input) {

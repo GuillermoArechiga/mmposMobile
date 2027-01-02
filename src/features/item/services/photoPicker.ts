@@ -3,13 +3,12 @@ import { ImageManipulator, SaveFormat, type ImageRef } from 'expo-image-manipula
 import { launchCameraAsync, launchImageLibraryAsync, requestCameraPermissionsAsync, type ImagePickerResult } from 'expo-image-picker'
 import type { ReadyPhoto } from '@/shared/photo/photoPlace'
 import { PHOTO_MAX_FILE_BYTES, PHOTO_UPLOAD_SIZE, PhotoError } from '../domain/photoUpload'
+import { fromBase64 } from '@/shared/format/base64'
 
 export type PhotoOrigin = 'camera' | 'gallery'
 export type PickedPhoto = { uri: string; size: number | null }
 
 const QUALITY = 0.9
-const fromBase64 = (text: string) => Uint8Array.from(atob(text), (char) => char.charCodeAt(0))
-
 async function encoded(picture: ImageRef, format: SaveFormat.WEBP | SaveFormat.JPEG) {
   const { uri, base64 } = await picture.saveAsync({ format, compress: QUALITY, base64: true })
   if (!base64) throw new PhotoError('notPicture')

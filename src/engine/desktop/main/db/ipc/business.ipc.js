@@ -1,6 +1,6 @@
 // COPY of mmPosApp/src/main/db/ipc/business.ipc.js (npm run engine). Do not edit here.
 import { Buffer } from '../../../../platform/buffer.js'
-import { ipcMain } from '../../../../platform/electron.js'
+import { answer } from './answer.js'
 import { BusinessService } from '../services/business.service.js'
 import { ConfigService } from '../services/config.service.js'
 
@@ -20,33 +20,16 @@ function assertCanEditBusiness() {
 }
 
 export function registerBusinessIPC() {
-  ipcMain.handle('business:getById', async (_, id) => {
-    try {
-      return await service.getById(id)
-    } catch (err) {
-      console.error('business:getById error', err)
-      throw new Error(err.message)
-    }
+  answer('business:getById', (_, id) => service.getById(id))
+
+  answer('business:upsert', async (_, input) => {
+    if (!input?.id) throw new Error('Business ID is required')
+    return await service.upsert(input)
   })
 
-  ipcMain.handle('business:upsert', async (_, input) => {
-    try {
-      if (!input?.id) throw new Error('Business ID is required')
-      return await service.upsert(input)
-    } catch (err) {
-      console.error('business:upsert error', err)
-      throw new Error(err.message)
-    }
-  })
-
-  ipcMain.handle('business:update', async (_, input) => {
-    try {
-      if (!input?.id) throw new Error('Business ID is required')
-      assertCanEditBusiness()
-      return await service.update(input)
-    } catch (err) {
-      console.error('business:update error', err)
-      throw new Error(err.message)
-    }
+  answer('business:update', async (_, input) => {
+    if (!input?.id) throw new Error('Business ID is required')
+    assertCanEditBusiness()
+    return await service.update(input)
   })
 }

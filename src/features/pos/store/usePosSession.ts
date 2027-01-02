@@ -25,8 +25,7 @@ type PosSessionState = {
   setLiveDown: (down: boolean) => void
 }
 
-/** What the handheld learned from the main for this session (nothing here outlives an unlink). */
-export const usePosSession = create<PosSessionState>((set) => ({
+const NOTHING = {
   kind: 'retail',
   locationId: null,
   businessName: null,
@@ -35,7 +34,12 @@ export const usePosSession = create<PosSessionState>((set) => ({
   liveDown: false,
   isMain: false,
   saleId: null,
-  area: null,
+  area: null
+} satisfies Partial<PosSessionState>
+
+/** What the handheld learned from the main for this session (nothing here outlives an unlink). */
+export const usePosSession = create<PosSessionState>((set) => ({
+  ...NOTHING,
   setSaleId: (saleId) => set({ saleId }),
   setArea: (area) => set({ area }),
   setContext: ({ isMain = false, ...input }) => set({ ...input, isMain }),
@@ -46,15 +50,5 @@ export const usePosSession = create<PosSessionState>((set) => ({
 registerResettableStore(({ sessionEnded }) => {
   // A main POS keeps selling when its cloud session ends: it is still the main, with the same sale in progress.
   if (sessionEnded && usePosSession.getState().isMain) return
-  usePosSession.setState({
-    kind: 'retail',
-    locationId: null,
-    businessName: null,
-    mainName: null,
-    liveTick: 0,
-    liveDown: false,
-    isMain: false,
-    saleId: null,
-    area: null
-  })
+  usePosSession.setState(NOTHING)
 })

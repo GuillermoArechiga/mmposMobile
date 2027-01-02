@@ -10,8 +10,9 @@ import { SectionCard } from '@/shared/ui/SectionCard'
 import { Text } from '@/shared/ui/Text'
 import { Avatar } from '@/shared/ui/Avatar'
 import { initialsOf } from '@/features/settings/domain/profile'
-import { fullName, handledBy } from '../domain/shiftTeam'
+import { handledBy } from '../domain/shiftTeam'
 import type { ShiftSummary } from '../schemas'
+import { fullName } from '@/shared/format/fullName'
 
 /** One colour per role, so the team reads at a glance. */
 const ROLE_COLOR: Record<string, string> = {

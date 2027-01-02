@@ -15,8 +15,7 @@ import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
 import { isCancelReasonValid, MIN_CANCEL_REASON } from '../domain/orderRules'
 import type { Order } from '../schemas'
-
-const cents = (n: number) => Math.round(n * 100) / 100
+import { cents } from '@/shared/format/cents'
 
 const PERCENTS = [5, 10, 15, 20]
 

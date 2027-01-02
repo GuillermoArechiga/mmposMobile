@@ -19,10 +19,11 @@ import { OrderStatusBadge } from '@/features/order/components/OrderStatusBadge'
 import type { PaymentMethod } from '@/features/pos/schemas'
 import { OrderAuditTrail } from '@/features/report/components/OrderAuditTrail'
 import { cashCountOf, countResult, type CashCount } from '../domain/shiftHistory'
-import { fullName, sellerOf } from '../domain/shiftTeam'
+import { sellerOf } from '../domain/shiftTeam'
 import type { PastShift, ShiftOrder } from '../schemas'
 import { paymentTileStyle } from '@/shared/theme/paymentTileStyle'
 import { ExpenseLines } from './ShiftExpenses'
+import { fullName } from '@/shared/format/fullName'
 
 const RESULT = {
   exact: {

@@ -1,18 +1,14 @@
-const fold = (text: string): string =>
-  text
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
+import { foldText } from '../../../shared/format/foldText.ts'
 
 type Pickable = { id: string; name: string; code: string | null; city: string | null; isActive: boolean }
 
 /** Locations offered by the picker: active ones (plus the selected one even if it was turned off), filtered by a
  * search that ignores case and accents over name, code and city, sorted by name. */
 export function pickableLocations<T extends Pickable>(locations: readonly T[], selectedId: string | null, search: string): T[] {
-  const q = fold(search.trim())
+  const q = foldText(search.trim())
   return locations
     .filter((l) => l.isActive || l.id === selectedId)
-    .filter((l) => !q || fold([l.name, l.code, l.city].filter(Boolean).join(' ')).includes(q))
+    .filter((l) => !q || foldText([l.name, l.code, l.city].filter(Boolean).join(' ')).includes(q))
     .sort((a, b) => a.name.localeCompare(b.name))
 }
 

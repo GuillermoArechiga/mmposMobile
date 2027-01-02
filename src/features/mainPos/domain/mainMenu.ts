@@ -2,19 +2,8 @@ import type { MenuEntry, MenuSection } from '../../shell/domain/menu.ts'
 import { staffMay } from '../../../shared/lan/staffPermissions.ts'
 import type { StaffUser } from '../../../shared/lan/staffSession.ts'
 
-/**
- * The pages of a main POS, the desktop's (mmPosApp Dashboard, appMenus.js and Settings.jsx), as expo-router names them:
- * file paths under src/app/main. Tabs only render the screens they declare: mainMenu.test.ts checks this list.
- */
-export const MAIN_SCREENS = [
-  'index',
-  'sell',
-  'shift',
-  'shift-history',
-  'receive',
-  'items',
-  'inventory',
-  'reports',
+/** Settings and everything that opens from it. */
+const SETTINGS_SCREENS = [
   'settings',
   'users',
   'device',
@@ -31,6 +20,22 @@ export const MAIN_SCREENS = [
   'integrations',
   'backups',
   'pins'
+] as const
+
+/**
+ * The pages of a main POS, the desktop's (mmPosApp Dashboard, appMenus.js and Settings.jsx), as expo-router names them:
+ * file paths under src/app/main. Tabs only render the screens they declare: mainMenu.test.ts checks this list.
+ */
+export const MAIN_SCREENS = [
+  'index',
+  'sell',
+  'shift',
+  'shift-history',
+  'receive',
+  'items',
+  'inventory',
+  'reports',
+  ...SETTINGS_SCREENS
 ] as const
 export type MainScreen = (typeof MAIN_SCREENS)[number]
 
@@ -70,24 +75,7 @@ type MainMenuEntry = MenuEntry & {
   }
 }
 
-const SETTINGS_ROUTES = [
-  'settings',
-  'users',
-  'device',
-  'pairing',
-  'business',
-  'locations',
-  'printers',
-  'customer-display',
-  'tables',
-  'kitchen',
-  'payments',
-  'taxes',
-  'updates',
-  'integrations',
-  'backups',
-  'pins'
-].map((name) => `/main/${name}`)
+const SETTINGS_ROUTES = SETTINGS_SCREENS.map((name) => `/main/${name}`)
 
 /** The desktop's Dashboard and appMenus.js: the same entries, names and order, and nothing else. */
 const MENU: readonly MenuSection<MainMenuEntry>[] = [

@@ -1,5 +1,6 @@
+import { cents } from '../../../shared/format/cents.ts'
+
 /** The drawer at the end of a shift (the desktop's Shift.jsx). The engine works it out again when closing. */
-const cents = (n: number) => Math.round(n * 100) / 100
 
 type Drawer = { openingCash: number; cashSales: number; expenses: number }
 

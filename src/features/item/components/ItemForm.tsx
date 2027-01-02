@@ -1,24 +1,20 @@
 import { useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useRouter } from 'expo-router'
-import { Coins, Package } from 'lucide-react-native'
+import { Coins } from 'lucide-react-native'
 import { toAppError, type AppError } from '@/shared/api/errors'
 import { useAutoSave } from '@/shared/hooks/useAutoSave'
 import { theme } from '@/shared/theme/theme'
 import { AutoSaveStatus } from '@/shared/ui/AutoSaveStatus'
-import { Button } from '@/shared/ui/Button'
 import { confirmAction } from '@/shared/ui/confirm'
 import { ResponsiveGrid } from '@/shared/ui/ResponsiveGrid'
-import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { SwitchRow } from '@/shared/ui/SwitchRow'
 import { Text } from '@/shared/ui/Text'
 import { TextField } from '@/shared/ui/TextField'
 import { adminRoute } from '@/shared/navigation/adminRoute'
 import { isAnsweredHere } from '@/shared/lan/rpc'
-import { ErrorText } from '@/shared/ui/ErrorText'
 import { useErrorText } from '@/shared/hooks/useErrorText'
 import type { CategoryRow } from '@/features/category/schemas'
-import { inventoryService } from '@/features/inventory/services/inventoryService'
 import { useLocationStore, useSectionLocation } from '@/features/location/store/useLocationStore'
 import { findCodeConflicts, findDuplicate, type DuplicateField } from '../domain/duplicates'
 import { useCatalog } from '../hooks/useCatalog'
@@ -30,7 +26,6 @@ import {
   parseStock,
   toCreatePayload,
   toUpdatePayload,
-  toVariationPayload,
   validateItemForm,
   withFlag,
   type ItemFormErrors,
@@ -52,11 +47,14 @@ import { InventorySection } from './form/InventorySection'
 import { ItemDetails, ProductTypeField } from './form/ItemDetails'
 import { LocationsSection } from './form/LocationsSection'
 import { ModifiersSection, type ModifierRow } from './form/ModifiersSection'
-import { PhotoField } from './form/PhotoField'
 import { PendingVariationsSection, type PendingVariation } from './form/PendingVariationsSection'
 import { RecipesSection, type RecipeRow } from './form/RecipesSection'
 import { ReactivateForm, ReactivateSheet, type Reactivation } from './ReactivateSheet'
 import { VariationsSection } from './VariationsSection'
+import { CreateFooter } from './form/CreateFooter'
+import { addParts } from '../services/addParts'
+import { CloudDetails } from './form/CloudDetails'
+import { savedModifiers, savedRecipes } from './form/savedParts'
 
 export type ItemFormProps = {
   target: Item | 'new'
@@ -208,8 +206,6 @@ export function ItemForm({ target, variationId = null, categories, onClose, onSa
     } else void apply()
   }
 
-  // ── adding ────────────────────────────────────────────────────────────────
-
   const stockParsed = parseStock(stock)
   const variationStocksValid = pendingVariations.every((p) => parseStock(p.stock) !== null)
   const needsStockLocation = values.trackInventory && !isCombo && locations.length > 0 && !stockLocation
@@ -257,33 +253,14 @@ export function ItemForm({ target, variationId = null, categories, onClose, onSa
 
     // The product exists now: never create it twice. Every other piece is tried; what fails is reported below.
     const itemId = created.id
-    const tracking = values.trackInventory && !isCombo && stockLocation !== null
-    const failed: string[] = []
-    const step = async (label: string, run: () => Promise<void>) => {
-      try {
-        await run()
-      } catch {
-        failed.push(label)
-      }
-    }
-    if (!isVariation && tracking && stockParsed) await step(t('initialStockHeading'), () => inventoryService.init({ locationId: stockLocation, itemId, variationId: null, ...stockParsed }))
-    if (isVariation) {
-      for (const p of pendingVariations) {
-        await step(p.values.name, async () => {
-          const variationId = await itemService.createVariation({ ...toVariationPayload(p.values, itemId), ...(p.photoId ? { photoId: p.photoId } : {}) })
-          const s = parseStock(p.stock)
-          if (tracking && variationId && s) await inventoryService.init({ locationId: stockLocation, itemId, variationId, ...s })
-        })
-      }
-    }
-    for (const m of pendingModifiers) {
-      await step(m.name, () => (m.modifierId ? itemService.linkModifier({ itemId, modifierId: m.modifierId }) : itemService.createModifier({ itemId, name: m.name, price: m.price, ...(m.photoId ? { photoId: m.photoId } : {}) })))
-    }
-    if (!isVariation) {
-      for (const r of pendingRecipes) {
-        await step(r.name, () => itemService.createRecipe({ itemId, ingredientId: r.ingredientId ?? '', ingredientVariationId: r.ingredientVariationId, quantity: r.quantity }))
-      }
-    }
+    const failed = await addParts({
+      itemId,
+      stockLocation: values.trackInventory && !isCombo ? stockLocation : null,
+      stock: !isVariation && stockParsed ? { label: t('initialStockHeading'), counts: stockParsed } : null,
+      variations: isVariation ? pendingVariations : [],
+      modifiers: pendingModifiers,
+      recipes: isVariation ? [] : pendingRecipes
+    })
     setBusy(false)
     if (failed.length === 0) return onSaved()
 
@@ -320,14 +297,8 @@ export function ItemForm({ target, variationId = null, categories, onClose, onSa
     })
   }
 
-  // ── sections ──────────────────────────────────────────────────────────────
-
-  const modifierRows: ModifierRow[] = item
-    ? item.modifiers.filter((m) => m.isActive).map((m) => ({ key: m.id, modifierId: m.modifierId ?? m.modifier?.id ?? null, name: m.modifier?.name ?? '—', price: m.modifier?.price ?? 0, photoId: m.modifier?.photoId ?? null }))
-    : pendingModifiers
-  const recipeRows: RecipeRow[] = item
-    ? item.recipes.map((r) => ({ key: r.id, ingredientId: r.ingredientId, ingredientVariationId: r.ingredientVariationId, name: r.ingredientName ?? '—', variationName: r.ingredientVariationName, quantity: r.quantity }))
-    : pendingRecipes
+  const modifierRows = item ? savedModifiers(item) : pendingModifiers
+  const recipeRows = item ? savedRecipes(item) : pendingRecipes
   const failureText = saveFailure ? (errorText(saveFailure)) : errorText(failure)
 
   const reactivationRemoved = () => {
@@ -428,30 +399,7 @@ export function ItemForm({ target, variationId = null, categories, onClose, onSa
     </Text>
   ) : null
   const createFooter = (
-    <View style={styles.footer}>
-      <ErrorText error={failure} />
-      {submitted && photo.state.phase === 'failed' ? (
-        <Text variant="caption" tone="error" accessibilityLiveRegion="polite">
-          {t('photo.saveBlocked')}
-        </Text>
-      ) : null}
-      {duplicate ? (
-        <>
-          <Text variant="caption" tone="error" accessibilityLiveRegion="polite">
-            {t(`duplicate.${duplicate.field}${duplicate.item.isActive ? '' : 'Off'}`, { name: duplicate.item.name })}
-          </Text>
-          <Button variant="ghost" label={duplicate.item.isActive ? t('duplicate.open') : t('duplicate.turnOnAndEdit')} onPress={() => void openDuplicate()} loading={busy} />
-        </>
-      ) : null}
-      <View style={styles.footerRow}>
-        <View style={styles.flex}>
-          <Button variant="ghost" label={t('form.cancel')} onPress={onClose} disabled={busy} />
-        </View>
-        <View style={styles.flex2}>
-          <Button label={t('form.saveProduct')} onPress={() => void create()} loading={busy} disabled={hasTaken} />
-        </View>
-      </View>
-    </View>
+    <CreateFooter failure={failure} photoFailed={submitted && photo.state.phase === 'failed'} duplicate={duplicate} busy={busy} blocked={hasTaken} onOpenDuplicate={() => void openDuplicate()} onCancel={onClose} onSave={() => void create()} />
   )
 
   if (desktop) {
@@ -510,35 +458,19 @@ export function ItemForm({ target, variationId = null, categories, onClose, onSa
       ) : null}
       {noticeText}
 
-      <FormSection icon={Package} title={t('sectionDetails')}>
-        <SegmentedControl
-          options={[
-            { value: 'SINGLE', label: t('singleProduct') },
-            { value: 'VARIATION', label: t('hasVariations') }
-          ]}
-          value={isVariation ? 'VARIATION' : 'SINGLE'}
-          onChange={changeType}
-        />
-        <Text variant="caption" tone="muted">
-          {!item && isVariation && pendingVariations.length > 0 ? t('removeVariationsToSwitch') : isVariation ? t('hasVariationsHint') : t('singleProductHint')}
-        </Text>
-        <PhotoField photo={photo} disabled={busy} />
-        <TextField label={t('form.productName')} value={values.name} onChangeText={(v) => set('name', v)} error={fieldError('name')} />
-        {isVariation ? (
-          <Text variant="caption" tone="muted">
-            {t('priceSetPerVariationHint')}
-          </Text>
-        ) : (
-          <>
-            {!values.variablePrice ? <TextField label={values.soldByWeight ? t('form.pricePerKg') : t('form.price')} value={values.price} onChangeText={(v) => set('price', v)} keyboardType="decimal-pad" error={fieldError('price')} /> : null}
-            <SwitchRow label={t('form.variablePrice')} value={values.variablePrice} onChange={(on) => setValues((v) => withFlag(v, 'variablePrice', on))} />
-            <SwitchRow label={t('form.soldByWeight')} value={values.soldByWeight} onChange={(on) => setValues((v) => withFlag(v, 'soldByWeight', on))} />
-            <TextField label={t('form.sku')} value={values.sku} onChangeText={(v) => set('sku', v)} onScan={(code) => set('sku', code)} autoCapitalize="characters" error={codeError('sku')} />
-            <TextField label={t('form.barcode')} value={values.barcode} onChangeText={(v) => set('barcode', v)} onScan={(code) => set('barcode', code)} keyboardType="number-pad" hint={t('itemCodeHint')} error={codeError('barcode')} />
-          </>
-        )}
-        {categoryField}
-      </FormSection>
+      <CloudDetails
+        values={values}
+        variation={isVariation}
+        locked={!item && pendingVariations.length > 0}
+        set={set}
+        onFlag={(key, on) => setValues((v) => withFlag(v, key, on))}
+        onType={changeType}
+        errorOf={fieldError}
+        codeError={codeError}
+        photo={photo}
+        busy={busy}
+        category={categoryField}
+      />
 
       {isVariation ? (
         item ? (
@@ -562,9 +494,5 @@ export function ItemForm({ target, variationId = null, categories, onClose, onSa
 
 const styles = StyleSheet.create({
   typeCard: { padding: theme.cardPadding, borderRadius: theme.radius.hero, borderWidth: theme.borderWidth, borderColor: theme.color.border, backgroundColor: theme.color.surface },
-  status: { paddingHorizontal: theme.space.md, paddingVertical: theme.space.sm, borderRadius: theme.radius.box, backgroundColor: theme.color.page },
-  footer: { gap: theme.space.sm },
-  footerRow: { flexDirection: 'row', gap: theme.space.md },
-  flex: { flex: 1 },
-  flex2: { flex: 2 }
+  status: { paddingHorizontal: theme.space.md, paddingVertical: theme.space.sm, borderRadius: theme.radius.box, backgroundColor: theme.color.page }
 })

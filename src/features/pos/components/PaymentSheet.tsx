@@ -24,13 +24,8 @@ import type { Order, PaymentMethod } from '../schemas'
 import { posService } from '../services/posService'
 import { useCustomerView } from '../store/useCustomerView'
 import { SplitBill, SplitChoice, type SplitMode } from './SplitBill'
-
-/** What the customer's screen says once everything is paid. */
-export type Given = { total: number; received: number | null; change: number }
-/** Saves one payment. Answers the order, or null when it was refused. */
-export type Pay = (method: string, amount: number, given?: Given) => Promise<Order | null>
-/** A way of paying with the words to show. */
-export type Method = { code: string; label: string }
+import { cents } from '@/shared/format/cents'
+import type { Method, Pay } from '../domain/charging'
 
 type Step = 'methods' | 'cash' | 'mix' | 'split' | SplitMode
 type Props = {
@@ -54,8 +49,6 @@ const TITLE: Record<Step, string> = {
   byItem: 'pay.byItem',
   byAmount: 'pay.byAmount'
 }
-
-const cents = (n: number) => Math.round(n * 100) / 100
 
 /** Charging an order (the desktop's PaymentModal and SplitBillModal). Stays open until the payments cover the total. */
 export function PaymentSheet(props: Props) {

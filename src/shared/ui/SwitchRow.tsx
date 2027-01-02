@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native'
 import { theme } from '../theme/theme'
-import { Text } from './Text'
+import { TitleAndHint } from './TitleAndHint'
 import { Toggle } from './Toggle'
 
 /** A labelled on/off setting (active, track stock...). The state is also said in words by the caller's label. */
@@ -19,14 +19,7 @@ export function SwitchRow({
 }) {
   return (
     <View style={styles.row}>
-      <View style={styles.text}>
-        <Text weight="medium">{label}</Text>
-        {hint ? (
-          <Text variant="caption" tone="muted">
-            {hint}
-          </Text>
-        ) : null}
-      </View>
+      <TitleAndHint title={label} hint={hint} />
       <Toggle label={label} value={value} onChange={onChange} disabled={disabled} />
     </View>
   )
@@ -39,6 +32,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: theme.space.md,
     paddingVertical: theme.space.sm
-  },
-  text: { flex: 1, gap: theme.space.xs }
+  }
 })

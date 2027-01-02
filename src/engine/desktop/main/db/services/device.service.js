@@ -24,20 +24,25 @@ function toSyncPayload(device, fields) {
   }
 }
 
+/** This device's own row, whichever of the two ways it was first saved. */
+function deviceByIdentifier(deviceIdentifier) {
+  return db.get(
+    `
+    SELECT *
+    FROM device
+    WHERE deviceIdentifier = ? OR id = ?
+    ORDER BY
+      CASE WHEN id = deviceIdentifier THEN 0 ELSE 1 END,
+      createdAt ASC
+    LIMIT 1
+    `,
+    [deviceIdentifier, deviceIdentifier]
+  )
+}
+
 export class DeviceService {
   ensureSelf(deviceIdentifier) {
-    const existing = db.get(
-      `
-      SELECT *
-      FROM device
-      WHERE deviceIdentifier = ? OR id = ?
-      ORDER BY
-        CASE WHEN id = deviceIdentifier THEN 0 ELSE 1 END,
-        createdAt ASC
-      LIMIT 1
-      `,
-      [deviceIdentifier, deviceIdentifier]
-    )
+    const existing = deviceByIdentifier(deviceIdentifier)
     if (existing) return existing
 
     const timestamp = now()
@@ -72,20 +77,7 @@ export class DeviceService {
   }
 
   enforceSingleDevice(deviceIdentifier = null) {
-    const keep = deviceIdentifier
-      ? db.get(
-          `
-          SELECT *
-          FROM device
-          WHERE deviceIdentifier = ? OR id = ?
-          ORDER BY
-            CASE WHEN id = deviceIdentifier THEN 0 ELSE 1 END,
-            createdAt ASC
-          LIMIT 1
-          `,
-          [deviceIdentifier, deviceIdentifier]
-        )
-      : this.getSelf()
+    const keep = deviceIdentifier ? deviceByIdentifier(deviceIdentifier) : this.getSelf()
 
     if (!keep?.id) return
 

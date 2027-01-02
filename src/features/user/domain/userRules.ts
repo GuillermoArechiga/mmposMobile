@@ -20,8 +20,6 @@ export const canEditPerson = (me: { id: string; role: string } | null | undefine
 export const rolesFor = (me: { id: string; role: string } | null | undefined, target: { id: string; role: string }): readonly string[] | null =>
   me?.id === target.id || (me?.role !== 'SUPER_ADMIN' && isAdminRole(target.role)) ? null : assignableRoles(me?.role)
 
-export const fullName = (u: { name: string; lastName: string }): string => [u.name, u.lastName].filter(Boolean).join(' ')
-
 export type UserFormValues = { name: string; lastName: string; email: string; phonePrefix: string; phone: string; role: string }
 
 export const emptyUserForm = (role: string): UserFormValues => ({ name: '', lastName: '', email: '', phonePrefix: '+52', phone: '', role })

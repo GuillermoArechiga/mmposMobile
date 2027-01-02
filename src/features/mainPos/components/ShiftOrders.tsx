@@ -12,7 +12,7 @@ import { SectionCard } from '@/shared/ui/SectionCard'
 import { Text } from '@/shared/ui/Text'
 import { OrderStatusBadge } from '@/features/order/components/OrderStatusBadge'
 import { OrderAuditTrail } from '@/features/report/components/OrderAuditTrail'
-import { isUnfinished, sellerOf } from '../domain/shiftTeam'
+import { isStillOpen, sellerOf } from '../domain/shiftTeam'
 import type { ShiftOrder } from '../schemas'
 
 /** Narrower than this the table's columns do not fit: each order is two lines instead. */
@@ -79,7 +79,7 @@ function OrderLine({ order, table, withTables, onCancel }: { order: ShiftOrder; 
   const seller = sellerOf(order) || t('mainAdmin:history.unknownUser')
   const payment = order.paymentMethods?.map((code) => t(`pos:pay.methods.${code}`, { defaultValue: code })).join(', ') || '-'
   const at = time(order.paidAt ?? order.completedAt ?? order.canceledAt ?? order.updatedAt)
-  const cancel = onCancel && isUnfinished(order) ? <IconButton icon={CircleX} tone="error" label={t('pos:cancel.title')} onPress={() => onCancel(order)} /> : null
+  const cancel = onCancel && isStillOpen(order) ? <IconButton icon={CircleX} tone="error" label={t('pos:cancel.title')} onPress={() => onCancel(order)} /> : null
   const number = `#${order.displayNumber ?? ''}`
   return (
     <View style={[styles.order, canceled ? styles.canceled : null]}>

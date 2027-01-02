@@ -1,47 +1,24 @@
 // COPY of mmPosApp/src/main/db/ipc/user.ipc.js (npm run engine). Do not edit here.
 import { ipcMain } from '../../../../platform/electron.js'
+import { answer } from './answer.js'
 import { UserService } from '../services/user.service.js'
 
 const service = new UserService()
 
 export function registerUserIPC() {
-  ipcMain.handle('user:getAll', async (_, params) => {
-    try {
-      return await service.getAll(params)
-    } catch (err) {
-      console.error('user:getAll error', err)
-      throw new Error(err.message)
-    }
+  answer('user:getAll', (_, params) => service.getAll(params))
+
+  answer('user:getById', async (_, id) => {
+    if (!id) throw new Error('User ID required')
+    return await service.getById(id)
   })
 
-  ipcMain.handle('user:getById', async (_, id) => {
-    try {
-      if (!id) throw new Error('User ID required')
-      return await service.getById(id)
-    } catch (err) {
-      console.error('user:getById error', err)
-      throw new Error(err.message)
-    }
+  answer('user:getByEmail', async (_, email) => {
+    if (!email) throw new Error('Email required')
+    return await service.getByEmail(email)
   })
 
-  ipcMain.handle('user:getByEmail', async (_, email) => {
-    try {
-      if (!email) throw new Error('Email required')
-      return await service.getByEmail(email)
-    } catch (err) {
-      console.error('user:getByEmail error', err)
-      throw new Error(err.message)
-    }
-  })
-
-  ipcMain.handle('user:getActive', async () => {
-    try {
-      return await service.getActiveUsers()
-    } catch (err) {
-      console.error('user:getActive error', err)
-      throw new Error(err.message)
-    }
-  })
+  answer('user:getActive', () => service.getActiveUsers())
 
   ipcMain.handle('user:hasPins', async () => {
     try {
@@ -51,34 +28,15 @@ export function registerUserIPC() {
     }
   })
 
-  ipcMain.handle('user:setPin', async (_, { userId, pin }) => {
-    try {
-      return await service.setPin({ userId, pin })
-    } catch (err) {
-      console.error('user:setPin error', err)
-      throw new Error(err.message)
-    }
-  })
+  answer('user:setPin', (_, { userId, pin }) => service.setPin({ userId, pin }))
 
   ipcMain.handle('user:turnOffSignIn', async (_, userId) => service.turnOffSignIn(userId))
 
-  ipcMain.handle('user:clearPin', async (_, userId) => {
-    try {
-      return await service.clearPin({ userId })
-    } catch (err) {
-      console.error('user:clearPin error', err)
-      throw new Error(err.message)
-    }
-  })
+  answer('user:clearPin', (_, userId) => service.clearPin({ userId }))
 
-  ipcMain.handle('user:getByPin', async (_, pinHash) => {
-    try {
-      if (!pinHash) throw new Error('PIN required')
-      return await service.getByPin(pinHash)
-    } catch (err) {
-      console.error('user:getByPin error', err)
-      throw new Error(err.message)
-    }
+  answer('user:getByPin', async (_, pinHash) => {
+    if (!pinHash) throw new Error('PIN required')
+    return await service.getByPin(pinHash)
   })
 
   ipcMain.handle('user:validatePin', async (_, payload) => {
@@ -100,118 +58,61 @@ export function registerUserIPC() {
 
   ipcMain.handle('user:replaceDefaultPin', (_, payload) => service.replaceDefaultPin(payload ?? {}))
 
-  ipcMain.handle('user:createLocal', async (_, payload) => {
-    try {
-      const input = payload?.input ?? payload
-      if (!input?.id) throw new Error('Invalid payload')
-      return await service.createLocal(input)
-    } catch (err) {
-      console.error('user:createLocal error', err)
-      throw new Error(err.message)
-    }
+  answer('user:createLocal', async (_, payload) => {
+    const input = payload?.input ?? payload
+    if (!input?.id) throw new Error('Invalid payload')
+    return await service.createLocal(input)
   })
 
-  ipcMain.handle('user:updateLocal', async (_, payload) => {
-    try {
-      const input = payload?.input ?? payload
-      if (!input?.id) throw new Error('Invalid payload')
-      return await service.updateLocal(input, { actingUserId: payload?.actingUserId })
-    } catch (err) {
-      console.error('user:updateLocal error', err)
-      throw new Error(err.message)
-    }
+  answer('user:updateLocal', async (_, payload) => {
+    const input = payload?.input ?? payload
+    if (!input?.id) throw new Error('Invalid payload')
+    return await service.updateLocal(input, { actingUserId: payload?.actingUserId })
   })
 
-  ipcMain.handle('user:softDelete', async (_, { id, actingUserId }) => {
-    try {
-      if (!id) throw new Error('User ID required')
-      return await service.softDeleteLocal({ id, actingUserId })
-    } catch (err) {
-      console.error('user:softDelete error', err)
-      throw new Error(err.message)
-    }
+  answer('user:softDelete', async (_, { id, actingUserId }) => {
+    if (!id) throw new Error('User ID required')
+    return await service.softDeleteLocal({ id, actingUserId })
   })
 
-  ipcMain.handle('user:toggle', async (_, { id, enabled, actingUserId }) => {
-    try {
-      if (!id) throw new Error('User ID required')
-      return await service.toggleLocal({ id, enabled, actingUserId })
-    } catch (err) {
-      console.error('user:toggle error', err)
-      throw new Error(err.message)
-    }
+  answer('user:toggle', async (_, { id, enabled, actingUserId }) => {
+    if (!id) throw new Error('User ID required')
+    return await service.toggleLocal({ id, enabled, actingUserId })
   })
 
-  ipcMain.handle('user:restore', async (_, { id, actingUserId }) => {
-    try {
-      if (!id) throw new Error('User ID required')
-      return await service.restoreLocal({ id, actingUserId })
-    } catch (err) {
-      console.error('user:restore error', err)
-      throw new Error(err.message)
-    }
+  answer('user:restore', async (_, { id, actingUserId }) => {
+    if (!id) throw new Error('User ID required')
+    return await service.restoreLocal({ id, actingUserId })
   })
 
-  ipcMain.handle('user:upsert', async (_, payload) => {
-    try {
-      if (!payload?.id) throw new Error('Invalid payload')
-      return service.upsert(payload)
-    } catch (err) {
-      console.error('user:upsert error', err)
-      throw new Error(err.message)
-    }
+  answer('user:upsert', (_, payload) => {
+    if (!payload?.id) throw new Error('Invalid payload')
+    return service.upsert(payload)
   })
 
-  ipcMain.handle('user:bulkUpsert', async (_, list) => {
-    try {
-      if (!Array.isArray(list)) {
-        throw new Error('Invalid payload')
-      }
-
-      return service.bulkUpsert(list)
-    } catch (err) {
-      console.error('user:bulkUpsert error', err)
-      throw new Error(err.message)
+  answer('user:bulkUpsert', (_, list) => {
+    if (!Array.isArray(list)) {
+      throw new Error('Invalid payload')
     }
+
+    return service.bulkUpsert(list)
   })
 
-  ipcMain.handle('user:getUpdatedSince', async (_, since) => {
-    try {
-      return service.getUpdatedSince(since || '1970-01-01')
-    } catch (err) {
-      console.error('user:getUpdatedSince error', err)
-      throw new Error(err.message)
-    }
+  answer('user:getUpdatedSince', (_, since) => service.getUpdatedSince(since || '1970-01-01'))
+
+  answer('user:setRfid', async (_, { userId, rfidCode }) => {
+    if (!userId) throw new Error('User ID required')
+    return await service.setRfid({ userId, rfidCode })
   })
 
-  ipcMain.handle('user:setRfid', async (_, { userId, rfidCode }) => {
-    try {
-      if (!userId) throw new Error('User ID required')
-      return await service.setRfid({ userId, rfidCode })
-    } catch (err) {
-      console.error('user:setRfid error', err)
-      throw new Error(err.message)
-    }
+  answer('user:removeRfid', async (_, userId) => {
+    if (!userId) throw new Error('User ID required')
+    return await service.removeRfid(userId)
   })
 
-  ipcMain.handle('user:removeRfid', async (_, userId) => {
-    try {
-      if (!userId) throw new Error('User ID required')
-      return await service.removeRfid(userId)
-    } catch (err) {
-      console.error('user:removeRfid error', err)
-      throw new Error(err.message)
-    }
-  })
-
-  ipcMain.handle('user:getByRfid', async (_, rfidCode) => {
-    try {
-      if (!rfidCode) throw new Error('RFID code required')
-      return await service.getByRfid(rfidCode)
-    } catch (err) {
-      console.error('user:getByRfid error', err)
-      throw new Error(err.message)
-    }
+  answer('user:getByRfid', async (_, rfidCode) => {
+    if (!rfidCode) throw new Error('RFID code required')
+    return await service.getByRfid(rfidCode)
   })
 
   ipcMain.handle('user:validateRfid', async (_, rfidCode) => {

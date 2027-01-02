@@ -9,7 +9,9 @@ import { Badge } from '@/shared/ui/Badge'
 import { Text } from '@/shared/ui/Text'
 import { IconTile } from '@/shared/ui/IconTile'
 import { SelectMark } from '@/shared/ui/SelectMark'
-import { fullName, type UserFormValues } from '../domain/userRules'
+import { type UserFormValues } from '../domain/userRules'
+import { fullName } from '@/shared/format/fullName'
+import { TitleAndHint } from '@/shared/ui/TitleAndHint'
 
 const ROLE_ICONS: Record<string, LucideIcon> = {
   ADMIN: ShieldCheck,
@@ -24,7 +26,7 @@ const ROLE_ICONS: Record<string, LucideIcon> = {
 /** Who is being added or edited, as they will show in the list. */
 export function UserHero({ values }: { values: UserFormValues }) {
   const { t } = useTranslation('user')
-  const name = fullName({ name: values.name.trim(), lastName: values.lastName.trim() })
+  const name = fullName(values)
   return (
     <View style={styles.hero}>
       <View style={styles.avatar}>
@@ -52,12 +54,7 @@ export function FormSection({ icon: Icon, title, description, wide = false, chil
     <View style={[styles.section, wide ? styles.sectionWide : null]}>
       <View style={[styles.sectionHead, wide ? styles.sectionHeadWide : null]}>
         <IconTile icon={Icon} size={32} />
-        <View style={styles.flex}>
-          <Text weight="semibold">{title}</Text>
-          <Text variant="caption" tone="muted">
-            {description}
-          </Text>
-        </View>
+        <TitleAndHint strong title={title} hint={description} />
       </View>
       {wide ? <View style={styles.fields}>{children}</View> : children}
     </View>
@@ -75,12 +72,7 @@ export function RolePicker({ roles, value, onChange }: { roles: readonly string[
         return (
           <Pressable key={role} onPress={() => onChange(role)} accessibilityRole="radio" accessibilityState={{ checked: chosen }} style={({ pressed }) => [styles.role, chosen ? styles.roleChosen : null, pressed && !chosen ? styles.pressed : null]}>
             <Icon size={20} color={chosen ? theme.color.primary : theme.color.textMuted} />
-            <View style={styles.flex}>
-              <Text weight="semibold">{t(`roles.${role}`, { defaultValue: role })}</Text>
-              <Text variant="caption" tone="muted">
-                {t(`roleHints.${role}`)}
-              </Text>
-            </View>
+            <TitleAndHint strong title={t(`roles.${role}`, { defaultValue: role })} hint={t(`roleHints.${role}`)} />
             <SelectMark selected={chosen} />
           </Pressable>
         )
@@ -95,12 +87,7 @@ export function LockedRole({ role, reason }: { role: string; reason: string }) {
   return (
     <View style={[styles.role, styles.pressed]} accessible>
       <Lock size={18} color={theme.color.textMuted} />
-      <View style={styles.flex}>
-        <Text weight="semibold">{t(`roles.${role}`, { defaultValue: role })}</Text>
-        <Text variant="caption" tone="muted">
-          {reason}
-        </Text>
-      </View>
+      <TitleAndHint strong title={t(`roles.${role}`, { defaultValue: role })} hint={reason} />
     </View>
   )
 }

@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { handledBy, isUnfinished } from './shiftTeam.ts'
+import { handledBy, isStillOpen } from './shiftTeam.ts'
 
 const order = (userName: string, paidAmount: number, status = 'PAID') => ({ userName, userLastName: 'Ruiz', paidAmount, status })
 
@@ -12,5 +12,5 @@ test('each person gets their own orders, never the canceled ones', () => {
 })
 
 test('only an order still being sold can be canceled from the shift', () => {
-  assert.deepEqual(['PENDING', 'IN_PROGRESS', 'SERVED', 'BILLING', 'PAID', 'CANCELED'].filter((status) => isUnfinished({ status })), ['PENDING', 'IN_PROGRESS', 'SERVED'])
+  assert.deepEqual(['PENDING', 'IN_PROGRESS', 'SERVED', 'BILLING', 'PAID', 'CANCELED'].filter((status) => isStillOpen({ status })), ['PENDING', 'IN_PROGRESS', 'SERVED'])
 })
